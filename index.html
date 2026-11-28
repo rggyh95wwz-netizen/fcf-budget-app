@@ -76,7 +76,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .tag.ein{background:#e8efff;color:#2b55b8;border-color:#cdd9fb}.tag.pau{background:var(--okSoft);color:var(--ok);border-color:transparent}.tag.eins{background:var(--warnSoft);color:var(--warn);border-color:transparent}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.ein{background:#1d2a48;color:#9bb7f5;border-color:transparent}}
-.jsb{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;letter-spacing:.2px;white-space:nowrap}.jsb.ok{background:var(--ok);color:#fff}.jsb.warn{background:var(--warn);color:#fff}.jsb.red{background:var(--accent);color:#fff}.jsb.none{background:transparent;color:var(--muted);border:1px solid var(--line)}.lbl-js.ok{color:var(--ok)}.lbl-js.warn{color:var(--warn)}.lbl-js.red{color:var(--accent)}
+.jsb{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;letter-spacing:.2px;white-space:nowrap}.jsb.ok{background:var(--ok);color:#fff}.jsb.warn{background:var(--warn);color:#fff}.jsb.red{background:var(--accent);color:#fff}.jsb.dip{background:color-mix(in srgb,#3b6fe0 16%,var(--panel));color:color-mix(in srgb,#3b6fe0 75%,var(--text));border:1px solid color-mix(in srgb,#3b6fe0 35%,var(--panel))}.jsb.none{background:transparent;color:var(--muted);border:1px solid var(--line)}.lbl-js.ok{color:var(--ok)}.lbl-js.warn{color:var(--warn)}.lbl-js.red{color:var(--accent)}
 .muted{color:var(--muted)}.pos{color:var(--ok)}.neg{color:var(--accent)}
 .bars .row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;padding:4px 0}
 .bars .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -239,7 +239,14 @@ const jsWert = (personId, s) => jsGueltig(idx.p[personId], s) ? jsBetrag() : 0;
 const saisonEnde = s => { const a = saisonStart(s); return new Date(a.getFullYear() + 1, 5, 30); };
 const jsStatus = (p, s) => { const d = jsDatum(p?.jsBis); if (!d) return {k: 'none', t: 'kein J+S-Datum erfasst'}; if (d >= saisonEnde(s)) return {k: 'ok', t: `J+S gültig bis ${p.jsBis}`};
   if (d >= saisonStart(s)) return {k: 'warn', t: `J+S läuft am ${p.jsBis} ab, vor Saisonende (Wiederholungskurs nötig)`}; return {k: 'red', t: `J+S abgelaufen am ${p.jsBis}`}; };
-const jsBadge = (p, s, z) => !p || (z && art(z) !== 'einheiten') ? '' : (st => `<span class="jsb ${st.k}" title="${esc(st.t)}">J+S</span>`)(jsStatus(p, s));
+const jsBadge = (p, s, z) => !p || (z && art(z) !== 'einheiten') ? '' : (st => `<span class="jsb ${st.k}" title="${esc(st.t)}">J+S</span>` + (z ? dipBadges(p) : ''))(jsStatus(p, s));
+/* Diplome aus Club Corner (jsDiplom): höchste Trainerstufe + Zusatz (TH, Instruktor) */
+const DIP_STUFEN = [[/Diplom B\+/i, 'B+', 'SFV Diplom B+'], [/B-Diplom|UEFA B/i, 'B', 'SFV B-Diplom / UEFA B'], [/Diplom C\+/i, 'C+', 'SFV Diplom C+'], [/SFV C-Diplom|UEFA C/i, 'C', 'SFV C-Diplom / UEFA C'], [/C-Basic/i, 'C-B', 'SFV C-Basic Diplom'], [/Fussballtrainer D\/E\/F/i, 'DEF', 'Fussballtrainer D/E/F']];
+const DIP_ZUSATZ = [[/Torh(ü|ue)ter/i, 'TH', 'SFV Torhütertrainer'], [/Instruktor/i, 'INS', 'SFV-Instruktor']];
+const dipRang = p => { const d = p?.jsDiplom || ''; const i = DIP_STUFEN.findIndex(([re]) => re.test(d)); return i < 0 ? 0 : DIP_STUFEN.length - i; };
+const dipBadges = (p, alle) => { const d = p?.jsDiplom || ''; if (!d) return ''; const b = []; const st = DIP_STUFEN.find(([re]) => re.test(d)); if (st) b.push(st);
+  DIP_ZUSATZ.forEach(z => { if (z[0].test(d)) b.push(z); }); return b.map(([, k, t], i) => `<span class="jsb dip" ${alle && i === 0 ? 'style="margin-left:0"' : ''} title="${esc(t)}
+${esc(d)}">${k}</span>`).join(''); };
 const jsInfo = (personId, s) => { const p = idx.p[personId]; if (!p) return ''; const st = jsStatus(p, s); return `<span class="jsb ${st.k}" style="margin-left:0">J+S</span> <span class="lbl-js ${st.k}">${esc(st.t)}</span>`; };
 function jsSync(){
   if (!jsAuto()) return 0; let n = 0;
@@ -1131,14 +1138,15 @@ V.personen = () => {
     <div class="toolbar">${searchBox('pe')}<label class="hint"><input type="checkbox" data-qcheck="peOhne" ${ohne ? 'checked' : ''}> nur ohne Zuteilung in ${esc(s.name)} (${nOhne})</label><span class="sp"></span><button class="btn" data-act="csvPersonen">CSV</button><button class="btn pri" data-act="personEdit">+ Person</button></div>
     ${table('pe', [
       {key: 'name', label: 'Name', v: r => pnameRev(r.p), h: r => `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer"><b>${esc(r.p.nachname)}</b> ${esc(r.p.vorname)}</a>${r.p.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}`},
+      {key: 'js', label: 'J+S bis', v: r => jsDatum(r.p.jsBis)?.getTime() || 0, h: r => r.p.jsBis || r.zs.some(z => art(z) === 'einheiten') ? `${jsBadge(r.p, s).replace('class="jsb', 'style="margin-left:0" class="jsb')} <span class="muted">${esc(r.p.jsBis || '')}</span>` : '<span class="muted">–</span>'},
+      {key: 'dip', label: 'Diplome', v: r => dipRang(r.p), h: r => dipBadges(r.p, true) || '<span class="muted">–</span>'},
+      {key: 'fkt', label: 'Funktionen (Saison)', v: r => r.zs.length, h: r => esc(r.zs.map(z => `${z.rolle || fname(z.funktionId)} ${idx.t[z.teamId] ? '(' + z.teamId + ')' : ''}`).join(', ').slice(0, 70))},
+      {key: 'budget', label: 'Budget Saison', n: 1, v: r => r.zs.reduce((a, z) => a + budget(z), 0), h: r => chf0(r.zs.reduce((a, z) => a + budget(z), 0))},
+      {key: 'cc', label: 'Club Corner', v: r => r.p.ccRollen || '', h: r => r.p.ccId || r.p.ccRollen ? `<span class="muted" title="${esc(r.p.ccRollen || '')}">${esc((r.p.ccRollen || 'verknüpft').slice(0, 60))}${(r.p.ccRollen || '').length > 60 ? '…' : ''}</span>` : '<span class="muted">–</span>'},
       {key: 'ort', label: 'Ort', v: r => `${r.p.plz} ${r.p.ort}`.trim()},
       {key: 'email', label: 'E-Mail', v: r => r.p.email},
       ...(src?.kind === 'sb' && rolle() === 'sportchef' ? [] : [{key: 'iban', label: 'IBAN', v: r => r.p.iban ? 'ja' : '', h: r => r.p.iban ? '✓' : '<span class="tag red">fehlt</span>'}]),
       {key: 'ahv', label: 'AHV', v: r => r.p.ahvPflicht, h: r => ({auto: 'auto', ja: 'pflichtig', nein: 'befreit'})[r.p.ahvPflicht || 'auto']},
-      {key: 'fkt', label: 'Funktionen (Saison)', v: r => r.zs.length, h: r => esc(r.zs.map(z => `${z.rolle || fname(z.funktionId)} ${idx.t[z.teamId] ? '(' + z.teamId + ')' : ''}`).join(', ').slice(0, 70))},
-      {key: 'budget', label: 'Budget Saison', n: 1, v: r => r.zs.reduce((a, z) => a + budget(z), 0), h: r => chf0(r.zs.reduce((a, z) => a + budget(z), 0))},
-      {key: 'js', label: 'J+S bis', v: r => jsDatum(r.p.jsBis)?.getTime() || 0, h: r => r.p.jsBis || r.zs.some(z => art(z) === 'einheiten') ? `${jsBadge(r.p, s).replace('class="jsb', 'style="margin-left:0" class="jsb')} <span class="muted">${esc(r.p.jsBis || '')}</span>` : '<span class="muted">–</span>'},
-      {key: 'cc', label: 'Club Corner', v: r => r.p.ccRollen || '', h: r => r.p.ccId || r.p.ccRollen ? `<span class="muted" title="${esc(r.p.ccRollen || '')}">${esc((r.p.ccRollen || 'verknüpft').slice(0, 60))}${(r.p.ccRollen || '').length > 60 ? '…' : ''}</span>` : '<span class="muted">–</span>'},
       {key: 'x', label: '', ns: 1, h: r => `${ohne ? `<button class="btn sm" data-act="zuEdit" data-person="${r.p.id}">zuordnen</button> ` : ''}<button class="btn sm" data-act="personEdit" data-id="${r.p.id}">bearbeiten</button>`},
     ], rows, {sort: {key: 'name'}})}</div>`;
 };
