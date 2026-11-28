@@ -315,3 +315,7 @@ end $$;
 alter table personen add column if not exists "ccId" text;
 alter table personen add column if not exists "ccRollen" text;
 alter table personen_privat add column if not exists geburtsdatum text;
+
+-- J+S-Anerkennung aus Club Corner (2026-11-28)
+alter table personen add column if not exists "jsBis" text;
+alter table personen add column if not exists "jsDiplom" text;

@@ -227,6 +227,18 @@ const fname = id => idx.f[id]?.name || id || '–';
 /* ---------- Berechnung ---------- */
 const art = z => idx.f[z.funktionId]?.abrechnung || 'pauschal';
 const ansatz = z => (num(z.grund) + num(z.js) + num(z.treue)) * (num(z.faktor) || 1);
+/* J+S automatisch: gültige Anerkennung (Person.jsBis) zu Saisonbeginn = jsBetrag, sonst 0 */
+const jsDatum = v => { const m = String(v || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); if (m) return new Date(+m[3], m[2] - 1, +m[1]); const i = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return i ? new Date(+i[1], i[2] - 1, +i[3]) : null; };
+const saisonStart = s => { const m = String(s?.id || '').match(/^(\d{4})/); return m ? new Date(+m[1], 6, 1) : new Date(); };
+const jsAuto = () => !!D.einstellungen.jsAuto;
+const jsBetrag = () => isSet(D.einstellungen.jsBetrag) ? num(D.einstellungen.jsBetrag) : 10;
+const jsGueltig = (p, s) => { const d = jsDatum(p?.jsBis); return !!d && d >= saisonStart(s); };
+const jsWert = (personId, s) => jsGueltig(idx.p[personId], s) ? jsBetrag() : 0;
+function jsSync(){
+  if (!jsAuto()) return 0; let n = 0;
+  D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = z.personId ? jsWert(z.personId, s) : jsBetrag(); if (num(z.js) !== v) { z.js = v; n++; } }));
+  return n;
+}
 const ansatzE = z => num(z.ansatzEinsatz) || num(idx.f[z.funktionId]?.ansatzEinsatz);
 function bonusE(z, n){ const f = idx.f[z.funktionId]; return f && num(f.bonusAb) > 0 && n >= num(f.bonusAb) ? num(f.bonus) : 0; }
 function budgetCalc(z){
@@ -309,7 +321,7 @@ const teamErtrag = (s, tid) => D.budgetPositionen.filter(p => p.art === 'ertrag'
    Jede Änderung wird sofort in die CSV-Dateien geschrieben (nur geänderte Dateien).
    Commit/Push/Pull macht Git (GitHub Desktop oder Obsidian Git). */
 const SCHEMA = {
-  personen: {cols: ['id','anrede','vorname','nachname','adresse','plz','ort','email','telefon','iban','ahvNr','ahvPflicht','eintritt','aktiv','notiz','ccId','ccRollen','geburtsdatum'], num: ['eintritt'], bool: ['aktiv'], sort: 'id'},
+  personen: {cols: ['id','anrede','vorname','nachname','adresse','plz','ort','email','telefon','iban','ahvNr','ahvPflicht','eintritt','aktiv','notiz','ccId','ccRollen','geburtsdatum','jsBis','jsDiplom'], num: ['eintritt'], bool: ['aktiv'], sort: 'id'},
   teams: {cols: ['id','name','kategorie','aktiv'], bool: ['aktiv']},
   funktionen: {cols: ['id','name','bereich','abrechnung','spesenanteil','pauschaleHJ','ansatzEinsatz','bonusAb','bonus'], num: ['spesenanteil','pauschaleHJ','ansatzEinsatz','bonusAb','bonus']},
   budgetpositionen: {cols: ['id','gruppe','art','name']},
@@ -370,7 +382,7 @@ let sbSess = (() => { try { return JSON.parse(localStorage.getItem(SB_SESS_KEY) 
 const rolle = () => src?.kind === 'sb' ? src.rolle : 'admin';
 const istTrainer = () => rolle() === 'trainer', istAdmin = () => rolle() === 'admin';
 const SB_PRIVAT = ['adresse', 'plz', 'ort', 'email', 'telefon', 'iban', 'ahvNr', 'geburtsdatum'];
-const SB_BASE = ['id', 'anrede', 'vorname', 'nachname', 'ahvPflicht', 'eintritt', 'aktiv', 'notiz', 'ccId', 'ccRollen'];
+const SB_BASE = ['id', 'anrede', 'vorname', 'nachname', 'ahvPflicht', 'eintritt', 'aktiv', 'notiz', 'ccId', 'ccRollen', 'jsBis', 'jsDiplom'];
 const SB_TABLES = {   // Datei → Tabelle, Schlüssel
   'personen.csv': ['personen', ['id']], 'teams.csv': ['teams', ['id']], 'funktionen.csv': ['funktionen', ['id']], 'budgetpositionen.csv': ['budgetpositionen', ['id']],
   'zuordnungen.csv': ['zuordnungen', ['saisonId', 'id']], 'teambudget.csv': ['teambudget', ['saisonId', 'teamId', 'positionId']],
@@ -729,6 +741,7 @@ async function saveAll(force){
 function persist(){
   if (!src) return;
   if (readOnly()) { toast(src.vorschau ? 'Vorschau: Änderungen werden nicht gespeichert' : 'Nur-Lesen-Modus: Änderungen werden nicht gespeichert'); return; }
+  if (!(src.kind === 'sb' && istTrainer())) jsSync();
   dirty = true; renderNav();
   clearTimeout(saveTimer); saveTimer = setTimeout(() => saveAll(), src.kind === 'gh' ? 2000 : src.kind === 'sb' ? 800 : 400);
 }
@@ -786,7 +799,7 @@ function parseDataText(t){
 function load(){ D = emptyData(); noData = true; migrate(); }
 function emptyData(){
   return {version:2, verein:{name:'FC Frauenfeld', kurz:'FCF', adresse:'', plz:'', ort:'', email:'', visum:'', zahlungshinweis:''},
-    einstellungen:{ahvSatz:6.4, ahvFreigrenze:2300, ahvBasis:'total', ansatzGrund:10, jsWerte:[{wert:10,label:'J+S gültig'},{wert:2,label:'ohne J+S'}], treueStufen:[{bis:1,wert:0},{bis:4,wert:2},{bis:9,wert:4},{bis:99,wert:6}]},
+    einstellungen:{ahvSatz:6.4, ahvFreigrenze:2300, ahvBasis:'total', ansatzGrund:10, jsWerte:[{wert:10,label:'J+S gültig'},{wert:2,label:'ohne J+S'}], jsAuto:'', jsBetrag:10, treueStufen:[{bis:1,wert:0},{bis:4,wert:2},{bis:9,wert:4},{bis:99,wert:6}]},
     personen:[], teams:[], funktionen:[], budgetPositionen:[], saisons:[{id:'2026-27', name:'Saison 2026/27', status:'planung', teamBudget:{}, teamEckdaten:{}, zuordnungen:[], erfassung:{H1:{},H2:{}}, belege:{H1:{},H2:{}}, notiz:''}]};
 }
 function migrate(){
@@ -1075,7 +1088,7 @@ V.statistik = () => {
         {key: 'ahv', label: 'AHV-pflichtig', v: r => r.ahv ? 'ja' : 'nein'}], rows, {sort: {key: 'b', dir: 'desc'}})}</div>`;
   } else if (ui.stat === 'trainer') {
     const tz = s.zuordnungen.filter(z => art(z) === 'einheiten');
-    const js = tz.filter(z => num(z.js) >= 10).length;
+    const js = tz.filter(z => jsAuto() ? num(z.js) > 0 : num(z.js) >= 10).length;
     const einhB = tz.reduce((a, z) => a + num(z.einheitenBudget), 0);
     const einh = hj => tz.reduce((a, z) => a + num(erf(s, hj, z.id)?.einheiten), 0);
     const avgA = tz.length ? tz.reduce((a, z) => a + ansatz(z), 0) / tz.length : 0;
@@ -1117,6 +1130,7 @@ V.personen = () => {
       {key: 'ahv', label: 'AHV', v: r => r.p.ahvPflicht, h: r => ({auto: 'auto', ja: 'pflichtig', nein: 'befreit'})[r.p.ahvPflicht || 'auto']},
       {key: 'fkt', label: 'Funktionen (Saison)', v: r => r.zs.length, h: r => esc(r.zs.map(z => `${z.rolle || fname(z.funktionId)} ${idx.t[z.teamId] ? '(' + z.teamId + ')' : ''}`).join(', ').slice(0, 70))},
       {key: 'budget', label: 'Budget Saison', n: 1, v: r => r.zs.reduce((a, z) => a + budget(z), 0), h: r => chf0(r.zs.reduce((a, z) => a + budget(z), 0))},
+      {key: 'js', label: 'J+S bis', v: r => jsDatum(r.p.jsBis)?.getTime() || 0, h: r => r.p.jsBis ? (jsGueltig(r.p, s) ? esc(r.p.jsBis) : `<span class="tag red" title="zu Saisonbeginn nicht mehr gültig">${esc(r.p.jsBis)}</span>`) : '<span class="muted">–</span>'},
       {key: 'cc', label: 'Club Corner', v: r => r.p.ccRollen || '', h: r => r.p.ccId || r.p.ccRollen ? `<span class="muted" title="${esc(r.p.ccRollen || '')}">${esc((r.p.ccRollen || 'verknüpft').slice(0, 60))}${(r.p.ccRollen || '').length > 60 ? '…' : ''}</span>` : '<span class="muted">–</span>'},
       {key: 'x', label: '', ns: 1, h: r => `${ohne ? `<button class="btn sm" data-act="zuEdit" data-person="${r.p.id}">zuordnen</button> ` : ''}<button class="btn sm" data-act="personEdit" data-id="${r.p.id}">bearbeiten</button>`},
     ], rows, {sort: {key: 'name'}})}</div>`;
@@ -1221,7 +1235,9 @@ V.einstellungen = () => {
       ${fi('e.ahvSatz', 'AHV/IV/EO/ALV Abzug %', E.ahvSatz, 'number')}${fi('e.ahvFreigrenze', 'Freigrenze Jahres-Lohn CHF', E.ahvFreigrenze, 'number')}
       <label>Basis AHV-Abzug<select data-set="e.ahvBasis"><option value="total" ${E.ahvBasis === 'total' ? 'selected' : ''}>Bruttobetrag (wie Excel)</option><option value="lohn" ${E.ahvBasis === 'lohn' ? 'selected' : ''}>nur Lohnanteil (ohne Spesen)</option></select></label>
       ${fi('e.ansatzGrund', 'Grundbeitrag pro Einheit (Standard)', E.ansatzGrund, 'number')}
-      <div class="calc">J+S-Beitrag: 10 = gültige J+S-Anerkennung, 2 = ohne. Vereinstreue: 0–1 Jahre = 0, 2–4 = 2, 5–9 = 4, ab 10 = 6. Faktor 1–5 (Leistungsteams 1.5–5, Youth League 2).</div></div></div></div>
+      <label>J+S-Beitrag automatisch<select data-set="e.jsAuto"><option value="">nein, pro Zuordnung erfassen</option><option value="1" ${E.jsAuto ? 'selected' : ''}>ja, aus «J+S gültig bis» der Person</option></select></label>
+      ${fi('e.jsBetrag', 'J+S-Beitrag pro Einheit, wenn gültig', jsBetrag(), 'number')}
+      <div class="calc">${E.jsAuto ? `J+S automatisch: Wer zu Saisonbeginn (1. Juli) eine gültige J+S-Anerkennung hat, bekommt CHF ${chf(jsBetrag())} pro Einheit, alle anderen 0. Gilt für alle nicht abgeschlossenen Saisons. Das Datum kommt aus dem Club-Corner-Import oder wird bei der Person eingetragen.` : 'J+S-Beitrag: 10 = gültige J+S-Anerkennung, 2 = ohne.'} Vereinstreue: 0–1 Jahre = 0, 2–4 = 2, 5–9 = 4, ab 10 = 6. Faktor 1–5 (Leistungsteams 1.5–5, Youth League 2).</div></div></div></div>
     ${!readOnly() && (src?.kind !== 'sb' || istAdmin()) ? `<div class="card" id="ccCard">${ccCard()}</div>` : ''}
     <div class="card"><h2>Auswahllisten <small>ein Eintrag pro Zeile, Reihenfolge = Reihenfolge im Dropdown</small></h2><div class="grid2">
       ${Object.entries(LISTEN).map(([k, l]) => { const fehlt = [...new Set(l.used().filter(x => x && !liste(k).includes(x)))]; return `<label>${l.label}<textarea data-liste="${k}" rows="8">${esc(liste(k).join('\n'))}</textarea>${fehlt.length ? `<span class="hint">Noch verwendet, aber nicht in der Liste: ${fehlt.map(esc).join(', ')}</span>` : ''}</label>`; }).join('')}</div>
@@ -1260,6 +1276,7 @@ function personEdit(id){
     ${fs('anrede', 'Anrede', p.anrede, ['', 'Herr', 'Frau'])}${ff('vorname', 'Vorname', p.vorname)}${ff('nachname', 'Nachname', p.nachname)}
     ${ff('adresse', 'Adresse', p.adresse, 'text', 'w2')}${ff('plz', 'PLZ', p.plz)}${ff('ort', 'Ort', p.ort)}${ff('email', 'E-Mail', p.email)}${ff('telefon', 'Telefon', p.telefon)}
     ${ff('iban', 'IBAN', p.iban, 'text', 'w2')}${ff('ahvNr', 'AHV-Nr.', p.ahvNr)}${ff('geburtsdatum', 'Geburtsdatum', p.geburtsdatum)}${ff('ccId', 'Club-Corner-ID', p.ccId)}
+    ${ff('jsDiplom', 'Diplom / J+S', p.jsDiplom, 'text', 'w2')}${ff('jsBis', 'J+S gültig bis (TT.MM.JJJJ)', p.jsBis)}
     ${fs('ahvPflicht', 'AHV-Abzug', p.ahvPflicht || 'auto', [['auto', 'automatisch (Freigrenze)'], ['ja', 'immer abziehen'], ['nein', 'nie abziehen']])}
     ${ff('eintritt', 'Im Verein seit (Jahr)', p.eintritt, 'number')}
     <label>Status<select name="aktiv"><option value="1">aktiv</option><option value="" ${p.aktiv === false ? 'selected' : ''}>inaktiv</option></select></label>
@@ -1308,7 +1325,7 @@ function zuEdit(id, preTeam, prePerson){
     <div class="calc" style="background:none;padding:0;font-weight:600" data-show="einheiten">Pro Einheit</div>
     ${ff('trainings', 'Trainings / Jahr', z.trainings, 'number', 'x-einheiten')}${ff('spiele', 'Spiele / Jahr', z.spiele, 'number', 'x-einheiten')}${ff('einheitenBudget', 'Einheiten Budget', z.einheitenBudget, 'number', 'x-einheiten')}
     ${ff('grund', 'Grundbeitrag', z.grund, 'number', 'x-einheiten')}
-    <label class="x-einheiten">J+S<input name="js" type="number" step="any" value="${esc(z.js)}" list="jsl"><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist></label>
+    <label class="x-einheiten">J+S${jsAuto() ? ' (automatisch)' : ''}<input name="js" type="number" step="any" value="${esc(jsAuto() ? (z.personId ? jsWert(z.personId, s) : jsBetrag()) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist></label>
     <label class="x-einheiten">Vereinstreue<input name="treue" type="number" step="any" value="${esc(z.treue)}"><button type="button" class="btn sm" data-act="treueCalc" style="margin-top:3px">aus Eintrittsjahr</button></label>
     ${ff('faktor', 'Faktor', z.faktor, 'number', 'x-einheiten')}
     ${ff('pauschaleH1', 'Pauschale 1. HJ', z.pauschaleH1, 'number', 'x-pauschal')}${ff('pauschaleH2', 'Pauschale 2. HJ', z.pauschaleH2, 'number', 'x-pauschal')}
@@ -1335,6 +1352,7 @@ function zuEdit(id, preTeam, prePerson){
   };
   const form = $('#zuForm');
   form.addEventListener('input', e => {
+    if (e.target.name === 'personId' && jsAuto()) form.querySelector('[name=js]').value = e.target.value ? jsWert(e.target.value, s) : jsBetrag();
     if (e.target.name === 'trainings' || e.target.name === 'spiele') form.querySelector('[name=einheitenBudget]').value = num(form.querySelector('[name=trainings]').value) + num(form.querySelector('[name=spiele]').value);
     if (e.target.name === 'funktionId' && !id) { const f = idx.f[e.target.value]; if (f?.abrechnung === 'pauschal') { form.querySelector('[name=pauschaleH1]').value = f.pauschaleHJ; form.querySelector('[name=pauschaleH2]').value = f.pauschaleHJ; } }
     upd();
@@ -1365,7 +1383,7 @@ function liste(key){
 }
 const listSel = (name, label, key, val) => fs(name, label, val || '', [['', '– wählen –']].concat([...new Set(liste(key).concat(val ? [val] : []))].map(x => [x, x])));
 /* ---------- Club Corner Import: Personen abgleichen (Stammdaten), Zuteilung bleibt manuell ---------- */
-const CC_FELDER = [['anrede', 'Anrede'], ['adresse', 'Adresse'], ['plz', 'PLZ'], ['ort', 'Ort'], ['email', 'E-Mail'], ['telefon', 'Telefon'], ['geburtsdatum', 'Geburtsdatum'], ['ahvNr', 'AHV-Nr.'], ['iban', 'IBAN']];
+const CC_FELDER = [['anrede', 'Anrede'], ['adresse', 'Adresse'], ['plz', 'PLZ'], ['ort', 'Ort'], ['email', 'E-Mail'], ['telefon', 'Telefon'], ['geburtsdatum', 'Geburtsdatum'], ['ahvNr', 'AHV-Nr.'], ['iban', 'IBAN'], ['jsDiplom', 'Diplom'], ['jsBis', 'J+S gültig bis']];
 const ccNorm = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 const ccClean = s => String(s ?? '').replace(/^"+|"+$/g, '').trim();
 function ccParse(text){
@@ -1393,7 +1411,7 @@ async function ccLaden(files){
     const key = ccNorm(get(o, 'Name')) + '|' + ccNorm(get(o, 'Vorname')) + '|' + get(o, 'Geburtsdatum');
     if (!P.has(key)) P.set(key, {nachname: get(o, 'Name'), zweitname: get(o, 'Zweitname'), vorname: get(o, 'Vorname'), anrede: get(o, 'Anrede'), adresse: get(o, 'Strasse'), plz: get(o, 'PLZ'), ort: get(o, 'Ort'),
       email: get(o, 'E-Mail Privat') || get(o, 'E-Mail Geschäftlich'), mails: [get(o, 'E-Mail Privat'), get(o, 'E-Mail Geschäftlich')].filter(Boolean).map(m => m.toLowerCase()),
-      telefon: ccTel(get(o, 'Tel. Mobil') || get(o, 'Tel. Privat')), geburtsdatum: get(o, 'Geburtsdatum'), ccId: '', ahvNr: '', iban: '', rollen: new Set(), mv: [], staff: false});
+      telefon: ccTel(get(o, 'Tel. Mobil') || get(o, 'Tel. Privat')), geburtsdatum: get(o, 'Geburtsdatum'), ccId: '', ahvNr: '', iban: '', jsDiplom: '', jsBis: '', rollen: new Set(), mv: [], staff: false});
     return P.get(key);
   };
   for (const file of files) {
@@ -1415,7 +1433,7 @@ async function ccLaden(files){
       });
     } else if (h.includes('Trainerfunktion')) {
       arten.push(`Trainer (${rows.length})`);
-      objs.forEach(({o}) => { const p = person(o); p.staff = true; p.hatT = true; p.ahvNr ||= get(o, 'AHV-Nummer'); p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.rollen.add(`${get(o, 'Trainerfunktion')} ${get(o, 'Liga')} (${get(o, 'Teamname').replace('FC Frauenfeld', '').trim() || '–'})`); });
+      objs.forEach(({o}) => { const p = person(o); p.staff = true; p.hatT = true; p.ahvNr ||= get(o, 'AHV-Nummer'); p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.jsDiplom ||= get(o, 'Diplom'); const jd = jsDatum(get(o, 'J+S Diplom Datum')); if (jd && /J\+S/.test(get(o, 'Diplom'))) { const bis = `31.12.${jd.getFullYear() + 2}`; if (!p.jsBis || jsDatum(bis) > jsDatum(p.jsBis)) p.jsBis = bis; } p.rollen.add(`${get(o, 'Trainerfunktion')} ${get(o, 'Liga')} (${get(o, 'Teamname').replace('FC Frauenfeld', '').trim() || '–'})`); });
     } else if (h.includes('Funktionsbezeichnung')) {
       arten.push(`Funktionäre (${rows.length})`);
       objs.forEach(({o}) => { const p = person(o); p.staff = true; p.ahvNr ||= get(o, 'AHV-Nummer'); p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.rollen.add(get(o, 'Funktionsbezeichnung').replace(' - (clubcorner.ch)', '')); });
@@ -1450,7 +1468,7 @@ const ccDiffs = (p, c) => CC_FELDER.filter(([k]) => c[k] && !ccGleich(k, p[k] ||
 function ccCard(){
   const x = ui.cc;
   const head = `<h2>Club Corner Import <small>Personen abgleichen, Teams und Funktionen weiterhin hier zuteilen</small></h2>
-    <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter; mehrere gleichzeitig möglich). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst. Es wird nie etwas gelöscht.</p>
+    <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter; mehrere gleichzeitig möglich). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst (ein neueres J+S-Datum ist vorausgewählt). J+S gültig bis = Ende des zweiten Jahres nach der letzten Aus- oder Weiterbildung. Es wird nie etwas gelöscht.</p>
     <div class="toolbar"><input type="file" id="ccFiles" accept=".csv,text/csv" multiple>${x ? '<button class="btn" data-act="ccReset">Zurücksetzen</button>' : ''}</div>`;
   if (!x) return head;
   const gef = x.res.map((r, i) => ({...r, i})).filter(r => r.p), neu = x.res.map((r, i) => ({...r, i})).filter(r => !r.p);
@@ -1459,7 +1477,7 @@ function ccCard(){
   return head + `<p>Gelesen: ${x.arten.map(esc).join(', ')} · <b>${x.res.length}</b> Personen mit Rolle · <b>${gef.length}</b> gefunden (${mitDiff.length} mit Änderungen) · <b>${neu.length}</b> nicht gefunden</p>
     <h3>Gefunden, mit Änderungen (${mitDiff.length})</h3>
     <div class="tw" style="max-height:420px"><table><thead><tr><th class="ns">Person</th><th class="ns">Änderungen (angehakt = übernehmen)</th></tr></thead><tbody>
-    ${mitDiff.map(r => `<tr><td><b>${esc(pnameRev(r.p))}</b>${ccNorm(r.p.nachname + r.p.vorname) !== ccNorm(r.c.nachname + r.c.vorname) ? `<br><span class="muted">CC: ${esc(r.c.nachname)} ${esc(r.c.vorname)}</span>` : ''}</td><td>${ccDiffs(r.p, r.c).map(d => `<label class="hint" style="display:block"><input type="checkbox" data-ccf="${r.i}|${d.k}" ${d.leer ? 'checked' : ''}> ${d.l}: ${d.leer ? '<span class="tag">leer</span>' : `<s>${esc(ccMask(d.k, d.alt))}</s>`} → <b>${esc(ccMask(d.k, d.neu))}</b></label>`).join('')}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Keine Änderungen</td></tr>'}
+    ${mitDiff.map(r => `<tr><td><b>${esc(pnameRev(r.p))}</b>${ccNorm(r.p.nachname + r.p.vorname) !== ccNorm(r.c.nachname + r.c.vorname) ? `<br><span class="muted">CC: ${esc(r.c.nachname)} ${esc(r.c.vorname)}</span>` : ''}</td><td>${ccDiffs(r.p, r.c).map(d => `<label class="hint" style="display:block"><input type="checkbox" data-ccf="${r.i}|${d.k}" ${d.leer || (d.k === 'jsBis' && jsDatum(d.neu) > jsDatum(d.alt)) ? 'checked' : ''}> ${d.l}: ${d.leer ? '<span class="tag">leer</span>' : `<s>${esc(ccMask(d.k, d.alt))}</s>`} → <b>${esc(ccMask(d.k, d.neu))}</b></label>`).join('')}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">Keine Änderungen</td></tr>'}
     </tbody></table></div>
     <h3 style="margin-top:14px">Nicht gefunden (${neu.length})</h3>
     <div class="tw" style="max-height:420px"><table><thead><tr><th class="ns">Club Corner</th><th class="ns">Rollen in CC</th><th class="ns">Aktion</th></tr></thead><tbody>
@@ -1475,7 +1493,7 @@ function ccApply(){
   x.res.forEach((r, i) => {
     if (r.p) { const fs = [...card.querySelectorAll(`[data-ccf^="${i}|"]`)].filter(e => e.checked).map(e => e.dataset.ccf.split('|')[1]); setze(r.p, r.c, fs); if (fs.length) upd++; return; }
     const v = card.querySelector(`[data-ccn="${i}"]`)?.value;
-    if (v === 'neu') { const c = r.c; D.personen.push({id: uid('p'), anrede: c.anrede, vorname: c.vorname, nachname: c.nachname, adresse: c.adresse, plz: c.plz, ort: c.ort, email: c.email, telefon: c.telefon, geburtsdatum: c.geburtsdatum, ahvNr: c.ahvNr, iban: c.iban, ccId: c.ccId, ccRollen: c.rollen, ahvPflicht: 'auto', eintritt: '', notiz: '', aktiv: true}); neuN++; }
+    if (v === 'neu') { const c = r.c; D.personen.push({id: uid('p'), anrede: c.anrede, vorname: c.vorname, nachname: c.nachname, adresse: c.adresse, plz: c.plz, ort: c.ort, email: c.email, telefon: c.telefon, geburtsdatum: c.geburtsdatum, ahvNr: c.ahvNr, iban: c.iban, jsDiplom: c.jsDiplom, jsBis: c.jsBis, ccId: c.ccId, ccRollen: c.rollen, ahvPflicht: 'auto', eintritt: '', notiz: '', aktiv: true}); neuN++; }
     else if (v) { const p = idx.p[v]; setze(p, r.c, ccDiffs(p, r.c).filter(d => d.leer).map(d => d.k)); upd++; }
   });
   ui.cc = null; reindex(); persist(); render();
@@ -1855,7 +1873,7 @@ document.addEventListener('change', e => {
   if (el.dataset.liste) { D.einstellungen[el.dataset.liste] = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; persist(); render(); return; }
   if (el.dataset.set) {
     const [o, k] = el.dataset.set.split('.'); const obj = o === 'v' ? D.verein : D.einstellungen;
-    obj[k] = el.type === 'number' ? num(el.value) : el.value; persist(); if (o === 'v') renderNav(); return;
+    obj[k] = el.type === 'number' ? num(el.value) : el.value; persist(); if (o === 'v') renderNav(); if (k.startsWith('js')) render(); return;
   }
 });
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details[data-team]')) { ui.open ||= {}; ui.open[d.dataset.team] = d.open; saveUi(); } }, true);
