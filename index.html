@@ -241,7 +241,7 @@ const jsStatus = (p, s) => { const d = jsDatum(p?.jsBis); if (!d) return {k: 'no
   if (d >= saisonStart(s)) return {k: 'warn', t: `J+S läuft am ${p.jsBis} ab, vor Saisonende (Wiederholungskurs nötig)`}; return {k: 'red', t: `J+S abgelaufen am ${p.jsBis}`}; };
 const jsBadge = (p, s, z) => !p || (z && art(z) !== 'einheiten') ? '' : (st => `<span class="jsb ${st.k}" title="${esc(st.t)}">J+S</span>` + (z ? dipBadges(p) : ''))(jsStatus(p, s));
 /* Diplome aus Club Corner (jsDiplom): höchste Trainerstufe + Zusatz (TH, Instruktor) */
-const DIP_STUFEN = [[/Diplom B\+/i, 'B+', 'SFV Diplom B+'], [/B-Diplom|UEFA B/i, 'B', 'SFV B-Diplom / UEFA B'], [/Diplom C\+/i, 'C+', 'SFV Diplom C+'], [/SFV C-Diplom|UEFA C/i, 'C', 'SFV C-Diplom / UEFA C'], [/C-Basic/i, 'C-B', 'SFV C-Basic Diplom'], [/Fussballtrainer D\/E\/F/i, 'DEF', 'Fussballtrainer D/E/F']];
+const DIP_STUFEN = [[/Diplom B\+/i, 'B+', 'SFV Diplom B+'], [/B-Diplom|UEFA B/i, 'B', 'SFV B-Diplom / UEFA B'], [/Diplom C\+/i, 'C+', 'SFV Diplom C+'], [/SFV C-Diplom|UEFA C/i, 'C', 'SFV C-Diplom / UEFA C'], [/C-Basic/i, 'C-Basic', 'SFV C-Basic Diplom'], [/Fussballtrainer D\/E\/F/i, 'DEF', 'Fussballtrainer D/E/F']];
 const DIP_ZUSATZ = [[/Torh(ü|ue)ter/i, 'TH', 'SFV Torhütertrainer'], [/Instruktor/i, 'INS', 'SFV-Instruktor']];
 const dipRang = p => { const d = p?.jsDiplom || ''; const i = DIP_STUFEN.findIndex(([re]) => re.test(d)); return i < 0 ? 0 : DIP_STUFEN.length - i; };
 const dipBadges = (p, alle) => { const d = p?.jsDiplom || ''; if (!d) return ''; const b = []; const st = DIP_STUFEN.find(([re]) => re.test(d)); if (st) b.push(st);
