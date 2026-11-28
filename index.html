@@ -75,6 +75,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .tag.ein{background:#e8efff;color:#2b55b8;border-color:#cdd9fb}.tag.pau{background:var(--okSoft);color:var(--ok);border-color:transparent}.tag.eins{background:var(--warnSoft);color:var(--warn);border-color:transparent}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.ein{background:#1d2a48;color:#9bb7f5;border-color:transparent}}
+.jsb{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;letter-spacing:.2px;white-space:nowrap}.jsb.ok{background:var(--ok);color:#fff}.jsb.warn{background:var(--warn);color:#fff}.jsb.red{background:var(--accent);color:#fff}.jsb.none{background:transparent;color:var(--muted);border:1px solid var(--line)}.lbl-js.ok{color:var(--ok)}.lbl-js.warn{color:var(--warn)}.lbl-js.red{color:var(--accent)}
 .muted{color:var(--muted)}.pos{color:var(--ok)}.neg{color:var(--accent)}
 .bars .row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;padding:4px 0}
 .bars .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -234,8 +235,11 @@ const jsAuto = () => !!D.einstellungen.jsAuto;
 const jsBetrag = () => isSet(D.einstellungen.jsBetrag) ? num(D.einstellungen.jsBetrag) : 10;
 const jsGueltig = (p, s) => { const d = jsDatum(p?.jsBis); return !!d && d >= saisonStart(s); };
 const jsWert = (personId, s) => jsGueltig(idx.p[personId], s) ? jsBetrag() : 0;
-const jsInfo = (personId, s) => { const p = idx.p[personId]; if (!p) return ''; if (!jsDatum(p.jsBis)) return '<span class="tag red">kein J+S-Datum</span>';
-  return jsGueltig(p, s) ? `<span class="tag pau">J+S gültig bis ${esc(p.jsBis)}</span>` : `<span class="tag red">J+S abgelaufen ${esc(p.jsBis)}</span>`; };
+const saisonEnde = s => { const a = saisonStart(s); return new Date(a.getFullYear() + 1, 5, 30); };
+const jsStatus = (p, s) => { const d = jsDatum(p?.jsBis); if (!d) return {k: 'none', t: 'kein J+S-Datum erfasst'}; if (d >= saisonEnde(s)) return {k: 'ok', t: `J+S gültig bis ${p.jsBis}`};
+  if (d >= saisonStart(s)) return {k: 'warn', t: `J+S läuft am ${p.jsBis} ab, vor Saisonende (Wiederholungskurs nötig)`}; return {k: 'red', t: `J+S abgelaufen am ${p.jsBis}`}; };
+const jsBadge = (p, s, z) => !p || (z && art(z) !== 'einheiten') ? '' : (st => `<span class="jsb ${st.k}" title="${esc(st.t)}">J+S</span>`)(jsStatus(p, s));
+const jsInfo = (personId, s) => { const p = idx.p[personId]; if (!p) return ''; const st = jsStatus(p, s); return `<span class="jsb ${st.k}" style="margin-left:0">J+S</span> <span class="lbl-js ${st.k}">${esc(st.t)}</span>`; };
 function jsSync(){
   if (!jsAuto()) return 0; let n = 0;
   D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = z.personId ? jsWert(z.personId, s) : jsBetrag(); if (num(z.js) !== v) { z.js = v; n++; } }));
@@ -993,7 +997,7 @@ V.personenbudget = () => {
       <select data-qs="pbFkt"><option value="">Alle Bereiche</option>${bereiche.map(b => `<option ${ff === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
       <span class="sp"></span><button class="btn" data-act="csvZuordnungen">CSV</button><button class="btn pri" data-act="zuEdit">+ Zuordnung</button></div>
     ${table('pb', [
-      {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => r.p ? `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pnameRev(r.p))}</a>` : '<span class="tag red">offen</span>'},
+      {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => r.p ? `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pnameRev(r.p))}</a>${jsBadge(r.p, s, r.z)}` : '<span class="tag red">offen</span>'},
       {key: 'team', label: 'Team', v: r => tname(r.z.teamId)},
       {key: 'fkt', label: 'Funktion', v: r => r.z.rolle || fname(r.z.funktionId)},
       {key: 'art', label: 'Abrechnung', v: r => art(r.z), h: r => `<span class="tag ${ARTtag[art(r.z)]}">${ART[art(r.z)]}</span>`},
@@ -1026,7 +1030,7 @@ V.erfassung = () => {
       <button class="btn" data-act="pauschOk">Alle Pauschalen bestätigen</button>
       <button class="btn pri" data-act="ndsImport">NDS-Import (Anwesenheitsliste)</button></div>
     ${table('er', [
-      {key: 'person', label: 'Person', v: r => pnameRev(r.p)},
+      {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => esc(pnameRev(r.p)) + jsBadge(r.p, s, r.z)},
       {key: 'team', label: 'Team', v: r => tname(r.z.teamId)},
       {key: 'fkt', label: 'Funktion', v: r => r.z.rolle || fname(r.z.funktionId)},
       {key: 'art', label: 'Art', v: r => art(r.z), h: r => `<span class="tag ${ARTtag[art(r.z)]}">${ART[art(r.z)]}</span>`},
@@ -1132,7 +1136,7 @@ V.personen = () => {
       {key: 'ahv', label: 'AHV', v: r => r.p.ahvPflicht, h: r => ({auto: 'auto', ja: 'pflichtig', nein: 'befreit'})[r.p.ahvPflicht || 'auto']},
       {key: 'fkt', label: 'Funktionen (Saison)', v: r => r.zs.length, h: r => esc(r.zs.map(z => `${z.rolle || fname(z.funktionId)} ${idx.t[z.teamId] ? '(' + z.teamId + ')' : ''}`).join(', ').slice(0, 70))},
       {key: 'budget', label: 'Budget Saison', n: 1, v: r => r.zs.reduce((a, z) => a + budget(z), 0), h: r => chf0(r.zs.reduce((a, z) => a + budget(z), 0))},
-      {key: 'js', label: 'J+S bis', v: r => jsDatum(r.p.jsBis)?.getTime() || 0, h: r => r.p.jsBis ? (jsGueltig(r.p, s) ? esc(r.p.jsBis) : `<span class="tag red" title="zu Saisonbeginn nicht mehr gültig">${esc(r.p.jsBis)}</span>`) : '<span class="muted">–</span>'},
+      {key: 'js', label: 'J+S bis', v: r => jsDatum(r.p.jsBis)?.getTime() || 0, h: r => r.p.jsBis || r.zs.some(z => art(z) === 'einheiten') ? `${jsBadge(r.p, s).replace('class="jsb', 'style="margin-left:0" class="jsb')} <span class="muted">${esc(r.p.jsBis || '')}</span>` : '<span class="muted">–</span>'},
       {key: 'cc', label: 'Club Corner', v: r => r.p.ccRollen || '', h: r => r.p.ccId || r.p.ccRollen ? `<span class="muted" title="${esc(r.p.ccRollen || '')}">${esc((r.p.ccRollen || 'verknüpft').slice(0, 60))}${(r.p.ccRollen || '').length > 60 ? '…' : ''}</span>` : '<span class="muted">–</span>'},
       {key: 'x', label: '', ns: 1, h: r => `${ohne ? `<button class="btn sm" data-act="zuEdit" data-person="${r.p.id}">zuordnen</button> ` : ''}<button class="btn sm" data-act="personEdit" data-id="${r.p.id}">bearbeiten</button>`},
     ], rows, {sort: {key: 'name'}})}</div>`;
@@ -1181,7 +1185,7 @@ V.teams = () => {
           <div><div class="toolbar" style="margin-bottom:6px"><b>Personen</b><span class="sp"></span><button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button></div>
             <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns">Abrechnung</th><th class="ns n">Menge × Ansatz</th><th class="ns n">Budget</th><th class="ns n">Ist 1. HJ</th><th class="ns n">Ist 2. HJ</th><th class="ns"></th></tr></thead><tbody>
             ${besetzung.filter(b => b.teamId === t.id).map(b => `<tr><td>${esc(`${b.nachname || ''} ${b.vorname || ''}`.trim() || 'offen')}</td><td>${esc(b.rolle || b.funktion || '')}</td><td colspan="6" class="muted">Beträge nur für Leitung sichtbar</td></tr>`).join('')}
-            ${zs.map(z => `<tr><td>${z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer">${esc(pnameRev(idx.p[z.personId]))}</a>` : '<span class="tag red">offen</span>'}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${menge(z)}</td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">Noch keine Personen</td></tr>'}
+            ${zs.map(z => `<tr><td>${z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer">${esc(pnameRev(idx.p[z.personId]))}</a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${menge(z)}</td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">Noch keine Personen</td></tr>'}
             </tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(i1)}</td><td class="n">${chf0(i2)}</td><td></td></tr></tfoot></table></div></div>
           <div><div class="toolbar" style="margin-bottom:6px"><b>Budgetpositionen</b><span class="sp"></span><button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button></div>
             <div class="tw" style="max-height:none"><table class="bpos"><tbody>${posRows || '<tr><td class="empty">Kein Teambudget erfasst</td></tr>'}</tbody>
@@ -1327,7 +1331,7 @@ function zuEdit(id, preTeam, prePerson){
     <div class="calc" style="background:none;padding:0;font-weight:600" data-show="einheiten">Pro Einheit</div>
     ${ff('trainings', 'Trainings / Jahr', z.trainings, 'number', 'x-einheiten')}${ff('spiele', 'Spiele / Jahr', z.spiele, 'number', 'x-einheiten')}${ff('einheitenBudget', 'Einheiten Budget', z.einheitenBudget, 'number', 'x-einheiten')}
     ${ff('grund', 'Grundbeitrag', z.grund, 'number', 'x-einheiten')}
-    <label class="x-einheiten">J+S${jsAuto() ? ' (automatisch)' : ''}<input name="js" type="number" step="any" value="${esc(jsAuto() ? (z.personId ? jsWert(z.personId, s) : jsBetrag()) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist><span class="hint" id="jsInfo">${jsInfo(z.personId, s)}</span></label>
+    <label class="x-einheiten"><span id="jsLbl" class="lbl-js ${z.personId ? jsStatus(idx.p[z.personId], s).k : ''}">J+S${jsAuto() ? ' (automatisch)' : ''}</span><input name="js" type="number" step="any" value="${esc(jsAuto() ? (z.personId ? jsWert(z.personId, s) : jsBetrag()) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist><span class="hint" id="jsInfo">${jsInfo(z.personId, s)}</span></label>
     <label class="x-einheiten">Vereinstreue<input name="treue" type="number" step="any" value="${esc(z.treue)}"><button type="button" class="btn sm" data-act="treueCalc" style="margin-top:3px">aus Eintrittsjahr</button></label>
     ${ff('faktor', 'Faktor', z.faktor, 'number', 'x-einheiten')}
     ${ff('pauschaleH1', 'Pauschale 1. HJ', z.pauschaleH1, 'number', 'x-pauschal')}${ff('pauschaleH2', 'Pauschale 2. HJ', z.pauschaleH2, 'number', 'x-pauschal')}
@@ -1354,7 +1358,7 @@ function zuEdit(id, preTeam, prePerson){
   };
   const form = $('#zuForm');
   form.addEventListener('input', e => {
-    if (e.target.name === 'personId') $('#jsInfo').innerHTML = jsInfo(e.target.value, s);
+    if (e.target.name === 'personId') { $('#jsInfo').innerHTML = jsInfo(e.target.value, s); $('#jsLbl').className = 'lbl-js ' + (e.target.value ? jsStatus(idx.p[e.target.value], s).k : ''); }
     if (e.target.name === 'personId' && jsAuto()) form.querySelector('[name=js]').value = e.target.value ? jsWert(e.target.value, s) : jsBetrag();
     if (e.target.name === 'trainings' || e.target.name === 'spiele') form.querySelector('[name=einheitenBudget]').value = num(form.querySelector('[name=trainings]').value) + num(form.querySelector('[name=spiele]').value);
     if (e.target.name === 'funktionId' && !id) { const f = idx.f[e.target.value]; if (f?.abrechnung === 'pauschal') { form.querySelector('[name=pauschaleH1]').value = f.pauschaleHJ; form.querySelector('[name=pauschaleH2]').value = f.pauschaleHJ; } }
@@ -1531,7 +1535,7 @@ function teamDetail(id){
   const zs = s.zuordnungen.filter(z => z.teamId === id);
   dialog(`${t.name} – ${s.name}`, `<h4 style="margin-top:0">Eckdaten</h4><div class="form">${ECK.map(([k, l]) => ff('eck.' + k, l, ek[k] ?? '', 'number')).join('')}</div>
     ${groups.map(g => `<h4>${esc(g)}</h4><div class="form">${D.budgetPositionen.filter(p => p.gruppe === g).map(p => ff('pos.' + p.id, p.name, tb[p.id] ?? '', 'number')).join('')}</div>`).join('')}
-    <h4>Personen (${zs.length})</h4>${table('td', [{key: 'p', label: 'Person', v: r => pnameRev(idx.p[r.personId])}, {key: 'f', label: 'Funktion', v: r => r.rolle || fname(r.funktionId)}, {key: 'b', label: 'Budget', n: 1, v: r => budget(r), h: r => chf0(budget(r))}, {key: 'i', label: 'Ist', n: 1, v: r => istJahr(s, r), h: r => chf0(istJahr(s, r))}], zs)}`,
+    <h4>Personen (${zs.length})</h4>${table('td', [{key: 'p', label: 'Person', v: r => pnameRev(idx.p[r.personId]), h: r => esc(pnameRev(idx.p[r.personId])) + jsBadge(idx.p[r.personId], s, r)}, {key: 'f', label: 'Funktion', v: r => r.rolle || fname(r.funktionId)}, {key: 'b', label: 'Budget', n: 1, v: r => budget(r), h: r => chf0(budget(r))}, {key: 'i', label: 'Ist', n: 1, v: r => istJahr(s, r), h: r => chf0(istJahr(s, r))}], zs)}`,
     null, (rv, f) => {
       const nb = {}, ne = {};
       Object.entries(f).forEach(([k, v]) => { if (!isSet(v)) return; if (k.startsWith('pos.')) nb[k.slice(4)] = num(v); if (k.startsWith('eck.')) ne[k.slice(4)] = num(v); });
