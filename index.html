@@ -253,6 +253,9 @@ function jsSync(){
   D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = z.personId ? jsWert(z.personId, s) : jsBetrag(); if (num(z.js) !== v) { z.js = v; n++; } }));
   return n;
 }
+/* Ansatz effektiv: bei manuellem Budget = Budget manuell ÷ Einheiten Budget (gilt auch für die Abrechnung) */
+const ansatzM = z => art(z) === 'einheiten' && isSet(z.budgetManuell) && num(z.einheitenBudget) > 0;
+const ansatzEff = z => ansatzM(z) ? num(z.budgetManuell) / num(z.einheitenBudget) : ansatz(z);
 const ansatzE = z => num(z.ansatzEinsatz) || num(idx.f[z.funktionId]?.ansatzEinsatz);
 function bonusE(z, n){ const f = idx.f[z.funktionId]; return f && num(f.bonusAb) > 0 && n >= num(f.bonusAb) ? num(f.bonus) : 0; }
 function budgetCalc(z){
@@ -266,7 +269,7 @@ const budget = z => isSet(z.budgetManuell) ? num(z.budgetManuell) : budgetCalc(z
 const erf = (s, hj, zid) => (s.erfassung[hj] || {})[zid];
 function istCalc(z, hj, e){
   switch (art(z)) {
-    case 'einheiten': return num(e.einheiten) * ansatz(z);
+    case 'einheiten': return num(e.einheiten) * ansatzEff(z);
     case 'einsatz': { const n = num(e.einsaetze); return n * ansatzE(z) + bonusE(z, n); }
     default: return e.ok ? num(z['pauschale' + hj]) : 0;
   }
@@ -282,7 +285,7 @@ function detailText(z, hj, e){
   let t;
   if (isSet(e.manuell)) t = 'Betrag manuell';
   else switch (art(z)) {
-    case 'einheiten': t = `${num(e.einheiten)} Einheiten × CHF ${chf(ansatz(z))}`; break;
+    case 'einheiten': t = `${num(e.einheiten)} Einheiten × CHF ${chf(ansatzEff(z))}`; break;
     case 'einsatz': { const n = num(e.einsaetze), b = bonusE(z, n); t = `${n} Einsätze × CHF ${chf(ansatzE(z))}` + (b ? ` + Pauschale CHF ${chf0(b)}` : ''); break; }
     default: t = 'Pauschale ' + HJk[hj];
   }
@@ -1012,7 +1015,7 @@ V.personenbudget = () => {
       {key: 'js', label: 'J+S', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.js) : '', h: r => art(r.z) === 'einheiten' ? num(r.z.js) : ''},
       {key: 'treue', label: 'Treue', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.treue) : ''},
       {key: 'faktor', label: 'Faktor', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.faktor) : ''},
-      {key: 'ansatz', label: 'Ansatz', n: 1, v: r => art(r.z) === 'einheiten' ? ansatz(r.z) : art(r.z) === 'einsatz' ? ansatzE(r.z) : 0, h: r => art(r.z) === 'einheiten' ? chf(ansatz(r.z)) : art(r.z) === 'einsatz' ? chf(ansatzE(r.z)) : ''},
+      {key: 'ansatz', label: 'Ansatz', n: 1, v: r => art(r.z) === 'einheiten' ? ansatzEff(r.z) : art(r.z) === 'einsatz' ? ansatzE(r.z) : 0, h: r => art(r.z) === 'einheiten' ? (ansatzM(r.z) ? `<span title="aus Budget manuell ÷ Einheiten (berechnet wäre ${chf(ansatz(r.z))})">${chf(ansatzEff(r.z))} <span class="tag">m</span></span>` : chf(ansatz(r.z))) : art(r.z) === 'einsatz' ? chf(ansatzE(r.z)) : ''},
       {key: 'menge', label: 'Menge Budget', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.einheitenBudget) : art(r.z) === 'einsatz' ? num(r.z.budgetEinsaetze) : '', h: r => art(r.z) === 'einheiten' ? num(r.z.einheitenBudget) + ' Einh.' : art(r.z) === 'einsatz' ? num(r.z.budgetEinsaetze) + ' Eins.' : `${chf0(r.z.pauschaleH1)} / ${chf0(r.z.pauschaleH2)}`},
       {key: 'budget', label: 'Budget Jahr', n: 1, v: r => budget(r.z), h: r => `<b>${chf0(budget(r.z))}</b>${isSet(r.z.budgetManuell) ? ' <span class="tag" title="Betrag manuell gesetzt">m</span>' : ''}`},
       {key: 'ist', label: 'Ist (1.+2. HJ)', n: 1, v: r => istJahr(s, r.z), h: r => chf0(istJahr(s, r.z))},
@@ -1042,7 +1045,7 @@ V.erfassung = () => {
       {key: 'team', label: 'Team', v: r => tname(r.z.teamId)},
       {key: 'fkt', label: 'Funktion', v: r => r.z.rolle || fname(r.z.funktionId)},
       {key: 'art', label: 'Art', v: r => art(r.z), h: r => `<span class="tag ${ARTtag[art(r.z)]}">${ART[art(r.z)]}</span>`},
-      {key: 'menge', label: 'Einheiten / Einsätze / OK', ns: 1, h: r => art(r.z) === 'einheiten' ? inp(r, 'einheiten') + ` <span class="hint">× ${chf(ansatz(r.z))}</span>` : art(r.z) === 'einsatz' ? inp(r, 'einsaetze') + ` <span class="hint">× ${chf(ansatzE(r.z))}</span>` : `<label><input type="checkbox" data-erf="${r.z.id}" data-f="ok" ${r.e.ok ? 'checked' : ''}> ${chf0(r.z['pauschale' + hj])}</label>`},
+      {key: 'menge', label: 'Einheiten / Einsätze / OK', ns: 1, h: r => art(r.z) === 'einheiten' ? inp(r, 'einheiten') + ` <span class="hint">× ${chf(ansatzEff(r.z))}${ansatzM(r.z) ? ' (m)' : ''}</span>` : art(r.z) === 'einsatz' ? inp(r, 'einsaetze') + ` <span class="hint">× ${chf(ansatzE(r.z))}</span>` : `<label><input type="checkbox" data-erf="${r.z.id}" data-f="ok" ${r.e.ok ? 'checked' : ''}> ${chf0(r.z['pauschale' + hj])}</label>`},
       {key: 'budgetHj', label: 'Budget Einh./HJ', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.einheitenBudget) / 2 : '', h: r => art(r.z) === 'einheiten' ? `<span class="muted">${num(r.z.einheitenBudget) / 2}</span>` : ''},
       {key: 'manuell', label: 'Betrag manuell', ns: 1, h: r => inp(r, 'manuell', 85)},
       {key: 'korrektur', label: 'Korrektur ±', ns: 1, h: r => inp(r, 'korrektur', 75)},
@@ -1105,7 +1108,7 @@ V.statistik = () => {
     const js = tz.filter(z => jsAuto() ? num(z.js) > 0 : num(z.js) >= 10).length;
     const einhB = tz.reduce((a, z) => a + num(z.einheitenBudget), 0);
     const einh = hj => tz.reduce((a, z) => a + num(erf(s, hj, z.id)?.einheiten), 0);
-    const avgA = tz.length ? tz.reduce((a, z) => a + ansatz(z), 0) / tz.length : 0;
+    const avgA = tz.length ? tz.reduce((a, z) => a + ansatzEff(z), 0) / tz.length : 0;
     const treueJahre = v => { const st = D.einstellungen.treueStufen || []; const i = st.findIndex(x => num(x.wert) === v); if (i < 0) return 'manuell'; const von = i ? num(st[i - 1].bis) + 1 : 0, bis = num(st[i].bis); return bis >= 99 ? `ab ${von} Jahren` : von === bis ? `${von} Jahr${von === 1 ? '' : 'e'}` : `${von}–${bis} Jahre`; };
     const dist = (k, vals) => vals.map(v => ({l: k === 'Treue' ? `Treue ${v} (${treueJahre(v)})` : `${k} ${v}`, a: tz.filter(z => num(z[k === 'Treue' ? 'treue' : k === 'J+S' ? 'js' : 'faktor']) === v).length})).map(x => ({...x, t: x.a + ' Zuordnungen'}));
     const uniq = k => [...new Set(tz.map(z => num(z[k])))].sort((a, b) => a - b);
@@ -1194,7 +1197,7 @@ V.teams = () => {
     const pb = zs.reduce((a, z) => a + budget(z), 0), i1 = zs.reduce((a, z) => a + ist(s, z, 'H1'), 0), i2 = zs.reduce((a, z) => a + ist(s, z, 'H2'), 0);
     sumTb += aufw; sumPb += pb; sumIst += i1 + i2; sumN += zs.length;
     const open = q ? true : !!ui.open[t.id];
-    const menge = z => art(z) === 'einheiten' ? `${num(z.einheitenBudget)} Einh. × ${chf(ansatz(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`;
+    const menge = z => art(z) === 'einheiten' ? `${num(z.einheitenBudget)} Einh. × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`;
     const posRows = groups.map(g => {
       const ps = D.budgetPositionen.filter(p => p.gruppe === g && num(tb[p.id]));
       if (!ps.length) return '';
@@ -1384,7 +1387,7 @@ function zuEdit(id, preTeam, prePerson){
     const f = formData(); const t = applyZu({...z}, f); const a = art(t);
     document.querySelectorAll('#zuForm [class*="x-"]').forEach(el => el.style.display = el.classList.contains('x-' + a) ? '' : 'none');
     document.querySelectorAll('#zuForm [data-show]').forEach(el => el.style.display = el.dataset.show === a ? '' : 'none');
-    $('#zuCalc').innerHTML = (a === 'einheiten' ? `Ansatz pro Einheit: (${num(t.grund)} + ${num(t.js)} + ${num(t.treue)}) × ${num(t.faktor)} = <b>CHF ${chf(ansatz(t))}</b><br>` : a === 'einsatz' ? `Ansatz pro Einsatz: <b>CHF ${chf(ansatzE(t))}</b><br>` : '') +
+    $('#zuCalc').innerHTML = (a === 'einheiten' ? `Ansatz pro Einheit: (${num(t.grund)} + ${num(t.js)} + ${num(t.treue)}) × ${num(t.faktor)} = <b>CHF ${chf(ansatz(t))}</b><br>${ansatzM(t) ? `Mit Budget manuell: CHF ${chf(t.budgetManuell)} ÷ ${num(t.einheitenBudget)} Einheiten = <b>CHF ${chf(ansatzEff(t))} pro Einheit</b> (gilt für Budget und Abrechnung)<br>` : ''}` : a === 'einsatz' ? `Ansatz pro Einsatz: <b>CHF ${chf(ansatzE(t))}</b><br>` : '') +
       `Budget berechnet: CHF ${chf(budgetCalc(t))}` + (isSet(t.budgetManuell) ? ` · <b>Budget manuell: CHF ${chf(t.budgetManuell)}</b>` : ` · <b>Jahresbudget: CHF ${chf(budget(t))}</b>`);
   };
   const form = $('#zuForm');
@@ -1806,7 +1809,7 @@ const csv = rows => '﻿' + rows.map(r => r.map(v => { const s = String(v ?? '')
 const f2 = v => (Math.round(num(v) * 100) / 100).toFixed(2);
 const EXP = {
   csvPersonen: () => download('Personen.csv', csv([['ID', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'E-Mail', 'Telefon', 'IBAN', 'AHV-Nr', 'AHV', 'Eintritt', 'Aktiv', 'Notiz']].concat(D.personen.map(p => [p.id, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.email, p.telefon, p.iban, p.ahvNr, p.ahvPflicht, p.eintritt, p.aktiv !== false ? 'ja' : 'nein', p.notiz]))), 'text/csv'),
-  csvZuordnungen: () => { const s = S(); download(`Budget_Personen_${s.id}.csv`, csv([['Person', 'Team', 'Funktion', 'Abrechnung', 'Einheiten Budget', 'Grund', 'J+S', 'Treue', 'Faktor', 'Ansatz', 'Pauschale 1. HJ', 'Pauschale 2. HJ', 'Budget', 'Ist 1. HJ', 'Ist 2. HJ', 'Notiz']].concat(s.zuordnungen.map(z => [pname(idx.p[z.personId]), tname(z.teamId), z.rolle || fname(z.funktionId), ART[art(z)], z.einheitenBudget, z.grund, z.js, z.treue, z.faktor, f2(ansatz(z)), z.pauschaleH1, z.pauschaleH2, f2(budget(z)), f2(ist(s, z, 'H1')), f2(ist(s, z, 'H2')), z.notiz]))), 'text/csv'); },
+  csvZuordnungen: () => { const s = S(); download(`Budget_Personen_${s.id}.csv`, csv([['Person', 'Team', 'Funktion', 'Abrechnung', 'Einheiten Budget', 'Grund', 'J+S', 'Treue', 'Faktor', 'Ansatz', 'Pauschale 1. HJ', 'Pauschale 2. HJ', 'Budget', 'Ist 1. HJ', 'Ist 2. HJ', 'Notiz']].concat(s.zuordnungen.map(z => [pname(idx.p[z.personId]), tname(z.teamId), z.rolle || fname(z.funktionId), ART[art(z)], z.einheitenBudget, z.grund, z.js, z.treue, z.faktor, f2(ansatzEff(z)), z.pauschaleH1, z.pauschaleH2, f2(budget(z)), f2(ist(s, z, 'H1')), f2(ist(s, z, 'H2')), z.notiz]))), 'text/csv'); },
   csvTeams: () => { const s = S(); download(`Budget_Teams_${s.id}.csv`, csv([['Team', 'Kategorie'].concat(D.budgetPositionen.map(p => `${p.gruppe}: ${p.name}`), ['Aufwand', 'Ertrag', 'DB'])].concat(D.teams.map(t => [t.name, t.kategorie].concat(D.budgetPositionen.map(p => num((s.teamBudget[t.id] || {})[p.id])), [teamAufwand(s, t.id), teamErtrag(s, t.id), teamErtrag(s, t.id) - teamAufwand(s, t.id)])))), 'text/csv'); },
   csvAuszahlung: () => { const s = S(); download(`Auszahlung_${s.id}_${ui.hj}.csv`, csv([['Beleg-Nr', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'IBAN', 'Funktionen', 'Brutto', 'Spesenanteil', 'Lohnanteil', 'AHV-Abzug', 'Netto', 'Status', 'Datum']].concat(personenMitBetrag(s, ui.hj).map(({p, a}) => [`${s.id}-${ui.hj}-${p.id}`, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.iban, a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), f2(a.brutto), f2(a.spesen), f2(a.lohn), f2(a.ahv), f2(a.netto), s.belege[ui.hj]?.[p.id]?.status || 'offen', s.belege[ui.hj]?.[p.id]?.datum || '']))), 'text/csv'); },
   exportJson: () => download(`fcf_daten_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(D, null, 1), 'application/json'),
