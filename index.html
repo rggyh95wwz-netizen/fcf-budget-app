@@ -146,6 +146,7 @@ details.stamm>summary{cursor:pointer}
 .beleg{background:#fff;color:#111;width:210mm;min-height:290mm;padding:18mm 18mm 14mm;margin:0 auto 20px;font-size:10.5pt;position:relative}
 .beleg .bh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #c8102e;padding-bottom:10px}
 .beleg .club{font-size:16pt;font-weight:800;color:#c8102e}
+.beleg .clubw{display:flex;align-items:center;gap:12px}.beleg .blogo{width:46px;height:54px;object-fit:contain}
 .beleg .club small{display:block;font-size:9pt;color:#444;font-weight:400}
 .beleg .meta{text-align:right;font-size:9pt;color:#333}
 .beleg .addr{margin:16mm 0 10mm;min-height:28mm;font-size:11pt}
@@ -1775,7 +1776,7 @@ function belegHTML(s, pid, hj){
   const nr = `${s.id}-${hj}-${pid}`;
   const datum = b.datum ? new Date(b.datum).toLocaleDateString('de-CH') : new Date().toLocaleDateString('de-CH');
   return `<div class="beleg">
-    <div class="bh"><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div>
+    <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
       <div class="meta">Beleg-Nr. <b>${esc(nr)}</b><br>Datum: ${esc(datum)}<br>${b.status === 'ausbezahlt' ? '<b>ausbezahlt</b>' : 'zur Auszahlung'}</div></div>
     <div class="addr">${esc(p.anrede || '')}<br><b>${esc(pname(p))}</b><br>${esc(p.adresse || '')}<br>${esc(`${p.plz || ''} ${p.ort || ''}`.trim())}</div>
     <h2>Abrechnung Entschädigung ${esc(HJ[hj])}</h2>
