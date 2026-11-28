@@ -77,6 +77,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.ein{background:#1d2a48;color:#9bb7f5;border-color:transparent}}
 .jsb{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;letter-spacing:.2px;white-space:nowrap}.jsb.ok{background:var(--ok);color:#fff}.jsb.warn{background:var(--warn);color:#fff}.jsb.red{background:var(--accent);color:#fff}.jsb.dip{background:color-mix(in srgb,#3b6fe0 16%,var(--panel));color:color-mix(in srgb,#3b6fe0 75%,var(--text));border:1px solid color-mix(in srgb,#3b6fe0 35%,var(--panel))}.jsb.none{background:transparent;color:var(--muted);border:1px solid var(--line)}.lbl-js.ok{color:var(--ok)}.lbl-js.warn{color:var(--warn)}.lbl-js.red{color:var(--accent)}
+.ccc{display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px}
 .muted{color:var(--muted)}.pos{color:var(--ok)}.neg{color:var(--accent)}
 .bars .row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;padding:4px 0}
 .bars .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1423,7 +1424,7 @@ function liste(key){
   return own ? own : key === 'kategorien' ? used : used.sort((a, b) => a.localeCompare(b, 'de'));
 }
 const listSel = (name, label, key, val) => fs(name, label, val || '', [['', '– wählen –']].concat([...new Set(liste(key).concat(val ? [val] : []))].map(x => [x, x])));
-const ccSpalte = p => p && (p.ccId || p.ccRollen) ? `<span class="muted" title="${esc(p.ccRollen || '')}">${esc((p.ccRollen || 'verknüpft').slice(0, 60))}${(p.ccRollen || '').length > 60 ? '…' : ''}</span>` : '<span class="muted">–</span>';
+const ccSpalte = p => p && (p.ccId || p.ccRollen) ? `<span class="muted ccc" title="${esc((p.ccRollen || '').split('; ').join('\n'))}">${esc(p.ccRollen || 'verknüpft')}</span>` : '<span class="muted">–</span>';
 /* ---------- Club Corner Import: Personen abgleichen (Stammdaten), Zuteilung bleibt manuell ---------- */
 const CC_FELDER = [['anrede', 'Anrede'], ['adresse', 'Adresse'], ['plz', 'PLZ'], ['ort', 'Ort'], ['email', 'E-Mail'], ['telefon', 'Telefon'], ['geburtsdatum', 'Geburtsdatum'], ['ahvNr', 'AHV-Nr.'], ['iban', 'IBAN'], ['jsDiplom', 'Diplom'], ['jsBis', 'J+S gültig bis']];
 const ccNorm = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
