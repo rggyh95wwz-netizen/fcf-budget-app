@@ -234,6 +234,8 @@ const jsAuto = () => !!D.einstellungen.jsAuto;
 const jsBetrag = () => isSet(D.einstellungen.jsBetrag) ? num(D.einstellungen.jsBetrag) : 10;
 const jsGueltig = (p, s) => { const d = jsDatum(p?.jsBis); return !!d && d >= saisonStart(s); };
 const jsWert = (personId, s) => jsGueltig(idx.p[personId], s) ? jsBetrag() : 0;
+const jsInfo = (personId, s) => { const p = idx.p[personId]; if (!p) return ''; if (!jsDatum(p.jsBis)) return '<span class="tag red">kein J+S-Datum</span>';
+  return jsGueltig(p, s) ? `<span class="tag pau">J+S gültig bis ${esc(p.jsBis)}</span>` : `<span class="tag red">J+S abgelaufen ${esc(p.jsBis)}</span>`; };
 function jsSync(){
   if (!jsAuto()) return 0; let n = 0;
   D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = z.personId ? jsWert(z.personId, s) : jsBetrag(); if (num(z.js) !== v) { z.js = v; n++; } }));
@@ -1325,7 +1327,7 @@ function zuEdit(id, preTeam, prePerson){
     <div class="calc" style="background:none;padding:0;font-weight:600" data-show="einheiten">Pro Einheit</div>
     ${ff('trainings', 'Trainings / Jahr', z.trainings, 'number', 'x-einheiten')}${ff('spiele', 'Spiele / Jahr', z.spiele, 'number', 'x-einheiten')}${ff('einheitenBudget', 'Einheiten Budget', z.einheitenBudget, 'number', 'x-einheiten')}
     ${ff('grund', 'Grundbeitrag', z.grund, 'number', 'x-einheiten')}
-    <label class="x-einheiten">J+S${jsAuto() ? ' (automatisch)' : ''}<input name="js" type="number" step="any" value="${esc(jsAuto() ? (z.personId ? jsWert(z.personId, s) : jsBetrag()) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist></label>
+    <label class="x-einheiten">J+S${jsAuto() ? ' (automatisch)' : ''}<input name="js" type="number" step="any" value="${esc(jsAuto() ? (z.personId ? jsWert(z.personId, s) : jsBetrag()) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist><span class="hint" id="jsInfo">${jsInfo(z.personId, s)}</span></label>
     <label class="x-einheiten">Vereinstreue<input name="treue" type="number" step="any" value="${esc(z.treue)}"><button type="button" class="btn sm" data-act="treueCalc" style="margin-top:3px">aus Eintrittsjahr</button></label>
     ${ff('faktor', 'Faktor', z.faktor, 'number', 'x-einheiten')}
     ${ff('pauschaleH1', 'Pauschale 1. HJ', z.pauschaleH1, 'number', 'x-pauschal')}${ff('pauschaleH2', 'Pauschale 2. HJ', z.pauschaleH2, 'number', 'x-pauschal')}
@@ -1352,6 +1354,7 @@ function zuEdit(id, preTeam, prePerson){
   };
   const form = $('#zuForm');
   form.addEventListener('input', e => {
+    if (e.target.name === 'personId') $('#jsInfo').innerHTML = jsInfo(e.target.value, s);
     if (e.target.name === 'personId' && jsAuto()) form.querySelector('[name=js]').value = e.target.value ? jsWert(e.target.value, s) : jsBetrag();
     if (e.target.name === 'trainings' || e.target.name === 'spiele') form.querySelector('[name=einheitenBudget]').value = num(form.querySelector('[name=trainings]').value) + num(form.querySelector('[name=spiele]').value);
     if (e.target.name === 'funktionId' && !id) { const f = idx.f[e.target.value]; if (f?.abrechnung === 'pauschal') { form.querySelector('[name=pauschaleH1]').value = f.pauschaleHJ; form.querySelector('[name=pauschaleH2]').value = f.pauschaleHJ; } }
