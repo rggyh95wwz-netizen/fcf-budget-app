@@ -78,6 +78,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.ein{background:#1d2a48;color:#9bb7f5;border-color:transparent}}
 .jsb{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;letter-spacing:.2px;white-space:nowrap}.jsb.ok{background:var(--ok);color:#fff}.jsb.warn{background:var(--warn);color:#fff}.jsb.red{background:var(--accent);color:#fff}.jsb.dip{background:color-mix(in srgb,#3b6fe0 16%,var(--panel));color:color-mix(in srgb,#3b6fe0 75%,var(--text));border:1px solid color-mix(in srgb,#3b6fe0 35%,var(--panel))}.jsb.none{background:transparent;color:var(--muted);border:1px solid var(--line)}.lbl-js.ok{color:var(--ok)}.lbl-js.warn{color:var(--warn)}.lbl-js.red{color:var(--accent)}
 .ccc{display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px;cursor:pointer}.ccc.auf{max-width:420px;white-space:normal}
+tr.zwd td{border-top:0}tr.zwd td:first-child{font-size:12px}
 .muted{color:var(--muted)}.pos{color:var(--ok)}.neg{color:var(--accent)}
 .bars .row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;padding:4px 0}
 .bars .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1191,7 +1192,9 @@ V.teams = () => {
   const kats = [...new Set(teams.map(t => t.kategorie || 'Ohne Kategorie'))];
   let sumTb = 0, sumPb = 0, sumIst = 0, sumN = 0;
   const block = t => {
-    const zs = s.zuordnungen.filter(z => z.teamId === t.id).sort((a, b) => (fname(a.funktionId) + pnameRev(idx.p[a.personId])).localeCompare(fname(b.funktionId) + pnameRev(idx.p[b.personId]), 'de'));
+    const zs0 = s.zuordnungen.filter(z => z.teamId === t.id).sort((a, b) => (fname(a.funktionId) + pnameRev(idx.p[a.personId])).localeCompare(fname(b.funktionId) + pnameRev(idx.p[b.personId]), 'de'));
+    const zs = []; zs0.forEach(z => { if (zs.includes(z)) return; zs.push(z); if (z.personId) zs0.filter(y => y !== z && y.personId === z.personId).forEach(y => zs.push(y)); });
+    const nPers = new Set(zs.map(z => z.personId || z.id)).size;
     const hit = !q || t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q) || zs.some(z => pname(idx.p[z.personId]).toLowerCase().includes(q));
     if (!hit) return '';
     const tb = s.teamBudget[t.id] || {}, ek = s.teamEckdaten[t.id] || {};
@@ -1209,7 +1212,7 @@ V.teams = () => {
     const eck = [['spieler', 'Spieler/innen'], ['einheiten', 'Einheiten/Jahr'], ['staff', 'Staff'], ['trainingsProWoche', 'Trainings/Woche'], ['meisterschaft', 'Meisterschaftsspiele']].filter(([k]) => isSet(ek[k])).map(([k, l]) => `${l}: <b>${num(ek[k])}</b>`).join(' · ');
     return `<details class="team" data-team="${t.id}" ${open ? 'open' : ''}>
       <summary><span class="chev">▸</span><span class="tn">${esc(t.name)} <span class="muted" style="font-weight:400">${esc(t.id)}</span>${t.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}</span>
-        <span class="tk"><small>Personen</small>${zs.length + besetzung.filter(b => b.teamId === t.id).length}</span>
+        <span class="tk"><small>Personen</small>${nPers + besetzung.filter(b => b.teamId === t.id).length}</span>
         <span class="tk"><small>Teambudget</small>${chf0(aufw)}</span>
         <span class="tk"><small>Betreuung</small>${chf0(betr)}</span>
         <span class="tk"><small>Budget Personen</small>${chf0(pb)}</span>
@@ -1221,7 +1224,7 @@ V.teams = () => {
           <div><div class="toolbar" style="margin-bottom:6px"><b>Personen</b><span class="sp"></span><button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button></div>
             <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns">Club Corner</th><th class="ns">Abrechnung</th><th class="ns n">Menge × Ansatz</th><th class="ns n">Budget</th><th class="ns n">Ist 1. HJ</th><th class="ns n">Ist 2. HJ</th><th class="ns"></th></tr></thead><tbody>
             ${besetzung.filter(b => b.teamId === t.id).map(b => `<tr><td>${esc(`${b.nachname || ''} ${b.vorname || ''}`.trim() || 'offen')}</td><td>${esc(b.rolle || b.funktion || '')}</td><td></td><td colspan="6" class="muted">Beträge nur für Leitung sichtbar</td></tr>`).join('')}
-            ${zs.map(z => `<tr><td>${z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer">${esc(pnameRev(idx.p[z.personId]))}</a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td>${ccSpalte(idx.p[z.personId])}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${menge(z)}</td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">Noch keine Personen</td></tr>'}
+            ${zs.map((z, i) => { const wd = i > 0 && z.personId && zs[i - 1].personId === z.personId; return `<tr${wd ? ' class="zwd"' : ''}><td>${wd ? '<span class="muted" style="padding-left:14px">↳ 2. Funktion</span>' : z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer">${esc(pnameRev(idx.p[z.personId]))}</a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td>${wd ? '' : ccSpalte(idx.p[z.personId])}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${menge(z)}</td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Noch keine Personen</td></tr>'}
             </tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(i1)}</td><td class="n">${chf0(i2)}</td><td></td></tr></tfoot></table></div></div>
           <div><div class="toolbar" style="margin-bottom:6px"><b>Budgetpositionen</b><span class="sp"></span><button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button></div>
             <div class="tw" style="max-height:none"><table class="bpos"><tbody>${posRows || '<tr><td class="empty">Kein Teambudget erfasst</td></tr>'}</tbody>
