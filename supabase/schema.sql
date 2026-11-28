@@ -310,3 +310,8 @@ begin
     if q is distinct from r.qual or c is distinct from r.with_check then execute s; end if;
   end loop;
 end $$;
+
+-- ---------- Club Corner: ID, Rollen-Hinweis, Geburtsdatum ----------
+alter table personen add column if not exists "ccId" text;
+alter table personen add column if not exists "ccRollen" text;
+alter table personen_privat add column if not exists geburtsdatum text;
