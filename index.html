@@ -1106,11 +1106,33 @@ V.statistik = () => {
     const einhB = tz.reduce((a, z) => a + num(z.einheitenBudget), 0);
     const einh = hj => tz.reduce((a, z) => a + num(erf(s, hj, z.id)?.einheiten), 0);
     const avgA = tz.length ? tz.reduce((a, z) => a + ansatz(z), 0) / tz.length : 0;
-    const dist = (k, vals) => vals.map(v => ({l: `${k} ${v}`, a: tz.filter(z => num(z[k === 'Treue' ? 'treue' : k === 'J+S' ? 'js' : 'faktor']) === v).length})).map(x => ({...x, t: x.a + ' Zuordnungen'}));
+    const treueJahre = v => { const st = D.einstellungen.treueStufen || []; const i = st.findIndex(x => num(x.wert) === v); if (i < 0) return 'manuell'; const von = i ? num(st[i - 1].bis) + 1 : 0, bis = num(st[i].bis); return bis >= 99 ? `ab ${von} Jahren` : von === bis ? `${von} Jahr${von === 1 ? '' : 'e'}` : `${von}–${bis} Jahre`; };
+    const dist = (k, vals) => vals.map(v => ({l: k === 'Treue' ? `Treue ${v} (${treueJahre(v)})` : `${k} ${v}`, a: tz.filter(z => num(z[k === 'Treue' ? 'treue' : k === 'J+S' ? 'js' : 'faktor']) === v).length})).map(x => ({...x, t: x.a + ' Zuordnungen'}));
     const uniq = k => [...new Set(tz.map(z => num(z[k])))].sort((a, b) => a - b);
+    const tp = [...new Set(tz.map(z => z.personId).filter(Boolean))].map(id => idx.p[id]).filter(Boolean);
+    const stOf = p => jsStatus(p, s).k, nSt = k => tp.filter(p => stOf(p) === k).length;
+    const mitDip = tp.filter(p => dipRang(p) > 0).length;
+    const dipName = p => { const st = DIP_STUFEN.find(([re]) => re.test(p.jsDiplom || '')); return st ? st[1] : 'kein Diplom'; };
+    const dipDist = [...DIP_STUFEN.map(x => x[1]), 'kein Diplom'].map(k => ({l: k, a: tp.filter(p => dipName(p) === k).length})).filter(x => x.a).map(x => ({...x, t: `${x.a} Trainer · ${pct(x.a, tp.length)}`}));
+    const JSL = {ok: 'gültig ganze Saison', warn: 'läuft vor Saisonende ab', red: 'abgelaufen', none: 'kein J+S-Datum'};
+    const jsDist = Object.entries(JSL).map(([k, l]) => ({l, a: nSt(k), t: `${nSt(k)} Trainer · ${pct(nSt(k), tp.length)}`}));
+    const katRows = liste('kategorien').map(k => { const ids = new Set(tz.filter(z => idx.t[z.teamId]?.kategorie === k).map(z => z.personId).filter(Boolean)); const ps = [...ids].map(id => idx.p[id]).filter(Boolean);
+      return {k, n: ps.length, js: ps.filter(p => stOf(p) === 'ok' || stOf(p) === 'warn').length, dip: ps.filter(p => dipRang(p) > 0).length, bplus: ps.filter(p => dipRang(p) >= DIP_STUFEN.length - 3).length}; }).filter(r => r.n);
+    const faellig = new Date(new Date().getFullYear() + 1, 11, 31);
+    const bald = tp.filter(p => { const d = jsDatum(p.jsBis); return d && d <= faellig; }).sort((a, b) => jsDatum(a.jsBis) - jsDatum(b.jsBis));
     body = `<div class="kpis">
+        <div class="kpi"><div class="l">Trainer (Personen)</div><div class="v">${tp.length}</div><div class="s">mit Abrechnung pro Einheit</div></div>
+        <div class="kpi"><div class="l">J+S gültig</div><div class="v">${pct(nSt('ok') + nSt('warn'), tp.length)}</div><div class="s">${nSt('ok') + nSt('warn')} von ${tp.length}${nSt('warn') ? ` · ${nSt('warn')} laufen vor Saisonende ab` : ''}</div></div>
+        <div class="kpi"><div class="l">J+S abgelaufen / fehlt</div><div class="v">${nSt('red') + nSt('none')}</div><div class="s">${nSt('red')} abgelaufen · ${nSt('none')} ohne Datum</div></div>
+        <div class="kpi"><div class="l">Mit Trainerdiplom</div><div class="v">${pct(mitDip, tp.length)}</div><div class="s">${mitDip} von ${tp.length}</div></div>
+        <div class="kpi"><div class="l">Diplom C oder höher</div><div class="v">${tp.filter(p => dipRang(p) >= DIP_STUFEN.length - 3).length}</div><div class="s">C, C+, B, B+</div></div></div>
+      <div class="grid2"><div class="card"><h2>J+S-Status der Trainer</h2>${bars(jsDist)}</div>
+      <div class="card"><h2>Trainerdiplome (höchste Stufe)</h2>${bars(dipDist)}</div>
+      <div class="card"><h2>J+S und Diplome pro Kategorie</h2>${table('stjk', [{key: 'k', label: 'Kategorie'}, {key: 'n', label: 'Trainer', n: 1}, {key: 'js', label: 'J+S gültig', n: 1, h: r => `${r.js} <span class="muted">(${pct(r.js, r.n)})</span>`}, {key: 'dip', label: 'mit Diplom', n: 1, h: r => `${r.dip} <span class="muted">(${pct(r.dip, r.n)})</span>`}, {key: 'bplus', label: 'C oder höher', n: 1}], katRows)}</div>
+      <div class="card"><h2>J+S-Wiederholungskurs fällig <small>gültig höchstens bis ${faellig.toLocaleDateString('de-CH')}</small></h2>${bald.length ? table('stjf', [{key: 'n', label: 'Trainer', v: r => pnameRev(r), h: r => esc(pnameRev(r)) + jsBadge(r, s)}, {key: 'bis', label: 'J+S gültig bis', v: r => jsDatum(r.jsBis).getTime(), h: r => esc(r.jsBis)}, {key: 'd', label: 'Diplom', ns: 1, h: r => dipBadges(r, true)}], bald, {sort: {key: 'bis'}}) : '<p class="muted">Niemand.</p>'}</div></div>
+      <div class="kpis" style="margin-top:16px">
         <div class="kpi"><div class="l">Trainer-Zuordnungen</div><div class="v">${tz.length}</div></div>
-        <div class="kpi"><div class="l">J+S-Quote (gültig)</div><div class="v">${pct(js, tz.length)}</div><div class="s">${js} von ${tz.length}</div></div>
+        <div class="kpi"><div class="l">J+S-Quote (Zuordnungen)</div><div class="v">${pct(js, tz.length)}</div><div class="s">${js} von ${tz.length}</div></div>
         <div class="kpi"><div class="l">Ø Ansatz pro Einheit</div><div class="v">${chf(avgA)}</div></div>
         <div class="kpi"><div class="l">Einheiten Budget / Jahr</div><div class="v">${chf0(einhB)}</div></div>
         <div class="kpi"><div class="l">Einheiten erfasst 1. HJ</div><div class="v">${chf0(einh('H1'))}</div><div class="s">${pct(einh('H1'), einhB / 2)} vom HJ-Budget</div></div>
