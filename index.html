@@ -69,6 +69,7 @@ th.ns{cursor:default}
 td.n,th.n{text-align:right}
 tr:hover td{background:color-mix(in srgb,var(--panel2) 60%,transparent)}
 tfoot td{font-weight:700;background:var(--panel2);position:sticky;bottom:0}
+table.fix1 tbody td:first-child,table.fix1 tfoot td:first-child{position:sticky;left:0;background:var(--panel);z-index:1;box-shadow:1px 0 0 var(--line)}table.fix1 tfoot td:first-child{background:var(--panel2);z-index:2}table.fix1 thead th:first-child{left:0;z-index:3;box-shadow:1px 0 0 var(--line)}table.fix1 tr:hover td:first-child{background:color-mix(in srgb,var(--panel2) 60%,var(--panel))}
 td input[type=number]{width:80px;padding:3px 6px}
 td input[type=text]{width:150px;padding:3px 6px}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
@@ -828,7 +829,7 @@ function table(id, cols, rows, opt = {}){
   const head = cols.map(c => `<th class="${c.n ? 'n' : ''} ${c.ns ? 'ns' : ''}" ${c.ns ? '' : `data-act="sort" data-t="${id}" data-k="${c.key}"`}>${esc(c.label)}${st.key === c.key ? (st.dir === 'desc' ? ' ▼' : ' ▲') : ''}</th>`).join('');
   const body = rows.map(r => `<tr ${opt.rowAttr ? opt.rowAttr(r) : ''}>` + cols.map(c => `<td class="${c.n ? 'n' : ''}">${c.h ? c.h(r) : esc(c.v ? c.v(r) : r[c.key])}</td>`).join('') + '</tr>').join('');
   const foot = opt.foot ? `<tfoot><tr>${cols.map(c => `<td class="${c.n ? 'n' : ''}">${opt.foot[c.key] ?? ''}</td>`).join('')}</tr></tfoot>` : '';
-  return `<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="empty">Keine Einträge</td></tr>`}</tbody>${foot}</table></div>`;
+  return `<div class="tw"><table class="fix1"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="empty">Keine Einträge</td></tr>`}</tbody>${foot}</table></div>`;
 }
 const searchBox = (id, ph = 'Suchen …') => `<input type="search" placeholder="${ph}" data-q="${id}" value="${esc(ui.q[id] || '')}" style="min-width:220px">`;
 const match = (id, ...vals) => { const q = (ui.q[id] || '').toLowerCase().trim(); return !q || vals.join(' ').toLowerCase().includes(q); };
