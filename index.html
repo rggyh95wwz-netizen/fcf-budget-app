@@ -566,7 +566,7 @@ async function benutzerLaden(){
   const el = $('#benutzerCard'); if (!el) return;
   try {
     const rows = await sb('benutzer?select=*&order=email');
-    const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de')).map(p => [p.id, pnameRev(p)]));
+    const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
     const sel = (name, val, opts) => `<select data-ben="${name}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(val ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
     const q = (ui.q.ben || '').toLowerCase();
     const list = rows.filter(r => !q || r.email.includes(q) || pname(idx.p[r.personId]).toLowerCase().includes(q));
@@ -584,7 +584,7 @@ async function benSet(email, patch){
   catch(e){ toast(e.message); } benutzerLaden();
 }
 function benNeu(){
-  const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de')).map(p => [p.id, pnameRev(p)]));
+  const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
   dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin']])}${fs('personId', 'Person', '', pOpts)}</div>`, null,
     async (rv, f) => { if (!f.email) return; try { await sb('benutzer', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{email: f.email.trim().toLowerCase(), rolle: f.rolle, personId: f.personId || null, aktiv: true}])}); toast('Zugang erstellt'); } catch(e){ toast(e.message); } benutzerLaden(); });
 }
@@ -1359,7 +1359,7 @@ function personDetail(id){
 function zuEdit(id, preTeam, prePerson){
   const s = S();
   const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: D.einstellungen.ansatzGrund || 10, js: 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
-  const persOpts = [['', '– offen –']].concat([...D.personen].sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de')).map(p => [p.id, pnameRev(p)]));
+  const persOpts = [['', '– offen –']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
   dialog(id ? 'Zuordnung bearbeiten' : 'Neue Zuordnung', `<div class="form" id="zuForm">
     ${fs('personId', 'Person', z.personId || '', persOpts, 'w2')}${fs('teamId', 'Team', z.teamId, D.teams.map(t => [t.id, t.name]))}
     ${fs('funktionId', 'Funktion', z.funktionId, D.funktionen.map(f => [f.id, `${f.name} (${ART[f.abrechnung]})`]))}${ff('rolle', 'Bezeichnung (z. B. Haupttrainer)', z.rolle)}
@@ -1516,7 +1516,7 @@ function ccCard(){
   if (!x) return head;
   const gef = x.res.map((r, i) => ({...r, i})).filter(r => r.p), neu = x.res.map((r, i) => ({...r, i})).filter(r => !r.p);
   const mitDiff = gef.filter(r => ccDiffs(r.p, r.c).length);
-  const opts = r => `${r.kand.length ? '<option value="" selected>bitte wählen (ähnliche Person vorhanden)</option>' : ''}<option value="neu" ${r.kand.length ? '' : 'selected'}>neu anlegen</option><option value="">nicht übernehmen</option>${[...r.kand, ...D.personen.filter(p => !r.kand.includes(p))].sort((a, b) => (r.kand.includes(b) - r.kand.includes(a)) || pnameRev(a).localeCompare(pnameRev(b), 'de')).map(p => `<option value="${p.id}">= ${esc(pnameRev(p))}${r.kand.includes(p) ? ' (ähnlich)' : ''}</option>`).join('')}`;
+  const opts = r => `${r.kand.length ? '<option value="" selected>bitte wählen (ähnliche Person vorhanden)</option>' : ''}<option value="neu" ${r.kand.length ? '' : 'selected'}>neu anlegen</option><option value="">nicht übernehmen</option>${[...r.kand, ...D.personen.filter(p => !r.kand.includes(p))].sort((a, b) => (r.kand.includes(b) - r.kand.includes(a)) || pname(a).localeCompare(pname(b), 'de')).map(p => `<option value="${p.id}">= ${esc(pname(p))}${r.kand.includes(p) ? ' (ähnlich)' : ''}</option>`).join('')}`;
   return head + `<p>Gelesen: ${x.arten.map(esc).join(', ')} · <b>${x.res.length}</b> Personen mit Rolle · <b>${gef.length}</b> gefunden (${mitDiff.length} mit Änderungen) · <b>${neu.length}</b> nicht gefunden</p>
     <h3>Gefunden, mit Änderungen (${mitDiff.length})</h3>
     <div class="tw" style="max-height:420px"><table><thead><tr><th class="ns">Person</th><th class="ns">Änderungen (angehakt = übernehmen)</th></tr></thead><tbody>
