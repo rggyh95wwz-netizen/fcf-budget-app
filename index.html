@@ -1478,6 +1478,37 @@ function gsQR(text){
   gsQRLib ||= new Promise((ok, err) => { if (window.qrcode) return ok(); const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; sc.onload = ok; sc.onerror = () => { gsQRLib = null; err(new Error('QR-Code konnte nicht geladen werden')); }; document.head.appendChild(sc); });
   return gsQRLib.then(() => { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize: 5, margin: 2, scalable: true}); });
 }
+/* Gutschein als PDF (A5 quer) mit jsPDF, QR als Bild; Vorschau im Dialog mit Download */
+let gsPdfLib = null;
+function gsLadeJs(url, test){ return new Promise((ok, err) => { if (test()) return ok(); const sc = document.createElement('script'); sc.src = url; sc.onload = ok; sc.onerror = () => err(new Error('Bibliothek konnte nicht geladen werden (Internet?)')); document.head.appendChild(sc); }); }
+async function gsPDF(g){
+  gsPdfLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf).catch(e => { gsPdfLib = null; throw e; });
+  await gsPdfLib;
+  const set = gsSet(g.setId) || {}, p = idx.p[g.personId], doc = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a5'});
+  const rot = [200, 16, 46], W = 210, H = 148;
+  doc.setDrawColor(...rot); doc.setLineWidth(0.8); doc.roundedRect(8, 8, W - 16, H - 16, 4, 4);
+  doc.setTextColor(...rot); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(D.verein.name || 'FC Frauenfeld', 16, 20);
+  doc.setTextColor(17); doc.setFontSize(18); doc.text('Gutschein Trainer-Ausstattung', 16, 29);
+  doc.setFontSize(20); doc.text(`CHF ${chf(g.betrag)}`, W - 16, 29, {align: 'right'});
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90); doc.text(set.name || '', 16, 36);
+  try { await gsQR(gsLink(g.code)); const q = window.qrcode(0, 'M'); q.addData(gsLink(g.code)); q.make(); const n = q.getModuleCount(), z = 46 / n; doc.setFillColor(0, 0, 0);
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) doc.rect(16 + k * z, 42 + r * z, z + 0.02, z + 0.02, 'F'); } catch(e){ doc.setFontSize(8); doc.text('QR nicht verfügbar', 20, 64); }
+  const zeilen = [['Für', pname(p)], ['Team', tname(g.teamId)], ['Inhalt', set.inhalt || ''], ['Gültig bis', gsDatum(g.gueltigBis)], ['Shop', set.link || '']].filter(z => z[1]);
+  let y = 50; doc.setFontSize(10.5);
+  zeilen.forEach(([l, v]) => { doc.setTextColor(110); doc.text(l, 70, y); doc.setTextColor(17); const t = doc.splitTextToSize(String(v), W - 16 - 96); doc.setFont('helvetica', l === 'Für' ? 'bold' : 'normal'); doc.text(t, 96, y); doc.setFont('helvetica', 'normal'); y += 6.5 * t.length; });
+  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Code', 16, 98);
+  doc.setFont('courier', 'bold'); doc.setFontSize(18); doc.setTextColor(17); doc.text(g.code, 16, 106);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90);
+  doc.text(doc.splitTextToSize(`Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code oder öffnet ${gsLink(g.code)}, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.`, W - 32), 16, 116);
+  return doc.output('blob');
+}
+async function gsPdfVorschau(g){
+  let blob; try { blob = await gsPDF(g); } catch(e){ return toast(e.message); }
+  const url = URL.createObjectURL(blob), name = `Gutschein_${g.code}.pdf`;
+  dialog(`Gutschein ${g.code}`, `<div style="background:#e9ebef;padding:14px;border-radius:8px">${await gsGutscheinHTML(g).then(x => x.replace('max-width:640px;margin:0 auto;', 'max-width:640px;margin:0 auto;background:#fff;'))}</div>`,
+    `<button class="btn" value="cancel">Schliessen</button><a class="btn" href="${url}" target="_blank" rel="noopener" style="text-decoration:none">PDF öffnen</a><a class="btn pri" href="${url}" download="${esc(name)}" style="text-decoration:none">PDF herunterladen</a>`);
+  const dlg = $('#dlg'), alt = dlg.onclose; dlg.onclose = () => { alt?.(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+}
 async function gsGutscheinHTML(g){
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], qr = await gsQR(gsLink(g.code)).catch(() => '');
   return `<div style="font-family:Inter,system-ui,sans-serif;max-width:640px;margin:0 auto;border:2px solid #c8102e;border-radius:12px;padding:28px;color:#111">
@@ -1571,7 +1602,7 @@ const GS_ACTS = {
     const bi = matBudgetInfo(tid, GS_POS, heuteISO());
     if (bi.ist + b > bi.budget) return dialog('Bitte bestätigen', `<p>Das Ausstattungsbudget von ${esc(tname(tid))} ist ${chf0(bi.budget)}. Bereits vergeben: ${chf0(bi.ist)}, mit diesem Gutschein total <b>${chf0(bi.ist + b)}</b>, also <b class="neg">${chf0(bi.ist + b - bi.budget)} über Budget</b>.</p><p class="hint">Trotzdem erstellen?</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Trotzdem erstellen</button>', rv => { if (rv === 'ok') los(); });
     los(); },
-  gsZeigen: async id => { const g = S().gutscheine.find(x => x.id === id); if (!g) return; printHTML(await gsGutscheinHTML(g)); },
+  gsZeigen: id => { const g = S().gutscheine.find(x => x.id === id); if (g) gsPdfVorschau(g); },
   gsMailAct: id => { const g = S().gutscheine.find(x => x.id === id); if (g) gsMail(g); },
   gsDel: id => { const s = S(), g = (s.gutscheine || []).find(x => x.id === id); if (!g || !(src?.kind !== 'sb' || istAdmin())) return;
     dialog('Gutschein löschen', `<p>Gutschein <b>${esc(g.code)}</b> für ${esc(pname(idx.p[g.personId]))} (CHF ${chf0(g.betrag)}, ${GS_STATUS[gsStatus(g)][0]}) endgültig löschen?</p><p class="hint">Die Belastung im Teambudget fällt weg und der Code ist ungültig. Das kann nicht rückgängig gemacht werden. Wenn der Gutschein nur nicht mehr gelten soll, ist «stornieren» besser, dann bleibt er dokumentiert.</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Löschen</button>', rv => { if (rv !== 'ok') return; s.gutscheine = s.gutscheine.filter(x => x.id !== id); persist(); render(); toast('Gutschein gelöscht'); }); },
