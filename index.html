@@ -1481,6 +1481,8 @@ function gsQR(text){
 /* Gutschein als PDF (A5 quer) mit jsPDF, QR als Bild; Vorschau im Dialog mit Download */
 let gsPdfLib = null;
 function gsLadeJs(url, test){ return new Promise((ok, err) => { if (test()) return ok(); const sc = document.createElement('script'); sc.src = url; sc.onload = ok; sc.onerror = () => err(new Error('Bibliothek konnte nicht geladen werden (Internet?)')); document.head.appendChild(sc); }); }
+const gsUrl = u => !u ? '' : /^https?:\/\//.test(u) ? u : 'https://' + u;
+const gsHost = u => { try { return new URL(gsUrl(u)).hostname.replace(/^www\./, ''); } catch(e){ return u; } };
 async function gsPDF(g){
   gsPdfLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf).catch(e => { gsPdfLib = null; throw e; });
   await gsPdfLib;
@@ -1493,20 +1495,22 @@ async function gsPDF(g){
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90); doc.text(set.name || '', 16, 36);
   try { await gsQR(gsLink(g.code)); const q = window.qrcode(0, 'M'); q.addData(gsLink(g.code)); q.make(); const n = q.getModuleCount(), z = 46 / n; doc.setFillColor(0, 0, 0);
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) doc.rect(16 + k * z, 42 + r * z, z + 0.02, z + 0.02, 'F'); } catch(e){ doc.setFontSize(8); doc.text('QR nicht verfügbar', 20, 64); }
-  const zeilen = [['Für', pname(p)], ['Team', tname(g.teamId)], ['Inhalt', set.inhalt || ''], ['Gültig bis', gsDatum(g.gueltigBis)], ['Shop', set.link || '']].filter(z => z[1]);
+  const zeilen = [['Für', pname(p)], ['Team', tname(g.teamId)], ['Inhalt', set.inhalt || ''], ['Gültig bis', gsDatum(g.gueltigBis)]].filter(z => z[1]);
   let y = 50; doc.setFontSize(10.5);
   zeilen.forEach(([l, v]) => { doc.setTextColor(110); doc.text(l, 70, y); doc.setTextColor(17); const t = doc.splitTextToSize(String(v), W - 16 - 96); doc.setFont('helvetica', l === 'Für' ? 'bold' : 'normal'); doc.text(t, 96, y); doc.setFont('helvetica', 'normal'); y += 6.5 * t.length; });
+  if (set.link) { doc.setTextColor(110); doc.text('Shop', 70, y); doc.setTextColor(0, 87, 184); doc.textWithLink(`Zum Set im Shop (${gsHost(set.link)})`, 96, y, {url: gsUrl(set.link)}); const tw = doc.getTextWidth(`Zum Set im Shop (${gsHost(set.link)})`); doc.setDrawColor(0, 87, 184); doc.setLineWidth(0.2); doc.line(96, y + 0.8, 96 + tw, y + 0.8); }
   doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Code', 16, 98);
   doc.setFont('courier', 'bold'); doc.setFontSize(18); doc.setTextColor(17); doc.text(g.code, 16, 106);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90);
-  doc.text(doc.splitTextToSize(`Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code oder öffnet ${gsLink(g.code)}, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.`, W - 32), 16, 116);
+  doc.text(doc.splitTextToSize('Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.', W - 32), 16, 116);
+  doc.setTextColor(0, 87, 184); doc.textWithLink('Gutschein online prüfen (für den Shop)', 16, 126, {url: gsLink(g.code)});
   return doc.output('blob');
 }
 async function gsPdfVorschau(g){
   let blob; try { blob = await gsPDF(g); } catch(e){ return toast(e.message); }
   const url = URL.createObjectURL(blob), name = `Gutschein_${g.code}.pdf`;
-  dialog(`Gutschein ${g.code}`, `<div style="background:#e9ebef;padding:14px;border-radius:8px">${await gsGutscheinHTML(g).then(x => x.replace('max-width:640px;margin:0 auto;', 'max-width:640px;margin:0 auto;background:#fff;'))}</div>`,
-    `<button class="btn" value="cancel">Schliessen</button><a class="btn" href="${url}" target="_blank" rel="noopener" style="text-decoration:none">PDF öffnen</a><a class="btn pri" href="${url}" download="${esc(name)}" style="text-decoration:none">PDF herunterladen</a>`);
+  dialog(`Gutschein ${g.code}`, `<style>.gsprev td{border:0!important;background:none!important;padding:3px 12px 3px 0!important;color:inherit;vertical-align:top;word-break:break-word}.gsprev table{width:auto!important;min-width:0!important}</style><div class="gsprev" style="background:#e9ebef;padding:14px;border-radius:8px;color:#111">${await gsGutscheinHTML(g).then(x => x.replace('max-width:640px;margin:0 auto;', 'max-width:640px;margin:0 auto;background:#fff;'))}</div>`,
+    `<button class="btn" value="cancel">Schliessen</button><a class="btn" href="${url}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text)">PDF öffnen</a><a class="btn pri" href="${url}" download="${esc(name)}" style="text-decoration:none">PDF herunterladen</a>`);
   const dlg = $('#dlg'), alt = dlg.onclose; dlg.onclose = () => { alt?.(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
 }
 async function gsGutscheinHTML(g){
@@ -1516,9 +1520,9 @@ async function gsGutscheinHTML(g){
     <div style="display:flex;gap:24px;margin-top:22px;align-items:center"><div style="width:170px;height:170px;flex:none">${qr || '<div style="border:1px dashed #999;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#777;text-align:center">QR nicht verfügbar,<br>Code eingeben</div>'}</div>
       <table style="font-size:14px;border-collapse:collapse"><tr><td style="color:#666;padding:3px 12px 3px 0">Für</td><td><b>${esc(pname(p))}</b></td></tr><tr><td style="color:#666;padding:3px 12px 3px 0">Team</td><td>${esc(tname(g.teamId))}</td></tr>
       ${set.inhalt ? `<tr><td style="color:#666;padding:3px 12px 3px 0;vertical-align:top">Inhalt</td><td>${esc(set.inhalt)}</td></tr>` : ''}<tr><td style="color:#666;padding:3px 12px 3px 0">Gültig bis</td><td>${esc(gsDatum(g.gueltigBis))}</td></tr>
-      ${set.link ? `<tr><td style="color:#666;padding:3px 12px 3px 0">Shop</td><td>${esc(set.link)}</td></tr>` : ''}</table></div>
+      ${set.link ? `<tr><td style="color:#666;padding:3px 12px 3px 0">Shop</td><td><a href="${esc(gsUrl(set.link))}" target="_blank" rel="noopener" style="color:#0057b8">Zum Set im Shop (${esc(gsHost(set.link))})</a></td></tr>` : ''}</table></div>
     <div style="margin-top:22px;font-size:12px;color:#666">Code</div><div style="font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:.06em">${esc(g.code)}</div>
-    <p style="font-size:12px;color:#555;margin-top:18px">Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code oder öffnet ${esc(gsLink(g.code))}, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.</p></div>`;
+    <p style="font-size:12px;color:#555;margin-top:18px">Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.<br><a href="${esc(gsLink(g.code))}" style="color:#0057b8">Gutschein online prüfen (für den Shop)</a></p></div>`;
 }
 function gsMail(g){
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], to = (p?.email || '').trim();
