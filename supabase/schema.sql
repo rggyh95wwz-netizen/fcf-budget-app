@@ -376,3 +376,6 @@ create trigger protokoll_trg after insert or update or delete on material_buchun
 -- Fotos/Quittungen: Pfad <saison>/<teamId|MATERIAL>/mat_<id>.<ext>; Materialchef darf mat_-Dateien hochladen und lesen
 create policy belege_material_lesen on storage.objects for select to authenticated using (bucket_id = 'belege' and storage.filename(name) like 'mat\_%' and (select public.ist_material()));
 create policy belege_material_hochladen on storage.objects for insert to authenticated with check (bucket_id = 'belege' and storage.filename(name) like 'mat\_%' and (select public.ist_material()));
+-- Materialchef sieht Teambudgets und Teamausgaben aller Teams (für Budgetanzeige bei Abgabe)
+create policy material_lesen on teambudget for select to authenticated using ((select ist_material()));
+create policy material_lesen on ausgaben for select to authenticated using ((select ist_material()));

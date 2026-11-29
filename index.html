@@ -1322,6 +1322,21 @@ function matBestand(){
 /* Abgaben an ein Team in Saison/HJ als Team-Ist (gleiches Format wie ausgaben) */
 const matTeamIst = (s, tid, hj) => (D.matBuchungen || []).filter(x => x.typ === 'aus' && x.teamId === tid && x.saison === s.id && (!hj || x.halbjahr === hj))
   .map(x => ({id: x.id, datum: x.datum, positionId: x.positionId || 'material', betrag: num(x.betrag), text: `Material: ${num(x.menge)} × ${matArt(x.artikelId)?.name || x.artikelId}${x.text ? ' · ' + x.text : ''}`, beleg: x.beleg, mat: 1}));
+/* Budget und bereits Bezogenes (Teamspesen + Material) eines Teams pro Position, in der Saison des Datums */
+function matBudgetInfo(tid, pos, datum){
+  const s = D.saisons.find(x => x.id === matSaisonHJ(datum)[0]) || S();
+  return {s, budget: num((s.teamBudget[tid] || {})[pos]), ist: tsAusg(s, tid).filter(a => (a.positionId || '') === pos).reduce((a, x) => a + num(x.betrag), 0)};
+}
+function matBudgetHTML(){
+  const f = $('#matAus'); if (!f) return '';
+  const g = n => f.querySelector(`[name=${n}]`)?.value || '', tid = g('teamId'), pos = g('positionId');
+  if (!tid) return '<span class="muted">Team wählen, dann siehst du das Budget.</span>';
+  const {s, budget, ist} = matBudgetInfo(tid, pos, g('datum')), best = matBestand();
+  const neu = matZeilen(f).reduce((a, x) => { const ar = matFind(x.name); return a + (ar ? x.menge * (best[ar.id]?.preis || 0) : 0); }, 0);
+  const rest = budget - ist - neu, pn = D.budgetPositionen.find(p => p.id === pos)?.name || pos;
+  return `<b>${esc(tname(tid))}</b> · ${esc(pn)} ${esc(s.name)}: Budget <b>${chf0(budget)}</b> · bereits bezogen ${chf0(ist)}${neu ? ` · diese Abgabe ${chf(neu)}` : ''} · <span class="${rest < 0 ? 'neg' : 'pos'}"><b>${rest < 0 ? 'überschritten um ' + chf0(-rest) : 'verfügbar ' + chf0(rest)}</b></span>`;
+}
+const matBudgetUpd = () => { const el = $('#matBud'); if (el) el.innerHTML = matBudgetHTML(); };
 const matPositionen = () => D.budgetPositionen.filter(p => p.art === 'aufwand' && (p.gruppe === 'Material' || p.id === 'material'));
 const matZeile = (aus) => `<div class="toolbar matzeile" style="margin-top:6px;flex-wrap:wrap"><input name="artikel" list="matListe" placeholder="${aus ? 'Artikel aus dem Lager' : 'Artikel (bestehend oder neu)'}" aria-label="Artikel" style="flex:1;min-width:180px"><input name="menge" type="number" step="any" placeholder="Menge" aria-label="Menge" style="width:90px">${aus ? '' : '<input name="betrag" type="number" step="0.05" placeholder="CHF total" aria-label="Betrag" style="width:110px">'}</div>`;
 const matFoto = (label) => src?.kind === 'sb' ? `<label class="btn sm" style="cursor:pointer">📷 ${label}<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="this.parentNode.classList.toggle('pri',!!this.files.length)"></label>` : '';
@@ -1350,6 +1365,7 @@ V.material = () => {
     <div id="matAus"><div class="toolbar" style="flex-wrap:wrap"><input type="date" name="datum" value="${heute}" aria-label="Datum"><select name="teamId" aria-label="Team"><option value="">Team wählen …</option>${teams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><select name="positionId" aria-label="Budgetposition">${matPositionen().map(p => `<option value="${p.id}" ${p.id === 'material' ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
     <div class="matzeilen">${matZeile(true)}</div>
     <div class="toolbar" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="matZeile" data-id="matAus">+ Zeile</button><input name="text" placeholder="Bemerkung (optional)" aria-label="Bemerkung" style="flex:1;min-width:140px">${matFoto('Foto')}<button class="btn pri" data-act="matAbgeben">Abgeben</button></div>
+    <div id="matBud" class="notice" style="margin-top:10px">${matBudgetHTML() || '<span class="muted">Team wählen, dann siehst du das Budget.</span>'}</div>
     <p class="hint">Der Betrag ist Menge × Durchschnittspreis im Lager.</p></div></div>`;
   const ft = ui.matF || '';
   const rows = [...bu].filter(x => !ft || x.typ === ft || x.teamId === ft).sort((a, b) => String(b.datum).localeCompare(String(a.datum)) || String(b.id).localeCompare(String(a.id)));
@@ -1390,8 +1406,11 @@ const MAT_ACTS = {
     const best = matBestand(), rows = z.map(x => ({...x, a: matFind(x.name)}));
     const unb = rows.find(x => !x.a); if (unb) return toast(`«${unb.name}» ist nicht im Lager. Zuerst als Einkauf erfassen.`);
     if (rows.some(x => !(x.menge > 0))) return toast('Menge fehlt');
-    const zu = rows.find(x => x.menge > (best[x.a.id]?.menge || 0)); if (zu) toast(`Achtung: Bestand von «${zu.a.name}» wird negativ`);
-    const datum = g('datum') || new Date().toISOString().slice(0, 10), [saison, halbjahr] = matSaisonHJ(datum), gid = uid('m');
+    const datum = g('datum') || new Date().toISOString().slice(0, 10), tid = g('teamId'), pos = g('positionId') || 'material';
+    const wert = rows.reduce((a, x) => a + x.menge * (best[x.a.id]?.preis || 0), 0), bi = matBudgetInfo(tid, pos, datum), zu = rows.find(x => x.menge > (best[x.a.id]?.menge || 0));
+    const warn = [bi.ist + wert > bi.budget ? `Das Budget «${esc(D.budgetPositionen.find(p => p.id === pos)?.name || pos)}» von ${esc(tname(tid))} ist ${chf0(bi.budget)}. Bereits bezogen: ${chf0(bi.ist)}, mit dieser Abgabe (${chf(wert)}) total <b>${chf0(bi.ist + wert)}</b>, also <b class="neg">${chf0(bi.ist + wert - bi.budget)} über Budget</b>.` : '', zu ? `Der Bestand von «${esc(zu.a.name)}» reicht nicht (an Lager: ${best[zu.a.id]?.menge || 0}) und wird negativ.` : ''].filter(Boolean);
+    if (warn.length && !MAT_ACTS._ok) return dialog('Bitte bestätigen', warn.map(w => `<p>${w}</p>`).join('') + '<p class="hint">Trotzdem abgeben?</p>', '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Trotzdem abgeben</button>', rv => { if (rv === 'ok') { MAT_ACTS._ok = true; MAT_ACTS.matAbgeben().finally(() => { MAT_ACTS._ok = false; }); } });
+    const [saison, halbjahr] = matSaisonHJ(datum), gid = uid('m');
     let beleg = ''; try { beleg = await matUpload(f, `${saison}/${g('teamId')}/mat_${gid}`); } catch(e){ return toast('Upload fehlgeschlagen: ' + e.message); }
     rows.forEach((x, i) => (D.matBuchungen ||= []).push({id: `${gid}_${i}`, datum, typ: 'aus', artikelId: x.a.id, menge: x.menge, betrag: Math.round(x.menge * (best[x.a.id]?.preis || 0) * 20) / 20, teamId: g('teamId'), positionId: g('positionId') || 'material', saison, halbjahr, text: g('text'), beleg, gruppe: gid, erfasstVon: src?.user || ''}));
     persist(); render(); toast(`An ${tname(g('teamId'))} abgegeben`); },
@@ -2434,10 +2453,12 @@ document.addEventListener('click', e => {
   };
   if (acts[a]) { e.preventDefault(); acts[a](); }
 });
+document.addEventListener('input', e => { if (e.target.closest?.('#matAus .matzeile')) matBudgetUpd(); });
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.closest('dialog')) return;
   if ('matf' in el.dataset) { ui.matF = el.value; render(); return; }
+  if (el.closest('#matAus')) { matBudgetUpd(); return; }
   if (el.dataset.ben) { const email = el.closest('tr').dataset.email; benSet(email, {[el.dataset.ben]: el.type === 'checkbox' ? el.checked : (el.value || null)}); return; }
   if (el.dataset.benq !== undefined) { ui.q.ben = el.value; benutzerLaden(); return; }
   if (el.dataset.act === 'saison') { ui.saison = el.value; render(); return; }
