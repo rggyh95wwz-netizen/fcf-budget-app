@@ -273,6 +273,7 @@ html.rail nav .navsuche{display:none}
 .beleg .sig div{border-top:1px solid #333;padding-top:4px;font-size:9pt;color:#444}
 .beleg .foot{position:absolute;bottom:10mm;left:18mm;right:18mm;font-size:8pt;color:#777;border-top:1px solid #ddd;padding-top:4px}
 .printlist{background:#fff;color:#111;padding:12mm;font-size:9pt}
+.pdfbox{position:fixed;left:-10000px;top:0;width:210mm;background:#fff;color:#111;color-scheme:light}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
 @media print{
   @page{size:A4;margin:0}
@@ -1544,7 +1545,7 @@ V.spesen = () => {
   const akt = [st === 'offen' ? btn('spEinreichen', 'Zur Prüfung einreichen', 1) : '',
     lt && st === 'eingereicht' ? btn('spFreigeben', 'Freigeben', 1) : '', lt && st === 'eingereicht' ? btn('spZurueck', 'Zurück an Trainer') : '',
     lt && st === 'geprueft' ? btn('spAusbezahlt', 'Als ausbezahlt markieren', 1) : '', lt && ['geprueft', 'ausbezahlt'].includes(st) ? btn('spZurueck', 'Wieder öffnen') : '',
-    btn('spDruck', 'Drucken / PDF')].join('');
+    btn('spDruck', '📄 PDF')].join('');
   const verlauf = [a.eingereichtAm && `eingereicht ${new Date(a.eingereichtAm).toLocaleDateString('de-CH')} von ${esc(a.eingereichtVon || '')}`, a.geprueftAm && `freigegeben ${new Date(a.geprueftAm).toLocaleDateString('de-CH')} von ${esc(a.geprueftVon || '')}`, a.ausbezahltAm && `ausbezahlt ${new Date(a.ausbezahltAm).toLocaleDateString('de-CH')}`].filter(Boolean).join(' · ');
   return head + `${lt ? '<p><a data-act="spOpen" data-id="" style="cursor:pointer">‹ Übersicht alle Teams</a></p>' : ''}
     <div class="grid2"><div class="card"><h2>Laufende Erfassung ${esc(HJ[hj])} <small>${esc(t.name)}</small></h2>${liste}${form}</div>
@@ -2054,7 +2055,7 @@ const HILFE_TR = [
     'Prüfe, ob die Zahl stimmt. Stimmt etwas nicht? Melde dich beim Sportchef.']],
   ['auszahlung', '₣', 'Meine Belege', 'auszahlung', 'Dein Geld pro Halbjahr', [
     'Hier siehst du alle deine Auszahlungen, pro Halbjahr eine Zeile.',
-    '«Beleg / PDF» zeigt den Beleg. Du kannst ihn speichern oder drucken.',
+    '«Beleg / PDF» zeigt den Beleg. Mit «📄 PDF» öffnest oder speicherst du ihn als PDF.',
     'Ist das Geld ausbezahlt, steht «ausbezahlt». Oft bekommst du dazu eine Mail.']],
   ['personen', '☺', 'Mein Profil', 'personen', 'Deine Daten', [
     'Adresse, E-Mail, Telefon, IBAN und AHV-Nummer selbst eintragen und «Speichern».',
@@ -2359,8 +2360,8 @@ V.auszahlung = () => {
     `<div class="card"><h2>${HJ[hj]} – ${esc(s.name)} <small>Ein Beleg pro Person und Halbjahr</small></h2>
     <div class="toolbar">${searchBox('az')}<span class="sp"></span>
       <button class="btn" data-act="csvAuszahlung">Auszahlungsliste CSV</button>
-      <button class="btn" data-act="printListe">Liste drucken</button>
-      <button class="btn pri" data-act="printAlle">Alle Belege drucken / PDF</button>${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
+      <button class="btn" data-act="printListe">📄 Liste als PDF</button>
+      <button class="btn pri" data-act="printAlle">📄 Alle Belege als PDF</button>${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
     ${table('az', [
       {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>`},
       {key: 'fkt', label: 'Funktionen', kurz: 1, v: r => r.a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), h: r => `<span class="muted">${esc(r.a.pos.map(x => `${x.z.rolle || fname(x.z.funktionId)} (${idx.t[x.z.teamId]?.id || ''})`).join(', ').slice(0, 60))}</span>`},
@@ -3107,6 +3108,39 @@ function belegHTML(s, pid, hj){
     <div class="foot">${esc(v.name)} · ${esc(s.name)} · ${esc(HJ[hj])} · Beleg ${esc(nr)}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}</div>
   </div>`;
 }
+
+/* Belege, Spesen und Listen als echtes PDF (statt Drucken): jede Seite mit html2canvas als Bild, jsPDF A4. Danach öffnen oder herunterladen. */
+let pdfLibs = null;
+const dateiTeil = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+async function pdfAusHTML(html){
+  pdfLibs ||= Promise.all([gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf), gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas)]).catch(e => { pdfLibs = null; throw e; });
+  await pdfLibs;
+  const box = document.createElement('div'); box.className = 'pdfbox'; box.innerHTML = html; document.body.appendChild(box);
+  try {
+    await Promise.all([...box.querySelectorAll('img')].map(async i => { try { const bl = await fetch(i.src).then(r => r.ok ? r.blob() : Promise.reject());
+      i.src = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bl); }); await i.decode().catch(() => {}); } catch(e){ i.remove(); } }));
+    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4'}), seiten = [...box.children]; let erste = true;
+    for (const el of seiten) {
+      const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 794});
+      const seiteH = Math.floor(c.width * 297 / 210);
+      for (let y = 0; y < c.height - 4; y += seiteH) {
+        const h = Math.min(seiteH, c.height - y), t = document.createElement('canvas'); t.width = c.width; t.height = h;
+        t.getContext('2d').drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
+        if (!erste) doc.addPage(); erste = false;
+        doc.addImage(t.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, h * 210 / c.width);
+      }
+    }
+    return doc.output('blob');
+  } finally { box.remove(); }
+}
+async function pdfZeigen(html, name){
+  toast('PDF wird erstellt …');
+  let blob; try { blob = await pdfAusHTML(html); } catch(e){ return toast('PDF nicht möglich: ' + e.message); }
+  const url = URL.createObjectURL(blob), datei = dateiTeil(name.replace(/\.pdf$/i, '')) + '.pdf';
+  dialog('PDF bereit', `<p style="font-size:15px;margin:0 0 6px"><b>${esc(datei)}</b></p><p class="hint" style="margin:0">${(blob.size / 1024).toFixed(0)} KB. Öffnen zum Ansehen, Teilen oder Drucken. Herunterladen speichert die Datei.</p>`,
+    `<button class="btn" value="cancel">Schliessen</button><a class="btn" href="${url}" download="${esc(datei)}" style="text-decoration:none;color:var(--text)">⬇ Herunterladen</a><a class="btn pri" href="${url}" target="_blank" rel="noopener" style="text-decoration:none">PDF öffnen</a>`);
+  const dlg = $('#dlg'), alt = dlg.onclose; dlg.onclose = () => { alt?.(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
+}
 function printHTML(html){
   $('#printArea').innerHTML = html;
   setTimeout(() => window.print(), 50);
@@ -3114,8 +3148,8 @@ function printHTML(html){
 function showBeleg(pid, sid, hj){
   const s = D.saisons.find(x => x.id === sid) || S(); hj = hj || ui.hj;
   dialog('Beleg', `<div style="background:#ddd;padding:10px;overflow:auto"><div style="transform:scale(.8);transform-origin:top left;width:125%">${belegHTML(s, pid, hj)}</div></div>`,
-    `<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="print">Drucken / PDF</button>`,
-    rv => { if (rv === 'print') printHTML(belegHTML(s, pid, hj)); });
+    `<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="pdf">📄 PDF</button>`,
+    rv => { if (rv === 'pdf') setTimeout(() => pdfZeigen(belegHTML(s, pid, hj), `Beleg ${pname(idx.p[pid])} ${hj} ${s.name}`), 0); });
   $('#dlg').style.width = 'min(900px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
 }
 
@@ -3208,7 +3242,7 @@ document.addEventListener('click', e => {
     spFreigeben: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'geprueft'; a.geprueftAm = new Date().toISOString(); a.geprueftVon = src?.user || ''; persist(); render(); toast('Freigegeben'); if (D.einstellungen.mailSpesen !== false) mailNachher('spesen_status', {saisonId: s.id, teamId: ui.spTeam, halbjahr: ui.hj || 'H1', betrag: spCalc(s, ui.spTeam, ui.hj || 'H1').auszahlung}, 'Freigegeben, Trainer per Mail informiert'); },
     spZurueck: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'offen'; persist(); render(); },
     spAusbezahlt: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'ausbezahlt'; a.ausbezahltAm = new Date().toISOString(); persist(); render(); toast('Als ausbezahlt markiert'); if (D.einstellungen.mailSpesen !== false) mailNachher('spesen_status', {saisonId: s.id, teamId: ui.spTeam, halbjahr: ui.hj || 'H1', betrag: spCalc(s, ui.spTeam, ui.hj || 'H1').auszahlung}, 'Ausbezahlt, Trainer per Mail informiert'); },
-    spDruck: () => printHTML(spesenHTML(S(), ui.spTeam, ui.hj || 'H1')),
+    spDruck: () => pdfZeigen(spesenHTML(S(), ui.spTeam, ui.hj || 'H1'), `Teamspesen ${tname(ui.spTeam)} ${ui.hj || 'H1'} ${S().name}`),
     bmThema: () => { ui.bmThema = id; render(); },
     bmParam: () => { ui.bmParam = !ui.bmParam; render(); },
     bmReset: () => { const [tid, k] = id.split('|'), s = S(); delete (s.teamEckdaten[tid] || {})['m:' + k]; bmRecalc(s, tid); persist(); bmRender(); },
@@ -3232,8 +3266,8 @@ document.addEventListener('click', e => {
     teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => teamDetail(id), fktEdit: () => fktEdit(id),
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
     beleg: () => { if (el.closest('dialog')) { $('#dlg').close('cancel'); } setTimeout(() => showBeleg(id, el.dataset.s, el.dataset.hj), 0); },
-    printAlle: () => { const s = S(); const l = personenMitBetrag(s, ui.hj).filter(x => match('az', pname(x.p), x.p.ort)); if (!l.length) return toast('Keine Belege'); printHTML(l.map(x => belegHTML(s, x.p.id, ui.hj)).join('')); },
-    printListe: () => { const s = S(); const l = personenMitBetrag(s, ui.hj); printHTML(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`); },
+    printAlle: () => { const s = S(); const l = personenMitBetrag(s, ui.hj).filter(x => match('az', pname(x.p), x.p.ort)); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
+    printListe: () => { const s = S(); const l = personenMitBetrag(s, ui.hj); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}`); },
     pauschOk: () => { const s = S(); let c = 0; s.zuordnungen.filter(z => art(z) === 'pauschal' && num(z['pauschale' + ui.hj])).forEach(z => { const e = s.erfassung[ui.hj][z.id] ||= {}; if (!e.ok) { e.ok = true; c++; } }); persist(); render(); toast(`${c} Pauschalen bestätigt`); },
     sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
