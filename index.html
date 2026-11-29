@@ -1003,7 +1003,7 @@ const BM_EING = [['spieler', 'Anzahl Spieler/innen'], ['teams', 'Anzahl Mannscha
   ['trainingsProWoche', 'Trainings pro Woche'], ['wochen', 'Trainingswochen pro Jahr'], ['atTt', 'AT/TT pro Woche'], ['turniereMannschaft', 'Turniere pro Mannschaft']];
 const BM_SPIELFORM = [[5, 'Kinderfussball'], [7, '7er'], [9, '9er'], [11, '11er']];
 const bmSpielform = e => BM_SPIELFORM.find(x => x[0] === num(e.spielform))?.[1] || '–';
-const bmSpiele = e => num(e.meisterschaft) + num(e.testspiele) + num(e.turniereMannschaft) * num(e.teams);
+const bmSpiele = e => num(e.meisterschaft) + num(e.testspiele) + num(e.turniereMannschaft) * num(e.teams) + num(e.turniere);
 const BM_FLAGS = [['waeschePauschale', 'Wäsche als Pauschale (sonst via Spesen)'], ['leistung', 'Leistungsteam (Zuschlag)'], ['jsBerechtigt', 'J+S-berechtigt']];
 const bmR50 = v => Math.round(v / 50) * 50;
 const bmTurnAnz = e => num(e.turniereMannschaft);
@@ -1014,7 +1014,7 @@ const BM_F = {
   staff: ['ek', e => Math.round(num(e.spieler) / bmPar('spielerProStaff')), 'spielerProStaff', 'Spieler ÷ Spieler pro Staff'],
   sr: ['pos', e => (num(e.spielform) === 11 ? bmPar('srGross') : bmPar('srKlein')) * (num(e.meisterschaft) + num(e.testspiele)) * bmPar('heim'), null, 'Satz (11er gross, sonst klein) × (Meisterschaft + Test) × Anteil Heimspiele'],
   turnierspesen: ['pos', e => num(e.turniereMannschaft) * num(e.teams) * bmPar('turnier'), 'turnier', 'Turniere pro Mannschaft × Mannschaften × CHF pro Turnier'],
-  tenue: ['pos', e => num(e.spielform) ? bmPar('waesche' + num(e.spielform)) * bmSpiele(e) : 0, null, 'Wäsche pro Spiel (nach Spielform) × (Meisterschaft + Test + Turniere × Mannschaften)'],
+  tenue: ['pos', e => num(e.spielform) ? bmPar('waesche' + num(e.spielform)) * bmSpiele(e) : 0, null, 'Wäsche pro Spiel (nach Spielform) × (Meisterschaft + Test + Turniere × Mannschaften + PMF Turniere)'],
   ueberzieher: ['pos', e => Math.min(num(e.teams) * bmPar('ueberzieher'), bmPar('ueberzieherMax')), 'ueberzieher', 'Mannschaften × Faktor, maximal Höchstbetrag pro Jahr'],
   trainerBasis: ['pos', e => num(e.einheiten) * num(e.staff) * bmPar('trainerBasis'), 'trainerBasis', 'Einheiten × Staff × Faktor'],
   zuschlag: ['pos', e => num(e.leistung) ? num(e.einheiten) * num(e.staff) * bmPar('zuschlag') : 0, 'zuschlag', 'Einheiten × Staff × Faktor, nur Leistungsteams'],
@@ -1087,7 +1087,7 @@ function bmErkl(s, tid, k){
       staff: `${z(e.spieler)} Spieler ÷ ${P('spielerProStaff')}, gerundet`,
       sr: `${num(e.spielform) === 11 ? P('srGross') : P('srKlein')} CHF (${bmSpielform(e)}) × (${z(e.meisterschaft)} + ${z(e.testspiele)}) Spiele × ${P('heim')} Heimspiele`,
       turnierspesen: `${z(e.turniereMannschaft)} Turniere × ${z(e.teams)} Mannschaften × ${P('turnier')} CHF`,
-      tenue: num(e.spielform) ? `${P('waesche' + num(e.spielform))} CHF (${bmSpielform(e)}) × (${z(e.meisterschaft)} + ${z(e.testspiele)} Spiele + ${z(e.turniereMannschaft)} × ${z(e.teams)} Turniere) · ${num(e.waeschePauschale) ? 'als Pauschale' : 'via Spesenabrechnung'}` : 'keine Spielform gesetzt',
+      tenue: num(e.spielform) ? `${P('waesche' + num(e.spielform))} CHF (${bmSpielform(e)}) × (${z(e.meisterschaft)} + ${z(e.testspiele)} Spiele + ${z(e.turniereMannschaft)} × ${z(e.teams)} Turniere${num(e.turniere) ? ` + ${z(e.turniere)} PMF` : ''}) · ${num(e.waeschePauschale) ? 'als Pauschale' : 'via Spesenabrechnung'}` : 'keine Spielform gesetzt',
       ueberzieher: `${z(e.teams)} Mannschaften × ${P('ueberzieher')} CHF${num(e.teams) * bmPar('ueberzieher') > bmPar('ueberzieherMax') ? `, begrenzt auf max. ${P('ueberzieherMax')} CHF` : `, max. ${P('ueberzieherMax')} CHF`}`,
       trainerBasis: `${z(e.einheiten)} Einheiten × ${z(e.staff)} Staff × ${P('trainerBasis')} CHF`,
       zuschlag: num(e.leistung) ? `${z(e.einheiten)} Einheiten × ${z(e.staff)} Staff × ${P('zuschlag')} CHF` : 'kein Leistungsteam',
@@ -1106,6 +1106,7 @@ V.budgetmatrix = () => {
   const s = S();
   if (bmMigr(s)) { persist(); toast('Turniere Kinderfussball auf «pro Mannschaft» umgestellt'); }
   if (bmInit(s)) { persist(); toast('Budget-Matrix eingerichtet: Formeln und Parameter für ' + s.name + ' aktiv'); }
+  if (s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const vor = JSON.stringify([s.teamBudget, s.teamEckdaten]); bmRecalcAll(s); if (JSON.stringify([s.teamBudget, s.teamEckdaten]) !== vor) persist(); }
   if (!ui.bmSnap || ui.bmSnap.saison !== s.id) ui.bmSnap = bmSnapshot(s);
   const snap = ui.bmSnap, tb0 = JSON.parse(snap.tb), ek0 = JSON.parse(snap.ek);
   const teams = bmTeams(s), th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
