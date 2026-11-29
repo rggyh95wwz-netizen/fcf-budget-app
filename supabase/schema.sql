@@ -379,3 +379,4 @@ create policy belege_material_hochladen on storage.objects for insert to authent
 -- Materialchef sieht Teambudgets und Teamausgaben aller Teams (für Budgetanzeige bei Abgabe)
 create policy material_lesen on teambudget for select to authenticated using ((select ist_material()));
 create policy material_lesen on ausgaben for select to authenticated using ((select ist_material()));
+alter table material_buchungen add column if not exists gratis boolean default false;
