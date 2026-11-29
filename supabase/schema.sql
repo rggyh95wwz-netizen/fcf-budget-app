@@ -449,3 +449,6 @@ revoke execute on function public.benutzer_status() from public, anon;
 grant execute on function public.benutzer_status() to authenticated;
 grant select on benutzer to service_role;
 grant update (eingeladen) on benutzer to service_role;
+
+-- Mailarten Teamspesen und Beleg-Info: Lesen für die Edge Function «mail»
+grant select on spesen_abr, zuordnungen, saisons, belege to service_role;

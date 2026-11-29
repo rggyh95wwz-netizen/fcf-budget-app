@@ -1,5 +1,5 @@
 // Allgemeiner Mailversand der App FCF Staff.
-// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung', ...}
+// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback', ...}
 // Jeder Typ prüft selbst, wer senden darf, und sucht die Empfänger serverseitig (keine freien Adressen vom Browser).
 // Neue Mailarten: unten in TYPEN einen Eintrag ergänzen.
 // Secrets: SMTP_PASS (Pflicht, Gmail-App-Passwort), optional SMTP_USER, SMTP_HOST, SMTP_PORT, SMTP_NAME.
@@ -14,7 +14,7 @@ const chf = (n: unknown) => Number(n || 0).toFixed(2);
 class Fehler extends Error { constructor(public status: number, msg: string, public extra: Record<string, unknown> = {}) { super(msg); } }
 
 type Info = { rolle: string; email: string; personId?: string; vorschau?: boolean };
-type Mail = { an: string; cc?: string; personId?: string; betreff: string; text: string; html: string; anhaenge?: { filename: string; content: string; encoding: string; contentType: string }[]; ref?: string; nachher?: () => Promise<unknown> };
+type Mail = { skip?: string; an: string; cc?: string; personId?: string; betreff: string; text: string; html: string; anhaenge?: { filename: string; content: string; encoding: string; contentType: string }[]; ref?: string; nachher?: () => Promise<unknown> };
 type Ctx = { db: SupabaseClient; info: Info; body: Record<string, any>; verein: string; ein: Record<string, any>; origin: string };
 
 const LEITUNG = ["admin", "sportchef"];
@@ -24,6 +24,16 @@ async function emailVon(db: SupabaseClient, personId: string) {
   const an = String(pp?.email || "").trim(); if (!an) throw new Fehler(422, "Für diese Person ist keine E-Mail hinterlegt");
   return { an, vorname: p?.vorname || "", name: `${p?.vorname || ""} ${p?.nachname || ""}`.trim() };
 }
+
+
+const HJT: Record<string, string> = { H1: "1. Halbjahr (Vorrunde)", H2: "2. Halbjahr (Rückrunde)" };
+const appLink = (origin: string) => origin + "/fcf-budget-app/";
+const knopf = (link: string, text = "Zur App") => `<p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">${esc(text)}</a></p>`;
+async function schonGesendet(db: SupabaseClient, typ: string, ref: string) {
+  const { data } = await db.from("mail_log").select("zeit").eq("typ", typ).eq("ref", ref).eq("ok", true).limit(1);
+  return data?.[0]?.zeit as string | undefined;
+}
+async function saisonName(db: SupabaseClient, id: string) { const { data } = await db.from("saisons").select("name").eq("id", id).maybeSingle(); return data?.name || id; }
 
 const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail> }> = {
   // Testmail an sich selbst (Einrichtung prüfen)
@@ -76,15 +86,91 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const punkte = was[b.rolle] || was.trainer;
     const notiz = String(body.notiz || "").trim().slice(0, 1000), ab = String(body.absender || info.email);
     const schritte = ["App öffnen: " + link, "Deine E-Mail-Adresse eingeben (" + email + ")", "Du bekommst einen Code per Mail. Code eingeben, fertig. Ein Passwort brauchst du nicht."];
-    return { an: email, personId: b.personId || undefined, ref: email, betreff: `Einladung zur App FCF Staff`,
-      text: [`Hallo ${p?.vorname || ""}`.trim(), "", notiz, notiz ? "" : null, `Der ${verein} hat mit «FCF Staff» eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.`, "", "Damit kannst du:", ...punkte.map((x) => "- " + x), "", "So meldest du dich an:", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", "Tipp: Auf dem Handy die Seite «Zum Home-Bildschirm» hinzufügen, dann ist sie wie eine App.", "In der App findest du unter «Hilfe» eine kurze Anleitung.", "", "Sportliche Grüsse", ab].filter((x) => x !== null).join("\n"),
-      html: rahmen(`<p>Hallo ${esc(p?.vorname || "")}</p>${notiz ? `<p>${esc(notiz).replace(/\n/g, "<br>")}</p>` : ""}
+    const erinn = !!body.erinnerung;
+    return { an: email, personId: b.personId || undefined, ref: email, betreff: erinn ? `Erinnerung: Einladung zur App FCF Staff` : `Einladung zur App FCF Staff`,
+      text: [`Hallo ${p?.vorname || ""}`.trim(), "", erinn ? "Kurze Erinnerung: Du hast dich noch nicht in der App angemeldet." : null, erinn ? "" : null, notiz, notiz ? "" : null, `Der ${verein} hat mit «FCF Staff» eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.`, "", "Damit kannst du:", ...punkte.map((x) => "- " + x), "", "So meldest du dich an:", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", "Tipp: Auf dem Handy die Seite «Zum Home-Bildschirm» hinzufügen, dann ist sie wie eine App.", "In der App findest du unter «Hilfe» eine kurze Anleitung.", "", "Sportliche Grüsse", ab].filter((x) => x !== null).join("\n"),
+      html: rahmen(`<p>Hallo ${esc(p?.vorname || "")}</p>${erinn ? "<p><b>Kurze Erinnerung:</b> Du hast dich noch nicht in der App angemeldet.</p>" : ""}${notiz ? `<p>${esc(notiz).replace(/\n/g, "<br>")}</p>` : ""}
         <p>Der ${esc(verein)} hat mit «FCF Staff» eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.</p>
         <p style="margin-bottom:4px"><b>Damit kannst du:</b></p><ul style="margin-top:0">${punkte.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
         <p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Zur App</a></p>
         <p style="margin-bottom:4px"><b>So meldest du dich an:</b></p><ol style="margin-top:0"><li>App öffnen (Knopf oben)</li><li>Deine E-Mail-Adresse eingeben: <b>${esc(email)}</b></li><li>Du bekommst einen Code per Mail. Code eingeben, fertig. Ein Passwort brauchst du nicht.</li></ol>
         <p style="font-size:13px;color:#555">Tipp: Auf dem Handy die Seite «Zum Home-Bildschirm» hinzufügen, dann ist sie wie eine App. In der App findest du unter «Hilfe» eine kurze Anleitung.</p>`, ab),
       nachher: async () => { await db.from("benutzer").update({ eingeladen: new Date().toISOString() }).eq("email", email); } };
+  } },
+
+  // Teamspesen freigegeben oder ausbezahlt: Info an die Person, die das Geld bekommt
+  spesen_status: { rollen: LEITUNG, bauen: async ({ db, body, verein, origin, info }) => {
+    const { saisonId, teamId, halbjahr } = body; if (!saisonId || !teamId || !halbjahr) throw new Fehler(400, "Angaben fehlen");
+    const { data: a } = await db.from("spesen_abr").select("*").eq("saisonId", saisonId).eq("teamId", teamId).eq("halbjahr", halbjahr).maybeSingle();
+    if (!a || !["geprueft", "ausbezahlt"].includes(a.status)) throw new Fehler(409, "Abrechnung ist nicht freigegeben");
+    if (!a.empfaengerId) throw new Fehler(422, "Kein Empfänger gewählt");
+    const ref = `${saisonId}-${halbjahr}-${teamId}-${a.status}`;
+    if (!body.nochmals && await schonGesendet(db, "spesen_status", ref)) return { skip: "schon informiert" } as Mail;
+    const [t, { data: team }, sn] = await Promise.all([emailVon(db, a.empfaengerId), db.from("teams").select("name").eq("id", teamId).maybeSingle(), saisonName(db, saisonId)]);
+    const aus = a.status === "ausbezahlt", betrag = Number(body.betrag || 0);
+    const satz = aus ? `Die Teamspesen von ${team?.name || teamId} für das ${HJT[halbjahr]} ${sn} wurden ausbezahlt${betrag ? `: CHF ${chf(betrag)}` : ""}.`
+      : `Die Teamspesen von ${team?.name || teamId} für das ${HJT[halbjahr]} ${sn} wurden geprüft und freigegeben${betrag ? ` (CHF ${chf(betrag)})` : ""}. Die Auszahlung folgt.`;
+    const ab = String(body.absender || info.email);
+    return { an: t.an, personId: a.empfaengerId, ref, betreff: `Teamspesen ${team?.name || teamId} ${aus ? "ausbezahlt" : "freigegeben"}`,
+      text: [`Hallo ${t.vorname}`, "", satz, "", `Details in der App: ${appLink(origin)}`, "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p>${knopf(appLink(origin), "Abrechnung ansehen")}`, ab) };
+  } },
+
+  // Erinnerung «Spesen einreichen» an alle Trainer eines Teams mit Zugang
+  spesen_erinnerung: { rollen: LEITUNG, bauen: async ({ db, body, origin, info }) => {
+    const { saisonId, teamId, halbjahr } = body; if (!saisonId || !teamId || !halbjahr) throw new Fehler(400, "Angaben fehlen");
+    const { data: a } = await db.from("spesen_abr").select("status").eq("saisonId", saisonId).eq("teamId", teamId).eq("halbjahr", halbjahr).maybeSingle();
+    if (a && a.status !== "offen") return { skip: "schon eingereicht" } as Mail;
+    const { data: zs } = await db.from("zuordnungen").select("personId").eq("saisonId", saisonId).eq("teamId", teamId);
+    const ids = [...new Set((zs || []).map((z: any) => z.personId).filter(Boolean))];
+    if (!ids.length) return { skip: "keine Personen" } as Mail;
+    const { data: bs } = await db.from("benutzer").select("email").in("personId", ids).eq("aktiv", true);
+    const an = [...new Set((bs || []).map((b: any) => String(b.email).toLowerCase()))];
+    if (!an.length) return { skip: "niemand mit Zugang" } as Mail;
+    const [{ data: team }, sn] = await Promise.all([db.from("teams").select("name").eq("id", teamId).maybeSingle(), saisonName(db, saisonId)]);
+    const ab = String(body.absender || info.email), bis = String(body.bis || "").trim();
+    const satz = `Das ${HJT[halbjahr]} ${sn} geht zu Ende. Bitte erfasse die letzten Teamspesen von ${team?.name || teamId} mit Foto der Quittung und drücke dann «Zur Prüfung einreichen»${bis ? ` (bis ${bis})` : ""}.`;
+    return { an: an.join(", "), ref: `${saisonId}-${halbjahr}-${teamId}`, betreff: `Erinnerung: Teamspesen ${team?.name || teamId} einreichen`,
+      text: ["Hallo zusammen", "", satz, "", `Zur App: ${appLink(origin)}`, "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo zusammen</p><p>${esc(satz)}</p>${knopf(appLink(origin), "Spesen erfassen")}`, ab) };
+  } },
+
+  // Info an eine Person: Beleg ist bereit bzw. ausbezahlt (ohne IBAN, ohne Beträge im Detail)
+  beleg_info: { rollen: ["admin"], bauen: async ({ db, body, origin, info }) => {
+    const { personId, saisonId, halbjahr } = body; if (!personId || !saisonId || !halbjahr) throw new Fehler(400, "Angaben fehlen");
+    const ref = `${saisonId}-${halbjahr}-${personId}`;
+    if (!body.nochmals && await schonGesendet(db, "beleg_info", ref)) return { skip: "schon informiert" } as Mail;
+    const [t, sn, { data: b }] = await Promise.all([emailVon(db, personId), saisonName(db, saisonId), db.from("belege").select("status,datum").eq("saisonId", saisonId).eq("halbjahr", halbjahr).eq("personId", personId).maybeSingle()]);
+    const aus = b?.status === "ausbezahlt", netto = Number(body.netto || 0), ab = String(body.absender || info.email);
+    const satz = aus ? `Deine Entschädigung für das ${HJT[halbjahr]} ${sn} wurde ausbezahlt${netto ? `: CHF ${chf(netto)} netto` : ""}${b?.datum ? ` am ${datum(b.datum)}` : ""}.`
+      : `Dein Beleg für das ${HJT[halbjahr]} ${sn} ist bereit${netto ? ` (CHF ${chf(netto)} netto)` : ""}.`;
+    return { an: t.an, personId, ref, betreff: `Dein Beleg ${HJT[halbjahr]} ${sn}`,
+      text: [`Hallo ${t.vorname}`, "", satz, "Den Beleg findest du in der App unter «Meine Belege» (als PDF speicherbar).", "", appLink(origin), "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>Den Beleg findest du in der App unter «Meine Belege» (als PDF speicherbar).</p>${knopf(appLink(origin), "Meine Belege")}`, ab) };
+  } },
+
+  // Rückmeldung aus der App (Fehler, Vorschlag, Frage) an alle aktiven Admins. Jede Rolle darf senden, max. 10 pro Stunde.
+  feedback: { rollen: ["admin", "sportchef", "trainer", "shop"], bauen: async ({ db, body, info }) => {
+    const ARTEN: Record<string, string> = { fehler: "Fehler", vorschlag: "Vorschlag", frage: "Frage" };
+    const art = ARTEN[String(body.art)] || "Rückmeldung", text = String(body.text || "").trim().slice(0, 5000);
+    if (text.length < 3) throw new Fehler(400, "Bitte kurz beschreiben");
+    const seit = new Date(Date.now() - 3600_000).toISOString();
+    const { count } = await db.from("mail_log").select("zeit", { count: "exact", head: true }).eq("typ", "feedback").eq("von", info.email).gte("zeit", seit);
+    if ((count || 0) >= 10) throw new Fehler(429, "Zu viele Rückmeldungen in kurzer Zeit. Bitte später nochmals.");
+    const { data: ad } = await db.from("benutzer").select("email").eq("rolle", "admin").eq("aktiv", true);
+    const an = [...new Set((ad || []).map((b: any) => String(b.email).toLowerCase()))];
+    if (!an.length) throw new Fehler(422, "Kein Admin hinterlegt");
+    const kurz = (v: unknown, n = 200) => String(v ?? "").slice(0, n);
+    const ansicht = kurz(body.ansicht, 60), geraet = kurz(body.geraet, 300);
+    const anhaenge: Mail["anhaenge"] = [];
+    const bild = String(body.bild || ""), m = bild.match(/^data:(image\/(png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (bild && !m) throw new Fehler(400, "Bild nicht lesbar");
+    if (m) { if (m[3].length > 4_000_000) throw new Fehler(413, "Bild ist zu gross"); anhaenge.push({ filename: `bild.${m[2] === "jpeg" ? "jpg" : m[2]}`, content: m[3], encoding: "base64", contentType: m[1] }); }
+    const wer = `${kurz(body.absender || "", 80)} <${info.email}>`.trim(), rolle = info.rolle;
+    const zeilen = [`${art} von ${wer} (${rolle})`, ansicht ? `Ansicht: ${ansicht}` : null, geraet ? `Gerät: ${geraet}` : null].filter(Boolean) as string[];
+    return { an: an.join(", "), betreff: `FCF Staff ${art}: ${text.split("\n")[0].slice(0, 60)}`, anhaenge,
+      text: [...zeilen, "", text, "", "Antworten geht direkt an die Person."].join("\n"),
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:620px"><p style="color:#555">${zeilen.map(esc).join("<br>")}</p><div style="border-left:3px solid #d61f2c;padding:6px 12px;white-space:pre-wrap">${esc(text)}</div><p style="color:#555;font-size:12px">Mit «Antworten» geht die Mail direkt an ${esc(info.email)}.</p></div>` };
   } },
 };
 
@@ -105,12 +191,13 @@ Deno.serve(async (req) => {
     const { data: e } = await db.from("einstellungen").select("data").eq("id", 1).maybeSingle();
     const ein = e?.data || {}, verein = ein.verein?.name || "FC Frauenfeld";
     mail = await T.bauen({ db, info, body, verein, ein, origin: String(req.headers.get("origin") || "https://rggyh95wwz-netizen.github.io") });
+    if (mail.skip) { const grund = mail.skip; mail = null; return antwort(200, { ok: true, uebersprungen: grund }); }
     const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +(Deno.env.get("SMTP_PORT") || 465), secure: (Deno.env.get("SMTP_PORT") || "465") === "465", auth: { user, pass } });
     try { await tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || verein}" <${user}>`, to: mail.an, cc: mail.cc || undefined, replyTo: info.email, subject: mail.betreff, text: mail.text, html: mail.html, attachments: mail.anhaenge || [] }); }
     catch (err) { const m = String((err as Error)?.message || err); throw new Fehler(502, /534|535|Invalid login|Username and Password/i.test(m) ? "Gmail lehnt die Anmeldung ab: Im Secret SMTP_PASS muss ein Gmail-App-Passwort stehen (nicht das normale Passwort)." : "Mailserver: " + m); }
     await mail.nachher?.();
     await db.from("mail_log").insert({ typ, an: mail.an, cc: mail.cc || null, personId: mail.personId || null, betreff: mail.betreff, von: info.email, ok: true, ref: mail.ref || null });
-    return antwort(200, { ok: true, an: mail.personId ? undefined : mail.an, cc: mail.cc || "" });
+    return antwort(200, { ok: true, an: mail.personId || typ === "feedback" ? undefined : mail.an, cc: typ === "feedback" ? "" : mail.cc || "" });
   } catch (err) {
     const f = err instanceof Fehler ? err : new Fehler(500, String((err as Error)?.message || err));
     if (info?.rolle) await db.from("mail_log").insert({ typ, an: mail?.an || null, cc: mail?.cc || null, personId: mail?.personId || null, betreff: mail?.betreff || null, von: info.email, ok: false, fehler: f.message, ref: mail?.ref || null });
