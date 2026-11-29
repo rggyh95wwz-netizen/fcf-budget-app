@@ -2,7 +2,12 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FCF Budget">
+<link rel="apple-touch-icon" href="logo.png">
+<script>try { const t = localStorage.getItem('fcf_theme'); if (t) document.documentElement.dataset.theme = t; if (localStorage.getItem('fcf_nav_rail') === '1') document.documentElement.classList.add('rail'); } catch(e){}</script>
 <title>FCF Budget & Löhne</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
@@ -153,6 +158,42 @@ details.stamm>summary{cursor:pointer}
 #printArea{display:none}
 @media (max-width:800px){#app{grid-template-columns:1fr}nav{position:static;height:auto}main{padding:16px}}
 
+/* ---------- Menü: einklappbar (Computer) und App-Menü (Handy / installierte App) ---------- */
+#app{transition:grid-template-columns .2s}
+nav .brand .navtog{margin-left:auto;flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;padding:0}
+nav .brand .navtog:hover{color:var(--text);background:var(--panel2)}
+html.rail #app{grid-template-columns:68px 1fr}
+html.rail nav{padding:18px 8px;overflow-x:hidden}
+html.rail nav .brand{flex-direction:column;gap:10px;padding:0 0 12px}
+html.rail nav .brand div,html.rail nav .grp,html.rail nav .save{display:none}
+html.rail nav .brand .navtog{margin:0}
+html.rail nav a{justify-content:center;font-size:0;padding:10px 0;margin-bottom:2px}
+html.rail nav a span{font-size:18px}
+#navtip{position:fixed;left:74px;background:#111;color:#fff;font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:60;pointer-events:none;display:none}
+#apptop,#apptabs,#appsheet{display:none}
+@media (max-width:800px),(display-mode:standalone) and (max-width:1100px){
+  #app,html.rail #app{grid-template-columns:1fr}
+  nav#nav{display:none}
+  main{padding:12px 14px calc(84px + env(safe-area-inset-bottom))}
+  main{overflow-x:clip} .grid2>*,.card{min-width:0} .card{overflow-x:auto} .bars .row{grid-template-columns:minmax(70px,110px) 1fr auto;gap:6px} .bars .val{font-size:12px}
+  #apptop{display:flex;position:sticky;top:0;z-index:30;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+  #apptop img{height:30px;width:auto} #apptop b{font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #apptop .dot{width:9px;height:9px;border-radius:50%;background:var(--ok)} #apptop .dot.dirty{background:var(--warn)}
+  #apptabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #apptabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);text-decoration:none;cursor:pointer;padding:2px 0;-webkit-tap-highlight-color:transparent}
+  #apptabs a span{font-size:21px;line-height:1.1} #apptabs a.on{color:var(--accent);font-weight:600}
+  #appsheet.on{display:flex;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.4);align-items:flex-end}
+  #appsheet>div{background:var(--panel);width:100%;border-radius:16px 16px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
+  #appsheet .h{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+  #appsheet .g{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+  #appsheet .gr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  #appsheet .gr a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;background:var(--bg);font-size:11.5px;text-align:center;color:var(--text);cursor:pointer;text-decoration:none}
+  #appsheet .gr a span{font-size:22px} #appsheet .gr a.on{background:var(--accentSoft);color:var(--accent);font-weight:600}
+  #appsheet .st{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
+  #toast{bottom:calc(80px + env(safe-area-inset-bottom));right:12px;left:12px;text-align:center}
+}
+@media print{#apptop,#apptabs,#appsheet,#navtip{display:none!important}}
+
 /* ---------- Beleg ---------- */
 .beleg{background:#fff;color:#111;width:210mm;min-height:290mm;padding:18mm 18mm 14mm;margin:0 auto 20px;font-size:10.5pt;position:relative}
 .beleg .bh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #c8102e;padding-bottom:10px}
@@ -185,10 +226,14 @@ details.stamm>summary{cursor:pointer}
 </style>
 </head>
 <body>
+<div id="apptop"></div>
 <div id="app">
   <nav id="nav"></nav>
   <main id="main"></main>
 </div>
+<div id="apptabs"></div>
+<div id="appsheet"></div>
+<div id="navtip"></div>
 <dialog id="dlg"><form method="dialog" id="dlgForm"><header><h3 id="dlgTitle"></h3><button class="btn ghost" value="cancel" formnovalidate>✕</button></header><div class="body" id="dlgBody"></div><footer id="dlgFoot"></footer></form></dialog>
 <div id="toast"></div>
 <div id="printArea"></div>
@@ -592,22 +637,60 @@ function sbLoginCard(){
     <p class="hint" style="margin-top:14px">Du bekommst einen einmaligen Code per E-Mail. Zugang erhältst du über die Vereinsadministration.</p></div>`;
 }
 /* Benutzerverwaltung (nur Admin) */
+const BEN_F = [['', 'Alle'], ['nie', 'Noch nie angemeldet'], ['offen', 'Noch nicht eingeladen'], ['eing', 'Eingeladen, noch nicht drin'], ['drin', 'Schon angemeldet']];
+const kurzDatum = d => d ? new Date(d).toLocaleDateString('de-CH', {day: 'numeric', month: 'numeric', year: '2-digit'}) : '';
 async function benutzerLaden(){
   const el = $('#benutzerCard'); if (!el) return;
   try {
-    const rows = await sb('benutzer?select=*&order=email');
+    const [rows, st] = await Promise.all([sb('benutzer?select=*&order=email'), sbRpc('benutzer_status').catch(() => [])]);
+    const stat = Object.fromEntries((st || []).map(x => [x.email, x]));
+    rows.forEach(r => { const x = stat[r.email] || {}; r.login = x.letzter_login || null; r.eing = x.eingeladen || r.eingeladen || null; });
     const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
     const sel = (name, val, opts) => `<select data-ben="${name}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(val ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-    const q = (ui.q.ben || '').toLowerCase();
-    const list = rows.filter(r => !q || r.email.includes(q) || pname(idx.p[r.personId]).toLowerCase().includes(q));
-    el.innerHTML = `<h2>Benutzer &amp; Rollen <small>${rows.length} Zugänge · Admin: alles · Sportchef: alles ausser IBAN/AHV und Auszahlung · Trainer: eigene Teams</small></h2>
-      <div class="toolbar"><input type="search" placeholder="Suchen …" value="${esc(ui.q.ben || '')}" data-benq style="max-width:240px"><span class="sp"></span>
-        <button class="btn" data-act="benAlle">Alle Personen mit E-Mail als Trainer</button><button class="btn pri" data-act="benNeu">+ Zugang</button></div>
-      <div class="tw"><table><thead><tr><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
-      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
-        <td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
-      </tbody></table></div><p class="hint">Neue Personen melden sich mit ihrer E-Mail an. Sie sehen nur Daten, wenn sie hier eingetragen und aktiv sind. Trainer sehen die Teams, in denen sie eine Zuordnung haben.</p>`;
+    const q = (ui.q.ben || '').toLowerCase(), f = ui.benF || '';
+    const passt = r => !f || (f === 'nie' && !r.login) || (f === 'offen' && !r.login && !r.eing) || (f === 'eing' && !r.login && r.eing) || (f === 'drin' && r.login);
+    const list = rows.filter(r => (!q || r.email.includes(q) || pname(idx.p[r.personId]).toLowerCase().includes(q)) && passt(r));
+    const bsel = ui.benSel ||= new Set(); [...bsel].forEach(e => { if (!rows.some(r => r.email === e && r.aktiv)) bsel.delete(e); });
+    ui.benRows = rows;
+    const nDrin = rows.filter(r => r.login).length, nEing = rows.filter(r => !r.login && r.eing).length;
+    const status = r => r.login ? `<span class="tag pau" title="Letzte Anmeldung ${esc(new Date(r.login).toLocaleString('de-CH'))}">drin · ${kurzDatum(r.login)}</span>`
+      : r.eing ? `<span class="tag eins" title="Einladung gesendet ${esc(new Date(r.eing).toLocaleString('de-CH'))}">eingeladen · ${kurzDatum(r.eing)}</span>` : `<span class="tag">noch nie</span>`;
+    const akt = list.filter(r => r.aktiv), alleSel = akt.length > 0 && akt.every(r => bsel.has(r.email));
+    el.innerHTML = `<h2>Benutzer &amp; Rollen <small>${rows.length} Zugänge · ${nDrin} schon angemeldet · ${nEing} eingeladen · ${rows.length - nDrin - nEing} noch nie</small></h2>
+      <p class="hint" style="margin-top:-6px">Admin: alles · Sportchef: alles ausser IBAN/AHV und Auszahlung · Trainer: eigene Teams</p>
+      <div class="toolbar"><input type="search" placeholder="Suchen …" value="${esc(ui.q.ben || '')}" data-benq style="max-width:240px">
+        <select data-benf>${BEN_F.map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="sp"></span>
+        <button class="btn ${bsel.size ? 'pri' : ''}" data-act="benEinladen" ${bsel.size ? '' : 'disabled'}>✉ Einladung senden${bsel.size ? ` (${bsel.size})` : ''}</button>
+        <button class="btn" data-act="benAlle">Alle Personen mit E-Mail als Trainer</button><button class="btn" data-act="benNeu">+ Zugang</button></div>
+      <div class="tw"><table><thead><tr><th class="ns" style="width:30px"><input type="checkbox" data-bselall ${alleSel ? 'checked' : ''} title="Alle in der Liste auswählen"></th><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th><th class="ns">Status</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
+      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
+        <td style="white-space:nowrap">${status(r)}</td><td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
+      </tbody></table></div><p class="hint">Neue Personen melden sich mit ihrer E-Mail an. Sie sehen nur Daten, wenn sie hier eingetragen und aktiv sind. Trainer sehen die Teams, in denen sie eine Zuordnung haben. «drin» heisst: hat sich schon mindestens einmal angemeldet.</p>`;
   } catch(e){ el.innerHTML = `<h2>Benutzer &amp; Rollen</h2><p class="neg">${esc(e.message)}</p>`; }
+}
+function benSelUpd(){
+  const n = ui.benSel?.size || 0, b = $('[data-act=benEinladen]'); if (!b) return;
+  b.disabled = !n; b.classList.toggle('pri', !!n); b.textContent = '✉ Einladung senden' + (n ? ` (${n})` : '');
+}
+function benEinladen(){
+  const rows = (ui.benRows || []).filter(r => ui.benSel?.has(r.email) && r.aktiv); if (!rows.length) return;
+  const schon = rows.filter(r => r.login || r.eing).length;
+  dialog(`Einladung an ${rows.length} ${rows.length === 1 ? 'Person' : 'Personen'}`, `<p>Die Mail erklärt kurz, wofür die App ist, was man je nach Rolle darin machen kann und wie man sich mit dem Code anmeldet. Absender ist appfcfrauenfeld@gmail.com, Antworten gehen an dich.</p>
+    ${schon ? `<p class="notice">${schon} davon ${schon === 1 ? 'ist' : 'sind'} schon angemeldet oder eingeladen und ${schon === 1 ? 'bekommt' : 'bekommen'} die Mail nochmals.</p>` : ''}
+    <div class="form"><label class="full">Persönliche Zeile oben in der Mail (optional)<textarea name="notiz" maxlength="1000" placeholder="z.B. Ab sofort erfassen wir die Teamspesen in dieser App."></textarea></label></div>
+    <p class="hint">${rows.slice(0, 12).map(r => esc(pname(idx.p[r.personId]) || r.email)).join(', ')}${rows.length > 12 ? ` und ${rows.length - 12} weitere` : ''}</p>`,
+    `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">✉ ${rows.length} ${rows.length === 1 ? 'Einladung' : 'Einladungen'} senden</button>`,
+    async (rv, f) => {
+      const absender = pname(idx.p[src.personId]) || src.user; let ok = 0; const fehler = [];
+      for (const [i, r] of rows.entries()) {
+        toast(`Sende ${i + 1} von ${rows.length} …`);
+        const j = await mailSenden('einladung', {email: r.email, notiz: f.notiz || '', absender});
+        if (j.ok) { ok++; ui.benSel.delete(r.email); } else { fehler.push(`${r.email}: ${j.error}`); if (j.status === 503 || j.status === 401 || j.status === 403) break; }
+      }
+      benutzerLaden();
+      if (!fehler.length) toast(`${ok} ${ok === 1 ? 'Einladung' : 'Einladungen'} gesendet`);
+      else dialog('Einladungen', `<p>${ok} gesendet, ${fehler.length} mit Fehler:</p><ul>${fehler.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`, `<button class="btn pri" value="cancel">OK</button>`);
+    });
 }
 async function benSet(email, patch){
   try { await sb(`benutzer?email=eq.${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(patch)}); toast('Gespeichert'); }
@@ -899,11 +982,36 @@ const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop
 const TRAINER_VIEWS = ['hilfe', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+function navListe(){
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
+}
+/* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
+const APP_TABS = {trainer: [['teamseite', 'Mein Team'], ['spesen', 'Spesen'], ['auszahlung', 'Belege'], ['personen', 'Profil']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']]};
 function renderNav(){
-  const nav = src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
-  $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>Budget & Löhne</b><small>${esc(D.verein.name)}</small></div></div>` +
-    nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
+  const nav = navListe(), rail = document.documentElement.classList.contains('rail');
+  $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>Budget & Löhne</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
+    nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}</div>`;
+  renderAppNav(nav);
+}
+function renderAppNav(nav = navListe()){
+  const top = $('#apptop'); if (!top) return;
+  const items = nav.flatMap(g => g[1]), it = id => items.find(x => x[0] === id);
+  const set = !src ? [] : src.kind === 'sb' && rolle() === 'shop' ? APP_TABS.shop : src.kind === 'sb' && istTrainer() ? APP_TABS.trainer : APP_TABS.leitung;
+  const tabs = set.filter(([id]) => it(id)).map(([id, l]) => [id, it(id)[1], l]);
+  const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'Budget & Löhne';
+  const besetzt = dirty || saving || conflict;
+  top.innerHTML = `<img src="logo.png" alt=""><b>${esc(titel)}</b>${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
+  const tabIds = tabs.map(t => t[0]);
+  $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id && !ui.sheet ? 'on' : ''}"><span>${ic}</span>${esc(l)}</a>`).join('') +
+    `<a data-act="appMehr" class="${ui.sheet || (!tabIds.includes(ui.view)) ? 'on' : ''}"><span>☰</span>Mehr</a>`;
+  const sh = $('#appsheet'); sh.classList.toggle('on', !!ui.sheet && !!src);
+  if (!ui.sheet || !src) { sh.innerHTML = ''; return; }
+  const dunkel = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const konto = [src.vorschau ? ['ansichtEnde', '👁', 'Vorschau beenden'] : null, ['reloadData', '↻', 'Neu laden'], ['theme', dunkel ? '☀' : '🌙', dunkel ? 'Hell' : 'Dunkel'], src.kind === 'sb' ? ['sbLogout', '⎋', 'Abmelden'] : src.kind === 'gh' ? ['ghLogout', '⎋', 'Abmelden'] : null].filter(Boolean);
+  sh.innerHTML = `<div><div class="h"></div>${nav.map(([g, its]) => `<div class="g">${esc(g)}</div><div class="gr">${its.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${esc(l)}</a>`).join('')}</div>`).join('')}
+    <div class="g">Konto</div><div class="gr">${konto.map(([a, ic, l]) => `<a data-act="${a}"><span>${ic}</span>${l}</a>`).join('')}</div>
+    <div class="st">${esc(src.user || '')}${src.rolle ? ' · ' + (ROLLEN[src.rolle] || '') : ''}</div></div>`;
 }
 function saveBox(){
   if (!src) return `<span class="dot dirty"></span>Nicht angemeldet`;
@@ -922,6 +1030,12 @@ function saisonSel(withHj){
 }
 const pageTop = (title, withSaison = true, withHj = false, extra = '') => `<div class="top"><h1>${title}</h1><div class="sel">${extra}${withSaison ? saisonSel(withHj) : ''}</div></div>`;
 
+document.addEventListener('mouseover', e => {
+  const tip = $('#navtip'); if (!tip) return; const a = e.target.closest?.('#nav a[data-tip]');
+  if (!a || !document.documentElement.classList.contains('rail')) { tip.style.display = 'none'; return; }
+  const r = a.getBoundingClientRect(); tip.textContent = a.dataset.tip; tip.style.top = (r.top + r.height / 2 - 14) + 'px'; tip.style.display = 'block';
+});
+document.addEventListener('click', e => { if (e.target.id === 'appsheet') { ui.sheet = false; renderAppNav(); } });
 let GS_URL = new URLSearchParams(location.search).get('gs') || '';
 /* ---------- Views ---------- */
 const V = {};
@@ -1726,7 +1840,7 @@ const HILFE = [
 const HILFE_TR = [
   ['start', '👋', 'So startest du', '', 'Einmal lesen, dann kannst du alles', [
     'E-Mail eingeben. Du bekommst einen Code per Mail. Code eingeben. Fertig.',
-    'Links ist das Menü. Du siehst nur deine Teams und deine eigenen Beträge.',
+    'Links ist das Menü (auf dem Handy unten). Du siehst nur deine Teams und deine eigenen Beträge.',
     'Alles speichert sich von selbst.']],
   ['teamseite', '▣', 'Mein Team', 'teamseite', 'Dein Team auf einen Blick', [
     'Hier siehst du dein Team, den Staff und wie viel Geld das Team hat.',
@@ -2764,7 +2878,10 @@ document.addEventListener('click', e => {
   if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
   const acts = {
-    nav: () => { ui.view = el.dataset.v; render(); window.scrollTo(0, 0); },
+    nav: () => { ui.view = el.dataset.v; ui.sheet = false; render(); window.scrollTo(0, 0); },
+    navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },
+    appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
+    theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} renderAppNav(); },
     spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
     spBeleg: () => spBelegOeffnen(id),
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
@@ -2801,7 +2918,7 @@ document.addEventListener('click', e => {
     printAlle: () => { const s = S(); const l = personenMitBetrag(s, ui.hj).filter(x => match('az', pname(x.p), x.p.ort)); if (!l.length) return toast('Keine Belege'); printHTML(l.map(x => belegHTML(s, x.p.id, ui.hj)).join('')); },
     printListe: () => { const s = S(); const l = personenMitBetrag(s, ui.hj); printHTML(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pnameRev(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`); },
     pauschOk: () => { const s = S(); let c = 0; s.zuordnungen.filter(z => art(z) === 'pauschal' && num(z['pauschale' + ui.hj])).forEach(z => { const e = s.erfassung[ui.hj][z.id] ||= {}; if (!e.ok) { e.ok = true; c++; } }); persist(); render(); toast(`${c} Pauschalen bestätigt`); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
@@ -2821,6 +2938,9 @@ document.addEventListener('change', e => {
     else { if (n === 'teamId') ui.gsT = v; else ui.gsB = v; $('#gsBud').innerHTML = gsBudgetHTML(); return; }
     render(); return; }
   if (el.closest('#matAus')) { matBudgetUpd(); return; }
+  if ('bsel' in el.dataset) { const e = el.closest('tr').dataset.email; ui.benSel ||= new Set(); el.checked ? ui.benSel.add(e) : ui.benSel.delete(e); benSelUpd(); return; }
+  if ('bselall' in el.dataset) { ui.benSel ||= new Set(); document.querySelectorAll('#benutzerCard [data-bsel]').forEach(c => { c.checked = el.checked; const e = c.closest('tr').dataset.email; el.checked ? ui.benSel.add(e) : ui.benSel.delete(e); }); benSelUpd(); return; }
+  if ('benf' in el.dataset) { ui.benF = el.value; benutzerLaden(); return; }
   if (el.dataset.ben) { const email = el.closest('tr').dataset.email; benSet(email, {[el.dataset.ben]: el.type === 'checkbox' ? el.checked : (el.value || null)}); return; }
   if (el.dataset.benq !== undefined) { ui.q.ben = el.value; benutzerLaden(); return; }
   if (el.dataset.act === 'saison') { ui.saison = el.value; render(); return; }

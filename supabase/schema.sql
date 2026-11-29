@@ -437,3 +437,15 @@ create policy lesen on mail_log for select to authenticated using ((select ist_a
 grant select on mail_log to authenticated;
 grant select, insert on mail_log to service_role;
 grant usage, select on sequence mail_log_id_seq to service_role;
+
+-- Einladungen: Status pro Zugang (letzte Anmeldung aus auth.users, Einladung gesendet)
+alter table benutzer add column if not exists eingeladen timestamptz;
+create or replace function benutzer_status() returns table (email text, letzter_login timestamptz, eingeladen timestamptz)
+language sql stable security definer set search_path = public as $$
+  select b.email, (select max(u.last_sign_in_at) from auth.users u where lower(u.email) = lower(b.email)), b.eingeladen
+  from benutzer b where ist_admin()
+$$;
+revoke execute on function public.benutzer_status() from public, anon;
+grant execute on function public.benutzer_status() to authenticated;
+grant select on benutzer to service_role;
+grant update (eingeladen) on benutzer to service_role;
