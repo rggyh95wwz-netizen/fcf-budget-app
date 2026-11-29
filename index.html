@@ -1479,7 +1479,7 @@ function gsQR(text){
   return gsQRLib.then(() => { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize: 5, margin: 2, scalable: true}); });
 }
 /* Gutschein als PDF (A5 quer) mit jsPDF, QR als Bild; Vorschau im Dialog mit Download */
-let gsPdfLib = null;
+let gsPdfLib = null, gsLogo = null;
 function gsLadeJs(url, test){ return new Promise((ok, err) => { if (test()) return ok(); const sc = document.createElement('script'); sc.src = url; sc.onload = ok; sc.onerror = () => err(new Error('Bibliothek konnte nicht geladen werden (Internet?)')); document.head.appendChild(sc); }); }
 const gsUrl = u => !u ? '' : /^https?:\/\//.test(u) ? u : 'https://' + u;
 const gsHost = u => { try { return new URL(gsUrl(u)).hostname.replace(/^www\./, ''); } catch(e){ return u; } };
@@ -1488,11 +1488,12 @@ async function gsPDF(g){
   await gsPdfLib;
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], doc = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a5'});
   const rot = [200, 16, 46], W = 210, H = 148;
+  try { gsLogo ||= await fetch('logo.png').then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); })); doc.addImage(gsLogo, 'PNG', 16, 13, 20, 24); } catch(e){ gsLogo = null; }
   doc.setDrawColor(...rot); doc.setLineWidth(0.8); doc.roundedRect(8, 8, W - 16, H - 16, 4, 4);
-  doc.setTextColor(...rot); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(D.verein.name || 'FC Frauenfeld', 16, 20);
-  doc.setTextColor(17); doc.setFontSize(18); doc.text('Gutschein Trainer-Ausstattung', 16, 29);
+  doc.setTextColor(...rot); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(D.verein.name || 'FC Frauenfeld', 40, 20);
+  doc.setTextColor(17); doc.setFontSize(18); doc.text('Gutschein Trainer-Ausstattung', 40, 29);
   doc.setFontSize(20); doc.text(`CHF ${chf(g.betrag)}`, W - 16, 29, {align: 'right'});
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90); doc.text(set.name || '', 16, 36);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90); doc.text(set.name || '', 40, 36);
   try { await gsQR(gsLink(g.code)); const q = window.qrcode(0, 'M'); q.addData(gsLink(g.code)); q.make(); const n = q.getModuleCount(), z = 46 / n; doc.setFillColor(0, 0, 0);
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) doc.rect(16 + k * z, 42 + r * z, z + 0.02, z + 0.02, 'F'); } catch(e){ doc.setFontSize(8); doc.text('QR nicht verfügbar', 20, 64); }
   const zeilen = [['Für', pname(p)], ['Team', tname(g.teamId)], ['Inhalt', set.inhalt || ''], ['Gültig bis', gsDatum(g.gueltigBis)]].filter(z => z[1]);
@@ -1516,7 +1517,7 @@ async function gsPdfVorschau(g){
 async function gsGutscheinHTML(g){
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], qr = await gsQR(gsLink(g.code)).catch(() => '');
   return `<div style="font-family:Inter,system-ui,sans-serif;max-width:640px;margin:0 auto;border:2px solid #c8102e;border-radius:12px;padding:28px;color:#111">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div><div style="font-size:13px;color:#c8102e;font-weight:700;letter-spacing:.06em">${esc(D.verein.name || 'FC Frauenfeld')}</div><h1 style="margin:4px 0 2px;font-size:26px">Gutschein Trainer-Ausstattung</h1><div style="color:#555">${esc(set.name || '')}</div></div><div style="font-size:30px;font-weight:700;white-space:nowrap">CHF ${chf(g.betrag)}</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div style="display:flex;gap:16px;align-items:center"><img src="logo.png" alt="" style="height:76px;width:auto"><div><div style="font-size:13px;color:#c8102e;font-weight:700;letter-spacing:.06em">${esc(D.verein.name || 'FC Frauenfeld')}</div><h1 style="margin:4px 0 2px;font-size:26px">Gutschein Trainer-Ausstattung</h1><div style="color:#555">${esc(set.name || '')}</div></div></div><div style="font-size:30px;font-weight:700;white-space:nowrap">CHF ${chf(g.betrag)}</div></div>
     <div style="display:flex;gap:24px;margin-top:22px;align-items:center"><div style="width:170px;height:170px;flex:none">${qr || '<div style="border:1px dashed #999;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#777;text-align:center">QR nicht verfügbar,<br>Code eingeben</div>'}</div>
       <table style="font-size:14px;border-collapse:collapse"><tr><td style="color:#666;padding:3px 12px 3px 0">Für</td><td><b>${esc(pname(p))}</b></td></tr><tr><td style="color:#666;padding:3px 12px 3px 0">Team</td><td>${esc(tname(g.teamId))}</td></tr>
       ${set.inhalt ? `<tr><td style="color:#666;padding:3px 12px 3px 0;vertical-align:top">Inhalt</td><td>${esc(set.inhalt)}</td></tr>` : ''}<tr><td style="color:#666;padding:3px 12px 3px 0">Gültig bis</td><td>${esc(gsDatum(g.gueltigBis))}</td></tr>
