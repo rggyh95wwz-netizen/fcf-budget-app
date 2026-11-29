@@ -971,12 +971,9 @@ V.teamseite = () => {
       groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; return `<tr class="grp"><td>${esc(g)}</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ps.reduce((a, p) => a + num(tb[p.id]), 0))}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); const mn = erk && bmManuell(s, t.id, p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}</td>${erk ? `<td class="${mn ? '' : 'muted'}" style="font-size:12.5px;white-space:normal">${mn ? '<span class="tag eins">manuell</span> ' : ''}${esc(bmErkl(s, t.id, p.id).replace(/^manuell übersteuert /, ''))}</td>` : ''}<td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
       `</tbody><tfoot><tr><td>Aufwand total</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0(istE + istA)}</td><td class="n">${chf0(aufw - istE - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
   } else {
-    const list = tsAusg(s, t.id, mode).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
-    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teamausgaben ${HJk[mode]}</b><span class="sp"></span><span class="hint">${chf0(istA)} von ${chf0(sachB / 2)}</span></div>
-      <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Text</th><th class="ns">Position</th><th class="ns n">Betrag</th><th class="ns"></th></tr></thead><tbody>` +
-      (list.map(a => `<tr><td class="muted">${esc(a.datum ? new Date(a.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(a.text)}</td><td class="muted">${esc(D.budgetPositionen.find(p => p.id === a.positionId)?.name || a.positionId || '')}</td><td class="n">${chf(a.betrag)}</td><td><button class="btn sm" data-act="agDel" data-id="${a.id}" aria-label="Ausgabe löschen">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Noch keine Ausgaben erfasst</td></tr>') +
-      `</tbody></table></div>
-      <div class="toolbar" id="agForm" style="margin-top:8px;flex-wrap:wrap"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><input name="text" placeholder="Text, z.B. Hallenturnier" aria-label="Text" style="min-width:180px;flex:1"><select name="positionId" aria-label="Position">${posOpts}</select><input name="betrag" type="number" step="any" placeholder="Betrag" aria-label="Betrag" style="width:100px"><button class="btn pri" data-act="agAdd">+ erfassen</button></div>`;
+    const {liste, form} = spErfassung(s, t.id, mode), sa = spAbr(s, t.id, mode);
+    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teamspesen ${HJk[mode]}</b><span class="tag ${SP_STATUS[sa?.status || 'offen'][1]}" style="margin-left:8px">${SP_STATUS[sa?.status || 'offen'][0]}</span><span class="sp"></span><span class="hint">${chf0(istA)} von ${chf0(sachB / 2)}</span><a class="btn sm" data-act="spOpen" data-id="${t.id}" style="margin-left:8px">Abrechnung öffnen</a></div>
+      <div class="tw" style="max-height:none">${liste}</div>${form}`;
   }
   const modes = [['B', 'Budget'], ['H1', '1. HJ'], ['H2', '2. HJ'], ['J', 'Jahr']];
   return `<div class="top"><h1>Team-Seite</h1><div class="sel">${saisonSel(false)}</div></div>
@@ -1236,6 +1233,17 @@ function spesenHTML(s, tid, hj){
       <tr><td>abzüglich Vorschuss</td><td style="text-align:right">${chf(c.vorschuss)}</td></tr>
       <tr><td><b>Total Auszahlung</b></td><td style="text-align:right"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table></div>`;
 }
+/* Spesen-Liste und Erfassungsformular eines Teams/HJ (Teamspesen und Team-Seite) */
+function spErfassung(s, tid, hj){
+  const lt = spLeitung(), a = spAbr(s, tid, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, tid, hj);
+  const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb';
+  const artL = k => SP_ART.find(x => x[0] === (k || 'diverses'))[1];
+  const liste = `<table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
+    (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Noch nichts erfasst</td></tr>') +
+    `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(c.belege)}</td><td></td></tr></tfoot></table>`;
+  const form = edit ? `<div class="toolbar" id="spForm" data-team="${tid}" data-hj="${hj}" style="margin-top:10px;flex-wrap:wrap"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><select name="art" aria-label="Art">${SP_ART.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text" style="flex:1;min-width:160px"><input name="betrag" type="number" step="0.05" placeholder="CHF" aria-label="Betrag" style="width:90px">${sb ? '<label class="btn sm" style="cursor:pointer">📷 Beleg<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="this.parentNode.classList.toggle(\'pri\',!!this.files.length)"></label>' : ''}<button class="btn pri" data-act="spAdd">+ erfassen</button></div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
+  return {liste, form};
+}
 V.spesen = () => {
   const s = S(), hj = ui.hj || 'H1', lt = spLeitung(), teams = spMeineTeams(s);
   if (!teams.length) return pageTop('Teamspesen', true, true) + '<div class="card empty">Du bist keinem Team zugeordnet.</div>';
@@ -1259,11 +1267,7 @@ V.spesen = () => {
   const t = idx.t[ui.spTeam], a = spAbr(s, t.id, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, t.id, hj);
   const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb';
   const pers = [...new Set(s.zuordnungen.filter(z => z.teamId === t.id && z.personId).map(z => z.personId))].map(id => idx.p[id]).filter(Boolean);
-  const artL = k => SP_ART.find(x => x[0] === (k || 'diverses'))[1];
-  const liste = `<table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
-    (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Noch nichts erfasst</td></tr>') +
-    `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(c.belege)}</td><td></td></tr></tfoot></table>`;
-  const form = edit ? `<div class="toolbar" id="spForm" style="margin-top:10px;flex-wrap:wrap"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><select name="art" aria-label="Art">${SP_ART.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text" style="flex:1;min-width:160px"><input name="betrag" type="number" step="0.05" placeholder="CHF" aria-label="Betrag" style="width:90px">${sb ? '<label class="btn sm" style="cursor:pointer">📷 Beleg<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="this.parentNode.classList.toggle(\'pri\',!!this.files.length)"></label>' : ''}<button class="btn pri" data-act="spAdd">+ erfassen</button></div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
+  const {liste, form} = spErfassung(s, t.id, hj);
   const r = (l, v, sub = '') => `<tr><td>${l}${sub ? `<br><span class="hint">${sub}</span>` : ''}</td><td class="n">${v}</td></tr>`;
   const inpA = (f, v, w = 80) => `<input type="number" step="any" data-spabr="${f}" value="${esc(v ?? '')}" style="width:${w}px" ${edit ? '' : 'disabled'}>`;
   const abr = `<table><tbody>
@@ -2281,10 +2285,10 @@ document.addEventListener('click', e => {
   if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
   const acts = {
     nav: () => { ui.view = el.dataset.v; render(); window.scrollTo(0, 0); },
-    spOpen: () => { ui.spTeam = id; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
+    spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
     spBeleg: () => spBelegOeffnen(id),
     spDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
-    spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = ui.spTeam, hj = ui.hj || 'H1';
+    spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = f.dataset.team, hj = f.dataset.hj;
       if (!isSet(g('betrag').value)) return toast('Betrag fehlt');
       const nid = uid('a'), file = g('beleg')?.files?.[0]; let beleg = '';
       if (file) { if (file.size > 10485760) return toast('Beleg ist grösser als 10 MB'); const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, ''); beleg = `${s.id}/${tid}/${nid}.${ext}`;
@@ -2303,8 +2307,6 @@ document.addEventListener('click', e => {
     tsOpen: () => { ui.tsTeam = id; ui.view = 'teamseite'; saveUi(); render(); },
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
-    agAdd: () => { const f = $('#agForm'), g = n => f.querySelector(`[name=${n}]`).value; if (!isSet(g('betrag'))) return toast('Betrag fehlt'); const s = S(); (s.ausgaben ||= []).push({id: uid('a'), teamId: ui.tsTeam, halbjahr: ui.tsMode, datum: g('datum'), art: g('positionId') === 'sr' ? 'schiri' : g('positionId') === 'turnierspesen' ? 'turnier' : 'diverses', positionId: g('positionId'), erfasstVon: src?.user || '', text: g('text'), betrag: num(g('betrag'))}); persist(); render(); },
-    agDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
     go: () => { ui.view = el.dataset.v; if (el.dataset.hj) ui.hj = el.dataset.hj; render(); },
     sort: () => { const t = el.dataset.t, k = el.dataset.k; const cur = ui.sort[t] || {}; ui.sort[t] = {key: k, dir: cur.key === k && cur.dir !== 'desc' ? 'desc' : 'asc'}; render(); },
     stat: () => { ui.stat = el.dataset.v; render(); },
