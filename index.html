@@ -1036,9 +1036,27 @@ function bmRecalc(s, tid){
   bmS = s; const e = s.teamEckdaten[tid] ||= {}, tb = s.teamBudget[tid] ||= {};
   ['einheiten', 'staff'].forEach(k => { if (!bmManuell(s, tid, k)) { const v = BM_F[k][1](e); if (v) e[k] = v; else delete e[k]; } });
   Object.entries(BM_F).forEach(([k, [src, fn]]) => { if (src !== 'pos' || bmManuell(s, tid, k) || !D.budgetPositionen.some(p => p.id === k)) return; const v = Math.round(fn(e) * 100) / 100; if (v) tb[k] = v; else delete tb[k]; });
-  bmS = null;
+  bmS = null; waepSync(s, tid);
 }
 const bmRecalcAll = s => bmTeams(s).forEach(t => bmRecalc(s, t.id));
+/* Wäsche als Pauschale: pro Team automatisch eine Funktion «Wäsche-Pauschale» (ohne Person), Betrag = Budget Wäsche, je Hälfte pro HJ. Bereits bestätigte Halbjahre bleiben. */
+const WAEP = 'WAEP';
+function waepFunktion(){
+  if (idx.f[WAEP]) return false;
+  D.funktionen.push({id: WAEP, name: 'Wäsche-Pauschale', bereich: 'Staff', abrechnung: 'pauschal', spesenanteil: 100, pauschaleHJ: 0, ansatzEinsatz: 0, bonusAb: 0, bonus: 0});
+  reindex(); return true;
+}
+function waepSync(s, tid){
+  const e = s.teamEckdaten[tid] || {}, zs = s.zuordnungen.filter(z => z.teamId === tid && z.funktionId === WAEP);
+  if (num(e.waeschePauschale)) {
+    waepFunktion();
+    let z = zs[0];
+    if (!z) { z = {id: uid('z'), personId: null, teamId: tid, funktionId: WAEP, rolle: 'Wäsche-Pauschale', trainings: 0, spiele: 0, einheitenBudget: 0, grund: 0, js: 0, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: 'automatisch aus Budget-Matrix'}; s.zuordnungen.push(z); }
+    const tot = num((s.teamBudget[tid] || {}).tenue), h1 = Math.round(tot / 2), h2 = Math.round(tot - h1);
+    if (!erf(s, 'H1', z.id)?.ok) z.pauschaleH1 = h1;
+    if (!erf(s, 'H2', z.id)?.ok) z.pauschaleH2 = h2;
+  } else zs.forEach(z => { if (!z.personId && !erf(s, 'H1', z.id) && !erf(s, 'H2', z.id)) s.zuordnungen.splice(s.zuordnungen.indexOf(z), 1); });
+}
 /* Einmalige Einrichtung pro Saison: Parameter-Standardwerte, Team-Schalter aus bisherigen Werten ableiten, Abweichungen als Übersteuerung markieren. */
 function bmInit(s){
   if (s.teamEckdaten[BM_P]) return false;
@@ -1109,7 +1127,7 @@ V.budgetmatrix = () => {
   const s = S();
   if (bmMigr(s)) { persist(); toast('Turniere Kinderfussball auf «pro Mannschaft» umgestellt'); }
   if (bmInit(s)) { persist(); toast('Budget-Matrix eingerichtet: Formeln und Parameter für ' + s.name + ' aktiv'); }
-  if (s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const vor = JSON.stringify([s.teamBudget, s.teamEckdaten]); bmRecalcAll(s); if (JSON.stringify([s.teamBudget, s.teamEckdaten]) !== vor) persist(); }
+  if (s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const nf = D.funktionen.length, vor = JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]); bmRecalcAll(s); if (D.funktionen.length !== nf || JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]) !== vor) persist(); }
   if (!ui.bmSnap || ui.bmSnap.saison !== s.id) ui.bmSnap = bmSnapshot(s);
   const snap = ui.bmSnap, tb0 = JSON.parse(snap.tb), ek0 = JSON.parse(snap.ek);
   const teams = bmTeams(s), th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
