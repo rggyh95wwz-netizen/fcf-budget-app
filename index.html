@@ -79,6 +79,11 @@ td input[type=text]{width:150px;padding:3px 6px}
 .jsb{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;letter-spacing:.2px;white-space:nowrap}.jsb.ok{background:var(--ok);color:#fff}.jsb.warn{background:var(--warn);color:#fff}.jsb.red{background:var(--accent);color:#fff}.jsb.dip{background:color-mix(in srgb,#3b6fe0 16%,var(--panel));color:color-mix(in srgb,#3b6fe0 75%,var(--text));border:1px solid color-mix(in srgb,#3b6fe0 35%,var(--panel))}.jsb.none{background:transparent;color:var(--muted);border:1px solid var(--line)}.lbl-js.ok{color:var(--ok)}.lbl-js.warn{color:var(--warn)}.lbl-js.red{color:var(--accent)}
 .ccc{display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:12px;cursor:pointer}.ccc.auf{max-width:420px;white-space:normal}
 tr.zwd td{border-top:0}tr.zwd td:first-child{font-size:12px}
+.tslay{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.tsside{flex:0 0 240px;padding:12px;position:sticky;top:12px}.tsmain{flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.tskat{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:10px 8px 4px}.tsitem{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--text)}.tsitem:hover{background:var(--panel2)}.tsitem.on{background:var(--accentSoft);color:var(--accent);font-weight:600}
+.tsdot{display:inline-block;width:9px;height:9px;border-radius:99px;background:var(--line)}.tsdot.gruen{background:var(--ok)}.tsdot.orange{background:var(--warn)}.tsdot.rot{background:var(--accent)}
+.tsseg{display:flex;background:var(--panel2);border-radius:10px;padding:3px}.tsseg button{font:inherit;font-weight:600;font-size:14px;border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer}.tsseg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tsgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}.tsitem .sp{flex:1}.tsside{max-height:calc(100vh - 40px);overflow:auto}input.tsfehlt{border-color:var(--warn)}
 .muted{color:var(--muted)}.pos{color:var(--ok)}.neg{color:var(--accent)}
 .bars .row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;padding:4px 0}
 .bars .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -197,6 +202,7 @@ let dirty = false;       // Änderungen seit letztem Datei-Speichern
 let noData = false;      // keine Daten gefunden
 let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'teams'};
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
+if (location.hash === '#teamseite') ui.view = 'teamseite';
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -350,6 +356,7 @@ const SCHEMA = {
   team_eckdaten: {cols: ['teamId','feld','wert'], num: ['wert']},
   erfassung: {cols: ['halbjahr','zuordnungId','einheiten','einsaetze','ok','manuell','korrektur','bemerkung'], num: ['einheiten','einsaetze','manuell','korrektur'], bool: ['ok']},
   belege: {cols: ['halbjahr','personId','status','datum']},
+  ausgaben: {cols: ['id','teamId','halbjahr','datum','positionId','text','betrag'], num: ['betrag']},
 };
 let src = null;          // {kind:'gh', repo, token, head, tree, cache} | {kind:'fs', root} | {kind:'files', files} (nur lesen)
 let lastText = {};       // zuletzt gelesener/geschriebener Inhalt pro Datei
@@ -388,6 +395,7 @@ function serialize(){
     f[b + 'teambudget.csv'] = toCSV('teambudget', Object.entries(s.teamBudget).flatMap(([t, x]) => Object.entries(x).filter(([, v]) => isSet(v) && num(v)).map(([k, v]) => ({teamId: t, positionId: k, betrag: v}))).sort(byKey('teamId', 'positionId')));
     f[b + 'team_eckdaten.csv'] = toCSV('team_eckdaten', Object.entries(s.teamEckdaten).flatMap(([t, x]) => Object.entries(x).filter(([, v]) => isSet(v)).map(([k, v]) => ({teamId: t, feld: k, wert: v}))).sort(byKey('teamId', 'feld')));
     f[b + 'erfassung.csv'] = toCSV('erfassung', ['H1', 'H2'].flatMap(h => Object.entries(s.erfassung[h] || {}).map(([zid, e]) => ({halbjahr: h, zuordnungId: zid, ...e, ok: e.ok ? true : ''}))).sort(byKey('halbjahr', 'zuordnungId')));
+    f[b + 'ausgaben.csv'] = toCSV('ausgaben', [...(s.ausgaben || [])].sort(byKey('id')));
     f[b + 'belege.csv'] = toCSV('belege', ['H1', 'H2'].flatMap(h => Object.entries(s.belege[h] || {}).map(([pid, x]) => ({halbjahr: h, personId: pid, ...x}))).sort(byKey('halbjahr', 'personId')));
   });
   return f;
@@ -407,7 +415,7 @@ const SB_TABLES = {   // Datei → Tabelle, Schlüssel
   'personen.csv': ['personen', ['id']], 'teams.csv': ['teams', ['id']], 'funktionen.csv': ['funktionen', ['id']], 'budgetpositionen.csv': ['budgetpositionen', ['id']],
   'zuordnungen.csv': ['zuordnungen', ['saisonId', 'id']], 'teambudget.csv': ['teambudget', ['saisonId', 'teamId', 'positionId']],
   'team_eckdaten.csv': ['team_eckdaten', ['saisonId', 'teamId', 'feld']], 'erfassung.csv': ['erfassung', ['saisonId', 'halbjahr', 'zuordnungId']],
-  'belege.csv': ['belege', ['saisonId', 'halbjahr', 'personId']],
+  'belege.csv': ['belege', ['saisonId', 'halbjahr', 'personId']], 'ausgaben.csv': ['ausgaben', ['saisonId', 'id']],
 };
 async function sbAuth(path, body){
   const c = sbCfg();
@@ -444,8 +452,8 @@ async function sbLoad(){
   const info = await sbRpc('app_info');
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
   Object.assign(src, {rolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email});
-  const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege'];
-  const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n); }));
+  const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben'];
+  const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (n === 'ausgaben') return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -459,7 +467,7 @@ async function sbLoad(){
   res.saisons.forEach(s => {
     const b = `daten/saisons/${s.id}/`, of = n => res[n].filter(r => r.saisonId === s.id);
     c[b + 'saison.json'] = JSON.stringify({id: s.id, name: s.name, status: s.status, notiz: s.notiz || ''}, null, 2) + '\n';
-    ['zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege'].forEach(n => { c[b + n + '.csv'] = toCSV(n, of(n)); });
+    ['zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben'].forEach(n => { c[b + n + '.csv'] = toCSV(n, of(n)); });
   });
 }
 const sbKey = (row, keys) => keys.map(k => String(row[k] ?? '')).join('|');
@@ -712,6 +720,7 @@ async function readAll(){
     fromCSV('team_eckdaten', await rd(b + 'team_eckdaten.csv') || '').forEach(r => { (s.teamEckdaten[r.teamId] ||= {})[r.feld] = r.wert; });
     fromCSV('erfassung', await rd(b + 'erfassung.csv') || '').forEach(r => { const {halbjahr, zuordnungId, ...e} = r; Object.keys(e).forEach(k => { if (e[k] === '' || e[k] === false) delete e[k]; }); (s.erfassung[halbjahr] ||= {})[zuordnungId] = e; });
     fromCSV('belege', await rd(b + 'belege.csv') || '').forEach(r => { const {halbjahr, personId, ...x} = r; (s.belege[halbjahr] ||= {})[personId] = x; });
+    s.ausgaben = fromCSV('ausgaben', await rd(b + 'ausgaben.csv') || '');
     d.saisons.push(s);
   }
   if (!d.saisons.length) d.saisons = emptyData().saisons;
@@ -888,6 +897,87 @@ const pageTop = (title, withSaison = true, withHj = false, extra = '') => `<div 
 
 /* ---------- Views ---------- */
 const V = {};
+
+/* Testansicht Team-Seite (Variante C), nur über #teamseite erreichbar */
+const tsHalb = (z, hj) => art(z) === 'einheiten' ? budget(z) / 2 : art(z) === 'pauschal' ? (isSet(z.budgetManuell) ? num(z.budgetManuell) / 2 : num(z['pauschale' + hj])) : budget(z) / 2;
+const tsAusg = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && (!hj || a.halbjahr === hj));
+const tsBetrPos = () => new Set(D.budgetPositionen.filter(p => p.gruppe === 'Betreuung').map(p => p.id));
+function tsStatus(s, t){
+  const zs = s.zuordnungen.filter(z => z.teamId === t.id); if (!zs.length) return 'leer';
+  const aufw = teamAufwand(s, t.id), ist = zs.reduce((a, z) => a + istJahr(s, z), 0) + tsAusg(s, t.id).reduce((a, x) => a + num(x.betrag), 0);
+  if (aufw && ist > aufw) return 'rot';
+  const hj = ui.tsMode === 'H2' ? 'H2' : 'H1';
+  return zs.some(z => !erf(s, hj, z.id)) ? 'orange' : 'gruen';
+}
+V.teamseite = () => {
+  const s = S(), mode = ui.tsMode || 'H1', q = (ui.q.ts || '').toLowerCase();
+  const teams = D.teams.filter(t => t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id));
+  if (!ui.tsTeam || !idx.t[ui.tsTeam]) ui.tsTeam = (teams.find(t => t.id === 'FF14') || teams[0])?.id;
+  const t = idx.t[ui.tsTeam]; if (!t) return pageTop('Team-Seite (Test)') + '<div class="card">Keine Teams</div>';
+  const dot = st => `<span class="tsdot ${st}"></span>`;
+  const kats = [...new Set(liste('kategorien').concat(teams.map(x => x.kategorie || 'Ohne Kategorie')))];
+  const side = kats.map(k => { const ts = teams.filter(x => (x.kategorie || 'Ohne Kategorie') === k && (!q || x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q))); return ts.length ? `<div class="tskat">${esc(k)}</div>` + ts.map(x => `<a class="tsitem ${x.id === t.id ? 'on' : ''}" data-act="tsTeam" data-id="${x.id}">${esc(x.name)}<span class="sp"></span>${dot(tsStatus(s, x))}</a>`).join('') : ''; }).join('');
+  const zs0 = s.zuordnungen.filter(z => z.teamId === t.id).sort((a, b) => (fname(a.funktionId) + pnameRev(idx.p[a.personId])).localeCompare(fname(b.funktionId) + pnameRev(idx.p[b.personId]), 'de'));
+  const zs = []; zs0.forEach(z => { if (zs.includes(z)) return; zs.push(z); if (z.personId) zs0.filter(y => y !== z && y.personId === z.personId).forEach(y => zs.push(y)); });
+  const pers = [...new Set(zs.map(z => z.personId).filter(Boolean))].map(id => idx.p[id]);
+  const tb = s.teamBudget[t.id] || {}, aufw = teamAufwand(s, t.id), ertr = teamErtrag(s, t.id), betr = tsBetrPos();
+  const pb = zs.reduce((a, z) => a + budget(z), 0), betrB = [...betr].reduce((a, k) => a + num(tb[k]), 0);
+  const hjs = mode === 'J' || mode === 'B' ? ['H1', 'H2'] : [mode];
+  const istE = zs.reduce((a, z) => a + hjs.reduce((b, h) => b + ist(s, z, h), 0), 0);
+  const istA = hjs.reduce((a, h) => a + tsAusg(s, t.id, h).reduce((b, x) => b + num(x.betrag), 0), 0);
+  const fak = mode === 'H1' || mode === 'H2' ? 0.5 : 1;
+  const sachB = aufw - betrB;
+  const jsOk = pers.filter(p => ['ok', 'warn'].includes(jsStatus(p, s).k)).length, dip = pers.filter(p => dipRang(p) > 0).length;
+  const kpi = (l, v, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const kpis = mode === 'B' ? kpi('Teambudget Aufwand', chf0(aufw), ertr ? `Ertrag ${chf0(ertr)} · DB ${chf0(ertr - aufw)}` : '') + kpi('Betreuung: Personen / Budget', `${chf0(pb)} <small class="muted">/ ${chf0(betrB)}</small>`, betrB ? `Differenz ${chf0(betrB - pb)}` : '') + kpi('Staff', pers.length, `${jsOk} J+S gültig · ${dip} mit Diplom`) + kpi('Ist bisher (Jahr)', chf0(zs.reduce((a, z) => a + istJahr(s, z), 0) + tsAusg(s, t.id).reduce((a, x) => a + num(x.betrag), 0)), `${pct(zs.reduce((a, z) => a + istJahr(s, z), 0) + tsAusg(s, t.id).reduce((a, x) => a + num(x.betrag), 0), aufw)} vom Aufwand`)
+    : kpi(`Entschädigungen ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istE), `von ${chf0(pb * fak)} Budget`) + kpi(`Teamausgaben ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istA), `von ${chf0(sachB * fak)} Budget (ohne Betreuung)`) + (mode === 'J' ? kpi('Total Ist / Aufwand', `${chf0(istE + istA)} <small class="muted">/ ${chf0(aufw)}</small>`, pct(istE + istA, aufw)) : kpi(`Belege ${HJk[mode]}`, `${pers.filter(p => ['freigegeben', 'ausbezahlt'].includes(s.belege[mode]?.[p.id]?.status)).length} / ${pers.length}`, 'freigegeben oder ausbezahlt')) + kpi('Staff', pers.length, `${jsOk} J+S gültig · ${dip} mit Diplom`);
+  const pcell = (z, i) => { const wd = i > 0 && z.personId && zs[i - 1].personId === z.personId; return wd ? '<span class="muted" style="padding-left:14px">↳ 2. Funktion</span>' : z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer"><b>${esc(pname(idx.p[z.personId]))}</b></a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'; };
+  let staff;
+  if (mode === 'B') {
+    staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns">Abrechnung</th><th class="ns n">Menge × Ansatz</th><th class="ns n">Budget</th><th class="ns"></th></tr></thead><tbody>` +
+      zs.map((z, i) => `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${art(z) === 'einheiten' ? `${num(z.einheitenBudget)} Einh. × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`}</td><td class="n"><b>${chf0(budget(z))}</b></td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`).join('') +
+      `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf0(pb)}</td><td></td></tr></tfoot></table>`;
+  } else if (mode === 'J') {
+    staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns n">Budget</th><th class="ns n">Ist 1. HJ</th><th class="ns n">Ist 2. HJ</th><th class="ns n">Rest</th></tr></thead><tbody>` +
+      zs.map((z, i) => { const r = budget(z) - istJahr(s, z); return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td class="n">${chf0(budget(z))}</td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td class="n ${r < 0 ? 'neg' : ''}">${chf0(r)}</td></tr>`; }).join('') +
+      `</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H1'), 0))}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H2'), 0))}</td><td class="n">${chf0(pb - zs.reduce((a, z) => a + istJahr(s, z), 0))}</td></tr></tfoot></table>`;
+  } else {
+    const hj = mode;
+    const inp = (z, f, ph) => { const e = erf(s, hj, z.id) || {}; return `<input type="number" step="any" style="width:70px" data-erf="${z.id}" data-hj="${hj}" data-f="${f}" placeholder="${ph}" value="${esc(e[f] ?? '')}" class="${isSet(e[f]) ? '' : 'tsfehlt'}">`; };
+    staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns n">Ansatz</th><th class="ns n">Budget HJ</th><th class="ns">Erfassung</th><th class="ns n">Betrag</th><th class="ns">Beleg</th></tr></thead><tbody>` +
+      zs.map((z, i) => { const e = erf(s, hj, z.id) || {}; const b = z.personId && (i === 0 || zs[i - 1].personId !== z.personId) ? (s.belege[hj]?.[z.personId]?.status || 'offen') : '';
+        const m = art(z) === 'einheiten' ? inp(z, 'einheiten', 'Einh.') + ` <span class="hint">von ${num(z.einheitenBudget) / 2}</span>` : art(z) === 'einsatz' ? inp(z, 'einsaetze', 'Eins.') : `<label class="hint"><input type="checkbox" data-erf="${z.id}" data-hj="${hj}" data-f="ok" ${e.ok ? 'checked' : ''}> bestätigt</label>`;
+        return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td class="n muted">${art(z) === 'einheiten' ? chf(ansatzEff(z)) : art(z) === 'einsatz' ? chf(ansatzE(z)) : '–'}</td><td class="n">${chf0(tsHalb(z, hj))}</td><td>${m}</td><td class="n"><b data-istcell="${z.id}">${chf(ist(s, z, hj))}</b></td><td>${b ? `<span class="tag ${b === 'ausbezahlt' || b === 'freigegeben' ? 'pau' : b === 'offen' ? '' : 'eins'}">${esc(b)}</span>` : ''}</td></tr>`; }).join('') +
+      `</tbody></table>`;
+  }
+  const posAll = D.budgetPositionen.filter(p => p.art !== 'ertrag');
+  const posOpts = posAll.filter(p => !betr.has(p.id)).map(p => `<option value="${p.id}">${esc(p.gruppe)} · ${esc(p.name)}</option>`).join('');
+  let rechts;
+  if (mode === 'B' || mode === 'J') {
+    const groups = [...new Set(posAll.map(p => p.gruppe))];
+    const istPos = id => tsAusg(s, t.id).filter(a => a.positionId === id).reduce((a, x) => a + num(x.betrag), 0);
+    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teambudget${mode === 'J' ? ' vs. Ist' : ''}</b><span class="sp"></span><button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button></div>
+      <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Position</th><th class="ns n">Budget</th>${mode === 'J' ? '<th class="ns n">Ist</th><th class="ns n">Rest</th>' : ''}</tr></thead><tbody>` +
+      groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; return `<tr class="grp"><td>${esc(g)}</td><td class="n">${chf0(ps.reduce((a, p) => a + num(tb[p.id]), 0))}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}</td><td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
+      `</tbody><tfoot><tr><td>Aufwand total</td><td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0(istE + istA)}</td><td class="n">${chf0(aufw - istE - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td><td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
+  } else {
+    const list = tsAusg(s, t.id, mode).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teamausgaben ${HJk[mode]}</b><span class="sp"></span><span class="hint">${chf0(istA)} von ${chf0(sachB / 2)}</span></div>
+      <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Text</th><th class="ns">Position</th><th class="ns n">Betrag</th><th class="ns"></th></tr></thead><tbody>` +
+      (list.map(a => `<tr><td class="muted">${esc(a.datum ? new Date(a.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(a.text)}</td><td class="muted">${esc(D.budgetPositionen.find(p => p.id === a.positionId)?.name || a.positionId || '')}</td><td class="n">${chf(a.betrag)}</td><td><button class="btn sm" data-act="agDel" data-id="${a.id}" aria-label="Ausgabe löschen">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Noch keine Ausgaben erfasst</td></tr>') +
+      `</tbody></table></div>
+      <div class="toolbar" id="agForm" style="margin-top:8px;flex-wrap:wrap"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><input name="text" placeholder="Text, z.B. Hallenturnier" aria-label="Text" style="min-width:180px;flex:1"><select name="positionId" aria-label="Position">${posOpts}</select><input name="betrag" type="number" step="any" placeholder="Betrag" aria-label="Betrag" style="width:100px"><button class="btn pri" data-act="agAdd">+ erfassen</button></div>`;
+  }
+  const modes = [['B', 'Budget'], ['H1', '1. HJ'], ['H2', '2. HJ'], ['J', 'Jahr']];
+  return `<div class="top"><h1>Team-Seite <span class="tag eins" style="vertical-align:middle">Test</span></h1><div class="sel">${saisonSel(false)}</div></div>
+    <div class="tslay"><aside class="card tsside"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:8px">${side}
+      <div class="hint" style="margin-top:12px;line-height:1.8">${dot('gruen')} alles erfasst<br>${dot('orange')} Ist-Werte offen (${mode === 'H2' ? '2.' : '1.'} HJ)<br>${dot('rot')} über Budget</div></aside>
+    <div class="tsmain"><div class="toolbar" style="align-items:flex-end"><div><div class="hint">${esc(t.kategorie || '')} · ${esc(s.name)}</div><div style="font-size:24px;font-weight:700">${esc(t.name)}</div></div><span class="sp"></span>
+      <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
+      <div class="kpis">${kpis}</div>
+      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${pers.length})</b><span class="sp"></span>${mode === 'B' ? `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>` : mode !== 'J' ? '<span class="hint">Änderungen werden sofort gespeichert</span>' : ''}</div><div class="tw" style="max-height:none">${staff}</div></div>
+      <div>${rechts}</div></div></div></div>`;
+};
 
 V.dashboard = () => {
   const s = S(); const zs = s.zuordnungen;
@@ -1877,6 +1967,10 @@ document.addEventListener('click', e => {
   if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
   const acts = {
     nav: () => { ui.view = el.dataset.v; render(); window.scrollTo(0, 0); },
+    tsTeam: () => { ui.tsTeam = id; render(); },
+    tsMode: () => { ui.tsMode = id; render(); },
+    agAdd: () => { const f = $('#agForm'), g = n => f.querySelector(`[name=${n}]`).value; if (!isSet(g('betrag'))) return toast('Betrag fehlt'); const s = S(); (s.ausgaben ||= []).push({id: uid('a'), teamId: ui.tsTeam, halbjahr: ui.tsMode, datum: g('datum'), positionId: g('positionId'), text: g('text'), betrag: num(g('betrag'))}); persist(); render(); },
+    agDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
     go: () => { ui.view = el.dataset.v; if (el.dataset.hj) ui.hj = el.dataset.hj; render(); },
     sort: () => { const t = el.dataset.t, k = el.dataset.k; const cur = ui.sort[t] || {}; ui.sort[t] = {key: k, dir: cur.key === k && cur.dir !== 'desc' ? 'desc' : 'asc'}; render(); },
     stat: () => { ui.stat = el.dataset.v; render(); },
@@ -1905,13 +1999,13 @@ document.addEventListener('change', e => {
   if (el.dataset.qs) { ui.q[el.dataset.qs] = el.value; render(); return; }
   if (el.dataset.qcheck) { ui.q[el.dataset.qcheck] = el.checked; render(); return; }
   if (el.dataset.erf) {
-    const s = S(), zid = el.dataset.erf, f = el.dataset.f; const tgt = s.erfassung[ui.hj] ||= {};
+    const s = S(), zid = el.dataset.erf, f = el.dataset.f, ehj = el.dataset.hj || ui.hj; const tgt = s.erfassung[ehj] ||= {};
     const e2 = tgt[zid] ||= {};
     if (el.type === 'checkbox') e2[f] = el.checked; else if (f === 'bemerkung') e2[f] = el.value; else e2[f] = isSet(el.value) ? num(el.value) : '';
     Object.keys(e2).forEach(k => { if (e2[k] === '' || e2[k] === false) delete e2[k]; });
     if (!Object.keys(e2).length) delete tgt[zid];
     persist();
-    const z = s.zuordnungen.find(z => z.id === zid); const c = document.querySelector(`[data-istcell="${zid}"]`); if (c) c.textContent = chf(ist(s, z, ui.hj));
+    const z = s.zuordnungen.find(z => z.id === zid); const c = document.querySelector(`[data-istcell="${zid}"]`); if (c) c.textContent = chf(ist(s, z, ehj));
     const t = $('#erTotal'); if (t) t.textContent = chf(s.zuordnungen.reduce((a, z) => a + ist(s, z, ui.hj), 0));
     return;
   }

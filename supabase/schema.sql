@@ -319,3 +319,11 @@ alter table personen_privat add column if not exists geburtsdatum text;
 -- J+S-Anerkennung aus Club Corner (2026-11-28)
 alter table personen add column if not exists "jsBis" text;
 alter table personen add column if not exists "jsDiplom" text;
+
+-- Teamausgaben (Ist pro Team, Testansicht Team-Seite)
+create table if not exists ausgaben ("saisonId" text references saisons(id) on delete cascade, id text not null, "teamId" text, halbjahr text, datum text, "positionId" text, text text, betrag numeric, primary key ("saisonId", id));
+alter table ausgaben enable row level security;
+create policy lesen on ausgaben for select to authenticated using ((select ist_leitung()) or "teamId" in (select app_teams()));
+create policy schreiben on ausgaben for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
+grant select, insert, update, delete on ausgaben to authenticated;
+create trigger protokoll_trg after insert or update or delete on ausgaben for each row execute function protokolliere();
