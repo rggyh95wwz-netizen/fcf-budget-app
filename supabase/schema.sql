@@ -356,3 +356,23 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 create policy belege_lesen on storage.objects for select to authenticated using (bucket_id = 'belege' and ((select public.ist_leitung()) or (storage.foldername(name))[2] in (select public.app_teams())));
 create policy belege_hochladen on storage.objects for insert to authenticated with check (bucket_id = 'belege' and ((select public.ist_leitung()) or (storage.foldername(name))[2] in (select public.app_teams())));
 create policy belege_loeschen on storage.objects for delete to authenticated using (bucket_id = 'belege' and ((select public.ist_leitung()) or (storage.foldername(name))[2] in (select public.app_teams())));
+-- Materiallager: Artikel, Buchungen (Einkauf ins Depot, Abgabe an Team = Belastung Teambudget ohne Auszahlung, Korrektur/Inventur)
+-- Materialchef = Person mit Zuordnung im Team MATERIAL
+create or replace function ist_material() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce('MATERIAL' in (select app_teams()), false)
+$$;
+create table if not exists material_artikel (id text primary key, name text, einheit text, notiz text, aktiv boolean default true, pos int);
+alter table material_artikel enable row level security;
+create policy lesen on material_artikel for select to authenticated using (true);
+create policy schreiben on material_artikel for all to authenticated using ((select ist_leitung()) or (select ist_material())) with check ((select ist_leitung()) or (select ist_material()));
+grant select, insert, update, delete on material_artikel to authenticated;
+create trigger protokoll_trg after insert or update or delete on material_artikel for each row execute function protokolliere();
+create table if not exists material_buchungen (id text primary key, datum text, typ text, "artikelId" text, menge numeric, betrag numeric, "teamId" text, "positionId" text, saison text, halbjahr text, text text, beleg text, gruppe text, "erfasstVon" text);
+alter table material_buchungen enable row level security;
+create policy lesen on material_buchungen for select to authenticated using ((select ist_leitung()) or (select ist_material()) or "teamId" in (select app_teams()));
+create policy schreiben on material_buchungen for all to authenticated using ((select ist_leitung()) or (select ist_material())) with check ((select ist_leitung()) or (select ist_material()));
+grant select, insert, update, delete on material_buchungen to authenticated;
+create trigger protokoll_trg after insert or update or delete on material_buchungen for each row execute function protokolliere();
+-- Fotos/Quittungen: Pfad <saison>/<teamId|MATERIAL>/mat_<id>.<ext>; Materialchef darf mat_-Dateien hochladen und lesen
+create policy belege_material_lesen on storage.objects for select to authenticated using (bucket_id = 'belege' and storage.filename(name) like 'mat\_%' and (select public.ist_material()));
+create policy belege_material_hochladen on storage.objects for insert to authenticated with check (bucket_id = 'belege' and storage.filename(name) like 'mat\_%' and (select public.ist_material()));
