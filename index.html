@@ -995,7 +995,7 @@ function bmRender(){ const w = document.querySelector('.bmtw'), x = w?.scrollLef
 const BM_PARAMS = [
   ['spielerProStaff', 'Spieler pro Staff', 10], ['turnier', 'CHF pro Turnier (Durchschnitt Turnierbeitrag)', 60],
   ['srKlein', 'Schiri CHF pro Spiel, kleines Feld', 30], ['srGross', 'Schiri CHF pro Spiel, grosses Feld', 60], ['heim', 'Anteil Heimspiele', 0.5],
-  ['tenue', 'Tenü-Reinigung CHF pro Spieler', 30], ['ueberzieher', 'Überzieher CHF pro Mannschaft', 100], ['trainerBasis', 'Trainer Basis CHF pro Einheit und Staff', 20],
+  ['tenue', 'Tenü-Reinigung CHF pro Spieler', 30], ['ueberzieher', 'Überzieher CHF pro Mannschaft', 100], ['ueberzieherMax', 'Überzieher maximal CHF pro Team und Jahr', 200], ['trainerBasis', 'Trainer Basis CHF pro Einheit und Staff', 20],
   ['zuschlag', 'Zuschlag Leistung CHF pro Einheit und Staff', 10], ['koord', 'Teamkoordination CHF pro Mannschaft', 80], ['ausstattung', 'Ausstattung Trainer CHF pro Staff', 200],
   ['material', 'Material CHF pro Spieler', 25], ['teamApp', 'Team-App CHF pro Team', 40], ['teamkasse', 'Teamkasse CHF pro Spieler', 15],
   ['jsFaktor', 'J+S Faktor', 0.7], ['jsSatz', 'J+S CHF pro Spieler und Einheit', 1.95]];
@@ -1012,7 +1012,7 @@ const BM_F = {
   sr: ['pos', e => (num(e.feldGross) ? bmPar('srGross') : bmPar('srKlein')) * (num(e.meisterschaft) + num(e.testspiele)) * bmPar('heim'), null, 'Satz (klein/gross) × (Meisterschaft + Test) × Anteil Heimspiele'],
   turnierspesen: ['pos', e => num(e.turniereMannschaft) * num(e.teams) * bmPar('turnier'), 'turnier', 'Turniere pro Mannschaft × Mannschaften × CHF pro Turnier'],
   tenue: ['pos', e => bmR50(num(e.spieler) * bmPar('tenue')), 'tenue', 'Spieler × Faktor, gerundet auf 50'],
-  ueberzieher: ['pos', e => num(e.teams) * bmPar('ueberzieher'), 'ueberzieher', 'Mannschaften × Faktor'],
+  ueberzieher: ['pos', e => Math.min(num(e.teams) * bmPar('ueberzieher'), bmPar('ueberzieherMax')), 'ueberzieher', 'Mannschaften × Faktor, maximal Höchstbetrag pro Jahr'],
   trainerBasis: ['pos', e => num(e.einheiten) * num(e.staff) * bmPar('trainerBasis'), 'trainerBasis', 'Einheiten × Staff × Faktor'],
   zuschlag: ['pos', e => num(e.leistung) ? num(e.einheiten) * num(e.staff) * bmPar('zuschlag') : 0, 'zuschlag', 'Einheiten × Staff × Faktor, nur Leistungsteams'],
   koordination: ['pos', e => num(e.teams) * bmPar('koord'), 'koord', 'Mannschaften × Faktor'],
@@ -1057,6 +1057,9 @@ function bmMigr(s){
   const P = s.teamEckdaten[BM_P]; if (!P) return false; let ch = false;
   Object.entries(s.teamEckdaten).forEach(([tid, e]) => { if (tid === BM_P || !('turniereNachSpieler' in e)) return; if (num(e.turniereNachSpieler)) e.turniereMannschaft = Math.round(num(e.spieler) / 10 * (isSet(P.tps) ? num(P.tps) : 3) * 100) / 100; delete e.turniereNachSpieler; bmRecalc(s, tid); ch = true; });
   if ('tps' in P) { delete P.tps; ch = true; }
+  BM_PARAMS.forEach(([k, , d]) => { if (!(k in P)) { P[k] = d; ch = true; } });
+  bmS = s; Object.entries(s.teamEckdaten).forEach(([tid, e]) => { if (tid === BM_P) return; Object.keys(e).filter(k => k.startsWith('m:')).forEach(mk => { const k = mk.slice(2), f = BM_F[k]; if (!f) return; const v = f[0] === 'ek' ? e[k] : (s.teamBudget[tid] || {})[k]; if (Math.abs(num(v) - f[1](e)) < 0.5) { delete e[mk]; ch = true; } }); }); bmS = null;
+  if (ch) bmRecalcAll(s);
   return ch;
 }
 /* Berechnungsgrundlage mit den echten Zahlen eines Teams, z.B. «30 CHF × (18 + 6) Spiele × 0.5» */
@@ -1074,7 +1077,7 @@ function bmErkl(s, tid, k){
       sr: `${num(e.feldGross) ? P('srGross') : P('srKlein')} CHF (${num(e.feldGross) ? 'grosses' : 'kleines'} Feld) × (${z(e.meisterschaft)} + ${z(e.testspiele)}) Spiele × ${P('heim')} Heimspiele`,
       turnierspesen: `${z(e.turniereMannschaft)} Turniere × ${z(e.teams)} Mannschaften × ${P('turnier')} CHF`,
       tenue: `${z(e.spieler)} Spieler × ${P('tenue')} CHF, gerundet auf 50`,
-      ueberzieher: `${z(e.teams)} Mannschaften × ${P('ueberzieher')} CHF`,
+      ueberzieher: `${z(e.teams)} Mannschaften × ${P('ueberzieher')} CHF${num(e.teams) * bmPar('ueberzieher') > bmPar('ueberzieherMax') ? `, begrenzt auf max. ${P('ueberzieherMax')} CHF` : `, max. ${P('ueberzieherMax')} CHF`}`,
       trainerBasis: `${z(e.einheiten)} Einheiten × ${z(e.staff)} Staff × ${P('trainerBasis')} CHF`,
       zuschlag: num(e.leistung) ? `${z(e.einheiten)} Einheiten × ${z(e.staff)} Staff × ${P('zuschlag')} CHF` : 'kein Leistungsteam',
       koordination: `${z(e.teams)} Mannschaften × ${P('koord')} CHF`,
@@ -1125,7 +1128,7 @@ V.budgetmatrix = () => {
     const tot = teams.reduce((a, t) => a + sumT(t), 0), tot0 = teams.reduce((a, t) => a + sumT(t, tb0), 0);
     rows += `<tr class="grp"><td>${esc(g)}</td><td></td><td class="n">${chf0(tot)}</td>${dCell(tot - tot0, ps[0]?.art === 'ertrag')}${teams.map(t => `<td class="n">${chf0(sumT(t))}</td>`).join('')}<td></td></tr>`;
     ps.forEach(p => { const pt = teams.reduce((a, t) => a + num((s.teamBudget[t.id] || {})[p.id]), 0), pt0 = teams.reduce((a, t) => a + num((tb0[t.id] || {})[p.id]), 0); const fk = BM_F[p.id]?.[2];
-      rows += `<tr><td style="padding-left:18px" title="${esc(BM_F[p.id]?.[3] || 'freier Betrag pro Team')}">${esc(p.name)}</td><td class="n">${p.id === 'sr' ? parInp('srKlein') + ' ' + parInp('srGross') : fk ? parInp(fk) : ''}</td><td class="n">${chf0(pt)}</td>${dCell(pt - pt0, p.art === 'ertrag')}${teams.map(t => cellP(t, p)).join('')}<td>${typ(p.id)}</td></tr>`; });
+      rows += `<tr><td style="padding-left:18px" title="${esc(BM_F[p.id]?.[3] || 'freier Betrag pro Team')}">${esc(p.name)}</td><td class="n">${p.id === 'sr' ? parInp('srKlein') + ' ' + parInp('srGross') : p.id === 'ueberzieher' ? parInp('ueberzieher') + ' ' + parInp('ueberzieherMax') : fk ? parInp(fk) : ''}</td><td class="n">${chf0(pt)}</td>${dCell(pt - pt0, p.art === 'ertrag')}${teams.map(t => cellP(t, p)).join('')}<td>${typ(p.id)}</td></tr>`; });
   });
   const foot = `<tr><td>Aufwand total</td><td></td><td class="n">${chf0(aufw)}</td>${dCell(dAufw)}${teams.map(t => `<td class="n">${chf0(teamAufwand(s, t.id))}</td>`).join('')}<td></td></tr>
     <tr><td>Ertrag total</td><td></td><td class="n">${chf0(ertr)}</td>${dCell(dErtr, true)}${teams.map(t => `<td class="n">${chf0(teamErtrag(s, t.id))}</td>`).join('')}<td></td></tr>
