@@ -1021,7 +1021,7 @@ V.teamseite = () => {
         <div class="tspop card"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:6px"><div class="tslist">${pick}</div></div></details>
         <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div><span class="sp"></span>
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
-      <div class="kpis">${tr ? kpisTr : kpis}</div>
+      ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>
       <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${mode === 'B' && !tr ? `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>` : mode !== 'J' ? '<span class="hint">Änderungen werden sofort gespeichert</span>' : ''}</div><div class="tw" style="max-height:none">${staff}</div>
       ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div></div>`;
 };
@@ -1618,6 +1618,15 @@ const GS_ACTS = {
     dialog(id ? 'Set bearbeiten' : 'Neues Set', `<div class="form">${ff('name', 'Name', x.name, 'text', 'w2')}${ff('betrag', 'Betrag CHF', x.betrag, 'number')}${ff('inhalt', 'Inhalt (z. B. Trainingsanzug, 2 Shirts, Tasche)', x.inhalt, 'text', 'full')}${ff('link', 'Link zum Shop', x.link, 'url', 'full')}<label><input type="checkbox" name="aktiv" ${x.aktiv !== false ? 'checked' : ''}> aktiv</label></div>`, null, (rv, v) => {
       if (!v.name) return toast('Name fehlt'); Object.assign(x, {name: v.name, betrag: num(v.betrag), inhalt: v.inhalt, link: v.link, aktiv: !!v.aktiv}); if (!id) (D.ausSets ||= []).push(x); persist(); render(); }); },
 };
+/* Trainer: eigene offene Gutscheine gut sichtbar oben auf «Mein Team» */
+function gsMeineBanner(s){
+  const l = (s.gutscheine || []).filter(g => g.personId === src?.personId && gsStatus(g) === 'versendet');
+  return l.map(g => { const set = gsSet(g.setId) || {};
+    return `<div class="card" style="border:2px solid var(--accent,#c8102e);display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="font-size:34px;line-height:1">🎟</div>
+      <div style="flex:1;min-width:220px"><div class="hint"><span class="tag pau" style="margin-right:6px">Neu für dich</span>Gutschein Trainer-Ausstattung · ${esc(tname(g.teamId))}</div><div style="font-size:20px;font-weight:700;margin:2px 0">CHF ${chf(g.betrag)} · ${esc(set.name || 'Ausstattung')}</div>
+      <div class="hint">${set.inhalt ? esc(set.inhalt) + ' · ' : ''}gültig bis ${esc(gsDatum(g.gueltigBis))} · Code <code>${esc(g.code)}</code></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${set.link ? `<a class="btn" href="${esc(gsUrl(set.link))}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text)">Zum Shop</a>` : ''}<button class="btn pri" data-act="gsZeigen" data-id="${g.id}">Gutschein anzeigen</button></div></div>`; }).join('');
+}
 /* Gutscheine auf der Team-Seite (Trainer sieht nur die eigenen) */
 function gsTeamKarte(s, t){
   const l = (s.gutscheine || []).filter(g => g.teamId === t.id).sort((a, b) => String(b.erstelltAm).localeCompare(String(a.erstelltAm)));
