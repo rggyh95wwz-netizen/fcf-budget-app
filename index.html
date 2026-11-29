@@ -918,6 +918,17 @@ const V = {};
 /* Team-Seite: ein Team wählen, Budget, Ist pro Halbjahr und Teamausgaben (Admin/Sportchef) */
 const tsHalb = (z, hj) => art(z) === 'einheiten' ? budget(z) / 2 : art(z) === 'pauschal' ? (isSet(z.budgetManuell) ? num(z.budgetManuell) / 2 : num(z['pauschale' + hj])) : budget(z) / 2;
 const tsAusg = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && (!hj || a.halbjahr === hj)).concat(matTeamIst(s, tid, hj));
+/* Art der Auszahlung pro Budgetposition: Lohn (Entschädigung/Pauschale über Auszahlung & Belege), Spesen (Teamspesen-Abrechnung), Bezug (Verein bezahlt, z. B. Materiallager). Admin kann pro Position übersteuern (einstellungen.auszahlungArt). */
+const AUSZ = {lohn: ['Lohn', 'pau'], spesen: ['Spesen', 'eins'], bezug: ['Bezug', '']};
+function auszArt(s, tid, p){
+  const o = (D.einstellungen.auszahlungArt || {})[p.id]; if (AUSZ[o]) return o;
+  if (p.gruppe === 'Betreuung') return 'lohn';
+  if (p.id === 'tenue') return num((s.teamEckdaten[tid] || {}).waeschePauschale) ? 'lohn' : 'spesen';
+  if (p.gruppe === 'Material' || p.id === 'ueberzieher') return 'bezug';
+  return 'spesen';
+}
+const auszZelle = (s, tid, p) => { const a = auszArt(s, tid, p), adm = (src?.kind !== 'sb' || istAdmin()) && p.id !== 'tenue';
+  return adm ? `<select data-auszart="${p.id}" aria-label="Art der Auszahlung" style="padding:2px 6px">${Object.entries(AUSZ).map(([k, [l]]) => `<option value="${k}" ${a === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="tag ${AUSZ[a][1]}">${AUSZ[a][0]}</span>${p.id === 'tenue' && a === 'lohn' ? ' <span class="hint">Pauschale</span>' : ''}`; };
 const tsBetrPos = () => new Set(D.budgetPositionen.filter(p => p.gruppe === 'Betreuung').map(p => p.id));
 function tsStatus(s, t){
   const zs = s.zuordnungen.filter(z => z.teamId === t.id); if (!zs.length) return 'leer';
@@ -982,9 +993,9 @@ V.teamseite = () => {
     const istPos = id => tsAusg(s, t.id).filter(a => a.positionId === id).reduce((a, x) => a + num(x.betrag), 0);
     const erk = mode === 'B' && s.teamEckdaten[BM_P];
     rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teambudget${mode === 'J' ? ' vs. Ist' : ''}</b><span class="sp"></span>${tr ? '' : `<button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button>`}</div>
-      <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Position</th>${erk ? '<th class="ns">Berechnung</th>' : ''}<th class="ns n">Budget</th>${mode === 'J' ? '<th class="ns n">Ist</th><th class="ns n">Rest</th>' : ''}</tr></thead><tbody>` +
-      groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; return `<tr class="grp"><td>${esc(g)}</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ps.reduce((a, p) => a + num(tb[p.id]), 0))}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); const mn = erk && bmManuell(s, t.id, p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}</td>${erk ? `<td class="${mn ? '' : 'muted'}" style="font-size:12.5px;white-space:normal">${mn ? '<span class="tag eins">manuell</span> ' : ''}${esc(bmErkl(s, t.id, p.id).replace(/^manuell übersteuert /, ''))}</td>` : ''}<td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
-      `</tbody><tfoot><tr><td>Aufwand total</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0((tr ? 0 : istE) + istA)}${tr ? '<br><span class="hint">ohne Entschädigungen</span>' : ''}</td><td class="n">${chf0(aufw - (tr ? 0 : istE) - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
+      <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Position</th><th class="ns">Auszahlung</th>${erk ? '<th class="ns">Berechnung</th>' : ''}<th class="ns n">Budget</th>${mode === 'J' ? '<th class="ns n">Ist</th><th class="ns n">Rest</th>' : ''}</tr></thead><tbody>` +
+      groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; return `<tr class="grp"><td>${esc(g)}</td><td></td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ps.reduce((a, p) => a + num(tb[p.id]), 0))}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); const mn = erk && bmManuell(s, t.id, p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}</td><td>${auszZelle(s, t.id, p)}</td>${erk ? `<td class="${mn ? '' : 'muted'}" style="font-size:12.5px;white-space:normal">${mn ? '<span class="tag eins">manuell</span> ' : ''}${esc(bmErkl(s, t.id, p.id).replace(/^manuell übersteuert /, ''))}</td>` : ''}<td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
+      `</tbody><tfoot><tr><td>Aufwand total</td><td></td>${erk ? '<td></td>' : ''}<td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0((tr ? 0 : istE) + istA)}${tr ? '<br><span class="hint">ohne Entschädigungen</span>' : ''}</td><td class="n">${chf0(aufw - (tr ? 0 : istE) - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td><td></td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
   } else {
     const {liste, form} = spErfassung(s, t.id, mode), sa = spAbr(s, t.id, mode);
     rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teamspesen ${HJk[mode]}</b><span class="tag ${SP_STATUS[sa?.status || 'offen'][1]}" style="margin-left:8px">${SP_STATUS[sa?.status || 'offen'][0]}</span><span class="sp"></span><span class="hint">${chf0(istA)} von ${chf0(sachB / 2)}</span><a class="btn sm" data-act="spOpen" data-id="${t.id}" style="margin-left:8px">Abrechnung öffnen</a></div>
@@ -2467,6 +2478,7 @@ document.addEventListener('input', e => { if (e.target.closest?.('#matAus .matze
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.closest('dialog')) return;
+  if (el.dataset.auszart) { (D.einstellungen.auszahlungArt ||= {})[el.dataset.auszart] = el.value; persist(); render(); toast('Gilt für alle Teams'); return; }
   if ('matf' in el.dataset) { ui.matF = el.value; render(); return; }
   if (el.closest('#matAus')) { matBudgetUpd(); return; }
   if (el.dataset.ben) { const email = el.closest('tr').dataset.email; benSet(email, {[el.dataset.ben]: el.type === 'checkbox' ? el.checked : (el.value || null)}); return; }
