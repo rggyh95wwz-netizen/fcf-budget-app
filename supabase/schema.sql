@@ -382,3 +382,47 @@ create policy material_lesen on ausgaben for select to authenticated using ((sel
 alter table material_buchungen add column if not exists gratis boolean default false;
 -- Saison-Parameter der Budget-Matrix für alle lesbar (Berechnungsgrundlage auf «Mein Team»)
 create policy param_lesen on team_eckdaten for select to authenticated using ("teamId" = '_PARAM');
+-- Trainer-Ausstattung: Sets und Gutscheine mit Einmalcode; Rolle 'shop' prüft und löst Gutscheine ein
+alter table benutzer drop constraint if exists benutzer_rolle_check;
+alter table benutzer add constraint benutzer_rolle_check check (rolle in ('admin', 'sportchef', 'trainer', 'shop'));
+create table if not exists ausstattung_sets (id text primary key, name text, inhalt text, betrag numeric, link text, aktiv boolean default true, pos int);
+alter table ausstattung_sets enable row level security;
+create policy lesen on ausstattung_sets for select to authenticated using (true);
+create policy schreiben on ausstattung_sets for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
+grant select, insert, update, delete on ausstattung_sets to authenticated;
+create trigger protokoll_trg after insert or update or delete on ausstattung_sets for each row execute function protokolliere();
+create table if not exists gutscheine ("saisonId" text references saisons(id) on delete cascade, id text not null, code text not null unique, "personId" text, "teamId" text, "setId" text, betrag numeric, "betragEff" numeric, status text, "gueltigBis" text, "erstelltAm" text, "erstelltVon" text, "eingeloestAm" text, "eingeloestVon" text, notiz text, primary key ("saisonId", id));
+alter table gutscheine enable row level security;
+create policy lesen on gutscheine for select to authenticated using ((select ist_leitung()) or "personId" = (select app_person()));
+create policy schreiben on gutscheine for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
+grant select, insert, update, delete on gutscheine to authenticated;
+create trigger protokoll_trg after insert or update or delete on gutscheine for each row execute function protokolliere();
+-- Prüfen: nur Shop und Leitung, liefert nur, was der Shop braucht
+create or replace function gutschein_pruefen(p_code text) returns json language plpgsql stable security definer set search_path = public as $$
+declare g gutscheine; r json;
+begin
+  if coalesce(app_rolle(), '') not in ('shop', 'admin', 'sportchef') then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  select * into g from gutscheine where upper(code) = upper(trim(p_code));
+  if not found then return json_build_object('gefunden', false); end if;
+  select json_build_object('gefunden', true, 'code', g.code, 'status', case when g.status = 'versendet' and g."gueltigBis" < to_char(current_date, 'YYYY-MM-DD') then 'abgelaufen' else g.status end,
+    'betrag', g.betrag, 'betragEff', g."betragEff", 'gueltigBis', g."gueltigBis", 'eingeloestAm', g."eingeloestAm",
+    'trainer', (select trim(coalesce(vorname, '') || ' ' || coalesce(nachname, '')) from personen where id = g."personId"),
+    'team', (select name from teams where id = g."teamId"),
+    'set', (select name from ausstattung_sets where id = g."setId"), 'inhalt', (select inhalt from ausstattung_sets where id = g."setId")) into r;
+  return r;
+end $$;
+create or replace function gutschein_einloesen(p_code text, p_betrag numeric) returns json language plpgsql volatile security definer set search_path = public as $$
+declare g gutscheine;
+begin
+  if coalesce(app_rolle(), '') not in ('shop', 'admin', 'sportchef') then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  select * into g from gutscheine where upper(code) = upper(trim(p_code)) for update;
+  if not found then raise exception 'Code unbekannt'; end if;
+  if g.status <> 'versendet' then raise exception 'Gutschein ist bereits %', g.status; end if;
+  if g."gueltigBis" < to_char(current_date, 'YYYY-MM-DD') then raise exception 'Gutschein ist abgelaufen'; end if;
+  if p_betrag is null or p_betrag < 0 or p_betrag > g.betrag then raise exception 'Betrag muss zwischen 0 und % liegen', g.betrag; end if;
+  update gutscheine set status = 'eingeloest', "betragEff" = p_betrag, "eingeloestAm" = to_char(now() at time zone 'Europe/Zurich', 'YYYY-MM-DD HH24:MI'), "eingeloestVon" = app_email()
+    where "saisonId" = g."saisonId" and id = g.id;
+  return gutschein_pruefen(p_code);
+end $$;
+revoke execute on function gutschein_pruefen(text), gutschein_einloesen(text, numeric) from public, anon;
+grant execute on function gutschein_pruefen(text), gutschein_einloesen(text, numeric) to authenticated;

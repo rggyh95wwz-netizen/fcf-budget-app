@@ -364,6 +364,8 @@ const SCHEMA = {
   ausgaben: {cols: ['id','teamId','halbjahr','datum','art','positionId','text','betrag','beleg','erfasstVon'], num: ['betrag']},
   material_artikel: {cols: ['id','name','einheit','notiz','aktiv'], bool: ['aktiv']},
   material_buchungen: {cols: ['id','datum','typ','artikelId','menge','betrag','teamId','positionId','saison','halbjahr','text','beleg','gruppe','erfasstVon','gratis'], num: ['menge','betrag'], bool: ['gratis'], sort: 'id'},
+  ausstattung_sets: {cols: ['id','name','inhalt','betrag','link','aktiv'], num: ['betrag'], bool: ['aktiv']},
+  gutscheine: {cols: ['id','code','personId','teamId','setId','betrag','betragEff','status','gueltigBis','erstelltAm','erstelltVon','eingeloestAm','eingeloestVon','notiz'], num: ['betrag','betragEff'], sort: 'id'},
   spesen_abr: {cols: ['teamId','halbjahr','status','spiele','vorschuss','empfaengerId','eingereichtAm','eingereichtVon','geprueftAm','geprueftVon','ausbezahltAm','notiz'], num: ['spiele','vorschuss']},
 };
 let src = null;          // {kind:'gh', repo, token, head, tree, cache} | {kind:'fs', root} | {kind:'files', files} (nur lesen)
@@ -383,7 +385,7 @@ function fromCSV(name, text){
   const head = rows[0].map(h => h.trim());
   return rows.slice(1).map(r => {
     const o = {}; head.forEach((h, i) => { o[h] = r[i] ?? ''; });
-    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' ? '' : 0) : num(o[k]); });
+    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' || k === 'betragEff' ? '' : 0) : num(o[k]); });
     (sc.bool || []).forEach(k => { o[k] = ['ja', 'true', '1', 'x'].includes(String(o[k]).toLowerCase()); });
     return o;
   });
@@ -397,6 +399,7 @@ function serialize(){
   f['daten/stammdaten/budgetpositionen.csv'] = toCSV('budgetpositionen', D.budgetPositionen);
   f['daten/stammdaten/material_artikel.csv'] = toCSV('material_artikel', D.matArtikel || []);
   f['daten/stammdaten/material_buchungen.csv'] = toCSV('material_buchungen', [...(D.matBuchungen || [])].sort(byKey('id')));
+  f['daten/stammdaten/ausstattung_sets.csv'] = toCSV('ausstattung_sets', D.ausSets || []);
   f['daten/stammdaten/einstellungen.json'] = JSON.stringify({verein: D.verein, einstellungen: D.einstellungen}, null, 2) + '\n';
   D.saisons.forEach(s => {
     const b = `daten/saisons/${s.id}/`;
@@ -407,6 +410,7 @@ function serialize(){
     f[b + 'erfassung.csv'] = toCSV('erfassung', ['H1', 'H2'].flatMap(h => Object.entries(s.erfassung[h] || {}).map(([zid, e]) => ({halbjahr: h, zuordnungId: zid, ...e, ok: e.ok ? true : ''}))).sort(byKey('halbjahr', 'zuordnungId')));
     f[b + 'ausgaben.csv'] = toCSV('ausgaben', [...(s.ausgaben || [])].sort(byKey('id')));
     f[b + 'spesen_abr.csv'] = toCSV('spesen_abr', [...(s.spesenAbr || [])].sort(byKey('teamId', 'halbjahr')));
+    f[b + 'gutscheine.csv'] = toCSV('gutscheine', [...(s.gutscheine || [])].sort(byKey('id')));
     f[b + 'belege.csv'] = toCSV('belege', ['H1', 'H2'].flatMap(h => Object.entries(s.belege[h] || {}).map(([pid, x]) => ({halbjahr: h, personId: pid, ...x}))).sort(byKey('halbjahr', 'personId')));
   });
   return f;
@@ -427,7 +431,7 @@ const SB_TABLES = {   // Datei → Tabelle, Schlüssel
   'zuordnungen.csv': ['zuordnungen', ['saisonId', 'id']], 'teambudget.csv': ['teambudget', ['saisonId', 'teamId', 'positionId']],
   'team_eckdaten.csv': ['team_eckdaten', ['saisonId', 'teamId', 'feld']], 'erfassung.csv': ['erfassung', ['saisonId', 'halbjahr', 'zuordnungId']],
   'belege.csv': ['belege', ['saisonId', 'halbjahr', 'personId']], 'ausgaben.csv': ['ausgaben', ['saisonId', 'id']], 'spesen_abr.csv': ['spesen_abr', ['saisonId', 'teamId', 'halbjahr']],
-  'material_artikel.csv': ['material_artikel', ['id']], 'material_buchungen.csv': ['material_buchungen', ['id']],
+  'material_artikel.csv': ['material_artikel', ['id']], 'material_buchungen.csv': ['material_buchungen', ['id']], 'ausstattung_sets.csv': ['ausstattung_sets', ['id']], 'gutscheine.csv': ['gutscheine', ['saisonId', 'id']],
 };
 async function sbAuth(path, body){
   const c = sbCfg();
@@ -464,8 +468,8 @@ async function sbLoad(){
   const info = await sbRpc('app_info');
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
   Object.assign(src, {rolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email});
-  const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen'];
-  const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen'].includes(n)) return []; throw e; }); }));
+  const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
+  const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -476,12 +480,13 @@ async function sbLoad(){
   c['daten/stammdaten/budgetpositionen.csv'] = toCSV('budgetpositionen', byPos(res.budgetpositionen));
   c['daten/stammdaten/material_artikel.csv'] = toCSV('material_artikel', byPos(res.material_artikel));
   c['daten/stammdaten/material_buchungen.csv'] = toCSV('material_buchungen', [...res.material_buchungen].sort(byKey('id')));
+  c['daten/stammdaten/ausstattung_sets.csv'] = toCSV('ausstattung_sets', byPos(res.ausstattung_sets));
   c['daten/stammdaten/einstellungen.json'] = JSON.stringify(res.einstellungen[0]?.data || {}, null, 2) + '\n';
   src.saisonIds = res.saisons.map(s => s.id).sort();
   res.saisons.forEach(s => {
     const b = `daten/saisons/${s.id}/`, of = n => res[n].filter(r => r.saisonId === s.id);
     c[b + 'saison.json'] = JSON.stringify({id: s.id, name: s.name, status: s.status, notiz: s.notiz || ''}, null, 2) + '\n';
-    ['zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr'].forEach(n => { c[b + n + '.csv'] = toCSV(n, of(n)); });
+    ['zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'gutscheine'].forEach(n => { c[b + n + '.csv'] = toCSV(n, of(n)); });
   });
 }
 const sbKey = (row, keys) => keys.map(k => String(row[k] ?? '')).join('|');
@@ -507,7 +512,7 @@ async function sbSave(changes, deletedSaisons){
     const [table, keys] = SB_TABLES[file] || []; if (!table) continue;
     const name = table === 'personen' ? 'personen' : table;
     const withS = r => sid ? {...r, saisonId: sid} : r;
-    const ordered = ['teams', 'funktionen', 'budgetpositionen', 'material_artikel'].includes(table);
+    const ordered = ['teams', 'funktionen', 'budgetpositionen', 'material_artikel', 'ausstattung_sets'].includes(table);
     const withP = (r, i) => ordered ? {...r, pos: i} : r;
     const oldRows = fromCSV(name, lastText[path] || '').map(withS).map(withP), newRows = fromCSV(name, text).map(withS).map(withP);
     const cols = SCHEMA[name].cols.concat(sid ? ['saisonId'] : [], ordered ? ['pos'] : []);
@@ -574,6 +579,7 @@ function sbLoginCard(){
   if (!ui.sbEmail && !ui.sbNeu) { const o = otpOffen(); if (o) { ui.sbEmail = o.email; ui.sbT = o.t; } }
   const bis = ui.sbT ? new Date(ui.sbT + OTP_MIN * 60000).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'}) : null;
   return `<div class="card" style="max-width:560px;margin:40px auto"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h2 style="text-align:center">FCF Budget &amp; Löhne – Anmelden</h2>
+    ${GS_URL ? `<div class="notice" style="text-align:center">🎟 Gutschein <b>${esc(GS_URL)}</b><br>Bitte mit dem Shop-Zugang anmelden. Danach wird der Gutschein direkt geprüft.</div>` : ''}
     <form id="sbForm" class="form" onsubmit="return false">
       ${ui.sbEmail ? `<p class="full">${ui.sbT ? `Wir haben einen Code an <b>${esc(ui.sbEmail)}</b> geschickt. Er ist bis <b>${bis}</b> Uhr gültig. Du kannst die Seite schliessen und später hier weitermachen.` : `Code für <b>${esc(ui.sbEmail)}</b> eingeben.`} Hast du mehrere Codes angefordert, gilt nur der neueste.</p>
         <label class="full">Code aus der E-Mail<input name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"></label>`
@@ -598,7 +604,7 @@ async function benutzerLaden(){
       <div class="toolbar"><input type="search" placeholder="Suchen …" value="${esc(ui.q.ben || '')}" data-benq style="max-width:240px"><span class="sp"></span>
         <button class="btn" data-act="benAlle">Alle Personen mit E-Mail als Trainer</button><button class="btn pri" data-act="benNeu">+ Zugang</button></div>
       <div class="tw"><table><thead><tr><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
-      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
+      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
         <td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
       </tbody></table></div><p class="hint">Neue Personen melden sich mit ihrer E-Mail an. Sie sehen nur Daten, wenn sie hier eingetragen und aktiv sind. Trainer sehen die Teams, in denen sie eine Zuordnung haben.</p>`;
   } catch(e){ el.innerHTML = `<h2>Benutzer &amp; Rollen</h2><p class="neg">${esc(e.message)}</p>`; }
@@ -609,7 +615,7 @@ async function benSet(email, patch){
 }
 function benNeu(){
   const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
-  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin']])}${fs('personId', 'Person', '', pOpts)}</div>`, null,
+  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop']])}${fs('personId', 'Person', '', pOpts)}</div>`, null,
     async (rv, f) => { if (!f.email) return; try { await sb('benutzer', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{email: f.email.trim().toLowerCase(), rolle: f.rolle, personId: f.personId || null, aktiv: true}])}); toast('Zugang erstellt'); } catch(e){ toast(e.message); } benutzerLaden(); });
 }
 async function benAlle(){
@@ -725,7 +731,7 @@ async function readAll(){
     personen: fromCSV('personen', pers), teams: fromCSV('teams', await rd('daten/stammdaten/teams.csv') || ''),
     funktionen: fromCSV('funktionen', await rd('daten/stammdaten/funktionen.csv') || ''),
     budgetPositionen: fromCSV('budgetpositionen', await rd('daten/stammdaten/budgetpositionen.csv') || ''), saisons: [],
-    matArtikel: fromCSV('material_artikel', await rd('daten/stammdaten/material_artikel.csv') || ''), matBuchungen: fromCSV('material_buchungen', await rd('daten/stammdaten/material_buchungen.csv') || '')};
+    matArtikel: fromCSV('material_artikel', await rd('daten/stammdaten/material_artikel.csv') || ''), matBuchungen: fromCSV('material_buchungen', await rd('daten/stammdaten/material_buchungen.csv') || ''), ausSets: fromCSV('ausstattung_sets', await rd('daten/stammdaten/ausstattung_sets.csv') || '')};
   for (const id of await listSaisons()) {
     const b = `daten/saisons/${id}/`;
     const meta = JSON.parse(await rd(b + 'saison.json') || '{}');
@@ -737,6 +743,7 @@ async function readAll(){
     fromCSV('belege', await rd(b + 'belege.csv') || '').forEach(r => { const {halbjahr, personId, ...x} = r; (s.belege[halbjahr] ||= {})[personId] = x; });
     s.ausgaben = fromCSV('ausgaben', await rd(b + 'ausgaben.csv') || '');
     s.spesenAbr = fromCSV('spesen_abr', await rd(b + 'spesen_abr.csv') || '');
+    s.gutscheine = fromCSV('gutscheine', await rd(b + 'gutscheine.csv') || '');
     d.saisons.push(s);
   }
   if (!d.saisons.length) d.saisons = emptyData().saisons;
@@ -821,6 +828,8 @@ async function openSource(s, quiet){
   }
   D = d; noData = false; conflict = null; dirty = false; migrate();
   if (s.kind === 'sb' && istTrainer() && !TRAINER_VIEWS.includes(ui.view)) ui.view = 'teamseite';
+  if (s.kind === 'sb' && rolle() === 'shop') ui.view = 'einloesen';
+  if (GS_URL && (s.kind !== 'sb' || ['shop', 'admin', 'sportchef'].includes(rolle()))) { ui.view = 'einloesen'; const c = GS_URL; GS_URL = ''; history.replaceState(null, '', location.pathname); setTimeout(() => gsPruefen(c), 0); }
   if (s.kind === 'fs') { try { await idb('readwrite', st => st.put(s.root, 'dir')); } catch(e){} }
   if (!quiet) toast(s.kind === 'sb' ? `Angemeldet als ${src.user} (${ROLLEN[src.rolle]})` : `${D.personen.length} Personen, ${D.saisons.length} Saisons geladen${readOnly() ? ' (nur lesen)' : ''}`);
   render();
@@ -845,10 +854,11 @@ function load(){ D = emptyData(); noData = true; migrate(); }
 function emptyData(){
   return {version:2, verein:{name:'FC Frauenfeld', kurz:'FCF', adresse:'', plz:'', ort:'', email:'', visum:'', zahlungshinweis:''},
     einstellungen:{ahvSatz:6.4, ahvFreigrenze:2300, ahvBasis:'total', ansatzGrund:10, jsWerte:[{wert:10,label:'J+S gültig'},{wert:2,label:'ohne J+S'}], jsAuto:'', jsBetrag:10, treueStufen:[{bis:1,wert:0},{bis:4,wert:2},{bis:9,wert:4},{bis:99,wert:6}]},
-    personen:[], teams:[], funktionen:[], budgetPositionen:[], matArtikel:[], matBuchungen:[], saisons:[{id:'2026-27', name:'Saison 2026/27', status:'planung', teamBudget:{}, teamEckdaten:{}, zuordnungen:[], erfassung:{H1:{},H2:{}}, belege:{H1:{},H2:{}}, notiz:''}]};
+    personen:[], teams:[], funktionen:[], budgetPositionen:[], matArtikel:[], matBuchungen:[], ausSets:[], saisons:[{id:'2026-27', name:'Saison 2026/27', status:'planung', teamBudget:{}, teamEckdaten:{}, zuordnungen:[], erfassung:{H1:{},H2:{}}, belege:{H1:{},H2:{}}, notiz:''}]};
 }
 function migrate(){
-  D.matArtikel ||= []; D.matBuchungen ||= [];
+  D.matArtikel ||= []; D.matBuchungen ||= []; D.ausSets ||= [];
+  D.saisons.forEach(s => { s.gutscheine ||= []; });
   D.saisons.forEach(s => { s.erfassung ||= {H1:{}, H2:{}}; s.belege ||= {H1:{}, H2:{}}; s.teamBudget ||= {}; s.teamEckdaten ||= {}; });
   D.saisons.sort((a, b) => a.id.localeCompare(b.id));
   if (!D.saisons.find(s => s.id === ui.saison)) ui.saison = (D.saisons.find(s => s.status === 'laufend') || D.saisons[D.saisons.length - 1]).id;
@@ -881,16 +891,16 @@ function bars(items, legend){
 /* ---------- Navigation ---------- */
 const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken']]],
-  ['Saison', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['material', '📦', 'Materiallager'], ['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
+  ['Saison', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen']]],
   ['System', [['einstellungen', '⚒', 'Einstellungen & Daten']]],
 ];
-const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer'};
+const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop: 'Shop'};
 const TRAINER_VIEWS = ['teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 function renderNav(){
-  const nav = !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])]];
+  const nav = src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])]];
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>Budget & Löhne</b><small>${esc(D.verein.name)}</small></div></div>` +
     nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}</div>`;
@@ -912,12 +922,13 @@ function saisonSel(withHj){
 }
 const pageTop = (title, withSaison = true, withHj = false, extra = '') => `<div class="top"><h1>${title}</h1><div class="sel">${extra}${withSaison ? saisonSel(withHj) : ''}</div></div>`;
 
+let GS_URL = new URLSearchParams(location.search).get('gs') || '';
 /* ---------- Views ---------- */
 const V = {};
 
 /* Team-Seite: ein Team wählen, Budget, Ist pro Halbjahr und Teamausgaben (Admin/Sportchef) */
 const tsHalb = (z, hj) => art(z) === 'einheiten' ? budget(z) / 2 : art(z) === 'pauschal' ? (isSet(z.budgetManuell) ? num(z.budgetManuell) / 2 : num(z['pauschale' + hj])) : budget(z) / 2;
-const tsAusg = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && (!hj || a.halbjahr === hj)).concat(matTeamIst(s, tid, hj));
+const tsAusg = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && (!hj || a.halbjahr === hj)).concat(matTeamIst(s, tid, hj), gsTeamIst(s, tid, hj));
 /* Art der Auszahlung pro Budgetposition: Lohn (Entschädigung/Pauschale über Auszahlung & Belege), Spesen (Teamspesen-Abrechnung), Bezug (Verein bezahlt, z. B. Materiallager). Admin kann pro Position übersteuern (einstellungen.auszahlungArt). */
 const AUSZ = {lohn: ['Lohn', 'pau'], spesen: ['Spesen', 'eins'], bezug: ['Bezug', '']};
 function auszArt(s, tid, p){
@@ -1011,8 +1022,8 @@ V.teamseite = () => {
         <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div><span class="sp"></span>
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
       <div class="kpis">${tr ? kpisTr : kpis}</div>
-      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${mode === 'B' && !tr ? `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>` : mode !== 'J' ? '<span class="hint">Änderungen werden sofort gespeichert</span>' : ''}</div><div class="tw" style="max-height:none">${staff}</div></div>
-      <div>${rechts}</div></div></div>`;
+      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${mode === 'B' && !tr ? `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>` : mode !== 'J' ? '<span class="hint">Änderungen werden sofort gespeichert</span>' : ''}</div><div class="tw" style="max-height:none">${staff}</div>
+      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div></div>`;
 };
 
 /* ---------- Budget-Matrix: Saison-Parameter, Team-Eckdaten, Formeln und Übersteuerungen ----------
@@ -1443,6 +1454,138 @@ const MAT_ACTS = {
       if (isSet(v.ist) && Math.abs(d) > 1e-9) { const [saison, halbjahr] = matSaisonHJ(v.datum); D.matBuchungen.push({id: uid('m'), datum: v.datum, typ: 'korr', artikelId: id, menge: d, betrag: Math.round(d * r.preis * 20) / 20, teamId: '', positionId: '', saison, halbjahr, text: 'Inventur', beleg: '', gruppe: '', erfasstVon: src?.user || ''}); }
       persist(); render(); }); },
 };
+/* ---------- Trainer-Ausstattung: Sets und Gutscheine mit Einmalcode ----------
+   Sportchef weist ein Set einem Trainer und Team zu → Gutschein (Code FCF-<CC-ID>-<JJMMTT>-<4 Zufallszeichen>), Belastung Position «ausstattung» des Teams.
+   Mail an Trainer + Shop über das Mailprogramm (mailto). Shop prüft und löst per QR-Link (?gs=CODE) nach Anmeldung ein (Rolle 'shop', Funktionen gutschein_pruefen/gutschein_einloesen). */
+const GS_STATUS = {versendet: ['versendet', 'eins'], eingeloest: ['eingelöst', 'pau'], storniert: ['storniert', ''], abgelaufen: ['abgelaufen', 'red']};
+const GS_POS = 'ausstattung', GS_SHOP_DEFAULT = 'joel.ruh@gmail.com';
+const heuteISO = () => new Date().toISOString().slice(0, 10);
+const gsStatus = g => g.status === 'versendet' && g.gueltigBis && g.gueltigBis < heuteISO() ? 'abgelaufen' : (g.status || 'versendet');
+const gsBelastung = g => { const st = gsStatus(g); return st === 'versendet' ? num(g.betrag) : st === 'eingeloest' ? (isSet(g.betragEff) ? num(g.betragEff) : num(g.betrag)) : 0; };
+const gsBis = sid => `${+String(sid).slice(0, 4) + 1}-06-30`;
+const gsShopMail = () => D.einstellungen.shopEmail || GS_SHOP_DEFAULT;
+const gsSet = id => (D.ausSets || []).find(x => x.id === id);
+const gsLink = code => `${location.origin}${location.pathname}?gs=${encodeURIComponent(code)}`;
+const gsDatum = d => d ? new Date(String(d).slice(0, 10)).toLocaleDateString('de-CH') : '';
+function gsCode(p){
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', alle = new Set(D.saisons.flatMap(s => (s.gutscheine || []).map(g => g.code)));
+  const id = String(p?.ccId || '').replace(/\D/g, '') || String(p?.id || 'X').replace(/[^A-Za-z0-9]/g, '').toUpperCase(), d = heuteISO().replace(/-/g, '').slice(2);
+  for (;;) { const r = crypto.getRandomValues(new Uint8Array(4)), c = `FCF-${id}-${d}-${[...r].map(x => abc[x % abc.length]).join('')}`; if (!alle.has(c)) return c; }
+}
+const gsTeamIst = (s, tid, hj) => (s.gutscheine || []).filter(g => g.teamId === tid && gsBelastung(g) > 0).map(g => ({id: g.id, datum: String(g.erstelltAm || '').slice(0, 10), halbjahr: matSaisonHJ(String(g.erstelltAm || heuteISO()).slice(0, 10))[1], positionId: GS_POS, betrag: gsBelastung(g), text: `Gutschein ${gsSet(g.setId)?.name || ''} · ${pname(idx.p[g.personId])}`, gs: 1})).filter(x => !hj || x.halbjahr === hj);
+let gsQRLib = null;
+function gsQR(text){
+  gsQRLib ||= new Promise((ok, err) => { if (window.qrcode) return ok(); const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; sc.onload = ok; sc.onerror = () => { gsQRLib = null; err(new Error('QR-Code konnte nicht geladen werden')); }; document.head.appendChild(sc); });
+  return gsQRLib.then(() => { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize: 5, margin: 2, scalable: true}); });
+}
+async function gsGutscheinHTML(g){
+  const set = gsSet(g.setId) || {}, p = idx.p[g.personId], qr = await gsQR(gsLink(g.code)).catch(() => '');
+  return `<div style="font-family:Inter,system-ui,sans-serif;max-width:640px;margin:0 auto;border:2px solid #c8102e;border-radius:12px;padding:28px;color:#111">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div><div style="font-size:13px;color:#c8102e;font-weight:700;letter-spacing:.06em">${esc(D.verein.name || 'FC Frauenfeld')}</div><h1 style="margin:4px 0 2px;font-size:26px">Gutschein Trainer-Ausstattung</h1><div style="color:#555">${esc(set.name || '')}</div></div><div style="font-size:30px;font-weight:700;white-space:nowrap">CHF ${chf(g.betrag)}</div></div>
+    <div style="display:flex;gap:24px;margin-top:22px;align-items:center"><div style="width:170px;height:170px;flex:none">${qr || '<div style="border:1px dashed #999;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#777;text-align:center">QR nicht verfügbar,<br>Code eingeben</div>'}</div>
+      <table style="font-size:14px;border-collapse:collapse"><tr><td style="color:#666;padding:3px 12px 3px 0">Für</td><td><b>${esc(pname(p))}</b></td></tr><tr><td style="color:#666;padding:3px 12px 3px 0">Team</td><td>${esc(tname(g.teamId))}</td></tr>
+      ${set.inhalt ? `<tr><td style="color:#666;padding:3px 12px 3px 0;vertical-align:top">Inhalt</td><td>${esc(set.inhalt)}</td></tr>` : ''}<tr><td style="color:#666;padding:3px 12px 3px 0">Gültig bis</td><td>${esc(gsDatum(g.gueltigBis))}</td></tr>
+      ${set.link ? `<tr><td style="color:#666;padding:3px 12px 3px 0">Shop</td><td>${esc(set.link)}</td></tr>` : ''}</table></div>
+    <div style="margin-top:22px;font-size:12px;color:#666">Code</div><div style="font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:.06em">${esc(g.code)}</div>
+    <p style="font-size:12px;color:#555;margin-top:18px">Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code oder öffnet ${esc(gsLink(g.code))}, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.</p></div>`;
+}
+function gsMail(g){
+  const set = gsSet(g.setId) || {}, p = idx.p[g.personId], to = (p?.email || '').trim();
+  const body = [`Hallo ${p?.vorname || ''}`, '', `Du erhältst einen Gutschein für deine Trainer-Ausstattung beim ${D.verein.name || 'FC Frauenfeld'}.`, '',
+    `Set: ${set.name || ''}`, set.inhalt ? `Inhalt: ${set.inhalt}` : '', `Betrag: CHF ${chf(g.betrag)}`, `Team: ${tname(g.teamId)}`, `Gültig bis: ${gsDatum(g.gueltigBis)}`, '',
+    `Gutschein-Code: ${g.code}`, `Link für den Shop (QR-Code im Gutschein): ${gsLink(g.code)}`, set.link ? `Shop: ${set.link}` : '', '',
+    'Der Code gilt nur einmal. Grössen wählst du direkt im Shop. Die Rechnung geht an den Verein.', '', 'Sportliche Grüsse', src?.user || ''].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  const q = `${to ? '' : ''}?cc=${encodeURIComponent(gsShopMail())}&subject=${encodeURIComponent(`Gutschein Trainer-Ausstattung ${g.code}`)}&body=${encodeURIComponent(body)}`;
+  location.href = `mailto:${encodeURIComponent(to)}${q}`;
+  if (!to) toast('Für diese Person ist keine E-Mail hinterlegt. Bitte im Mail ergänzen.');
+}
+const gsAlle = () => { const s = S(); return [...(s.gutscheine ||= [])].sort((a, b) => String(b.erstelltAm).localeCompare(String(a.erstelltAm))); };
+function gsBudgetHTML(){
+  const f = $('#gsForm'); if (!f) return '';
+  const tid = f.querySelector('[name=teamId]')?.value, b = num(f.querySelector('[name=betrag]')?.value);
+  if (!tid) return '<span class="muted">Trainer und Team wählen, dann siehst du das Ausstattungsbudget.</span>';
+  const {s, budget, ist} = matBudgetInfo(tid, GS_POS, heuteISO()), rest = budget - ist - b;
+  return `<b>${esc(tname(tid))}</b> · Ausstattung ${esc(s.name)}: Budget <b>${chf0(budget)}</b> · bereits vergeben ${chf0(ist)}${b ? ` · dieser Gutschein ${chf0(b)}` : ''} · <span class="${rest < 0 ? 'neg' : 'pos'}"><b>${rest < 0 ? 'überschritten um ' + chf0(-rest) : 'verfügbar ' + chf0(rest)}</b></span>`;
+}
+const gsTeamsVon = (s, pid) => [...new Set(s.zuordnungen.filter(z => z.personId === pid).map(z => z.teamId))].filter(t => idx.t[t]);
+V.ausstattung = () => {
+  if (!spLeitung()) return pageTop('Trainer-Ausstattung', false) + '<div class="card empty">Nur für Sportchef und Admin.</div>';
+  const s = S(), gs = gsAlle(), sets = (D.ausSets || []), aktiv = sets.filter(x => x.aktiv !== false), adm = src?.kind !== 'sb' || istAdmin();
+  const n = st => gs.filter(g => gsStatus(g) === st), sum = l => l.reduce((a, g) => a + gsBelastung(g), 0);
+  const leute = [...new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId))].map(id => idx.p[id]).filter(Boolean).sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de'));
+  const pid = ui.gsP && leute.some(p => p.id === ui.gsP) ? ui.gsP : '', tms = pid ? gsTeamsVon(s, pid) : [];
+  const set0 = gsSet(ui.gsSet) || aktiv[0];
+  const kpis = `<div class="kpis"><div class="kpi"><div class="l">Versendet, offen</div><div class="v">${n('versendet').length}</div><div class="s">${chf0(sum(n('versendet')))} reserviert</div></div><div class="kpi"><div class="l">Eingelöst</div><div class="v">${n('eingeloest').length}</div><div class="s">${chf0(sum(n('eingeloest')))}</div></div><div class="kpi"><div class="l">Storniert / abgelaufen</div><div class="v">${n('storniert').length + n('abgelaufen').length}</div></div>
+    <div class="kpi"><div class="l">Shop-E-Mail</div><div class="v" style="font-size:15px">${adm ? `<input type="email" data-shopmail value="${esc(gsShopMail())}" style="width:100%">` : esc(gsShopMail())}</div><div class="s">bekommt jede Gutschein-Mail in Kopie</div></div></div>`;
+  const form = `<div class="card"><h2>Gutschein bereitstellen <small>Set einem Trainer zuweisen, Kosten auf «Ausstattung» des Teams</small></h2>
+    ${aktiv.length ? `<div id="gsForm"><div class="toolbar" style="flex-wrap:wrap"><select name="setId" data-gsf aria-label="Set">${aktiv.map(x => `<option value="${x.id}" ${set0?.id === x.id ? 'selected' : ''}>${esc(x.name)} · CHF ${chf0(x.betrag)}</option>`).join('')}</select>
+      <select name="personId" data-gsf aria-label="Trainer"><option value="">Trainer wählen …</option>${leute.map(p => `<option value="${p.id}" ${pid === p.id ? 'selected' : ''}>${esc(pnameRev(p))}</option>`).join('')}</select>
+      <select name="teamId" data-gsf aria-label="Team">${tms.length ? tms.map(t => `<option value="${t}" ${ui.gsT === t ? 'selected' : ''}>${esc(tname(t))}</option>`).join('') : '<option value="">Team</option>'}</select>
+      <input name="betrag" type="number" step="0.05" data-gsf value="${esc(ui.gsB ?? set0?.betrag ?? '')}" aria-label="Betrag" style="width:110px"><button class="btn pri" data-act="gsErstellen">Gutschein erstellen</button></div>
+      <div id="gsBud" class="notice" style="margin-top:10px">${pid && tms.length ? '' : '<span class="muted">Trainer und Team wählen, dann siehst du das Ausstattungsbudget.</span>'}</div>
+      <p class="hint">Nach dem Erstellen öffnet sich dein Mailprogramm mit der fertigen Mail an den Trainer, der Shop in Kopie. Gültig bis ${esc(gsDatum(gsBis(s.id)))}.</p></div>` : '<p class="empty">Zuerst ein Set erfassen.</p>'}</div>`;
+  const setCard = `<div class="card"><h2>Sets <small>${sets.length}</small></h2><div class="toolbar"><span class="sp"></span><button class="btn" data-act="gsSetEdit">+ Set</button></div>${table('gss', [
+      {key: 'n', label: 'Set', v: r => r.name, h: r => `<b>${esc(r.name)}</b>${r.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}`},
+      {key: 'i', label: 'Inhalt', v: r => r.inhalt || ''},
+      {key: 'b', label: 'CHF', n: 1, v: r => num(r.betrag), h: r => chf0(r.betrag)},
+      {key: 'l', label: 'Shop', v: r => r.link || '', h: r => r.link ? `<a href="${esc(/^https?:\/\//.test(r.link) ? r.link : 'https://' + r.link)}" target="_blank" rel="noopener">Link öffnen</a>` : '<span class="muted">–</span>'},
+      {key: 'e', label: '', v: () => '', h: r => `<button class="btn sm" data-act="gsSetEdit" data-id="${r.id}">bearbeiten</button>`}], sets)}</div>`;
+  const liste = `<div class="card"><h2>Gutscheine ${esc(s.name)} <small>${gs.length}</small></h2>${table('gsl', [
+      {key: 'd', label: 'Erstellt', v: r => r.erstelltAm, h: r => esc(gsDatum(r.erstelltAm))},
+      {key: 'p', label: 'Trainer', v: r => pnameRev(idx.p[r.personId])},
+      {key: 't', label: 'Team', v: r => tname(r.teamId)},
+      {key: 's', label: 'Set', v: r => gsSet(r.setId)?.name || ''},
+      {key: 'c', label: 'Code', v: r => r.code, h: r => `<code>${esc(r.code)}</code>`},
+      {key: 'b', label: 'CHF', n: 1, v: r => num(r.betrag), h: r => chf0(r.betrag) + (gsStatus(r) === 'eingeloest' && isSet(r.betragEff) && num(r.betragEff) !== num(r.betrag) ? ` <span class="muted">(eff. ${chf0(r.betragEff)})</span>` : '')},
+      {key: 'st', label: 'Status', v: r => gsStatus(r), h: r => `<span class="tag ${GS_STATUS[gsStatus(r)][1]}">${GS_STATUS[gsStatus(r)][0]}</span>${r.eingeloestAm ? ` <span class="hint">${esc(String(r.eingeloestAm).slice(0, 10))}</span>` : ''}`},
+      {key: 'a', label: '', v: () => '', h: r => `<span style="white-space:nowrap"><button class="btn sm" data-act="gsZeigen" data-id="${r.id}">Gutschein</button> <button class="btn sm" data-act="gsMailAct" data-id="${r.id}">Mail</button>${gsStatus(r) === 'versendet' ? ` <button class="btn sm" data-act="gsEinl" data-id="${r.id}">eingelöst</button> <button class="btn sm" data-act="gsStorno" data-id="${r.id}">stornieren</button>` : ''}</span>`}], gs)}</div>`;
+  return pageTop('Trainer-Ausstattung', true) + kpis + form + liste + setCard;
+};
+/* Shop: Gutschein prüfen und als bezogen markieren (Rolle shop, auch Leitung) */
+V.einloesen = () => {
+  const r = ui.gsRes, st = r?.status;
+  const det = !r ? '' : !r.gefunden ? `<div class="notice">Kein Gutschein mit dem Code <b>${esc(ui.gsCode || '')}</b> gefunden.</div>` : `<div class="card"><h2>${esc(r.set || 'Gutschein')} <small>${esc(r.code)}</small></h2>
+    <div class="kpis"><div class="kpi"><div class="l">Status</div><div class="v"><span class="tag ${GS_STATUS[st]?.[1] || ''}" style="font-size:16px">${GS_STATUS[st]?.[0] || esc(st)}</span></div>${r.eingeloestAm ? `<div class="s">bezogen am ${esc(r.eingeloestAm)}${isSet(r.betragEff) ? `, CHF ${chf(r.betragEff)}` : ''}</div>` : ''}</div>
+      <div class="kpi"><div class="l">Betrag maximal</div><div class="v">CHF ${chf(r.betrag)}</div></div><div class="kpi"><div class="l">Für</div><div class="v" style="font-size:18px">${esc(r.trainer || '')}</div><div class="s">${esc(r.team || '')}</div></div><div class="kpi"><div class="l">Gültig bis</div><div class="v" style="font-size:18px">${esc(gsDatum(r.gueltigBis))}</div></div></div>
+    ${r.inhalt ? `<p><b>Inhalt:</b> ${esc(r.inhalt)}</p>` : ''}
+    ${st === 'versendet' ? `<div class="toolbar" id="gsEinlForm" style="margin-top:10px;flex-wrap:wrap"><label>Bezogener Betrag CHF <input name="betrag" type="number" step="0.05" min="0" max="${num(r.betrag)}" value="${num(r.betrag)}" style="width:120px"></label><button class="btn pri" data-act="gsBezogen">Als bezogen markieren</button></div><p class="hint">Bitte den Namen prüfen. Der Gutschein gilt danach als eingelöst und kann nicht nochmals verwendet werden.</p>` : st === 'eingeloest' ? '<div class="notice">Dieser Gutschein wurde bereits eingelöst.</div>' : `<div class="notice">Dieser Gutschein ist ${esc(GS_STATUS[st]?.[0] || st)} und kann nicht eingelöst werden.</div>`}</div>`;
+  return pageTop('Gutschein einlösen', false) + `<div class="card"><h2>Code prüfen <small>QR-Code scannen oder Code eingeben</small></h2><div class="toolbar" id="gsPruefForm"><input name="code" value="${esc(ui.gsCode || '')}" placeholder="FCF-…" style="flex:1;min-width:220px;font-family:ui-monospace,monospace;text-transform:uppercase" aria-label="Code"><button class="btn pri" data-act="gsPruefen">Prüfen</button></div></div>` + det;
+};
+async function gsPruefen(code){
+  ui.gsCode = (code || '').trim().toUpperCase(); if (!ui.gsCode) return toast('Code eingeben');
+  try { ui.gsRes = src?.kind === 'sb' ? await sbRpc('gutschein_pruefen', {p_code: ui.gsCode}) : gsLokalPruefen(ui.gsCode); } catch(e){ ui.gsRes = null; toast(e.message); }
+  render();
+}
+function gsLokalPruefen(code){ const g = D.saisons.flatMap(s => s.gutscheine || []).find(x => x.code.toUpperCase() === code); if (!g) return {gefunden: false}; const set = gsSet(g.setId) || {}; return {gefunden: true, code: g.code, status: gsStatus(g), betrag: g.betrag, betragEff: g.betragEff, gueltigBis: g.gueltigBis, eingeloestAm: g.eingeloestAm, trainer: pname(idx.p[g.personId]), team: tname(g.teamId), set: set.name, inhalt: set.inhalt}; }
+const GS_ACTS = {
+  gsPruefen: () => gsPruefen($('#gsPruefForm [name=code]').value),
+  gsBezogen: async () => { const b = num($('#gsEinlForm [name=betrag]').value);
+    if (src?.vorschau) return toast('In der Vorschau wird nichts eingelöst');
+    if (src?.kind === 'sb') { try { ui.gsRes = await sbRpc('gutschein_einloesen', {p_code: ui.gsCode, p_betrag: b}); toast('Als bezogen markiert'); if (spLeitung()) setTimeout(sbCheckRemote, 300); } catch(e){ toast(e.message); } render(); return; }
+    const g = D.saisons.flatMap(s => s.gutscheine || []).find(x => x.code === ui.gsCode); if (g) { g.status = 'eingeloest'; g.betragEff = b; g.eingeloestAm = new Date().toISOString().slice(0, 16).replace('T', ' '); g.eingeloestVon = 'lokal'; persist(); } ui.gsRes = gsLokalPruefen(ui.gsCode); render(); },
+  gsErstellen: () => { const f = $('#gsForm'), g = n => f.querySelector(`[name=${n}]`).value, s = S();
+    const set = gsSet(g('setId')), pid = g('personId'), tid = g('teamId'), b = num(g('betrag'));
+    if (!set) return toast('Set wählen'); if (!pid) return toast('Trainer wählen'); if (!tid) return toast('Diese Person hat in der Saison kein Team'); if (!(b > 0)) return toast('Betrag fehlt');
+    const los = () => { const gsn = {id: uid('g'), code: gsCode(idx.p[pid]), personId: pid, teamId: tid, setId: set.id, betrag: b, betragEff: '', status: 'versendet', gueltigBis: gsBis(s.id), erstelltAm: new Date().toISOString().slice(0, 16).replace('T', ' '), erstelltVon: src?.user || '', eingeloestAm: '', eingeloestVon: '', notiz: ''};
+      (s.gutscheine ||= []).push(gsn); ui.gsP = ''; ui.gsB = null; persist(); render(); toast(`Gutschein ${gsn.code} erstellt`); gsMail(gsn); };
+    const bi = matBudgetInfo(tid, GS_POS, heuteISO());
+    if (bi.ist + b > bi.budget) return dialog('Bitte bestätigen', `<p>Das Ausstattungsbudget von ${esc(tname(tid))} ist ${chf0(bi.budget)}. Bereits vergeben: ${chf0(bi.ist)}, mit diesem Gutschein total <b>${chf0(bi.ist + b)}</b>, also <b class="neg">${chf0(bi.ist + b - bi.budget)} über Budget</b>.</p><p class="hint">Trotzdem erstellen?</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Trotzdem erstellen</button>', rv => { if (rv === 'ok') los(); });
+    los(); },
+  gsZeigen: async id => { const g = S().gutscheine.find(x => x.id === id); if (!g) return; printHTML(await gsGutscheinHTML(g)); },
+  gsMailAct: id => { const g = S().gutscheine.find(x => x.id === id); if (g) gsMail(g); },
+  gsStorno: id => { const g = S().gutscheine.find(x => x.id === id); if (!g) return; dialog('Gutschein stornieren', `<p>Gutschein <b>${esc(g.code)}</b> für ${esc(pname(idx.p[g.personId]))} stornieren? Die Belastung von CHF ${chf0(g.betrag)} fällt weg, der Code ist danach ungültig.</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Stornieren</button>', rv => { if (rv === 'ok') { g.status = 'storniert'; persist(); render(); } }); },
+  gsEinl: id => { const g = S().gutscheine.find(x => x.id === id); if (!g) return; dialog('Als eingelöst markieren', `<div class="form">${ff('betragEff', 'Effektiver Betrag gemäss Rechnung (CHF)', g.betrag, 'number')}</div><p class="hint">Ist der Betrag kleiner, wird die Differenz im Teambudget wieder frei.</p>`, null, (rv, v) => { const b = num(v.betragEff); if (b < 0 || b > num(g.betrag)) return toast(`Betrag zwischen 0 und ${chf0(g.betrag)}`); g.status = 'eingeloest'; g.betragEff = b; g.eingeloestAm = new Date().toISOString().slice(0, 16).replace('T', ' '); g.eingeloestVon = src?.user || ''; persist(); render(); }); },
+  gsSetEdit: id => { const x = id ? gsSet(id) : {id: uid('set'), name: '', inhalt: '', betrag: 200, link: '', aktiv: true};
+    dialog(id ? 'Set bearbeiten' : 'Neues Set', `<div class="form">${ff('name', 'Name', x.name, 'text', 'w2')}${ff('betrag', 'Betrag CHF', x.betrag, 'number')}${ff('inhalt', 'Inhalt (z. B. Trainingsanzug, 2 Shirts, Tasche)', x.inhalt, 'text', 'full')}${ff('link', 'Link zum Shop', x.link, 'url', 'full')}<label><input type="checkbox" name="aktiv" ${x.aktiv !== false ? 'checked' : ''}> aktiv</label></div>`, null, (rv, v) => {
+      if (!v.name) return toast('Name fehlt'); Object.assign(x, {name: v.name, betrag: num(v.betrag), inhalt: v.inhalt, link: v.link, aktiv: !!v.aktiv}); if (!id) (D.ausSets ||= []).push(x); persist(); render(); }); },
+};
+/* Gutscheine auf der Team-Seite (Trainer sieht nur die eigenen) */
+function gsTeamKarte(s, t){
+  const l = (s.gutscheine || []).filter(g => g.teamId === t.id).sort((a, b) => String(b.erstelltAm).localeCompare(String(a.erstelltAm)));
+  if (!l.length) return '';
+  return `<div class="toolbar" style="margin:16px 0 6px"><b>Ausstattungs-Gutscheine</b><span class="sp"></span><span class="hint">Shop mit Gutschein, Kosten auf «Ausstattung»</span></div><div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Person</th><th class="ns">Set</th><th class="ns n">CHF</th><th class="ns">Status</th><th class="ns"></th></tr></thead><tbody>${l.map(g => `<tr><td>${esc(pname(idx.p[g.personId]))}</td><td>${esc(gsSet(g.setId)?.name || '')}</td><td class="n">${chf0(gsStatus(g) === 'eingeloest' && isSet(g.betragEff) ? g.betragEff : g.betrag)}</td><td><span class="tag ${GS_STATUS[gsStatus(g)][1]}">${GS_STATUS[gsStatus(g)][0]}</span></td><td>${gsStatus(g) === 'versendet' ? `<button class="btn sm" data-act="gsZeigen" data-id="${g.id}">Gutschein mit QR</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
 V.dashboard = () => {
   const s = S(); const zs = s.zuordnungen;
   const bud = zs.reduce((a, z) => a + budget(z), 0);
@@ -2437,6 +2580,7 @@ document.addEventListener('click', e => {
     spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
     spBeleg: () => spBelegOeffnen(id),
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
+    ...Object.fromEntries(Object.entries(GS_ACTS).map(([k, f]) => [k, () => f(id)])),
     spDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
     spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = f.dataset.team, hj = f.dataset.hj;
       if (!isSet(g('betrag').value)) return toast('Betrag fehlt');
@@ -2481,6 +2625,12 @@ document.addEventListener('change', e => {
   if (el.closest('dialog')) return;
   if (el.dataset.auszart) { (D.einstellungen.auszahlungArt ||= {})[el.dataset.auszart] = el.value; persist(); render(); toast('Gilt für alle Teams'); return; }
   if ('matf' in el.dataset) { ui.matF = el.value; render(); return; }
+  if ('shopmail' in el.dataset) { D.einstellungen.shopEmail = el.value.trim(); persist(); toast('Shop-E-Mail gespeichert'); return; }
+  if ('gsf' in el.dataset) { const n = el.name, v = el.value;
+    if (n === 'setId') { ui.gsSet = v; ui.gsB = gsSet(v)?.betrag ?? ''; }
+    else if (n === 'personId') { ui.gsP = v; ui.gsT = gsTeamsVon(S(), v)[0] || ''; }
+    else { if (n === 'teamId') ui.gsT = v; else ui.gsB = v; $('#gsBud').innerHTML = gsBudgetHTML(); return; }
+    render(); return; }
   if (el.closest('#matAus')) { matBudgetUpd(); return; }
   if (el.dataset.ben) { const email = el.closest('tr').dataset.email; benSet(email, {[el.dataset.ben]: el.type === 'checkbox' ? el.checked : (el.value || null)}); return; }
   if (el.dataset.benq !== undefined) { ui.q.ben = el.value; benutzerLaden(); return; }
