@@ -426,3 +426,7 @@ begin
 end $$;
 revoke execute on function gutschein_pruefen(text), gutschein_einloesen(text, numeric) from public, anon;
 grant execute on function gutschein_pruefen(text), gutschein_einloesen(text, numeric) to authenticated;
+-- Edge Function gutschein-mail liest mit dem Secret-Key (service_role)
+grant usage on schema public to service_role;
+grant select on gutscheine, personen, personen_privat, ausstattung_sets, teams, einstellungen to service_role;
+grant update ("notiz") on gutscheine to service_role;
