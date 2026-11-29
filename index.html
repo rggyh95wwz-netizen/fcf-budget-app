@@ -962,10 +962,11 @@ V.teamseite = () => {
   if (mode === 'B' || mode === 'J') {
     const groups = [...new Set(posAll.map(p => p.gruppe))];
     const istPos = id => tsAusg(s, t.id).filter(a => a.positionId === id).reduce((a, x) => a + num(x.betrag), 0);
+    const erk = mode === 'B' && s.teamEckdaten[BM_P];
     rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teambudget${mode === 'J' ? ' vs. Ist' : ''}</b><span class="sp"></span><button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button></div>
-      <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Position</th><th class="ns n">Budget</th>${mode === 'J' ? '<th class="ns n">Ist</th><th class="ns n">Rest</th>' : ''}</tr></thead><tbody>` +
-      groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; return `<tr class="grp"><td>${esc(g)}</td><td class="n">${chf0(ps.reduce((a, p) => a + num(tb[p.id]), 0))}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}</td><td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
-      `</tbody><tfoot><tr><td>Aufwand total</td><td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0(istE + istA)}</td><td class="n">${chf0(aufw - istE - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td><td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
+      <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Position</th>${erk ? '<th class="ns">Berechnung</th>' : ''}<th class="ns n">Budget</th>${mode === 'J' ? '<th class="ns n">Ist</th><th class="ns n">Rest</th>' : ''}</tr></thead><tbody>` +
+      groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; return `<tr class="grp"><td>${esc(g)}</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ps.reduce((a, p) => a + num(tb[p.id]), 0))}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); const mn = erk && bmManuell(s, t.id, p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}</td>${erk ? `<td class="${mn ? '' : 'muted'}" style="font-size:12.5px;white-space:normal">${mn ? '<span class="tag eins">manuell</span> ' : ''}${esc(bmErkl(s, t.id, p.id).replace(/^manuell übersteuert /, ''))}</td>` : ''}<td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
+      `</tbody><tfoot><tr><td>Aufwand total</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0(istE + istA)}</td><td class="n">${chf0(aufw - istE - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
   } else {
     const list = tsAusg(s, t.id, mode).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
     rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teamausgaben ${HJk[mode]}</b><span class="sp"></span><span class="hint">${chf0(istA)} von ${chf0(sachB / 2)}</span></div>
@@ -1058,6 +1059,34 @@ function bmMigr(s){
   if ('tps' in P) { delete P.tps; ch = true; }
   return ch;
 }
+/* Berechnungsgrundlage mit den echten Zahlen eines Teams, z.B. «30 CHF × (18 + 6) Spiele × 0.5» */
+const fmtN = v => Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100);
+function bmErkl(s, tid, k){
+  if (!s.teamEckdaten[BM_P]) return '';
+  const e = s.teamEckdaten[tid] || {}, z = v => fmtN(num(v)); bmS = s;
+  try {
+    if (!BM_F[k]) return 'freier Betrag';
+    const fv = BM_F[k][1](e), pre = bmManuell(s, tid, k) ? `manuell übersteuert (Formel: ${chf0(fv)}) · ` : '';
+    const P = x => z(bmPar(x));
+    const t = {
+      einheiten: `${z(e.wochen)} Wochen × ${z(e.trainingsProWoche)} Trainings + ${z(e.meisterschaft)} Spiele + ${z(e.turniereMannschaft)} Turniere, gerundet auf 10`,
+      staff: `${z(e.spieler)} Spieler ÷ ${P('spielerProStaff')}, gerundet`,
+      sr: `${num(e.feldGross) ? P('srGross') : P('srKlein')} CHF (${num(e.feldGross) ? 'grosses' : 'kleines'} Feld) × (${z(e.meisterschaft)} + ${z(e.testspiele)}) Spiele × ${P('heim')} Heimspiele`,
+      turnierspesen: `${z(e.turniereMannschaft)} Turniere × ${z(e.teams)} Mannschaften × ${P('turnier')} CHF`,
+      tenue: `${z(e.spieler)} Spieler × ${P('tenue')} CHF, gerundet auf 50`,
+      ueberzieher: `${z(e.teams)} Mannschaften × ${P('ueberzieher')} CHF`,
+      trainerBasis: `${z(e.einheiten)} Einheiten × ${z(e.staff)} Staff × ${P('trainerBasis')} CHF`,
+      zuschlag: num(e.leistung) ? `${z(e.einheiten)} Einheiten × ${z(e.staff)} Staff × ${P('zuschlag')} CHF` : 'kein Leistungsteam',
+      koordination: `${z(e.teams)} Mannschaften × ${P('koord')} CHF`,
+      ausstattung: `${z(e.staff)} Staff × ${P('ausstattung')} CHF`,
+      material: `${z(e.spieler)} Spieler × ${P('material')} CHF`,
+      apps: num(e.spieler) ? `pauschal ${P('teamApp')} CHF pro Team` : 'keine Spieler erfasst',
+      teamkasse: `${z(e.spieler)} Spieler × ${P('teamkasse')} CHF, gerundet auf 50`,
+      js: num(e.jsBerechtigt) ? `${P('jsFaktor')} × ${z(e.spieler)} Spieler × ${z(e.einheiten)} Einheiten × ${P('jsSatz')} CHF` : 'nicht J+S-berechtigt',
+      beitraege: `${z(e.spieler)} Spieler × ${z(e.beitrag)} CHF`}[k];
+    return pre + (t || '');
+  } finally { bmS = null; }
+}
 function bmSnapshot(s){ return {saison: s.id, tb: JSON.stringify(s.teamBudget), ek: JSON.stringify(s.teamEckdaten), aufw: bmTeams(s).reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr: bmTeams(s).reduce((a, t) => a + teamErtrag(s, t.id), 0)}; }
 V.budgetmatrix = () => {
   const s = S();
@@ -1077,7 +1106,7 @@ V.budgetmatrix = () => {
   const cellE = (t, k) => { const e = s.teamEckdaten[t.id] || {}, v = e[k]; const f = bmIstFormel(k), m = f && bmManuell(s, t.id, k);
     return `<td class="n"><input class="bmi ${f ? (m ? 'man' : 'calc') : ''}" type="number" step="any" data-bm="${t.id}" data-k="${k}" data-src="ek" value="${esc(v ?? '')}" ${ro || (f && !m) ? 'readonly' : ''} ${f && !m && !ro ? 'ondblclick="this.readOnly=false;this.classList.add(\'man\');this.select()" title="' + esc(BM_F[k][3]) + ' · Doppelklick zum Übersteuern"' : ''}>${m && !ro ? `<button class="bmreset" data-act="bmReset" data-id="${t.id}|${k}" title="zurück auf Formel">↺</button>` : ''}</td>`; };
   const cellP = (t, p) => { const v = (s.teamBudget[t.id] || {})[p.id]; const f = bmIstFormel(p.id), m = f && bmManuell(s, t.id, p.id);
-    return `<td class="n"><input class="bmi ${f ? (m ? 'man' : 'calc') : ''}" type="number" step="any" data-bm="${t.id}" data-k="${p.id}" data-src="pos" value="${esc(isSet(v) && num(v) ? Math.round(num(v)) : '')}" placeholder="${f ? '0' : ''}" ${ro || (f && !m) ? 'readonly' : ''} ${f && !m && !ro ? 'ondblclick="this.readOnly=false;this.classList.add(\'man\');this.select()" title="' + esc(BM_F[p.id][3]) + ' · Doppelklick zum Übersteuern"' : ''}>${m && !ro ? `<button class="bmreset" data-act="bmReset" data-id="${t.id}|${p.id}" title="zurück auf Formel">↺</button>` : ''}</td>`; };
+    return `<td class="n" title="${esc(t.name + ': ' + bmErkl(s, t.id, p.id))}"><input class="bmi ${f ? (m ? 'man' : 'calc') : ''}" type="number" step="any" data-bm="${t.id}" data-k="${p.id}" data-src="pos" value="${esc(isSet(v) && num(v) ? Math.round(num(v)) : '')}" placeholder="${f ? '0' : ''}" ${ro || (f && !m) ? 'readonly' : ''} ${f && !m && !ro ? 'ondblclick="this.readOnly=false;this.classList.add(\'man\');this.select()" title="' + esc(bmErkl(s, t.id, p.id)) + ' · Doppelklick zum Übersteuern"' : ''}>${m && !ro ? `<button class="bmreset" data-act="bmReset" data-id="${t.id}|${p.id}" title="zurück auf Formel">↺</button>` : ''}</td>`; };
   const dCell = (v, gut) => `<td class="n ${v ? ((v > 0) !== !!gut ? 'neg' : 'pos') : 'muted'}">${v ? sg(v) : '·'}</td>`;
   const typ = (k, src) => bmIstFormel(k) ? '<span class="muted" title="berechnet">ƒ</span>' : '<span title="Eingabe">✎</span>';
   const head = `<tr><th class="ns">Position</th><th class="ns n">Faktor</th><th class="ns n">Total</th><th class="ns n">Δ</th>${teams.map(t => `<th class="ns n" title="${esc(t.name)}"><a data-act="tsOpen" data-id="${t.id}" style="cursor:pointer">${esc(t.id)}</a></th>`).join('')}<th class="ns"></th></tr>`;
