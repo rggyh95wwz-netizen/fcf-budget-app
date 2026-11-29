@@ -924,6 +924,7 @@ function auszArt(s, tid, p){
   const o = (D.einstellungen.auszahlungArt || {})[p.id]; if (AUSZ[o]) return o;
   if (p.gruppe === 'Betreuung') return 'lohn';
   if (p.id === 'tenue') return num((s.teamEckdaten[tid] || {}).waeschePauschale) ? 'lohn' : 'spesen';
+  if (p.id === 'apps' || p.id === 'veo') return 'spesen';
   if (p.gruppe === 'Material' || p.id === 'ueberzieher') return 'bezug';
   return 'spesen';
 }
@@ -1209,7 +1210,7 @@ V.budgetmatrix = () => {
 };
 
 /* ---------- Teamspesen: laufend erfassen, pro Halbjahr zur Prüfung einreichen, freigeben, auszahlen ---------- */
-const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['diverses', 'Diverses (Weiterbildung etc.)', '']];
+const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['teamapp', 'Team-App', 'apps'], ['veo', 'VEO Video-Analyse', 'veo'], ['diverses', 'Diverses (Weiterbildung etc.)', '']];
 const SP_STATUS = {offen: ['offen', ''], eingereicht: ['eingereicht', 'eins'], geprueft: ['freigegeben', 'pau'], ausbezahlt: ['ausbezahlt', 'pau']};
 const SP_PARAMS = [['spAdmin', 'Teamspesen: Administration pro HJ', 50], ['abschluss5', 'Halbjahres-Abschluss Kinderfussball', 75], ['abschluss7', 'Halbjahres-Abschluss 7er', 100], ['abschluss9', 'Halbjahres-Abschluss 9er', 125], ['abschluss11', 'Halbjahres-Abschluss 11er', 150]];
 BM_PARAMS.push(...SP_PARAMS);
