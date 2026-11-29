@@ -1524,6 +1524,17 @@ async function gsGutscheinHTML(g){
     <div style="margin-top:22px;font-size:12px;color:#666">Code</div><div style="font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:.06em">${esc(g.code)}</div>
     <p style="font-size:12px;color:#555;margin-top:18px">Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.<br><a href="${esc(gsLink(g.code))}" style="color:#0057b8">Gutschein online prüfen (für den Shop)</a></p></div>`;
 }
+/* Direktversand über die Supabase-Funktion gutschein-mail (PDF im Anhang, Shop in CC); sonst Mailprogramm */
+async function gsSenden(g){
+  if (src?.kind !== 'sb') return gsMail(g);
+  if (src.vorschau) return toast('In der Vorschau wird keine Mail verschickt');
+  toast('Mail wird verschickt …');
+  let pdf = ''; try { const b = await gsPDF(g); pdf = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(b); }); } catch(e){}
+  let r, j = {};
+  try { const c = sbCfg(), t = await sbToken(); r = await fetch(`${c.url}/functions/v1/gutschein-mail`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, body: JSON.stringify({code: g.code, pdf, absender: pname(idx.p[src.personId]) || src.user})}); j = await r.json().catch(() => ({})); } catch(e){ j = {error: e.message}; }
+  if (r?.ok) { toast(`Mail mit PDF an ${pname(idx.p[g.personId])} gesendet, Shop in CC`); setTimeout(sbCheckRemote, 400); return; }
+  dialog('Direktversand nicht möglich', `<p>${esc(j.error || 'Unbekannter Fehler')}</p><p class="hint">Du kannst die Mail stattdessen mit deinem Mailprogramm schicken. Das PDF hängst du dann von Hand an (über «Gutschein» herunterladen).</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Mailprogramm öffnen</button>', rv => { if (rv === 'ok') gsMail(g); });
+}
 function gsMail(g){
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], to = (p?.email || '').trim();
   const body = [`Hallo ${p?.vorname || ''}`, '', `Du erhältst einen Gutschein für deine Trainer-Ausstattung beim ${D.verein.name || 'FC Frauenfeld'}.`, '',
@@ -1558,7 +1569,7 @@ V.ausstattung = () => {
       <select name="teamId" data-gsf aria-label="Team">${tms.length ? tms.map(t => `<option value="${t}" ${ui.gsT === t ? 'selected' : ''}>${esc(tname(t))}</option>`).join('') : '<option value="">Team</option>'}</select>
       <input name="betrag" type="number" step="0.05" data-gsf value="${esc(ui.gsB ?? set0?.betrag ?? '')}" aria-label="Betrag" style="width:110px"><button class="btn pri" data-act="gsErstellen">Gutschein erstellen</button></div>
       <div id="gsBud" class="notice" style="margin-top:10px">${pid && tms.length ? '' : '<span class="muted">Trainer und Team wählen, dann siehst du das Ausstattungsbudget.</span>'}</div>
-      <p class="hint">Nach dem Erstellen öffnet sich dein Mailprogramm mit der fertigen Mail an den Trainer, der Shop in Kopie. Gültig bis ${esc(gsDatum(gsBis(s.id)))}.</p></div>` : '<p class="empty">Zuerst ein Set erfassen.</p>'}</div>`;
+      <p class="hint">Nach dem Erstellen geht die Mail mit dem Gutschein als PDF direkt an den Trainer, der Shop in Kopie. Gültig bis ${esc(gsDatum(gsBis(s.id)))}.</p></div>` : '<p class="empty">Zuerst ein Set erfassen.</p>'}</div>`;
   const setCard = `<div class="card"><h2>Sets <small>${sets.length}</small></h2><div class="toolbar"><span class="sp"></span><button class="btn" data-act="gsSetEdit">+ Set</button></div>${table('gss', [
       {key: 'n', label: 'Set', v: r => r.name, h: r => `<b>${esc(r.name)}</b>${r.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}`},
       {key: 'i', label: 'Inhalt', v: r => r.inhalt || ''},
@@ -1573,7 +1584,7 @@ V.ausstattung = () => {
       {key: 'c', label: 'Code', v: r => r.code, h: r => `<code>${esc(r.code)}</code>`},
       {key: 'b', label: 'CHF', n: 1, v: r => num(r.betrag), h: r => chf0(r.betrag) + (gsStatus(r) === 'eingeloest' && isSet(r.betragEff) && num(r.betragEff) !== num(r.betrag) ? ` <span class="muted">(eff. ${chf0(r.betragEff)})</span>` : '')},
       {key: 'st', label: 'Status', v: r => gsStatus(r), h: r => `<span class="tag ${GS_STATUS[gsStatus(r)][1]}">${GS_STATUS[gsStatus(r)][0]}</span>${r.eingeloestAm ? ` <span class="hint">${esc(String(r.eingeloestAm).slice(0, 10))}</span>` : ''}`},
-      {key: 'a', label: '', v: () => '', h: r => `<span style="white-space:nowrap"><button class="btn sm" data-act="gsZeigen" data-id="${r.id}">Gutschein</button> <button class="btn sm" data-act="gsMailAct" data-id="${r.id}">Mail</button>${gsStatus(r) === 'versendet' ? ` <button class="btn sm" data-act="gsEinl" data-id="${r.id}">eingelöst</button> <button class="btn sm" data-act="gsStorno" data-id="${r.id}">stornieren</button>` : ''}${adm ? ` <button class="btn sm" data-act="gsDel" data-id="${r.id}" title="Gutschein löschen">🗑</button>` : ''}</span>`}], gs)}</div>`;
+      {key: 'a', label: '', v: () => '', h: r => `<span style="white-space:nowrap"><button class="btn sm" data-act="gsZeigen" data-id="${r.id}">Gutschein</button> <button class="btn sm" data-act="gsMailAct" data-id="${r.id}" title="${esc(r.notiz || 'Mail mit PDF an Trainer, Shop in CC')}">${/^Mail gesendet/.test(r.notiz || '') ? '✉ nochmals' : '✉ senden'}</button>${gsStatus(r) === 'versendet' ? ` <button class="btn sm" data-act="gsEinl" data-id="${r.id}">eingelöst</button> <button class="btn sm" data-act="gsStorno" data-id="${r.id}">stornieren</button>` : ''}${adm ? ` <button class="btn sm" data-act="gsDel" data-id="${r.id}" title="Gutschein löschen">🗑</button>` : ''}</span>`}], gs)}</div>`;
   return pageTop('Trainer-Ausstattung', true) + kpis + form + liste + setCard;
 };
 /* Shop: Gutschein prüfen und als bezogen markieren (Rolle shop, auch Leitung) */
@@ -1602,12 +1613,13 @@ const GS_ACTS = {
     const set = gsSet(g('setId')), pid = g('personId'), tid = g('teamId'), b = num(g('betrag'));
     if (!set) return toast('Set wählen'); if (!pid) return toast('Trainer wählen'); if (!tid) return toast('Diese Person hat in der Saison kein Team'); if (!(b > 0)) return toast('Betrag fehlt');
     const los = () => { const gsn = {id: uid('g'), code: gsCode(idx.p[pid]), personId: pid, teamId: tid, setId: set.id, betrag: b, betragEff: '', status: 'versendet', gueltigBis: gsBis(s.id), erstelltAm: new Date().toISOString().slice(0, 16).replace('T', ' '), erstelltVon: src?.user || '', eingeloestAm: '', eingeloestVon: '', notiz: ''};
-      (s.gutscheine ||= []).push(gsn); ui.gsP = ''; ui.gsB = null; persist(); render(); toast(`Gutschein ${gsn.code} erstellt`); gsMail(gsn); };
+      (s.gutscheine ||= []).push(gsn); ui.gsP = ''; ui.gsB = null; persist(); render(); toast(`Gutschein ${gsn.code} erstellt`);
+      (async () => { clearTimeout(saveTimer); await saveAll(); if (!conflict) gsSenden(gsn); })(); };
     const bi = matBudgetInfo(tid, GS_POS, heuteISO());
     if (bi.ist + b > bi.budget) return dialog('Bitte bestätigen', `<p>Das Ausstattungsbudget von ${esc(tname(tid))} ist ${chf0(bi.budget)}. Bereits vergeben: ${chf0(bi.ist)}, mit diesem Gutschein total <b>${chf0(bi.ist + b)}</b>, also <b class="neg">${chf0(bi.ist + b - bi.budget)} über Budget</b>.</p><p class="hint">Trotzdem erstellen?</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Trotzdem erstellen</button>', rv => { if (rv === 'ok') los(); });
     los(); },
   gsZeigen: id => { const g = S().gutscheine.find(x => x.id === id); if (g) gsPdfVorschau(g); },
-  gsMailAct: id => { const g = S().gutscheine.find(x => x.id === id); if (g) gsMail(g); },
+  gsMailAct: id => { const g = S().gutscheine.find(x => x.id === id); if (g) gsSenden(g); },
   gsDel: id => { const s = S(), g = (s.gutscheine || []).find(x => x.id === id); if (!g || !(src?.kind !== 'sb' || istAdmin())) return;
     dialog('Gutschein löschen', `<p>Gutschein <b>${esc(g.code)}</b> für ${esc(pname(idx.p[g.personId]))} (CHF ${chf0(g.betrag)}, ${GS_STATUS[gsStatus(g)][0]}) endgültig löschen?</p><p class="hint">Die Belastung im Teambudget fällt weg und der Code ist ungültig. Das kann nicht rückgängig gemacht werden. Wenn der Gutschein nur nicht mehr gelten soll, ist «stornieren» besser, dann bleibt er dokumentiert.</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Löschen</button>', rv => { if (rv !== 'ok') return; s.gutscheine = s.gutscheine.filter(x => x.id !== id); persist(); render(); toast('Gutschein gelöscht'); }); },
   gsSetDel: id => { const x = gsSet(id); if (!x || !(src?.kind !== 'sb' || istAdmin())) return; const n = D.saisons.reduce((a, s) => a + (s.gutscheine || []).filter(g => g.setId === id).length, 0);
