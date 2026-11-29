@@ -84,6 +84,11 @@ tr.zwd td{border-top:0}tr.zwd td:first-child{font-size:12px}
 .tsdot{display:inline-block;width:9px;height:9px;border-radius:99px;background:var(--line)}.tsdot.gruen{background:var(--ok)}.tsdot.orange{background:var(--warn)}.tsdot.rot{background:var(--accent)}
 .tsseg{display:flex;background:var(--panel2);border-radius:10px;padding:3px}.tsseg button{font:inherit;font-weight:600;font-size:14px;border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer}.tsseg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .tsgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}.tspick{position:relative}.tspick summary{list-style:none;cursor:pointer;font-size:24px;font-weight:700;padding:2px 10px 2px 0;border-radius:8px}.tspick summary::-webkit-details-marker{display:none}.tspick summary:hover{color:var(--accent)}.tspop{position:absolute;z-index:50;top:calc(100% + 6px);left:0;width:320px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.18)}.tslist{max-height:60vh;overflow:auto}input.tsfehlt{border-color:var(--warn)}
+.bmtw{max-height:calc(100vh - 260px)}table.bm td,table.bm th{padding:3px 4px;white-space:nowrap}table.bm td:first-child{min-width:230px}table.bm tr.grp td{font-weight:700}
+#main input.bmi,i.bmi{width:66px;min-width:0;height:24px;box-sizing:border-box;font:inherit;font-size:12.5px;text-align:right;padding:2px 6px;border:1px solid color-mix(in srgb,var(--text) 22%,transparent);border-radius:5px;background:var(--panel);color:var(--text);font-variant-numeric:tabular-nums}
+#main input.bmi.calc,i.bmi.calc{background:color-mix(in srgb,var(--muted) 16%,var(--panel));border-color:transparent;color:var(--muted);cursor:default}#main .bmi.man{background:color-mix(in srgb,var(--warn) 14%,var(--panel));border-color:var(--warn);font-weight:600}
+#main .bmi.bmf{width:54px}#main .bmi.chg{border:2px solid var(--accent);background:var(--accentSoft)}table.bm td{position:relative}.bmreset{position:absolute;right:-2px;top:-3px;border:0;background:none;color:var(--warn);font-size:12px;cursor:pointer;padding:0}
+.bmleg i{display:inline-block;width:22px;height:13px;padding:0;vertical-align:middle;margin:0 3px 0 10px}.bmpar{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px}.bmpar label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
 .muted{color:var(--muted)}.pos{color:var(--ok)}.neg{color:var(--accent)}
 .bars .row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;padding:4px 0}
 .bars .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -864,7 +869,7 @@ function bars(items, legend){
 /* ---------- Navigation ---------- */
 const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken']]],
-  ['Saison', [['teamseite', '▣', 'Team-Seite'], ['teambudget', '⚽', 'Budget Teams'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
+  ['Saison', [['teamseite', '▣', 'Team-Seite'], ['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen']]],
   ['System', [['einstellungen', '⚒', 'Einstellungen & Daten']]],
 ];
@@ -979,6 +984,132 @@ V.teamseite = () => {
       <div class="kpis">${kpis}</div>
       <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${pers.length})</b><span class="sp"></span>${mode === 'B' ? `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>` : mode !== 'J' ? '<span class="hint">Änderungen werden sofort gespeichert</span>' : ''}</div><div class="tw" style="max-height:none">${staff}</div></div>
       <div>${rechts}</div></div></div>`;
+};
+
+/* ---------- Budget-Matrix: Saison-Parameter, Team-Eckdaten, Formeln und Übersteuerungen ----------
+   Gespeichert in team_eckdaten: Parameter unter teamId '_PARAM', Team-Schalter als Felder, Übersteuerungen als Feld 'm:<schlüssel>' = 1.
+   Berechnete Werte werden in teamBudget bzw. teamEckdaten (einheiten, staff) geschrieben, damit alle anderen Ansichten unverändert rechnen. */
+const BM_P = '_PARAM';
+function bmRender(){ const w = document.querySelector('.bmtw'), x = w?.scrollLeft || 0, y = w?.scrollTop || 0, a = document.activeElement, ak = a?.dataset?.bm ? `[data-bm="${a.dataset.bm}"][data-k="${a.dataset.k}"]` : null; render(); const n = document.querySelector('.bmtw'); if (n) { n.scrollLeft = x; n.scrollTop = y; } }
+const BM_PARAMS = [
+  ['tps', 'Turniere pro 10 Spieler (nach Spielern)', 3], ['spielerProStaff', 'Spieler pro Staff', 10], ['turnier', 'CHF pro Turnier', 60],
+  ['srKlein', 'Schiri CHF pro Spiel, kleines Feld', 30], ['srGross', 'Schiri CHF pro Spiel, grosses Feld', 60], ['heim', 'Anteil Heimspiele', 0.5],
+  ['tenue', 'Tenü-Reinigung CHF pro Spieler', 30], ['ueberzieher', 'Überzieher CHF pro Mannschaft', 100], ['trainerBasis', 'Trainer Basis CHF pro Einheit und Staff', 20],
+  ['zuschlag', 'Zuschlag Leistung CHF pro Einheit und Staff', 10], ['koord', 'Teamkoordination CHF pro Mannschaft', 80], ['ausstattung', 'Ausstattung Trainer CHF pro Staff', 200],
+  ['material', 'Material CHF pro Spieler', 25], ['teamApp', 'Team-App CHF pro Team', 40], ['teamkasse', 'Teamkasse CHF pro Spieler', 15],
+  ['jsFaktor', 'J+S Faktor', 0.7], ['jsSatz', 'J+S CHF pro Spieler und Einheit', 1.95]];
+const BM_EING = [['spieler', 'Anzahl Spieler/innen'], ['teams', 'Anzahl Mannschaften'], ['beitrag', 'Mitgliederbeitrag pro Spieler'], ['meisterschaft', 'Meisterschaftsspiele'], ['testspiele', 'Testspiele'], ['turniere', 'PMF Turniere'],
+  ['trainingsProWoche', 'Trainings pro Woche'], ['wochen', 'Trainingswochen pro Jahr'], ['atTt', 'AT/TT pro Woche'], ['turniereMannschaft', 'Turniere pro Mannschaft']];
+const BM_FLAGS = [['turniereNachSpieler', 'Turniere nach Spielern (Kinderfussball)'], ['feldGross', 'Grosses Feld (Schiri-Satz)'], ['leistung', 'Leistungsteam (Zuschlag)'], ['jsBerechtigt', 'J+S-berechtigt']];
+const bmR50 = v => Math.round(v / 50) * 50;
+const bmTurnAnz = e => num(e.turniereNachSpieler) ? num(e.spieler) / 10 * bmPar('tps') : num(e.turniereMannschaft);
+let bmS = null; const bmPar = k => { const v = ((bmS || S()).teamEckdaten[BM_P] || {})[k]; return isSet(v) ? num(v) : BM_PARAMS.find(p => p[0] === k)[2]; };
+/* Formeln: Schlüssel = Eckdaten-Feld (ek) oder Budgetposition (Position-ID). [Quelle, Funktion(e), Faktor-Parameter für Spalte «Faktor»] */
+const BM_F = {
+  einheiten: ['ek', e => Math.round((num(e.wochen) * num(e.trainingsProWoche) + num(e.meisterschaft) + bmTurnAnz(e)) / 10) * 10, null, 'Wochen × Trainings + Meisterschaft + Turniere, gerundet auf 10'],
+  staff: ['ek', e => Math.round(num(e.spieler) / bmPar('spielerProStaff')), 'spielerProStaff', 'Spieler ÷ Spieler pro Staff'],
+  sr: ['pos', e => (num(e.feldGross) ? bmPar('srGross') : bmPar('srKlein')) * (num(e.meisterschaft) + num(e.testspiele)) * bmPar('heim'), null, 'Satz (klein/gross) × (Meisterschaft + Test) × Anteil Heimspiele'],
+  turnierspesen: ['pos', e => bmTurnAnz(e) * (num(e.turniereNachSpieler) ? 1 : num(e.teams)) * bmPar('turnier'), 'turnier', 'Turniere × Mannschaften × CHF pro Turnier (nach Spielern: ohne × Mannschaften)'],
+  tenue: ['pos', e => bmR50(num(e.spieler) * bmPar('tenue')), 'tenue', 'Spieler × Faktor, gerundet auf 50'],
+  ueberzieher: ['pos', e => num(e.teams) * bmPar('ueberzieher'), 'ueberzieher', 'Mannschaften × Faktor'],
+  trainerBasis: ['pos', e => num(e.einheiten) * num(e.staff) * bmPar('trainerBasis'), 'trainerBasis', 'Einheiten × Staff × Faktor'],
+  zuschlag: ['pos', e => num(e.leistung) ? num(e.einheiten) * num(e.staff) * bmPar('zuschlag') : 0, 'zuschlag', 'Einheiten × Staff × Faktor, nur Leistungsteams'],
+  koordination: ['pos', e => num(e.teams) * bmPar('koord'), 'koord', 'Mannschaften × Faktor'],
+  ausstattung: ['pos', e => num(e.staff) * bmPar('ausstattung'), 'ausstattung', 'Staff × Faktor'],
+  material: ['pos', e => num(e.spieler) * bmPar('material'), 'material', 'Spieler × Faktor'],
+  apps: ['pos', e => num(e.spieler) ? bmPar('teamApp') : 0, 'teamApp', 'Faktor pro Team (Teams mit Spielern)'],
+  teamkasse: ['pos', e => bmR50(num(e.spieler) * bmPar('teamkasse')), 'teamkasse', 'Spieler × Faktor, gerundet auf 50'],
+  js: ['pos', e => num(e.jsBerechtigt) ? Math.round(bmPar('jsFaktor') * num(e.spieler) * num(e.einheiten) * bmPar('jsSatz')) : 0, 'jsFaktor', 'Faktor × Spieler × Einheiten × CHF-Satz, nur J+S-berechtigt'],
+  beitraege: ['pos', e => num(e.beitrag) * num(e.spieler), null, 'Beitrag × Spieler']};
+const bmTeams = s => D.teams.filter(t => (s.teamEckdaten[t.id] && num(s.teamEckdaten[t.id].spieler)) || Object.values(s.teamBudget[t.id] || {}).some(v => num(v))).sort((a, b) => num(a.pos) - num(b.pos));
+const bmIstFormel = k => !!BM_F[k];
+const bmManuell = (s, tid, k) => !!num((s.teamEckdaten[tid] || {})['m:' + k]);
+/* Rechnet ein Team neu (nur nicht übersteuerte Felder). Reihenfolge: Einheiten/Staff zuerst. */
+function bmRecalc(s, tid){
+  bmS = s; const e = s.teamEckdaten[tid] ||= {}, tb = s.teamBudget[tid] ||= {};
+  ['einheiten', 'staff'].forEach(k => { if (!bmManuell(s, tid, k)) { const v = BM_F[k][1](e); if (v) e[k] = v; else delete e[k]; } });
+  Object.entries(BM_F).forEach(([k, [src, fn]]) => { if (src !== 'pos' || bmManuell(s, tid, k) || !D.budgetPositionen.some(p => p.id === k)) return; const v = Math.round(fn(e) * 100) / 100; if (v) tb[k] = v; else delete tb[k]; });
+  bmS = null;
+}
+const bmRecalcAll = s => bmTeams(s).forEach(t => bmRecalc(s, t.id));
+/* Einmalige Einrichtung pro Saison: Parameter-Standardwerte, Team-Schalter aus bisherigen Werten ableiten, Abweichungen als Übersteuerung markieren. */
+function bmInit(s){
+  if (s.teamEckdaten[BM_P]) return false;
+  if (!D.budgetPositionen.some(p => p.id === 'veo')) { const a = D.budgetPositionen.find(p => p.id === 'apps'); if (a) a.name = 'Team-App'; const i = D.budgetPositionen.indexOf(a); D.budgetPositionen.splice(i < 0 ? D.budgetPositionen.length : i + 1, 0, {id: 'veo', gruppe: 'Material', art: 'aufwand', name: 'VEO Video-Analyse'}); }
+  const P = s.teamEckdaten[BM_P] = {}; BM_PARAMS.forEach(([k, , d]) => P[k] = d);
+  bmS = s;
+  bmTeams(s).forEach(t => {
+    const e = s.teamEckdaten[t.id] ||= {}, tb = s.teamBudget[t.id] ||= {};
+    const mt = num(e.meisterschaft) + num(e.testspiele);
+    if (mt && Math.abs(num(tb.sr) - 30 * mt / 2) > 1) e.feldGross = 1;
+    if (num(tb.zuschlag)) e.leistung = 1;
+    if (num(tb.js)) e.jsBerechtigt = 1;
+    if (t.kategorie === 'Kinderfussball' || t.id === 'FF11') e.turniereNachSpieler = 1;
+    else if (num(tb.turnierspesen) && num(e.teams)) e.turniereMannschaft = Math.round(num(tb.turnierspesen) / num(e.teams) / 60 * 100) / 100;
+    if (num(tb.apps) && num(tb.apps) !== 40) { tb.veo = num(tb.apps) - (num(e.spieler) ? 40 : 0); }
+    // Übersteuerungen: wo der gespeicherte Wert von der Formel abweicht (ausser Turniere nach Spielern und Team-App: dort gilt neu die Formel)
+    ['einheiten', 'staff'].forEach(k => { if (isSet(e[k]) && Math.abs(num(e[k]) - BM_F[k][1](e)) > 0.5) e['m:' + k] = 1; });
+    Object.entries(BM_F).forEach(([k, [src, fn]]) => { if (src !== 'pos' || k === 'apps' || (k === 'turnierspesen' && num(e.turniereNachSpieler))) return; if (Math.abs(num(tb[k]) - fn(e)) > 0.5) e['m:' + k] = 1; });
+  });
+  bmS = null; bmRecalcAll(s); return true;
+}
+function bmSnapshot(s){ return {saison: s.id, tb: JSON.stringify(s.teamBudget), ek: JSON.stringify(s.teamEckdaten), aufw: bmTeams(s).reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr: bmTeams(s).reduce((a, t) => a + teamErtrag(s, t.id), 0)}; }
+V.budgetmatrix = () => {
+  const s = S();
+  if (bmInit(s)) { persist(); toast('Budget-Matrix eingerichtet: Formeln und Parameter für ' + s.name + ' aktiv'); }
+  if (!ui.bmSnap || ui.bmSnap.saison !== s.id) ui.bmSnap = bmSnapshot(s);
+  const snap = ui.bmSnap, tb0 = JSON.parse(snap.tb), ek0 = JSON.parse(snap.ek);
+  const teams = bmTeams(s), th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
+  const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
+  const aufw = teams.reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr = teams.reduce((a, t) => a + teamErtrag(s, t.id), 0);
+  const nManu = teams.reduce((a, t) => a + Object.keys(s.teamEckdaten[t.id] || {}).filter(k => k.startsWith('m:') && num(s.teamEckdaten[t.id][k])).length, 0);
+  const dAufw = aufw - snap.aufw, dErtr = ertr - snap.ertr;
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + chf0(Math.abs(v));
+  const P = s.teamEckdaten[BM_P] || {}, P0 = ek0[BM_P] || {};
+  const parChanged = BM_PARAMS.filter(([k]) => num(P[k]) !== num(P0[k]));
+  const parInp = k => `<input class="bmi bmf ${num(P[k]) !== num(P0[k]) ? 'chg' : ''}" type="number" step="any" data-bmp="${k}" value="${esc(P[k] ?? '')}" ${ro ? 'disabled' : ''} title="${esc(BM_PARAMS.find(p => p[0] === k)[1])}">`;
+  const cellE = (t, k) => { const e = s.teamEckdaten[t.id] || {}, v = e[k]; const f = bmIstFormel(k), m = f && bmManuell(s, t.id, k);
+    return `<td class="n"><input class="bmi ${f ? (m ? 'man' : 'calc') : ''}" type="number" step="any" data-bm="${t.id}" data-k="${k}" data-src="ek" value="${esc(v ?? '')}" ${ro || (f && !m) ? 'readonly' : ''} ${f && !m && !ro ? 'ondblclick="this.readOnly=false;this.classList.add(\'man\');this.select()" title="' + esc(BM_F[k][3]) + ' · Doppelklick zum Übersteuern"' : ''}>${m && !ro ? `<button class="bmreset" data-act="bmReset" data-id="${t.id}|${k}" title="zurück auf Formel">↺</button>` : ''}</td>`; };
+  const cellP = (t, p) => { const v = (s.teamBudget[t.id] || {})[p.id]; const f = bmIstFormel(p.id), m = f && bmManuell(s, t.id, p.id);
+    return `<td class="n"><input class="bmi ${f ? (m ? 'man' : 'calc') : ''}" type="number" step="any" data-bm="${t.id}" data-k="${p.id}" data-src="pos" value="${esc(isSet(v) && num(v) ? Math.round(num(v)) : '')}" placeholder="${f ? '0' : ''}" ${ro || (f && !m) ? 'readonly' : ''} ${f && !m && !ro ? 'ondblclick="this.readOnly=false;this.classList.add(\'man\');this.select()" title="' + esc(BM_F[p.id][3]) + ' · Doppelklick zum Übersteuern"' : ''}>${m && !ro ? `<button class="bmreset" data-act="bmReset" data-id="${t.id}|${p.id}" title="zurück auf Formel">↺</button>` : ''}</td>`; };
+  const dCell = (v, gut) => `<td class="n ${v ? ((v > 0) !== !!gut ? 'neg' : 'pos') : 'muted'}">${v ? sg(v) : '·'}</td>`;
+  const typ = (k, src) => bmIstFormel(k) ? '<span class="muted" title="berechnet">ƒ</span>' : '<span title="Eingabe">✎</span>';
+  const head = `<tr><th class="ns">Position</th><th class="ns n">Faktor</th><th class="ns n">Total</th><th class="ns n">Δ</th>${teams.map(t => `<th class="ns n" title="${esc(t.name)}"><a data-act="tsOpen" data-id="${t.id}" style="cursor:pointer">${esc(t.id)}</a></th>`).join('')}<th class="ns"></th></tr>`;
+  const grpRow = l => `<tr class="grp"><td colspan="${teams.length + 5}">${esc(l)}</td></tr>`;
+  const ekSum = k => teams.reduce((a, t) => a + num((s.teamEckdaten[t.id] || {})[k]), 0), ekSum0 = k => teams.reduce((a, t) => a + num((ek0[t.id] || {})[k]), 0);
+  let rows = '';
+  if (!th || th === 'Eckdaten') {
+    rows += grpRow('Team-Eckdaten');
+    BM_EING.forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td class="n">${k === 'turniereMannschaft' ? parInp('tps') : ''}</td><td class="n">${['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? '' : chf0(ekSum(k))}</td>${dCell(['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? 0 : ekSum(k) - ekSum0(k))}${teams.map(t => cellE(t, k)).join('')}<td>✎</td></tr>`; });
+    BM_FLAGS.forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td></td><td class="n muted">${teams.filter(t => num((s.teamEckdaten[t.id] || {})[k])).length} Teams</td><td></td>${teams.map(t => `<td class="n"><input type="checkbox" data-bmflag="${t.id}" data-k="${k}" ${num((s.teamEckdaten[t.id] || {})[k]) ? 'checked' : ''} ${ro ? 'disabled' : ''}></td>`).join('')}<td>✎</td></tr>`; });
+    [['einheiten', 'Einheiten pro Jahr'], ['staff', 'Staff']].forEach(([k, l]) => { rows += `<tr><td>${l}</td><td class="n">${k === 'staff' ? parInp('spielerProStaff') : ''}</td><td class="n">${chf0(ekSum(k))}</td>${dCell(ekSum(k) - ekSum0(k))}${teams.map(t => cellE(t, k)).join('')}<td>${typ(k)}</td></tr>`; });
+  }
+  groups.filter(g => !th || th === g).forEach(g => {
+    const ps = D.budgetPositionen.filter(p => p.gruppe === g);
+    const sumT = (t, o) => ps.reduce((a, p) => a + num(((o || s.teamBudget)[t.id] || {})[p.id]), 0);
+    const tot = teams.reduce((a, t) => a + sumT(t), 0), tot0 = teams.reduce((a, t) => a + sumT(t, tb0), 0);
+    rows += `<tr class="grp"><td>${esc(g)}</td><td></td><td class="n">${chf0(tot)}</td>${dCell(tot - tot0, ps[0]?.art === 'ertrag')}${teams.map(t => `<td class="n">${chf0(sumT(t))}</td>`).join('')}<td></td></tr>`;
+    ps.forEach(p => { const pt = teams.reduce((a, t) => a + num((s.teamBudget[t.id] || {})[p.id]), 0), pt0 = teams.reduce((a, t) => a + num((tb0[t.id] || {})[p.id]), 0); const fk = BM_F[p.id]?.[2];
+      rows += `<tr><td style="padding-left:18px" title="${esc(BM_F[p.id]?.[3] || 'freier Betrag pro Team')}">${esc(p.name)}</td><td class="n">${p.id === 'sr' ? parInp('srKlein') + ' ' + parInp('srGross') : fk ? parInp(fk) : ''}</td><td class="n">${chf0(pt)}</td>${dCell(pt - pt0, p.art === 'ertrag')}${teams.map(t => cellP(t, p)).join('')}<td>${typ(p.id)}</td></tr>`; });
+  });
+  const foot = `<tr><td>Aufwand total</td><td></td><td class="n">${chf0(aufw)}</td>${dCell(dAufw)}${teams.map(t => `<td class="n">${chf0(teamAufwand(s, t.id))}</td>`).join('')}<td></td></tr>
+    <tr><td>Ertrag total</td><td></td><td class="n">${chf0(ertr)}</td>${dCell(dErtr, true)}${teams.map(t => `<td class="n">${chf0(teamErtrag(s, t.id))}</td>`).join('')}<td></td></tr>
+    <tr><td>DB (Ertrag − Aufwand)</td><td></td><td class="n ${ertr - aufw < 0 ? 'neg' : ''}">${chf0(ertr - aufw)}</td>${dCell(dErtr - dAufw, true)}${teams.map(t => { const d = teamErtrag(s, t.id) - teamAufwand(s, t.id); return `<td class="n ${d < 0 ? 'neg' : ''}">${chf0(d)}</td>`; }).join('')}<td></td></tr>`;
+  const themen = ['', 'Eckdaten'].concat(groups);
+  const chg = dAufw || dErtr || parChanged.length;
+  return pageTop('Budget-Matrix') +
+    `<div class="kpis">
+      <div class="kpi"><div class="l">Aufwand total</div><div class="v">${chf0(aufw)}</div><div class="s ${dAufw > 0 ? 'neg' : dAufw < 0 ? 'pos' : ''}">${dAufw ? sg(dAufw) + ' in dieser Sitzung' : 'unverändert'}</div></div>
+      <div class="kpi"><div class="l">Ertrag total</div><div class="v">${chf0(ertr)}</div><div class="s">${dErtr ? sg(dErtr) + ' in dieser Sitzung' : 'unverändert'}</div></div>
+      <div class="kpi"><div class="l">DB Sport</div><div class="v ${ertr - aufw < 0 ? 'neg' : 'pos'}">${chf0(ertr - aufw)}</div><div class="s">${teams.length} Teams</div></div>
+      <div class="kpi"><div class="l">Manuell übersteuert</div><div class="v">${nManu}</div><div class="s">Felder (orange)</div></div>
+      ${chg ? `<div class="kpi" style="border-color:var(--accent);grid-column:span 2"><div class="l"><b>Änderungen in dieser Sitzung</b> <span class="hint">(werden laufend gespeichert)</span></div><div class="s" style="font-size:13px;line-height:1.5">${parChanged.map(([k, l]) => `${esc(l)}: ${num(P0[k])} → ${num(P[k])}`).join('<br>') || 'Team-Werte geändert'}<br>Aufwand ${sg(dAufw)} · Ertrag ${sg(dErtr)}</div>${ro ? '' : '<button class="btn sm" data-act="bmUndo" style="margin-top:6px">Alles zurücksetzen auf Stand beim Öffnen</button>'}</div>` : ''}
+    </div>
+    <div class="toolbar" style="flex-wrap:wrap;gap:12px"><div class="tsseg" role="group" aria-label="Thema">${themen.map(x => `<button class="${th === x ? 'on' : ''}" data-act="bmThema" data-id="${esc(x)}">${esc(x || 'Alle Themen')}</button>`).join('')}</div><span class="sp"></span>
+      <span class="hint bmleg"><i class="bmi"></i> Eingabe <i class="bmi calc"></i> berechnet (Doppelklick übersteuert) <i class="bmi man"></i> übersteuert ↺ <i class="bmi bmf chg"></i> geänderter Faktor</span>
+      <button class="btn sm" data-act="bmParam">${ui.bmParam ? 'Parameter ausblenden' : 'Alle Saison-Parameter'}</button></div>
+    ${ui.bmParam ? `<div class="card"><h2>Saison-Parameter ${esc(s.name)} <small>gelten für alle Teams</small></h2><div class="bmpar">${BM_PARAMS.map(([k, l]) => `<label>${esc(l)}${parInp(k)}</label>`).join('')}</div></div>` : ''}
+    <div class="tw bmtw"><table class="fix1 bm"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
 };
 
 V.dashboard = () => {
@@ -1669,9 +1800,10 @@ function teamDetail(id){
     ${groups.map(g => `<h4>${esc(g)}</h4><div class="form">${D.budgetPositionen.filter(p => p.gruppe === g).map(p => ff('pos.' + p.id, p.name, tb[p.id] ?? '', 'number')).join('')}</div>`).join('')}
     <h4>Personen (${zs.length})</h4>${table('td', [{key: 'p', label: 'Person', v: r => pnameRev(idx.p[r.personId]), h: r => esc(pnameRev(idx.p[r.personId])) + jsBadge(idx.p[r.personId], s, r)}, {key: 'f', label: 'Funktion', v: r => r.rolle || fname(r.funktionId)}, {key: 'b', label: 'Budget', n: 1, v: r => budget(r), h: r => chf0(budget(r))}, {key: 'i', label: 'Ist', n: 1, v: r => istJahr(s, r), h: r => chf0(istJahr(s, r))}], zs)}`,
     null, (rv, f) => {
-      const nb = {}, ne = {};
+      const nb = {}, ne = Object.fromEntries(Object.entries(ek).filter(([k]) => !ECK.some(x => x[0] === k)));
       Object.entries(f).forEach(([k, v]) => { if (!isSet(v)) return; if (k.startsWith('pos.')) nb[k.slice(4)] = num(v); if (k.startsWith('eck.')) ne[k.slice(4)] = num(v); });
-      s.teamBudget[id] = nb; s.teamEckdaten[id] = ne; persist(); render();
+      if (s.teamEckdaten[BM_P]) { Object.keys(BM_F).forEach(k => { const alt = BM_F[k][0] === 'ek' ? ek[k] : tb[k], neu = BM_F[k][0] === 'ek' ? ne[k] : nb[k]; if (num(alt) !== num(neu)) ne['m:' + k] = 1; }); }
+      s.teamBudget[id] = nb; s.teamEckdaten[id] = ne; if (s.teamEckdaten[BM_P]) bmRecalc(s, id); persist(); render();
     });
 }
 
@@ -1971,6 +2103,11 @@ document.addEventListener('click', e => {
   if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
   const acts = {
     nav: () => { ui.view = el.dataset.v; render(); window.scrollTo(0, 0); },
+    bmThema: () => { ui.bmThema = id; render(); },
+    bmParam: () => { ui.bmParam = !ui.bmParam; render(); },
+    bmReset: () => { const [tid, k] = id.split('|'), s = S(); delete (s.teamEckdaten[tid] || {})['m:' + k]; bmRecalc(s, tid); persist(); bmRender(); },
+    bmUndo: () => { const s = S(), sn = ui.bmSnap; if (!sn || sn.saison !== s.id) return; s.teamBudget = JSON.parse(sn.tb); s.teamEckdaten = JSON.parse(sn.ek); persist(); bmRender(); toast('Auf Stand beim Öffnen zurückgesetzt'); },
+    tsOpen: () => { ui.tsTeam = id; ui.view = 'teamseite'; saveUi(); render(); },
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
     agAdd: () => { const f = $('#agForm'), g = n => f.querySelector(`[name=${n}]`).value; if (!isSet(g('betrag'))) return toast('Betrag fehlt'); const s = S(); (s.ausgaben ||= []).push({id: uid('a'), teamId: ui.tsTeam, halbjahr: ui.tsMode, datum: g('datum'), positionId: g('positionId'), text: g('text'), betrag: num(g('betrag'))}); persist(); render(); },
@@ -2002,6 +2139,14 @@ document.addEventListener('change', e => {
   if (el.dataset.act === 'hj') { ui.hj = el.value; render(); return; }
   if (el.dataset.qs) { ui.q[el.dataset.qs] = el.value; render(); return; }
   if (el.dataset.qcheck) { ui.q[el.dataset.qcheck] = el.checked; render(); return; }
+  if (el.dataset.bmp) { const s = S(), P = s.teamEckdaten[BM_P] ||= {}; if (isSet(el.value)) P[el.dataset.bmp] = num(el.value); else delete P[el.dataset.bmp]; bmRecalcAll(s); persist(); bmRender(); return; }
+  if (el.dataset.bmflag) { const s = S(), e = s.teamEckdaten[el.dataset.bmflag] ||= {}; if (el.checked) e[el.dataset.k] = 1; else delete e[el.dataset.k]; bmRecalc(s, el.dataset.bmflag); persist(); bmRender(); return; }
+  if (el.dataset.bm) {
+    const s = S(), tid = el.dataset.bm, k = el.dataset.k, e = s.teamEckdaten[tid] ||= {}, tgt = el.dataset.src === 'ek' ? e : (s.teamBudget[tid] ||= {});
+    if (isSet(el.value)) tgt[k] = num(el.value); else delete tgt[k];
+    if (bmIstFormel(k)) { if (isSet(el.value)) e['m:' + k] = 1; else delete e['m:' + k]; }
+    bmRecalc(s, tid); persist(); bmRender(); return;
+  }
   if (el.dataset.erf) {
     const s = S(), zid = el.dataset.erf, f = el.dataset.f, ehj = el.dataset.hj || ui.hj; const tgt = s.erfassung[ehj] ||= {};
     const e2 = tgt[zid] ||= {};
