@@ -327,3 +327,32 @@ create policy lesen on ausgaben for select to authenticated using ((select ist_l
 create policy schreiben on ausgaben for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
 grant select, insert, update, delete on ausgaben to authenticated;
 create trigger protokoll_trg after insert or update or delete on ausgaben for each row execute function protokolliere();
+-- Teamspesen: laufende Erfassung (ausgaben) + Abrechnung pro Team und Halbjahr mit Status
+alter table ausgaben add column if not exists art text;
+alter table ausgaben add column if not exists beleg text;
+alter table ausgaben add column if not exists "erfasstVon" text;
+create table if not exists spesen_abr (
+  "saisonId" text not null references saisons(id) on delete cascade, "teamId" text not null, halbjahr text not null,
+  status text not null default 'offen', spiele numeric, vorschuss numeric, "empfaengerId" text,
+  "eingereichtAm" text, "eingereichtVon" text, "geprueftAm" text, "geprueftVon" text, "ausbezahltAm" text, notiz text,
+  primary key ("saisonId", "teamId", halbjahr));
+alter table spesen_abr enable row level security;
+create or replace function spesen_offen(s text, t text, h text) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select status from spesen_abr where "saisonId" = s and "teamId" = t and halbjahr = h), 'offen') = 'offen' $$;
+revoke execute on function spesen_offen(text, text, text) from public, anon;
+grant execute on function spesen_offen(text, text, text) to authenticated;
+create policy lesen on spesen_abr for select to authenticated using ((select ist_leitung()) or "teamId" in (select app_teams()));
+create policy leitung on spesen_abr for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
+create policy trainer_neu on spesen_abr for insert to authenticated with check ("teamId" in (select app_teams()) and status in ('offen', 'eingereicht'));
+create policy trainer_aendern on spesen_abr for update to authenticated using ("teamId" in (select app_teams()) and status = 'offen') with check ("teamId" in (select app_teams()) and status in ('offen', 'eingereicht'));
+grant select, insert, update, delete on spesen_abr to authenticated;
+create trigger protokoll_trg after insert or update or delete on spesen_abr for each row execute function protokolliere();
+-- Trainer dürfen Ausgaben ihrer Teams erfassen, solange die Abrechnung offen ist
+create policy trainer_neu on ausgaben for insert to authenticated with check ("teamId" in (select app_teams()) and spesen_offen("saisonId", "teamId", halbjahr));
+create policy trainer_aendern on ausgaben for update to authenticated using ("teamId" in (select app_teams()) and spesen_offen("saisonId", "teamId", halbjahr)) with check ("teamId" in (select app_teams()) and spesen_offen("saisonId", "teamId", halbjahr));
+create policy trainer_loeschen on ausgaben for delete to authenticated using ("teamId" in (select app_teams()) and spesen_offen("saisonId", "teamId", halbjahr));
+-- Belege (Fotos/PDF) im privaten Storage-Bucket 'belege', Pfad <saisonId>/<teamId>/<datei>
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('belege', 'belege', false, 10485760, array['image/jpeg','image/png','image/heic','image/webp','application/pdf']) on conflict (id) do nothing;
+create policy belege_lesen on storage.objects for select to authenticated using (bucket_id = 'belege' and ((select public.ist_leitung()) or (storage.foldername(name))[2] in (select public.app_teams())));
+create policy belege_hochladen on storage.objects for insert to authenticated with check (bucket_id = 'belege' and ((select public.ist_leitung()) or (storage.foldername(name))[2] in (select public.app_teams())));
+create policy belege_loeschen on storage.objects for delete to authenticated using (bucket_id = 'belege' and ((select public.ist_leitung()) or (storage.foldername(name))[2] in (select public.app_teams())));

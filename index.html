@@ -361,7 +361,8 @@ const SCHEMA = {
   team_eckdaten: {cols: ['teamId','feld','wert'], num: ['wert']},
   erfassung: {cols: ['halbjahr','zuordnungId','einheiten','einsaetze','ok','manuell','korrektur','bemerkung'], num: ['einheiten','einsaetze','manuell','korrektur'], bool: ['ok']},
   belege: {cols: ['halbjahr','personId','status','datum']},
-  ausgaben: {cols: ['id','teamId','halbjahr','datum','positionId','text','betrag'], num: ['betrag']},
+  ausgaben: {cols: ['id','teamId','halbjahr','datum','art','positionId','text','betrag','beleg','erfasstVon'], num: ['betrag']},
+  spesen_abr: {cols: ['teamId','halbjahr','status','spiele','vorschuss','empfaengerId','eingereichtAm','eingereichtVon','geprueftAm','geprueftVon','ausbezahltAm','notiz'], num: ['spiele','vorschuss']},
 };
 let src = null;          // {kind:'gh', repo, token, head, tree, cache} | {kind:'fs', root} | {kind:'files', files} (nur lesen)
 let lastText = {};       // zuletzt gelesener/geschriebener Inhalt pro Datei
@@ -380,7 +381,7 @@ function fromCSV(name, text){
   const head = rows[0].map(h => h.trim());
   return rows.slice(1).map(r => {
     const o = {}; head.forEach((h, i) => { o[h] = r[i] ?? ''; });
-    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' ? '' : 0) : num(o[k]); });
+    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' ? '' : 0) : num(o[k]); });
     (sc.bool || []).forEach(k => { o[k] = ['ja', 'true', '1', 'x'].includes(String(o[k]).toLowerCase()); });
     return o;
   });
@@ -401,6 +402,7 @@ function serialize(){
     f[b + 'team_eckdaten.csv'] = toCSV('team_eckdaten', Object.entries(s.teamEckdaten).flatMap(([t, x]) => Object.entries(x).filter(([, v]) => isSet(v)).map(([k, v]) => ({teamId: t, feld: k, wert: v}))).sort(byKey('teamId', 'feld')));
     f[b + 'erfassung.csv'] = toCSV('erfassung', ['H1', 'H2'].flatMap(h => Object.entries(s.erfassung[h] || {}).map(([zid, e]) => ({halbjahr: h, zuordnungId: zid, ...e, ok: e.ok ? true : ''}))).sort(byKey('halbjahr', 'zuordnungId')));
     f[b + 'ausgaben.csv'] = toCSV('ausgaben', [...(s.ausgaben || [])].sort(byKey('id')));
+    f[b + 'spesen_abr.csv'] = toCSV('spesen_abr', [...(s.spesenAbr || [])].sort(byKey('teamId', 'halbjahr')));
     f[b + 'belege.csv'] = toCSV('belege', ['H1', 'H2'].flatMap(h => Object.entries(s.belege[h] || {}).map(([pid, x]) => ({halbjahr: h, personId: pid, ...x}))).sort(byKey('halbjahr', 'personId')));
   });
   return f;
@@ -420,7 +422,7 @@ const SB_TABLES = {   // Datei → Tabelle, Schlüssel
   'personen.csv': ['personen', ['id']], 'teams.csv': ['teams', ['id']], 'funktionen.csv': ['funktionen', ['id']], 'budgetpositionen.csv': ['budgetpositionen', ['id']],
   'zuordnungen.csv': ['zuordnungen', ['saisonId', 'id']], 'teambudget.csv': ['teambudget', ['saisonId', 'teamId', 'positionId']],
   'team_eckdaten.csv': ['team_eckdaten', ['saisonId', 'teamId', 'feld']], 'erfassung.csv': ['erfassung', ['saisonId', 'halbjahr', 'zuordnungId']],
-  'belege.csv': ['belege', ['saisonId', 'halbjahr', 'personId']], 'ausgaben.csv': ['ausgaben', ['saisonId', 'id']],
+  'belege.csv': ['belege', ['saisonId', 'halbjahr', 'personId']], 'ausgaben.csv': ['ausgaben', ['saisonId', 'id']], 'spesen_abr.csv': ['spesen_abr', ['saisonId', 'teamId', 'halbjahr']],
 };
 async function sbAuth(path, body){
   const c = sbCfg();
@@ -457,8 +459,8 @@ async function sbLoad(){
   const info = await sbRpc('app_info');
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
   Object.assign(src, {rolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email});
-  const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben'];
-  const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (n === 'ausgaben') return []; throw e; }); }));
+  const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr'];
+  const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (n === 'ausgaben' || n === 'spesen_abr') return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -472,7 +474,7 @@ async function sbLoad(){
   res.saisons.forEach(s => {
     const b = `daten/saisons/${s.id}/`, of = n => res[n].filter(r => r.saisonId === s.id);
     c[b + 'saison.json'] = JSON.stringify({id: s.id, name: s.name, status: s.status, notiz: s.notiz || ''}, null, 2) + '\n';
-    ['zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben'].forEach(n => { c[b + n + '.csv'] = toCSV(n, of(n)); });
+    ['zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr'].forEach(n => { c[b + n + '.csv'] = toCSV(n, of(n)); });
   });
 }
 const sbKey = (row, keys) => keys.map(k => String(row[k] ?? '')).join('|');
@@ -726,6 +728,7 @@ async function readAll(){
     fromCSV('erfassung', await rd(b + 'erfassung.csv') || '').forEach(r => { const {halbjahr, zuordnungId, ...e} = r; Object.keys(e).forEach(k => { if (e[k] === '' || e[k] === false) delete e[k]; }); (s.erfassung[halbjahr] ||= {})[zuordnungId] = e; });
     fromCSV('belege', await rd(b + 'belege.csv') || '').forEach(r => { const {halbjahr, personId, ...x} = r; (s.belege[halbjahr] ||= {})[personId] = x; });
     s.ausgaben = fromCSV('ausgaben', await rd(b + 'ausgaben.csv') || '');
+    s.spesenAbr = fromCSV('spesen_abr', await rd(b + 'spesen_abr.csv') || '');
     d.saisons.push(s);
   }
   if (!d.saisons.length) d.saisons = emptyData().saisons;
@@ -869,16 +872,16 @@ function bars(items, legend){
 /* ---------- Navigation ---------- */
 const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken']]],
-  ['Saison', [['teamseite', '▣', 'Team-Seite'], ['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
+  ['Saison', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen']]],
   ['System', [['einstellungen', '⚒', 'Einstellungen & Daten']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer'};
-const TRAINER_VIEWS = ['teams', 'teambudget', 'personenbudget', 'erfassung', 'auszahlung', 'personen'];
+const TRAINER_VIEWS = ['teams', 'teambudget', 'spesen', 'personenbudget', 'erfassung', 'auszahlung', 'personen'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['erfassung', 'personen'];
+const TRAINER_EDIT = ['erfassung', 'personen', 'spesen'];
 function renderNav(){
-  const nav = !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teams', '⚑', 'Teams'], ['teambudget', '⚽', 'Budget Teams']]], ['Ich', TRAINER_VIEWS.slice(2).map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])]];
+  const nav = !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teams', '⚑', 'Teams'], ['teambudget', '⚽', 'Budget Teams'], ['spesen', '🧾', 'Teamspesen']]], ['Ich', TRAINER_VIEWS.slice(3).map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])]];
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>Budget & Löhne</b><small>${esc(D.verein.name)}</small></div></div>` +
     nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}</div>`;
@@ -1161,6 +1164,112 @@ V.budgetmatrix = () => {
       <button class="btn sm" data-act="bmParam">${ui.bmParam ? 'Parameter ausblenden' : 'Alle Saison-Parameter'}</button></div>
     ${ui.bmParam ? `<div class="card"><h2>Saison-Parameter ${esc(s.name)} <small>gelten für alle Teams</small></h2><div class="bmpar">${BM_PARAMS.map(([k, l]) => `<label>${esc(l)}${parInp(k)}</label>`).join('')}</div></div>` : ''}
     <div class="tw bmtw"><table class="fix1 bm"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+};
+
+/* ---------- Teamspesen: laufend erfassen, pro Halbjahr zur Prüfung einreichen, freigeben, auszahlen ---------- */
+const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['diverses', 'Diverses (Weiterbildung etc.)', '']];
+const SP_STATUS = {offen: ['offen', ''], eingereicht: ['eingereicht', 'eins'], geprueft: ['freigegeben', 'pau'], ausbezahlt: ['ausbezahlt', 'pau']};
+const SP_PARAMS = [['spAdmin', 'Teamspesen: Administration pro HJ', 50], ['abschluss5', 'Halbjahres-Abschluss Kinderfussball', 75], ['abschluss7', 'Halbjahres-Abschluss 7er', 100], ['abschluss9', 'Halbjahres-Abschluss 9er', 125], ['abschluss11', 'Halbjahres-Abschluss 11er', 150]];
+BM_PARAMS.push(...SP_PARAMS);
+const spAbr = (s, tid, hj) => (s.spesenAbr ||= []).find(a => a.teamId === tid && a.halbjahr === hj);
+const spAbrSet = (s, tid, hj) => spAbr(s, tid, hj) || (s.spesenAbr.push({teamId: tid, halbjahr: hj, status: 'offen'}), spAbr(s, tid, hj));
+const spStatus = (s, tid, hj) => spAbr(s, tid, hj)?.status || 'offen';
+const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef'].includes(rolle());
+const spMeineTeams = s => spLeitung() ? bmTeams(s) : [...new Set(s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean);
+const spEintraege = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && a.halbjahr === hj).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+function spCalc(s, tid, hj){
+  bmS = s; const e = s.teamEckdaten[tid] || {}, a = spAbr(s, tid, hj) || {}, sf = num(e.spielform);
+  const ein = spEintraege(s, tid, hj), perArt = Object.fromEntries(SP_ART.map(([k]) => [k, ein.filter(x => (x.art || 'diverses') === k).reduce((t, x) => t + num(x.betrag), 0)]));
+  const belege = ein.reduce((t, x) => t + num(x.betrag), 0);
+  const pausch = !!num(e.waeschePauschale), spieleVorschlag = Math.round(bmSpiele(e) / 2);
+  const spiele = isSet(a.spiele) ? num(a.spiele) : spieleVorschlag, satzW = sf ? bmPar('waesche' + sf) : 0;
+  const waesche = pausch ? 0 : spiele * satzW, admin = bmPar('spAdmin'), abschluss = sf ? bmPar('abschluss' + sf) : 0;
+  const total = belege + waesche + admin + abschluss, vorschuss = num(a.vorschuss);
+  bmS = null;
+  return {ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, admin, abschluss, total, vorschuss, auszahlung: total - vorschuss, sf};
+}
+async function sbStorage(method, path, body, headers = {}){
+  const c = sbCfg(), t = await sbToken();
+  const r = await fetch(`${c.url}/storage/v1/${path}`, {method, headers: {apikey: c.key, Authorization: `Bearer ${t}`, ...headers}, body});
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || j.error || r.statusText); }
+  return r.json().catch(() => ({}));
+}
+const spUpload = (path, file) => sbStorage('POST', `object/belege/${path}`, file, {'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true'});
+async function spBelegOeffnen(path){
+  try { const j = await sbStorage('POST', `object/sign/belege/${path}`, JSON.stringify({expiresIn: 600}), {'Content-Type': 'application/json'}); window.open(sbCfg().url + '/storage/v1' + j.signedURL, '_blank', 'noopener'); }
+  catch(e){ toast('Beleg konnte nicht geöffnet werden: ' + e.message); }
+}
+function spesenHTML(s, tid, hj){
+  const t = idx.t[tid], c = spCalc(s, tid, hj), a = spAbr(s, tid, hj) || {}, v = D.verein, emp = idx.p[a.empfaengerId];
+  return `<div class="beleg">
+    <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
+      <div class="meta">Abrechnung <b>${esc(`${s.id}-${hj}-${tid}`)}</b><br>Status: ${esc(SP_STATUS[a.status || 'offen'][0])}${a.eingereichtAm ? `<br>eingereicht ${esc(new Date(a.eingereichtAm).toLocaleDateString('de-CH'))}` : ''}</div></div>
+    <h2>Abrechnung Teamspesen ${esc(HJ[hj])}</h2><div class="sub">${esc(t.name)} · ${esc(bmSpielform(s.teamEckdaten[tid] || {}))} · ${esc(s.name)}</div>
+    <p>Auszahlung an: <b>${esc(emp ? pname(emp) : '–')}</b>${emp?.iban ? ` · IBAN ${esc(emp.iban)}` : ''}</p>
+    <table><thead><tr><th>Datum</th><th>Art</th><th>Text</th><th>Beleg</th><th style="text-align:right">CHF</th></tr></thead><tbody>
+      ${c.ein.map(x => `<tr><td>${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(SP_ART.find(y => y[0] === (x.art || 'diverses'))[1])}</td><td>${esc(x.text || '')}</td><td>${x.beleg ? 'ja' : '–'}</td><td style="text-align:right">${chf(x.betrag)}</td></tr>`).join('') || '<tr><td colspan="5">keine Belege</td></tr>'}
+    </tbody></table>
+    <table class="tot" style="width:60%;margin-left:auto"><tbody>
+      <tr><td>Spesen mit Belegen</td><td style="text-align:right">${chf(c.belege)}</td></tr>
+      <tr><td>Wäsche ${c.pausch ? '(Pauschale, separat)' : `(${c.spiele} Spiele × ${chf(c.satzW)})`}</td><td style="text-align:right">${chf(c.waesche)}</td></tr>
+      <tr><td>Administration</td><td style="text-align:right">${chf(c.admin)}</td></tr>
+      <tr><td>Halbjahres-Abschluss</td><td style="text-align:right">${chf(c.abschluss)}</td></tr>
+      <tr><td><b>Total Teamspesen</b></td><td style="text-align:right"><b>${chf(c.total)}</b></td></tr>
+      <tr><td>abzüglich Vorschuss</td><td style="text-align:right">${chf(c.vorschuss)}</td></tr>
+      <tr><td><b>Total Auszahlung</b></td><td style="text-align:right"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table></div>`;
+}
+V.spesen = () => {
+  const s = S(), hj = ui.hj || 'H1', lt = spLeitung(), teams = spMeineTeams(s);
+  if (!teams.length) return pageTop('Teamspesen', true, true) + '<div class="card empty">Du bist keinem Team zugeordnet.</div>';
+  if (!lt && (!ui.spTeam || !teams.some(t => t.id === ui.spTeam))) ui.spTeam = teams[0].id;
+  const pick = `<select data-spteam aria-label="Team">${lt ? `<option value="">Übersicht alle Teams</option>` : ''}${teams.map(t => `<option value="${t.id}" ${ui.spTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`;
+  const head = pageTop('Teamspesen', true, true, pick);
+  if (!ui.spTeam) {
+    const rows = teams.map(t => ({t, a: spAbr(s, t.id, hj) || {}, c: spCalc(s, t.id, hj)}));
+    const n = st => rows.filter(r => (r.a.status || 'offen') === st).length;
+    return head + `<div class="kpis"><div class="kpi"><div class="l">Eingereicht, zu prüfen</div><div class="v">${n('eingereicht')}</div></div><div class="kpi"><div class="l">Freigegeben, auszuzahlen</div><div class="v">${n('geprueft')}</div><div class="s">${chf0(rows.filter(r => r.a.status === 'geprueft').reduce((x, r) => x + r.c.auszahlung, 0))}</div></div><div class="kpi"><div class="l">Ausbezahlt</div><div class="v">${n('ausbezahlt')}</div></div><div class="kpi"><div class="l">Noch offen</div><div class="v">${n('offen')}</div><div class="s">von ${rows.length} Teams</div></div></div>` +
+      `<div class="card">${table('sp', [
+        {key: 't', label: 'Team', v: r => r.t.name, h: r => `<a data-act="spOpen" data-id="${r.t.id}" style="cursor:pointer"><b>${esc(r.t.name)}</b></a>`},
+        {key: 'sf', label: 'Spielform', v: r => bmSpielform(s.teamEckdaten[r.t.id] || {})},
+        {key: 'n', label: 'Belege', n: 1, v: r => r.c.ein.length},
+        {key: 'b', label: 'Spesen Belege', n: 1, v: r => r.c.belege, h: r => chf0(r.c.belege)},
+        {key: 'f', label: 'Fixe Spesen', n: 1, v: r => r.c.total - r.c.belege, h: r => chf0(r.c.total - r.c.belege)},
+        {key: 'a', label: 'Auszahlung', n: 1, v: r => r.c.auszahlung, h: r => `<b>${chf0(r.c.auszahlung)}</b>`},
+        {key: 'e', label: 'Empfänger', v: r => r.a.empfaengerId ? pname(idx.p[r.a.empfaengerId]) : '', h: r => r.a.empfaengerId ? esc(pname(idx.p[r.a.empfaengerId])) : '<span class="muted">–</span>'},
+        {key: 's', label: 'Status', v: r => r.a.status || 'offen', h: r => `<span class="tag ${SP_STATUS[r.a.status || 'offen'][1]}">${SP_STATUS[r.a.status || 'offen'][0]}</span>`}], rows)}</div>`;
+  }
+  const t = idx.t[ui.spTeam], a = spAbr(s, t.id, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, t.id, hj);
+  const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb';
+  const pers = [...new Set(s.zuordnungen.filter(z => z.teamId === t.id && z.personId).map(z => z.personId))].map(id => idx.p[id]).filter(Boolean);
+  const artL = k => SP_ART.find(x => x[0] === (k || 'diverses'))[1];
+  const liste = `<table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
+    (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Noch nichts erfasst</td></tr>') +
+    `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(c.belege)}</td><td></td></tr></tfoot></table>`;
+  const form = edit ? `<div class="toolbar" id="spForm" style="margin-top:10px;flex-wrap:wrap"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><select name="art" aria-label="Art">${SP_ART.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text" style="flex:1;min-width:160px"><input name="betrag" type="number" step="0.05" placeholder="CHF" aria-label="Betrag" style="width:90px">${sb ? '<label class="btn sm" style="cursor:pointer">📷 Beleg<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="this.parentNode.classList.toggle(\'pri\',!!this.files.length)"></label>' : ''}<button class="btn pri" data-act="spAdd">+ erfassen</button></div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
+  const r = (l, v, sub = '') => `<tr><td>${l}${sub ? `<br><span class="hint">${sub}</span>` : ''}</td><td class="n">${v}</td></tr>`;
+  const inpA = (f, v, w = 80) => `<input type="number" step="any" data-spabr="${f}" value="${esc(v ?? '')}" style="width:${w}px" ${edit ? '' : 'disabled'}>`;
+  const abr = `<table><tbody>
+      ${SP_ART.map(([k, l]) => r(esc(l), chf(c.perArt[k]))).join('')}
+      <tr class="grp"><td>Spesen mit Belegen</td><td class="n">${chf(c.belege)}</td></tr>
+      ${r('Wäsche', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) · Vorschlag ${c.spieleVorschlag}`)}
+      ${r('Administration', chf(c.admin))}
+      ${r('Halbjahres-Abschluss', chf(c.abschluss), esc(bmSpielform(s.teamEckdaten[t.id] || {})))}
+      <tr class="grp"><td>Total Teamspesen</td><td class="n">${chf(c.total)}</td></tr>
+      ${r('abzüglich Spesenvorschuss', inpA('vorschuss', a.vorschuss))}
+      <tr class="grp"><td><b>Total Auszahlung</b></td><td class="n"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px">Auszahlung an <select data-spabr="empfaengerId" ${edit ? '' : 'disabled'}><option value="">– wählen –</option>${pers.map(p => `<option value="${p.id}" ${a.empfaengerId === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select></label>
+    ${a.empfaengerId && (lt || a.empfaengerId === src?.personId) && !idx.p[a.empfaengerId]?.iban ? '<p class="hint neg">Für diese Person ist keine IBAN hinterlegt.</p>' : ''}`;
+  const btn = (act, l, pri) => `<button class="btn ${pri ? 'pri' : ''}" data-act="${act}">${l}</button>`;
+  const akt = [st === 'offen' ? btn('spEinreichen', 'Zur Prüfung einreichen', 1) : '',
+    lt && st === 'eingereicht' ? btn('spFreigeben', 'Freigeben', 1) : '', lt && st === 'eingereicht' ? btn('spZurueck', 'Zurück an Trainer') : '',
+    lt && st === 'geprueft' ? btn('spAusbezahlt', 'Als ausbezahlt markieren', 1) : '', lt && ['geprueft', 'ausbezahlt'].includes(st) ? btn('spZurueck', 'Wieder öffnen') : '',
+    btn('spDruck', 'Drucken / PDF')].join('');
+  const verlauf = [a.eingereichtAm && `eingereicht ${new Date(a.eingereichtAm).toLocaleDateString('de-CH')} von ${esc(a.eingereichtVon || '')}`, a.geprueftAm && `freigegeben ${new Date(a.geprueftAm).toLocaleDateString('de-CH')} von ${esc(a.geprueftVon || '')}`, a.ausbezahltAm && `ausbezahlt ${new Date(a.ausbezahltAm).toLocaleDateString('de-CH')}`].filter(Boolean).join(' · ');
+  return head + `${lt ? '<p><a data-act="spOpen" data-id="" style="cursor:pointer">‹ Übersicht alle Teams</a></p>' : ''}
+    <div class="grid2"><div class="card"><h2>Laufende Erfassung ${esc(HJ[hj])} <small>${esc(t.name)}</small></h2>${liste}${form}</div>
+    <div class="card"><h2>Abrechnung ${esc(HJ[hj])} <span class="tag ${SP_STATUS[st][1]}">${esc(SP_STATUS[st][0])}</span></h2>${abr}
+      <div class="toolbar" style="margin-top:12px;flex-wrap:wrap">${akt}</div>${verlauf ? `<p class="hint">${verlauf}</p>` : ''}
+      <p class="hint">${st === 'offen' ? 'Spesen laufend erfassen. Am Ende des Halbjahres «Zur Prüfung einreichen», danach ist die Abrechnung gesperrt.' : ''}</p></div></div>`;
 };
 
 V.dashboard = () => {
@@ -2154,6 +2263,21 @@ document.addEventListener('click', e => {
   if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
   const acts = {
     nav: () => { ui.view = el.dataset.v; render(); window.scrollTo(0, 0); },
+    spOpen: () => { ui.spTeam = id; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
+    spBeleg: () => spBelegOeffnen(id),
+    spDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
+    spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = ui.spTeam, hj = ui.hj || 'H1';
+      if (!isSet(g('betrag').value)) return toast('Betrag fehlt');
+      const nid = uid('a'), file = g('beleg')?.files?.[0]; let beleg = '';
+      if (file) { if (file.size > 10485760) return toast('Beleg ist grösser als 10 MB'); const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, ''); beleg = `${s.id}/${tid}/${nid}.${ext}`;
+        try { toast('Beleg wird hochgeladen …'); await spUpload(beleg, file); } catch(e){ return toast('Upload fehlgeschlagen: ' + e.message); } }
+      const art = g('art').value; (s.ausgaben ||= []).push({id: nid, teamId: tid, halbjahr: hj, datum: g('datum').value, art, positionId: SP_ART.find(x => x[0] === art)[2], text: g('text').value, betrag: num(g('betrag').value), beleg, erfasstVon: src?.user || ''});
+      persist(); render(); },
+    spEinreichen: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); if (!a.empfaengerId) return toast('Bitte zuerst wählen, an wen ausbezahlt wird'); if (!isSet(a.spiele)) a.spiele = spCalc(s, ui.spTeam, ui.hj || 'H1').spieleVorschlag; a.status = 'eingereicht'; a.eingereichtAm = new Date().toISOString(); a.eingereichtVon = src?.user || ''; persist(); render(); toast('Zur Prüfung eingereicht'); },
+    spFreigeben: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'geprueft'; a.geprueftAm = new Date().toISOString(); a.geprueftVon = src?.user || ''; persist(); render(); toast('Freigegeben'); },
+    spZurueck: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'offen'; persist(); render(); },
+    spAusbezahlt: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'ausbezahlt'; a.ausbezahltAm = new Date().toISOString(); persist(); render(); toast('Als ausbezahlt markiert'); },
+    spDruck: () => printHTML(spesenHTML(S(), ui.spTeam, ui.hj || 'H1')),
     bmThema: () => { ui.bmThema = id; render(); },
     bmParam: () => { ui.bmParam = !ui.bmParam; render(); },
     bmReset: () => { const [tid, k] = id.split('|'), s = S(); delete (s.teamEckdaten[tid] || {})['m:' + k]; bmRecalc(s, tid); persist(); bmRender(); },
@@ -2161,7 +2285,7 @@ document.addEventListener('click', e => {
     tsOpen: () => { ui.tsTeam = id; ui.view = 'teamseite'; saveUi(); render(); },
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
-    agAdd: () => { const f = $('#agForm'), g = n => f.querySelector(`[name=${n}]`).value; if (!isSet(g('betrag'))) return toast('Betrag fehlt'); const s = S(); (s.ausgaben ||= []).push({id: uid('a'), teamId: ui.tsTeam, halbjahr: ui.tsMode, datum: g('datum'), positionId: g('positionId'), text: g('text'), betrag: num(g('betrag'))}); persist(); render(); },
+    agAdd: () => { const f = $('#agForm'), g = n => f.querySelector(`[name=${n}]`).value; if (!isSet(g('betrag'))) return toast('Betrag fehlt'); const s = S(); (s.ausgaben ||= []).push({id: uid('a'), teamId: ui.tsTeam, halbjahr: ui.tsMode, datum: g('datum'), art: g('positionId') === 'sr' ? 'schiri' : g('positionId') === 'turnierspesen' ? 'turnier' : 'diverses', positionId: g('positionId'), erfasstVon: src?.user || '', text: g('text'), betrag: num(g('betrag'))}); persist(); render(); },
     agDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
     go: () => { ui.view = el.dataset.v; if (el.dataset.hj) ui.hj = el.dataset.hj; render(); },
     sort: () => { const t = el.dataset.t, k = el.dataset.k; const cur = ui.sort[t] || {}; ui.sort[t] = {key: k, dir: cur.key === k && cur.dir !== 'desc' ? 'desc' : 'asc'}; render(); },
@@ -2190,6 +2314,8 @@ document.addEventListener('change', e => {
   if (el.dataset.act === 'hj') { ui.hj = el.value; render(); return; }
   if (el.dataset.qs) { ui.q[el.dataset.qs] = el.value; render(); return; }
   if (el.dataset.qcheck) { ui.q[el.dataset.qcheck] = el.checked; render(); return; }
+  if (el.dataset.spteam !== undefined) { ui.spTeam = el.value; render(); return; }
+  if (el.dataset.spabr) { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'), f = el.dataset.spabr; if (f === 'empfaengerId') a[f] = el.value; else if (isSet(el.value)) a[f] = num(el.value); else delete a[f]; persist(); render(); return; }
   if (el.dataset.bmp) { const s = S(), P = s.teamEckdaten[BM_P] ||= {}; if (isSet(el.value)) P[el.dataset.bmp] = num(el.value); else delete P[el.dataset.bmp]; bmRecalcAll(s); persist(); bmRender(); return; }
   if (el.dataset.bmsel) { const s = S(), e = s.teamEckdaten[el.dataset.bmsel] ||= {}; if (el.value) e.spielform = num(el.value); else delete e.spielform; bmRecalc(s, el.dataset.bmsel); persist(); bmRender(); return; }
   if (el.dataset.bmflag) { const s = S(), e = s.teamEckdaten[el.dataset.bmflag] ||= {}; if (el.checked) e[el.dataset.k] = 1; else delete e[el.dataset.k]; bmRecalc(s, el.dataset.bmflag); persist(); bmRender(); return; }
