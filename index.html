@@ -1531,7 +1531,10 @@ async function gsSenden(g){
   toast('Mail wird verschickt …');
   let pdf = ''; try { const b = await gsPDF(g); pdf = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(b); }); } catch(e){}
   let r, j = {};
+  for (let i = 0; i < 40 && (saving || dirty); i++) await new Promise(ok => setTimeout(ok, 250));
+  for (let v = 0; v < 2; v++) { if (v) await new Promise(ok => setTimeout(ok, 1500));
   try { const c = sbCfg(), t = await sbToken(); r = await fetch(`${c.url}/functions/v1/gutschein-mail`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, body: JSON.stringify({code: g.code, pdf, absender: pname(idx.p[src.personId]) || src.user})}); j = await r.json().catch(() => ({})); } catch(e){ j = {error: e.message}; }
+  if (r?.status !== 404) break; }
   if (r?.ok) { toast(`Mail mit PDF an ${pname(idx.p[g.personId])} gesendet, Shop in CC`); setTimeout(sbCheckRemote, 400); return; }
   dialog('Direktversand nicht möglich', `<p>${esc(j.error || 'Unbekannter Fehler')}</p><p class="hint">Du kannst die Mail stattdessen mit deinem Mailprogramm schicken. Das PDF hängst du dann von Hand an (über «Gutschein» herunterladen).</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Mailprogramm öffnen</button>', rv => { if (rv === 'ok') gsMail(g); });
 }
@@ -1614,7 +1617,7 @@ const GS_ACTS = {
     if (!set) return toast('Set wählen'); if (!pid) return toast('Trainer wählen'); if (!tid) return toast('Diese Person hat in der Saison kein Team'); if (!(b > 0)) return toast('Betrag fehlt');
     const los = () => { const gsn = {id: uid('g'), code: gsCode(idx.p[pid]), personId: pid, teamId: tid, setId: set.id, betrag: b, betragEff: '', status: 'versendet', gueltigBis: gsBis(s.id), erstelltAm: new Date().toISOString().slice(0, 16).replace('T', ' '), erstelltVon: src?.user || '', eingeloestAm: '', eingeloestVon: '', notiz: ''};
       (s.gutscheine ||= []).push(gsn); ui.gsP = ''; ui.gsB = null; persist(); render(); toast(`Gutschein ${gsn.code} erstellt`);
-      (async () => { clearTimeout(saveTimer); await saveAll(); if (!conflict) gsSenden(gsn); })(); };
+      (async () => { clearTimeout(saveTimer); for (let i = 0; i < 40 && (saving || dirty); i++) { if (!saving) await saveAll(); else await new Promise(r => setTimeout(r, 250)); } if (!conflict) gsSenden(gsn); })(); };
     const bi = matBudgetInfo(tid, GS_POS, heuteISO());
     if (bi.ist + b > bi.budget) return dialog('Bitte bestätigen', `<p>Das Ausstattungsbudget von ${esc(tname(tid))} ist ${chf0(bi.budget)}. Bereits vergeben: ${chf0(bi.ist)}, mit diesem Gutschein total <b>${chf0(bi.ist + b)}</b>, also <b class="neg">${chf0(bi.ist + b - bi.budget)} über Budget</b>.</p><p class="hint">Trotzdem erstellen?</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Trotzdem erstellen</button>', rv => { if (rv === 'ok') los(); });
     los(); },
