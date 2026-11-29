@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="FCF Budget">
+<meta name="apple-mobile-web-app-title" content="FCF Staff">
 <link rel="apple-touch-icon" href="logo.png">
 <script>try { const t = localStorage.getItem('fcf_theme'); if (t) document.documentElement.dataset.theme = t; if (localStorage.getItem('fcf_nav_rail') === '1') document.documentElement.classList.add('rail'); } catch(e){}</script>
-<title>FCF Budget & Löhne</title>
+<title>FCF Staff</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <style>
 :root{
@@ -243,7 +243,7 @@ html.rail nav a span{font-size:18px}
 <script>
 "use strict";
 /* =====================================================================
-   FCF Budget & Löhne – lokale App
+   FCF Staff – lokale App
    Daten: CSV-Dateien im Ordner daten/ des Git-Repos fcf-budget
    ===================================================================== */
 const LS_UI = 'fcf_budget_ui_v1';
@@ -623,7 +623,7 @@ function sbLoginCard(){
   const c = sbCfg() || {};
   if (!ui.sbEmail && !ui.sbNeu) { const o = otpOffen(); if (o) { ui.sbEmail = o.email; ui.sbT = o.t; } }
   const bis = ui.sbT ? new Date(ui.sbT + OTP_MIN * 60000).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'}) : null;
-  return `<div class="card" style="max-width:560px;margin:40px auto"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h2 style="text-align:center">FCF Budget &amp; Löhne – Anmelden</h2>
+  return `<div class="card" style="max-width:560px;margin:40px auto"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h2 style="text-align:center">FCF Staff – Anmelden</h2>
     ${GS_URL ? `<div class="notice" style="text-align:center">🎟 Gutschein <b>${esc(GS_URL)}</b><br>Bitte mit dem Shop-Zugang anmelden. Danach wird der Gutschein direkt geprüft.</div>` : ''}
     <form id="sbForm" class="form" onsubmit="return false">
       ${ui.sbEmail ? `<p class="full">${ui.sbT ? `Wir haben einen Code an <b>${esc(ui.sbEmail)}</b> geschickt. Er ist bis <b>${bis}</b> Uhr gültig. Du kannst die Seite schliessen und später hier weitermachen.` : `Code für <b>${esc(ui.sbEmail)}</b> eingeben.`} Hast du mehrere Codes angefordert, gilt nur der neueste.</p>
@@ -989,7 +989,7 @@ function navListe(){
 const APP_TABS = {trainer: [['teamseite', 'Mein Team'], ['spesen', 'Spesen'], ['auszahlung', 'Belege'], ['personen', 'Profil']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
-  $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>Budget & Löhne</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
+  $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
     nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}</div>`;
   renderAppNav(nav);
@@ -999,7 +999,7 @@ function renderAppNav(nav = navListe()){
   const items = nav.flatMap(g => g[1]), it = id => items.find(x => x[0] === id);
   const set = !src ? [] : src.kind === 'sb' && rolle() === 'shop' ? APP_TABS.shop : src.kind === 'sb' && istTrainer() ? APP_TABS.trainer : APP_TABS.leitung;
   const tabs = set.filter(([id]) => it(id)).map(([id, l]) => [id, it(id)[1], l]);
-  const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'Budget & Löhne';
+  const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'FCF Staff';
   const besetzt = dirty || saving || conflict;
   top.innerHTML = `<img src="logo.png" alt=""><b>${esc(titel)}</b>${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
   const tabIds = tabs.map(t => t[0]);
@@ -2842,7 +2842,7 @@ async function mdExport(){
 /* ---------- Render & Events ---------- */
 function connectCard(){
   const c = ghCfg() || {};
-  return `<div class="card" style="max-width:720px;margin:40px auto"><h2>FCF Budget &amp; Löhne – Anmelden</h2>
+  return `<div class="card" style="max-width:720px;margin:40px auto"><h2>FCF Staff – Anmelden</h2>
     <p>Die Daten liegen im privaten GitHub-Repo <b>${esc(c.repo || GH_DEFAULT.repo)}</b>. Melde dich mit deinem persönlichen GitHub-Zugangsschlüssel an.</p>
     <form id="ghForm" class="form" onsubmit="return false">
       <label class="full">GitHub-Zugangsschlüssel (Token)<input name="token" type="password" autocomplete="current-password" value="${esc(c.token || '')}" placeholder="github_pat_… oder ghp_…"></label>

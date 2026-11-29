@@ -1,4 +1,4 @@
-// Allgemeiner Mailversand der FCF-Budget-App.
+// Allgemeiner Mailversand der App FCF Staff.
 // Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung', ...}
 // Jeder Typ prüft selbst, wer senden darf, und sucht die Empfänger serverseitig (keine freien Adressen vom Browser).
 // Neue Mailarten: unten in TYPEN einen Eintrag ergänzen.
@@ -28,7 +28,7 @@ async function emailVon(db: SupabaseClient, personId: string) {
 const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail> }> = {
   // Testmail an sich selbst (Einrichtung prüfen)
   test: { rollen: LEITUNG, bauen: async ({ info, verein }) => ({
-    an: info.email, betreff: `Testmail ${verein} Budget-App`, text: "Der Mailversand der App funktioniert.",
+    an: info.email, betreff: `Testmail FCF Staff`, text: "Der Mailversand der App funktioniert.",
     html: rahmen("<p>Der Mailversand der App funktioniert. 🎉</p>", verein) }) },
 
   // Gutschein Trainer-Ausstattung an den Trainer, Shop in CC, PDF im Anhang
@@ -76,10 +76,10 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const punkte = was[b.rolle] || was.trainer;
     const notiz = String(body.notiz || "").trim().slice(0, 1000), ab = String(body.absender || info.email);
     const schritte = ["App öffnen: " + link, "Deine E-Mail-Adresse eingeben (" + email + ")", "Du bekommst einen Code per Mail. Code eingeben, fertig. Ein Passwort brauchst du nicht."];
-    return { an: email, personId: b.personId || undefined, ref: email, betreff: `Einladung: ${verein} Budget-App`,
-      text: [`Hallo ${p?.vorname || ""}`.trim(), "", notiz, notiz ? "" : null, `Der ${verein} hat eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.`, "", "Damit kannst du:", ...punkte.map((x) => "- " + x), "", "So meldest du dich an:", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", "Tipp: Auf dem Handy die Seite «Zum Home-Bildschirm» hinzufügen, dann ist sie wie eine App.", "In der App findest du unter «Hilfe» eine kurze Anleitung.", "", "Sportliche Grüsse", ab].filter((x) => x !== null).join("\n"),
+    return { an: email, personId: b.personId || undefined, ref: email, betreff: `Einladung zur App FCF Staff`,
+      text: [`Hallo ${p?.vorname || ""}`.trim(), "", notiz, notiz ? "" : null, `Der ${verein} hat mit «FCF Staff» eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.`, "", "Damit kannst du:", ...punkte.map((x) => "- " + x), "", "So meldest du dich an:", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", "Tipp: Auf dem Handy die Seite «Zum Home-Bildschirm» hinzufügen, dann ist sie wie eine App.", "In der App findest du unter «Hilfe» eine kurze Anleitung.", "", "Sportliche Grüsse", ab].filter((x) => x !== null).join("\n"),
       html: rahmen(`<p>Hallo ${esc(p?.vorname || "")}</p>${notiz ? `<p>${esc(notiz).replace(/\n/g, "<br>")}</p>` : ""}
-        <p>Der ${esc(verein)} hat eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.</p>
+        <p>Der ${esc(verein)} hat mit «FCF Staff» eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.</p>
         <p style="margin-bottom:4px"><b>Damit kannst du:</b></p><ul style="margin-top:0">${punkte.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
         <p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Zur App</a></p>
         <p style="margin-bottom:4px"><b>So meldest du dich an:</b></p><ol style="margin-top:0"><li>App öffnen (Knopf oben)</li><li>Deine E-Mail-Adresse eingeben: <b>${esc(email)}</b></li><li>Du bekommst einen Code per Mail. Code eingeben, fertig. Ein Passwort brauchst du nicht.</li></ol>
