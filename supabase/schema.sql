@@ -380,3 +380,5 @@ create policy belege_material_hochladen on storage.objects for insert to authent
 create policy material_lesen on teambudget for select to authenticated using ((select ist_material()));
 create policy material_lesen on ausgaben for select to authenticated using ((select ist_material()));
 alter table material_buchungen add column if not exists gratis boolean default false;
+-- Saison-Parameter der Budget-Matrix für alle lesbar (Berechnungsgrundlage auf «Mein Team»)
+create policy param_lesen on team_eckdaten for select to authenticated using ("teamId" = '_PARAM');

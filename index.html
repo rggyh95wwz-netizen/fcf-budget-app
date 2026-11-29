@@ -820,7 +820,7 @@ async function openSource(s, quiet){
     src = prev; toast(s.kind === 'gh' ? `Im Repo ${s.repo} gibt es keinen Ordner daten/.` : 'Keine Daten gefunden. Bitte den Repo-Ordner "fcf-budget" wählen.'); render(); return;
   }
   D = d; noData = false; conflict = null; dirty = false; migrate();
-  if (s.kind === 'sb' && istTrainer() && !TRAINER_VIEWS.includes(ui.view)) ui.view = 'teams';
+  if (s.kind === 'sb' && istTrainer() && !TRAINER_VIEWS.includes(ui.view)) ui.view = 'teamseite';
   if (s.kind === 'fs') { try { await idb('readwrite', st => st.put(s.root, 'dir')); } catch(e){} }
   if (!quiet) toast(s.kind === 'sb' ? `Angemeldet als ${src.user} (${ROLLEN[src.rolle]})` : `${D.personen.length} Personen, ${D.saisons.length} Saisons geladen${readOnly() ? ' (nur lesen)' : ''}`);
   render();
@@ -886,11 +886,11 @@ const NAV = [
   ['System', [['einstellungen', '⚒', 'Einstellungen & Daten']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer'};
-const TRAINER_VIEWS = ['teams', 'teambudget', 'spesen', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'material'];
+const TRAINER_VIEWS = ['teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['erfassung', 'personen', 'spesen', 'material'];
+const TRAINER_EDIT = ['erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 function renderNav(){
-  const nav = !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teams', '⚑', 'Teams'], ['teambudget', '⚽', 'Budget Teams'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', TRAINER_VIEWS.slice(3, 7).map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])]];
+  const nav = !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])]];
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>Budget & Löhne</b><small>${esc(D.verein.name)}</small></div></div>` +
     nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}</div>`;
@@ -927,10 +927,10 @@ function tsStatus(s, t){
   return zs.some(z => !erf(s, hj, z.id)) ? 'orange' : 'gruen';
 }
 V.teamseite = () => {
-  const s = S(), mode = ui.tsMode || 'H1', q = (ui.q.ts || '').toLowerCase();
-  const teams = D.teams.filter(t => t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id));
-  if (!ui.tsTeam || !idx.t[ui.tsTeam]) ui.tsTeam = (teams.find(t => t.id === 'FF14') || teams[0])?.id;
-  const t = idx.t[ui.tsTeam]; if (!t) return pageTop('Team-Seite') + '<div class="card">Keine Teams</div>';
+  const s = S(), mode = ui.tsMode || 'H1', q = (ui.q.ts || '').toLowerCase(), tr = src?.kind === 'sb' && istTrainer();
+  const teams = tr ? spMeineTeams(s) : D.teams.filter(t => t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id));
+  if (!ui.tsTeam || !teams.some(t => t.id === ui.tsTeam)) ui.tsTeam = (teams.find(t => t.id === 'FF14') || teams[0])?.id;
+  const t = idx.t[ui.tsTeam]; if (!t) return pageTop(tr ? 'Mein Team' : 'Team-Seite') + `<div class="card empty">${tr ? 'Du bist in dieser Saison keinem Team zugeordnet.' : 'Keine Teams'}</div>`;
   const kats = [...new Set(liste('kategorien').concat(teams.map(x => x.kategorie || 'Ohne Kategorie')))];
   const flat = kats.flatMap(k => teams.filter(x => (x.kategorie || 'Ohne Kategorie') === k));
   const pi = flat.findIndex(x => x.id === t.id), prev = flat[pi - 1], next = flat[pi + 1];
@@ -938,6 +938,10 @@ V.teamseite = () => {
   const zs0 = s.zuordnungen.filter(z => z.teamId === t.id).sort((a, b) => (fname(a.funktionId) + pnameRev(idx.p[a.personId])).localeCompare(fname(b.funktionId) + pnameRev(idx.p[b.personId]), 'de'));
   const zs = []; zs0.forEach(z => { if (zs.includes(z)) return; zs.push(z); if (z.personId) zs0.filter(y => y !== z && y.personId === z.personId).forEach(y => zs.push(y)); });
   const pers = [...new Set(zs.map(z => z.personId).filter(Boolean))].map(id => idx.p[id]);
+  /* Trainer: eigene Zuordnungen mit Beträgen, die übrigen Personen des Teams nur mit Name und Funktion */
+  const andere = tr ? (src.besetzung || []).filter(b => b.saisonId === s.id && b.teamId === t.id && b.personId !== src.personId) : [];
+  const andereRows = cols => andere.map(b => `<tr><td><b>${esc(`${b.vorname || ''} ${b.nachname || ''}`.trim() || 'offen')}</b></td><td>${esc(b.rolle || b.funktion || '')}</td><td colspan="${cols}" class="muted">Beträge nur für die eigene Person sichtbar</td></tr>`).join('');
+  const staffN = pers.length + new Set(andere.map(b => b.personId).filter(Boolean)).size;
   const tb = s.teamBudget[t.id] || {}, aufw = teamAufwand(s, t.id), ertr = teamErtrag(s, t.id), betr = tsBetrPos();
   const pb = zs.reduce((a, z) => a + budget(z), 0), betrB = [...betr].reduce((a, k) => a + num(tb[k]), 0);
   const hjs = mode === 'J' || mode === 'B' ? ['H1', 'H2'] : [mode];
@@ -948,24 +952,26 @@ V.teamseite = () => {
   const jsOk = pers.filter(p => ['ok', 'warn'].includes(jsStatus(p, s).k)).length, dip = pers.filter(p => dipRang(p) > 0).length;
   const kpi = (l, v, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
   const kpis = mode === 'B' ? kpi('Teambudget Aufwand', chf0(aufw), ertr ? `Ertrag ${chf0(ertr)} · DB ${chf0(ertr - aufw)}` : '') + kpi('Betreuung: Personen / Budget', `${chf0(pb)} <small class="muted">/ ${chf0(betrB)}</small>`, betrB ? `Differenz ${chf0(betrB - pb)}` : '') + kpi('Staff', pers.length, `${jsOk} J+S gültig · ${dip} mit Diplom`) + kpi('Ist bisher (Jahr)', chf0(zs.reduce((a, z) => a + istJahr(s, z), 0) + tsAusg(s, t.id).reduce((a, x) => a + num(x.betrag), 0)), `${pct(zs.reduce((a, z) => a + istJahr(s, z), 0) + tsAusg(s, t.id).reduce((a, x) => a + num(x.betrag), 0), aufw)} vom Aufwand`)
-    : kpi(`Entschädigungen ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istE), `von ${chf0(pb * fak)} Budget`) + kpi(`Teamausgaben ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istA), `von ${chf0(sachB * fak)} Budget (ohne Betreuung)`) + (mode === 'J' ? kpi('Total Ist / Aufwand', `${chf0(istE + istA)} <small class="muted">/ ${chf0(aufw)}</small>`, pct(istE + istA, aufw)) : kpi(`Belege ${HJk[mode]}`, `${pers.filter(p => ['freigegeben', 'ausbezahlt'].includes(s.belege[mode]?.[p.id]?.status)).length} / ${pers.length}`, 'freigegeben oder ausbezahlt')) + kpi('Staff', pers.length, `${jsOk} J+S gültig · ${dip} mit Diplom`);
+    : kpi(`${tr ? 'Meine Entschädigung' : 'Entschädigungen'} ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istE), `von ${chf0(pb * fak)} Budget`) + kpi(`Teamausgaben ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istA), `von ${chf0(sachB * fak)} Budget (ohne Betreuung)`) + (mode === 'J' ? kpi('Total Ist / Aufwand', `${chf0(istE + istA)} <small class="muted">/ ${chf0(aufw)}</small>`, pct(istE + istA, aufw)) : kpi(`Belege ${HJk[mode]}`, `${pers.filter(p => ['freigegeben', 'ausbezahlt'].includes(s.belege[mode]?.[p.id]?.status)).length} / ${pers.length}`, 'freigegeben oder ausbezahlt')) + kpi('Staff', staffN, tr ? 'Personen im Team' : `${jsOk} J+S gültig · ${dip} mit Diplom`);
+  const kpisTr = mode === 'B' ? kpi('Teambudget Aufwand', chf0(aufw), ertr ? `Ertrag ${chf0(ertr)} · DB ${chf0(ertr - aufw)}` : '') + kpi('davon Betreuung', chf0(betrB), 'Entschädigungen Staff') + kpi('Sachbudget', chf0(sachB), 'Spesen, Material, Turniere …') + kpi('Staff', staffN, 'Personen im Team')
+    : kpi(`Teamausgaben ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istA), `von ${chf0(sachB * fak)} Sachbudget · ${pct(istA, sachB * fak)}`) + kpi(`Meine Entschädigung ${mode === 'J' ? 'Jahr' : HJk[mode]}`, chf0(istE), `von ${chf0(pb * fak)} Budget`) + (mode === 'J' ? kpi('Rest Sachbudget', `<span class="${sachB - istA < 0 ? 'neg' : ''}">${chf0(sachB - istA)}</span>`) : kpi(`Mein Beleg ${HJk[mode]}`, esc(s.belege[mode]?.[src.personId]?.status || 'offen'))) + kpi('Staff', staffN, 'Personen im Team');
   const pcell = (z, i) => { const wd = i > 0 && z.personId && zs[i - 1].personId === z.personId; return wd ? '<span class="muted" style="padding-left:14px">↳ 2. Funktion</span>' : z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer"><b>${esc(pname(idx.p[z.personId]))}</b></a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'; };
   let staff;
   if (mode === 'B') {
     staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns">Abrechnung</th><th class="ns n">Menge × Ansatz</th><th class="ns n">Budget</th><th class="ns"></th></tr></thead><tbody>` +
-      zs.map((z, i) => `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${art(z) === 'einheiten' ? `${num(z.einheitenBudget)} Einh. × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`}</td><td class="n"><b>${chf0(budget(z))}</b></td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`).join('') +
-      `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf0(pb)}</td><td></td></tr></tfoot></table>`;
+      zs.map((z, i) => `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${art(z) === 'einheiten' ? `${num(z.einheitenBudget)} Einh. × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`}</td><td class="n"><b>${chf0(budget(z))}</b></td><td>${tr ? '' : `<button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button>`}</td></tr>`).join('') +
+      andereRows(4) + (tr ? '</tbody></table>' : `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf0(pb)}</td><td></td></tr></tfoot></table>`);
   } else if (mode === 'J') {
     staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns n">Budget</th><th class="ns n">Ist 1. HJ</th><th class="ns n">Ist 2. HJ</th><th class="ns n">Rest</th></tr></thead><tbody>` +
       zs.map((z, i) => { const r = budget(z) - istJahr(s, z); return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td class="n">${chf0(budget(z))}</td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td class="n ${r < 0 ? 'neg' : ''}">${chf0(r)}</td></tr>`; }).join('') +
-      `</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H1'), 0))}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H2'), 0))}</td><td class="n">${chf0(pb - zs.reduce((a, z) => a + istJahr(s, z), 0))}</td></tr></tfoot></table>`;
+      andereRows(4) + (tr ? '</tbody></table>' : `</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H1'), 0))}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H2'), 0))}</td><td class="n">${chf0(pb - zs.reduce((a, z) => a + istJahr(s, z), 0))}</td></tr></tfoot></table>`);
   } else {
     const hj = mode;
     const inp = (z, f, ph) => { const e = erf(s, hj, z.id) || {}; return `<input type="number" step="any" style="width:70px" data-erf="${z.id}" data-hj="${hj}" data-f="${f}" placeholder="${ph}" value="${esc(e[f] ?? '')}" class="${isSet(e[f]) ? '' : 'tsfehlt'}">`; };
     staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns n">Ansatz</th><th class="ns n">Budget HJ</th><th class="ns">Erfassung</th><th class="ns n">Betrag</th><th class="ns">Beleg</th></tr></thead><tbody>` +
       zs.map((z, i) => { const e = erf(s, hj, z.id) || {}; const b = z.personId && (i === 0 || zs[i - 1].personId !== z.personId) ? (s.belege[hj]?.[z.personId]?.status || 'offen') : '';
-        const m = art(z) === 'einheiten' ? inp(z, 'einheiten', 'Einh.') + ` <span class="hint">von ${num(z.einheitenBudget) / 2}</span>` : art(z) === 'einsatz' ? inp(z, 'einsaetze', 'Eins.') : `<label class="hint"><input type="checkbox" data-erf="${z.id}" data-hj="${hj}" data-f="ok" ${e.ok ? 'checked' : ''}> bestätigt</label>`;
-        return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td class="n muted">${art(z) === 'einheiten' ? chf(ansatzEff(z)) : art(z) === 'einsatz' ? chf(ansatzE(z)) : '–'}</td><td class="n">${chf0(tsHalb(z, hj))}</td><td>${m}</td><td class="n"><b data-istcell="${z.id}">${chf(ist(s, z, hj))}</b></td><td>${b ? `<span class="tag ${b === 'ausbezahlt' || b === 'freigegeben' ? 'pau' : b === 'offen' ? '' : 'eins'}">${esc(b)}</span>` : ''}</td></tr>`; }).join('') +
+        const m = art(z) === 'einheiten' ? inp(z, 'einheiten', 'Einh.') + ` <span class="hint">von ${num(z.einheitenBudget) / 2}</span>` : art(z) === 'einsatz' ? inp(z, 'einsaetze', 'Eins.') : `<label class="hint"><input type="checkbox" data-erf="${z.id}" data-hj="${hj}" data-f="ok" ${e.ok ? 'checked' : ''} ${tr ? 'disabled title="bestätigt die Leitung"' : ''}> bestätigt</label>`;
+        return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td class="n muted">${art(z) === 'einheiten' ? chf(ansatzEff(z)) : art(z) === 'einsatz' ? chf(ansatzE(z)) : '–'}</td><td class="n">${chf0(tsHalb(z, hj))}</td><td>${m}</td><td class="n"><b data-istcell="${z.id}">${chf(ist(s, z, hj))}</b></td><td>${b ? `<span class="tag ${b === 'ausbezahlt' || b === 'freigegeben' ? 'pau' : b === 'offen' ? '' : 'eins'}">${esc(b)}</span>` : ''}</td></tr>`; }).join('') + andereRows(5) +
       `</tbody></table>`;
   }
   const posAll = D.budgetPositionen.filter(p => p.art !== 'ertrag');
@@ -975,10 +981,10 @@ V.teamseite = () => {
     const groups = [...new Set(posAll.map(p => p.gruppe))];
     const istPos = id => tsAusg(s, t.id).filter(a => a.positionId === id).reduce((a, x) => a + num(x.betrag), 0);
     const erk = mode === 'B' && s.teamEckdaten[BM_P];
-    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teambudget${mode === 'J' ? ' vs. Ist' : ''}</b><span class="sp"></span><button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button></div>
+    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teambudget${mode === 'J' ? ' vs. Ist' : ''}</b><span class="sp"></span>${tr ? '' : `<button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button>`}</div>
       <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Position</th>${erk ? '<th class="ns">Berechnung</th>' : ''}<th class="ns n">Budget</th>${mode === 'J' ? '<th class="ns n">Ist</th><th class="ns n">Rest</th>' : ''}</tr></thead><tbody>` +
       groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; return `<tr class="grp"><td>${esc(g)}</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ps.reduce((a, p) => a + num(tb[p.id]), 0))}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); const mn = erk && bmManuell(s, t.id, p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}</td>${erk ? `<td class="${mn ? '' : 'muted'}" style="font-size:12.5px;white-space:normal">${mn ? '<span class="tag eins">manuell</span> ' : ''}${esc(bmErkl(s, t.id, p.id).replace(/^manuell übersteuert /, ''))}</td>` : ''}<td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
-      `</tbody><tfoot><tr><td>Aufwand total</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0(istE + istA)}</td><td class="n">${chf0(aufw - istE - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
+      `</tbody><tfoot><tr><td>Aufwand total</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0((tr ? 0 : istE) + istA)}${tr ? '<br><span class="hint">ohne Entschädigungen</span>' : ''}</td><td class="n">${chf0(aufw - (tr ? 0 : istE) - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td>${erk ? '<td></td>' : ''}<td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
   } else {
     const {liste, form} = spErfassung(s, t.id, mode), sa = spAbr(s, t.id, mode);
     rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teamspesen ${HJk[mode]}</b><span class="tag ${SP_STATUS[sa?.status || 'offen'][1]}" style="margin-left:8px">${SP_STATUS[sa?.status || 'offen'][0]}</span><span class="sp"></span><span class="hint">${chf0(istA)} von ${chf0(sachB / 2)}</span><a class="btn sm" data-act="spOpen" data-id="${t.id}" style="margin-left:8px">Abrechnung öffnen</a></div>
@@ -986,14 +992,14 @@ V.teamseite = () => {
       <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Material</th><th class="ns">Position</th><th class="ns">Foto</th><th class="ns n">CHF</th></tr></thead><tbody>${mb.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(x.text.replace(/^Material: /, ''))}</td><td class="muted">${esc(D.budgetPositionen.find(p => p.id === x.positionId)?.name || x.positionId)}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${x.gratis ? `<span class="tag">Schenkung</span> <span class="muted">(${chf(x.wert)})</span>` : chf(x.betrag)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(mb.reduce((a, x) => a + x.betrag, 0))}</td></tr></tfoot></table></div>` : '')(matTeamIst(s, t.id, mode));
   }
   const modes = [['B', 'Budget'], ['H1', '1. HJ'], ['H2', '2. HJ'], ['J', 'Jahr']];
-  return `<div class="top"><h1>Team-Seite</h1><div class="sel">${saisonSel(false)}</div></div>
+  return `<div class="top"><h1>${tr ? 'Mein Team' : 'Team-Seite'}</h1><div class="sel">${saisonSel(false)}</div></div>
     <div class="tsmain"><div class="toolbar" style="align-items:flex-end;flex-wrap:wrap"><div><div class="hint">${esc(t.kategorie || '')} · ${esc(s.name)}</div>
       <div style="display:flex;align-items:center;gap:6px"><details class="tspick" ${ui.tsPick ? 'open' : ''} ontoggle="ui.tsPick=this.open;if(this.open){const i=this.querySelector('input');i&&i.focus()}"><summary>${esc(t.name)} <span class="muted">▾</span></summary>
         <div class="tspop card"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:6px"><div class="tslist">${pick}</div></div></details>
         <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div><span class="sp"></span>
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
-      <div class="kpis">${kpis}</div>
-      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${pers.length})</b><span class="sp"></span>${mode === 'B' ? `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>` : mode !== 'J' ? '<span class="hint">Änderungen werden sofort gespeichert</span>' : ''}</div><div class="tw" style="max-height:none">${staff}</div></div>
+      <div class="kpis">${tr ? kpisTr : kpis}</div>
+      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${mode === 'B' && !tr ? `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>` : mode !== 'J' ? '<span class="hint">Änderungen werden sofort gespeichert</span>' : ''}</div><div class="tw" style="max-height:none">${staff}</div></div>
       <div>${rechts}</div></div></div>`;
 };
 
