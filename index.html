@@ -864,7 +864,7 @@ function bars(items, legend){
 /* ---------- Navigation ---------- */
 const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken']]],
-  ['Saison', [['teambudget', '⚽', 'Budget Teams'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
+  ['Saison', [['teamseite', '▣', 'Team-Seite'], ['teambudget', '⚽', 'Budget Teams'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen']]],
   ['System', [['einstellungen', '⚒', 'Einstellungen & Daten']]],
 ];
@@ -898,7 +898,7 @@ const pageTop = (title, withSaison = true, withHj = false, extra = '') => `<div 
 /* ---------- Views ---------- */
 const V = {};
 
-/* Testansicht Team-Seite (Variante C), nur über #teamseite erreichbar */
+/* Team-Seite: ein Team wählen, Budget, Ist pro Halbjahr und Teamausgaben (Admin/Sportchef) */
 const tsHalb = (z, hj) => art(z) === 'einheiten' ? budget(z) / 2 : art(z) === 'pauschal' ? (isSet(z.budgetManuell) ? num(z.budgetManuell) / 2 : num(z['pauschale' + hj])) : budget(z) / 2;
 const tsAusg = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && (!hj || a.halbjahr === hj));
 const tsBetrPos = () => new Set(D.budgetPositionen.filter(p => p.gruppe === 'Betreuung').map(p => p.id));
@@ -913,7 +913,7 @@ V.teamseite = () => {
   const s = S(), mode = ui.tsMode || 'H1', q = (ui.q.ts || '').toLowerCase();
   const teams = D.teams.filter(t => t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id));
   if (!ui.tsTeam || !idx.t[ui.tsTeam]) ui.tsTeam = (teams.find(t => t.id === 'FF14') || teams[0])?.id;
-  const t = idx.t[ui.tsTeam]; if (!t) return pageTop('Team-Seite (Test)') + '<div class="card">Keine Teams</div>';
+  const t = idx.t[ui.tsTeam]; if (!t) return pageTop('Team-Seite') + '<div class="card">Keine Teams</div>';
   const kats = [...new Set(liste('kategorien').concat(teams.map(x => x.kategorie || 'Ohne Kategorie')))];
   const flat = kats.flatMap(k => teams.filter(x => (x.kategorie || 'Ohne Kategorie') === k));
   const pi = flat.findIndex(x => x.id === t.id), prev = flat[pi - 1], next = flat[pi + 1];
@@ -970,7 +970,7 @@ V.teamseite = () => {
       <div class="toolbar" id="agForm" style="margin-top:8px;flex-wrap:wrap"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><input name="text" placeholder="Text, z.B. Hallenturnier" aria-label="Text" style="min-width:180px;flex:1"><select name="positionId" aria-label="Position">${posOpts}</select><input name="betrag" type="number" step="any" placeholder="Betrag" aria-label="Betrag" style="width:100px"><button class="btn pri" data-act="agAdd">+ erfassen</button></div>`;
   }
   const modes = [['B', 'Budget'], ['H1', '1. HJ'], ['H2', '2. HJ'], ['J', 'Jahr']];
-  return `<div class="top"><h1>Team-Seite <span class="tag eins" style="vertical-align:middle">Test</span></h1><div class="sel">${saisonSel(false)}</div></div>
+  return `<div class="top"><h1>Team-Seite</h1><div class="sel">${saisonSel(false)}</div></div>
     <div class="tsmain"><div class="toolbar" style="align-items:flex-end;flex-wrap:wrap"><div><div class="hint">${esc(t.kategorie || '')} · ${esc(s.name)}</div>
       <div style="display:flex;align-items:center;gap:6px"><details class="tspick" ${ui.tsPick ? 'open' : ''} ontoggle="ui.tsPick=this.open;if(this.open){const i=this.querySelector('input');i&&i.focus()}"><summary>${esc(t.name)} <span class="muted">▾</span></summary>
         <div class="tspop card"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:6px"><div class="tslist">${pick}</div></div></details>
