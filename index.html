@@ -893,7 +893,7 @@ const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken']]],
   ['Saison', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['erfassung', '✎', 'Erfassung Einsätze'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen']]],
-  ['System', [['einstellungen', '⚒', 'Einstellungen & Daten']]],
+  ['System', [['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop: 'Shop'};
 const TRAINER_VIEWS = ['teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
@@ -1646,6 +1646,78 @@ function gsTeamKarte(s, t){
   return `<div class="toolbar" style="margin:16px 0 6px"><b>Ausstattungs-Gutscheine</b><span class="sp"></span><span class="hint">Shop mit Gutschein, Kosten auf «Ausstattung»</span></div><div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Person</th><th class="ns">Set</th><th class="ns n">CHF</th><th class="ns">Status</th><th class="ns"></th></tr></thead><tbody>${l.map(g => `<tr><td>${esc(pname(idx.p[g.personId]))}</td><td>${esc(gsSet(g.setId)?.name || '')}</td><td class="n">${chf0(gsStatus(g) === 'eingeloest' && isSet(g.betragEff) ? g.betragEff : g.betrag)}</td><td><span class="tag ${GS_STATUS[gsStatus(g)][1]}">${GS_STATUS[gsStatus(g)][0]}</span></td><td>${gsStatus(g) === 'versendet' ? `<button class="btn sm" data-act="gsZeigen" data-id="${g.id}">Gutschein mit QR</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+/* ---------- Hilfe: Anleitung für Sportchefs mit Menü aller Funktionen ---------- */
+const HILFE = [
+  ['start', '🚀', 'Erste Schritte', '', 'Anmelden und zurechtfinden', [
+    'Öffne die App und gib deine E-Mail ein. Du bekommst einen 6-stelligen Code per Mail, den gibst du ein. Fertig, kein Passwort nötig.',
+    'Links ist das Menü. Oben rechts wählst du die Saison (z. B. 2026/27). Alle Ansichten zeigen immer die gewählte Saison.',
+    'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
+    'Rollen: Admin sieht und darf alles. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Trainer sehen nur ihre Teams und ihre eigenen Beträge. Shop sieht nur «Gutschein einlösen».']],
+  ['dashboard', '◧', 'Dashboard', 'dashboard', 'Überblick über den ganzen Verein', [
+    'Zeigt Budget gegenüber Ist nach Bereich, das Personalbudget pro Team und offene Punkte, zum Beispiel fehlende Erfassungen oder Belege.']],
+  ['statistik', '▤', 'Statistiken', 'statistik', 'Auswertungen', [
+    'Auswertungen zu Budget und Ist pro Team, nach Bereich und Abrechnungsart, die Top-Jahresbudgets sowie J+S und Diplome: wer welchen Status hat und bei wem der Wiederholungskurs fällig ist.']],
+  ['teamseite', '▣', 'Team-Seite', 'teamseite', 'Alles zu einem Team auf einer Seite', [
+    'Oben das Team wählen (▾ oder ‹ ›). Mit den Knöpfen rechts wechselst du zwischen Budget, 1. HJ, 2. HJ und Jahr.',
+    'Budget: Staff mit Budget pro Person und das Teambudget pro Position. «+ Person zuordnen» fügt jemanden zum Staff hinzu.',
+    '1. / 2. HJ: Einheiten oder Einsätze direkt erfassen, Belegstatus sehen und die Teamspesen des Halbjahrs erfassen.',
+    'Jahr: Budget gegenüber Ist pro Person und pro Position, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
+    'Die Spalte «Auszahlung» zeigt, wie eine Position bezahlt wird: Lohn (über Beleg), Spesen (Teamspesen-Abrechnung) oder Bezug (der Verein bezahlt direkt).']],
+  ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und freigeben', [
+    'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
+    'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
+    'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen.',
+    '«Drucken» erstellt die Abrechnung als Beleg.']],
+  ['material', '📦', 'Materiallager', 'material', 'Mini-Lager für Bälle, Leibchen usw.', [
+    'Eingang: Einkauf mit Quittungsfoto einbuchen. Häkchen «Schenkung» für Gratismaterial: Es zählt zum Bestand, beeinflusst aber den Preis nicht.',
+    'Abgabe: Material an ein Team abgeben. Die Kosten gehen ins Teambudget (z. B. Position Material), es gibt keine Auszahlung. Ist das Budget schon aufgebraucht, musst du das bestätigen.',
+    'Häkchen «Umlagerung / Schenkung» bei der Abgabe: Die Abgabe wird dokumentiert, kostet das Team aber nichts.',
+    'Inventur: Bestand zählen und Differenzen korrigieren.']],
+  ['ausstattung', '🎽', 'Trainer-Ausstattung', 'ausstattung', 'Gutscheine für den Trainer-Shop', [
+    'Zuerst unter «Sets» ein Set anlegen: Name, Inhalt, Betrag und Link zum Shop.',
+    'Bei «Gutschein bereitstellen» Set, Trainer und Team wählen. Du siehst sofort das Ausstattungsbudget des Teams. Ist es überschritten, musst du bestätigen.',
+    '«Gutschein erstellen» erzeugt einen Einmalcode (gültig bis Saisonende) und schickt die Mail mit dem Gutschein als PDF an den Trainer, der Shop in Kopie. Der Betrag geht sofort auf die Position Ausstattung des Teams.',
+    'In der Liste: «Gutschein» zeigt das PDF (herunterladen), «✉ senden» schickt die Mail nochmals, «stornieren» macht den Code ungültig und gibt das Budget frei.',
+    'Der Trainer sieht seinen Gutschein oben auf «Mein Team».']],
+  ['einloesen', '🎟', 'Gutschein prüfen', 'einloesen', 'Was der Shop sieht', [
+    'Der Shop scannt den QR-Code auf dem Gutschein und meldet sich mit seinem Shop-Zugang an.',
+    'Er sieht Trainer, Team, Inhalt und Höchstbetrag, trägt den bezogenen Betrag ein und klickt «Als bezogen markieren». Ein Code lässt sich nur einmal einlösen.',
+    'Ist die Rechnung tiefer als der Gutschein, wird die Differenz im Teambudget wieder frei. Du kannst hier auch selbst einen Code prüfen.']],
+  ['teambudget', '⚽', 'Budget Teams', 'teambudget', 'Budget aller Teams', [
+    'Übersicht oder Filter nach Kategorie. Pro Team Aufwand, Ertrag und Deckungsbeitrag.',
+    'Klick auf ein Team öffnet die Budgetpositionen zum Bearbeiten.']],
+  ['budgetmatrix', '▦', 'Budget-Matrix', 'budgetmatrix', 'Budget nach Formeln berechnen', [
+    'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff, Wäsche-Pauschale.',
+    'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
+    'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.']],
+  ['personenbudget', '👤', 'Budget Personen', 'personenbudget', 'Zuordnungen und Budget pro Person', [
+    'Wer ist in welchem Team mit welcher Funktion? Hier legst du Zuordnungen an («+ Zuordnung») und bearbeitest sie.',
+    'Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten × Ansatz, ausser es ist ein manueller Betrag gesetzt (m).']],
+  ['erfassung', '✎', 'Erfassung Einsätze', 'erfassung', 'Effektive Einheiten pro Halbjahr', [
+    'Halbjahr wählen. «NDS-Import» liest die Anwesenheitslisten aus der NDS (Excel) und füllt die Einheiten automatisch.',
+    'Pauschalen mit «Alle Pauschalen bestätigen» abhaken. «Betrag manuell» überschreibt die Berechnung, «Korrektur» wird dazugezählt.']],
+  ['auszahlung', '₣', 'Auszahlung & Belege', 'auszahlung', 'Löhne und Belege pro Halbjahr', [
+    'Pro Person der Betrag des Halbjahrs, aufgeteilt in Lohn und Spesen, mit AHV-Abzug, wenn die Freigrenze überschritten ist.',
+    '«Beleg» zeigt den Beleg einer Person. «Alle Belege drucken / PDF» und «Auszahlungsliste CSV» für die Buchhaltung.',
+    'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
+  ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
+    'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
+    'Private Daten (Adresse, IBAN, AHV) sieht und ändert nur der Admin.']],
+  ['teams', '⚑', 'Teams', 'teams', 'Teams und Kategorien', [
+    'Teams anlegen, umbenennen und Kategorien zuweisen. Inaktive Teams verschwinden aus der laufenden Saison.']],
+  ['funktionen', '⚙', 'Funktionen', 'funktionen', 'Funktionen und Abrechnungsart', [
+    'Jede Funktion rechnet nach Einheiten, als Pauschale oder pro Einsatz ab, mit Spesenanteil in Prozent (z. B. Trainer 25 % Spesen).']],
+];
+V.hilfe = () => {
+  const l = HILFE.filter(([, , , v]) => !v || (NAV.flatMap(([, it]) => it).some(([id]) => id === v)));
+  const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
+  const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
+    <ol style="margin:0;padding-left:20px;line-height:1.6">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
+  return pageTop('Hilfe', false) + `<div style="display:grid;grid-template-columns:minmax(180px,230px) 1fr;gap:16px;align-items:start" class="hilfegrid">
+    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${menu}</nav><div>${teile}
+    <p class="hint">Fragen oder Ideen? Melde dich beim Admin.</p></div></div>
+    <style>@media (max-width:760px){.hilfegrid{grid-template-columns:1fr!important}.hilfegrid nav{position:static!important}}</style>`;
+};
 V.dashboard = () => {
   const s = S(); const zs = s.zuordnungen;
   const bud = zs.reduce((a, z) => a + budget(z), 0);
