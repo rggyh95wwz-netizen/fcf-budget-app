@@ -430,3 +430,10 @@ grant execute on function gutschein_pruefen(text), gutschein_einloesen(text, num
 grant usage on schema public to service_role;
 grant select on gutscheine, personen, personen_privat, ausstattung_sets, teams, einstellungen to service_role;
 grant update ("notiz") on gutscheine to service_role;
+-- Mail-Protokoll der Funktion «mail» (nur Admin liest)
+create table if not exists mail_log (id bigserial primary key, zeit timestamptz not null default now(), typ text, an text, cc text, "personId" text, betreff text, von text, ok boolean, fehler text, ref text);
+alter table mail_log enable row level security;
+create policy lesen on mail_log for select to authenticated using ((select ist_admin()));
+grant select on mail_log to authenticated;
+grant select, insert on mail_log to service_role;
+grant usage, select on sequence mail_log_id_seq to service_role;

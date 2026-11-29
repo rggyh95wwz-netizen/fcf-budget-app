@@ -1524,17 +1524,28 @@ async function gsGutscheinHTML(g){
     <div style="margin-top:22px;font-size:12px;color:#666">Code</div><div style="font-family:ui-monospace,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:.06em">${esc(g.code)}</div>
     <p style="font-size:12px;color:#555;margin-top:18px">Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.<br><a href="${esc(gsLink(g.code))}" style="color:#0057b8">Gutschein online prüfen (für den Shop)</a></p></div>`;
 }
-/* Direktversand über die Supabase-Funktion gutschein-mail (PDF im Anhang, Shop in CC); sonst Mailprogramm */
+/* Allgemeiner Mailversand über die Supabase-Funktion «mail» (Typen: test, gutschein, …). Liefert {ok} oder {error}. */
+async function mailSenden(typ, daten = {}){
+  try { const c = sbCfg(), t = await sbToken(); const r = await fetch(`${c.url}/functions/v1/mail`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, body: JSON.stringify({typ, ...daten})});
+    const j = await r.json().catch(() => ({})); return r.ok ? {ok: true, ...j} : {ok: false, status: r.status, error: j.error || r.statusText}; }
+  catch(e){ return {ok: false, error: e.message}; }
+}
+async function mailLaden(){
+  const el = $('#mailCard'); if (!el) return;
+  let rows = []; try { rows = await sb('mail_log?select=*&order=zeit.desc&limit=30'); } catch(e){}
+  el.innerHTML = `<h2>Mailversand <small>über appfcfrauenfeld@gmail.com</small></h2><div class="toolbar"><button class="btn" data-act="mailTest">Testmail an mich senden</button><span class="hint">Passwort steht in Supabase unter Edge Functions › Secrets (SMTP_PASS, Gmail-App-Passwort).</span></div>
+    ${rows.length ? `<div class="tw" style="max-height:320px"><table><thead><tr><th class="ns">Zeit</th><th class="ns">Art</th><th class="ns">An</th><th class="ns">Betreff</th><th class="ns">Von</th><th class="ns">Status</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(new Date(r.zeit).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}</td><td>${esc(r.typ)}</td><td>${esc(r.an || '')}${r.cc ? `<br><span class="hint">cc ${esc(r.cc)}</span>` : ''}</td><td>${esc(r.betreff || '')}</td><td>${esc(r.von || '')}</td><td>${r.ok ? '<span class="tag pau">gesendet</span>' : `<span class="tag red">Fehler</span> <span class="hint">${esc(r.fehler || '')}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Noch keine Mails verschickt.</p>'}`;
+}
+/* Direktversand über die Supabase-Funktion «mail» (PDF im Anhang, Shop in CC); sonst Mailprogramm */
 async function gsSenden(g){
   if (src?.kind !== 'sb') return gsMail(g);
   if (src.vorschau) return toast('In der Vorschau wird keine Mail verschickt');
   toast('Mail wird verschickt …');
   let pdf = ''; try { const b = await gsPDF(g); pdf = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(b); }); } catch(e){}
-  let r, j = {};
   for (let i = 0; i < 40 && (saving || dirty); i++) await new Promise(ok => setTimeout(ok, 250));
-  for (let v = 0; v < 2; v++) { if (v) await new Promise(ok => setTimeout(ok, 1500));
-  try { const c = sbCfg(), t = await sbToken(); r = await fetch(`${c.url}/functions/v1/gutschein-mail`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, body: JSON.stringify({code: g.code, pdf, absender: pname(idx.p[src.personId]) || src.user})}); j = await r.json().catch(() => ({})); } catch(e){ j = {error: e.message}; }
-  if (r?.status !== 404) break; }
+  let j = await mailSenden('gutschein', {code: g.code, pdf, absender: pname(idx.p[src.personId]) || src.user});
+  if (j.status === 404) { await new Promise(ok => setTimeout(ok, 1500)); j = await mailSenden('gutschein', {code: g.code, pdf, absender: pname(idx.p[src.personId]) || src.user}); }
+  const r = {ok: j.ok};
   if (r?.ok) { toast(`Mail mit PDF an ${pname(idx.p[g.personId])} gesendet, Shop in CC`); setTimeout(sbCheckRemote, 400); return; }
   dialog('Direktversand nicht möglich', `<p>${esc(j.error || 'Unbekannter Fehler')}</p><p class="hint">Du kannst die Mail stattdessen mit deinem Mailprogramm schicken. Das PDF hängst du dann von Hand an (über «Gutschein» herunterladen).</p>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Mailprogramm öffnen</button>', rv => { if (rv === 'ok') gsMail(g); });
 }
@@ -2164,7 +2175,7 @@ V.einstellungen = () => {
       ${table('sa', [{key: 'id', label: 'ID'}, {key: 'name', label: 'Name'}, {key: 'status', label: 'Status'}, {key: 'n', label: 'Zuordnungen', n: 1, v: r => r.zuordnungen.length}, {key: 'notiz', label: 'Notiz', h: r => `<span class="muted">${esc((r.notiz || '').slice(0, 80))}</span>`},
         {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="saisonEdit" data-id="${r.id}">bearbeiten</button>`}], D.saisons)}
       <div class="toolbar" style="margin-top:10px"><button class="btn pri" data-act="saisonNeu">+ Neue Saison</button></div></div>
-    ${src?.kind === 'sb' ? `${istAdmin() ? '<div class="card" id="benutzerCard"><h2>Benutzer &amp; Rollen</h2><p class="muted">Lade …</p></div>' : ''}
+    ${src?.kind === 'sb' ? `${istAdmin() ? '<div class="card" id="benutzerCard"><h2>Benutzer &amp; Rollen</h2><p class="muted">Lade …</p></div><div class="card" id="mailCard"><h2>Mailversand</h2><p class="muted">Lade …</p></div>' : ''}
     <div class="card"><h2>Daten</h2><p>Die Daten liegen in der Datenbank (Supabase). Jede Änderung wird sofort gespeichert. Eine Kopie als CSV wird jede Nacht ins Git-Repo <b>fcf-budget</b> geschrieben.</p>
       <div class="toolbar"><button class="btn" data-act="reloadData">Neu laden</button><button class="btn" data-act="exportJson">Export JSON</button><button class="btn" data-act="mdExport">Saison als Markdown</button></div></div>` : `
     <div class="card"><h2>Daten</h2>
@@ -2742,7 +2753,7 @@ function render(){
   $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef');
   $('#main').innerHTML = !src ? (sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : (conflict ? conflictCard() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
-  if (src?.kind === 'sb' && istAdmin() && ui.view === 'einstellungen') benutzerLaden();
+  if (src?.kind === 'sb' && istAdmin() && ui.view === 'einstellungen') { benutzerLaden(); mailLaden(); }
 }
 document.addEventListener('click', e => { const d = document.querySelector('.tspick[open]'); if (d && !e.target.closest('.tspick')) { ui.tsPick = false; d.open = false; } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = document.querySelector('.tspick[open]'); if (d) { ui.tsPick = false; d.open = false; } } if (e.key === 'Enter' && e.target.dataset?.q === 'ts') { const a = document.querySelector('.tslist .tsitem'); if (a) a.click(); } });
@@ -2756,6 +2767,7 @@ document.addEventListener('click', e => {
     spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
     spBeleg: () => spBelegOeffnen(id),
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
+    mailTest: async () => { toast('Testmail wird verschickt …'); const j = await mailSenden('test'); toast(j.ok ? `Testmail an ${j.an || src.user} gesendet` : 'Fehler: ' + j.error); mailLaden(); },
     ...Object.fromEntries(Object.entries(GS_ACTS).map(([k, f]) => [k, () => f(id)])),
     spDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
     spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = f.dataset.team, hj = f.dataset.hj;
