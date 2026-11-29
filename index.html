@@ -927,7 +927,7 @@ function tsStatus(s, t){
   return zs.some(z => !erf(s, hj, z.id)) ? 'orange' : 'gruen';
 }
 V.teamseite = () => {
-  const s = S(), mode = ui.tsMode || 'H1', q = (ui.q.ts || '').toLowerCase(), tr = src?.kind === 'sb' && istTrainer();
+  const s = S(), mode = ui.tsMode || 'J', q = (ui.q.ts || '').toLowerCase(), tr = src?.kind === 'sb' && istTrainer();
   const teams = tr ? spMeineTeams(s) : D.teams.filter(t => t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id));
   if (!ui.tsTeam || !teams.some(t => t.id === ui.tsTeam)) ui.tsTeam = (teams.find(t => t.id === 'FF14') || teams[0])?.id;
   const t = idx.t[ui.tsTeam]; if (!t) return pageTop(tr ? 'Mein Team' : 'Team-Seite') + `<div class="card empty">${tr ? 'Du bist in dieser Saison keinem Team zugeordnet.' : 'Keine Teams'}</div>`;
