@@ -896,11 +896,11 @@ const NAV = [
   ['System', [['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop: 'Shop'};
-const TRAINER_VIEWS = ['teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['hilfe', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 function renderNav(){
-  const nav = src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])]];
+  const nav = src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>Budget & Löhne</b><small>${esc(D.verein.name)}</small></div></div>` +
     nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}</div>`;
@@ -1708,7 +1708,48 @@ const HILFE = [
   ['funktionen', '⚙', 'Funktionen', 'funktionen', 'Funktionen und Abrechnungsart', [
     'Jede Funktion rechnet nach Einheiten, als Pauschale oder pro Einsatz ab, mit Spesenanteil in Prozent (z. B. Trainer 25 % Spesen).']],
 ];
+const HILFE_TR = [
+  ['start', '👋', 'So startest du', '', 'Einmal lesen, dann kannst du alles', [
+    'E-Mail eingeben. Du bekommst einen Code per Mail. Code eingeben. Fertig.',
+    'Links ist das Menü. Du siehst nur deine Teams und deine eigenen Beträge.',
+    'Alles speichert sich von selbst.']],
+  ['teamseite', '▣', 'Mein Team', 'teamseite', 'Dein Team auf einen Blick', [
+    'Hier siehst du dein Team, den Staff und wie viel Geld das Team hat.',
+    'Oben rechts: Budget, 1. HJ, 2. HJ oder Jahr wählen.',
+    'Hast du mehrere Teams? Oben beim Teamnamen wechseln.',
+    'Hast du einen Gutschein für Kleider? Dann siehst du ihn ganz oben.']],
+  ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO', [
+    'Team und Halbjahr wählen.',
+    'Ausgabe eintragen: Datum, Art, Betrag. Foto der Quittung dazu.',
+    'Ende Halbjahr: «Zur Prüfung einreichen» drücken.',
+    'Der Sportchef prüft und gibt frei. Danach wird das Geld ausbezahlt.']],
+  ['gutschein', '🎟', 'Gutschein für Trainer-Kleider', '', 'Kleider im Shop holen', [
+    'Du bekommst den Gutschein per Mail. Du siehst ihn auch oben bei «Mein Team».',
+    'Geh in den Shop (Link im Gutschein). Grösse wählst du dort selbst.',
+    'Zeig den Gutschein mit dem QR-Code. Der Shop erledigt den Rest.',
+    'Der Gutschein gilt nur einmal und bis Ende Saison.']],
+  ['material', '📦', 'Materiallager', 'material', 'Nur für den Materialchef', [
+    'Material einbuchen, an Teams abgeben, Bestand zählen.']],
+  ['personenbudget', '👤', 'Mein Budget', 'personenbudget', 'Was du verdienen kannst', [
+    'Hier siehst du dein Budget für die Saison und wie es berechnet ist.']],
+  ['erfassung', '✎', 'Meine Einsätze', 'erfassung', 'Trainings und Spiele', [
+    'Die Trainings und Spiele kommen meistens aus der NDS (J+S).',
+    'Prüfe, ob die Zahl stimmt. Stimmt etwas nicht? Melde dich beim Sportchef.']],
+  ['auszahlung', '₣', 'Meine Belege', 'auszahlung', 'Dein Geld pro Halbjahr', [
+    'Hier siehst du, wie viel du im Halbjahr bekommst.',
+    'Mit «Beleg» kannst du den Beleg ansehen und speichern.']],
+  ['personen', '☺', 'Mein Profil', 'personen', 'Deine Daten', [
+    'Prüfe Adresse, E-Mail und IBAN. Nur so kommt das Geld richtig an.',
+    'Ist etwas falsch? Hier ändern.']],
+];
 V.hilfe = () => {
+  if (src?.kind === 'sb' && istTrainer()) {
+    const ok = v => !v || v !== 'material' || matChef();
+    const l = HILFE_TR.filter(([, , , v]) => ok(v));
+    return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten.<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
+      l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
+        <ol style="margin:0;padding-left:22px;line-height:1.8">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') + '<p class="hint">Fragen? Frag deinen Sportchef.</p>';
+  }
   const l = HILFE.filter(([, , , v]) => !v || (NAV.flatMap(([, it]) => it).some(([id]) => id === v)));
   const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
   const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
