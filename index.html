@@ -727,6 +727,18 @@ async function sbAuthReq(method, path, body){
   return j;
 }
 let mfaLaeuft = false;
+/* Ersatz, falls die QR-Bibliothek nicht lädt: SVG von Supabase direkt einbetten (nur das <svg>, ohne Skripte/Ereignisse) */
+function mfaSvg(roh){
+  try {
+    const i = roh.indexOf(','); if (!roh.startsWith('data:image/svg+xml') || i < 0) return '';
+    let t = roh.slice(i + 1); t = roh.slice(0, i).includes(';base64') ? atob(t) : /%3C/i.test(t.slice(0, 10)) ? decodeURIComponent(t) : t;
+    const d = new DOMParser().parseFromString(t, 'image/svg+xml'), s = d.documentElement;
+    if (s.nodeName.toLowerCase() !== 'svg' || d.querySelector('parsererror')) return '';
+    s.querySelectorAll('script,foreignObject').forEach(x => x.remove());
+    [s, ...s.querySelectorAll('*')].forEach(el => [...el.attributes].forEach(a => { if (/^on/i.test(a.name) || /href/i.test(a.name)) el.removeAttribute(a.name); }));
+    return new XMLSerializer().serializeToString(s);
+  } catch(e){ return ''; }
+}
 async function mfaStart(){
   if (mfaLaeuft) return; mfaLaeuft = true;
   try {
@@ -737,9 +749,8 @@ async function mfaStart(){
     const n = await sbAuthReq('POST', 'factors', {factor_type: 'totp', friendly_name: 'FCF Staff', issuer: 'FCF Staff'});
     const uri = n.totp?.uri || '', roh = String(n.totp?.qr_code || '');
     // QR selbst erzeugen (wie beim Gutschein). Supabase liefert das SVG als unkodierte data-URL, die nicht jeder Browser anzeigt.
-    const svg = uri ? await gsQR(uri).catch(() => '') : '';
-    const qr = svg ? '' : roh.startsWith('data:image/svg+xml') && !roh.includes(';base64,') ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(roh.slice(roh.indexOf(',') + 1)) : roh;
-    ui.mfa = {factorId: n.id, neu: {svg, qr, secret: n.totp?.secret, uri}};
+    const svg = (uri ? await gsQR(uri).catch(() => '') : '') || mfaSvg(roh);
+    ui.mfa = {factorId: n.id, neu: {svg, secret: n.totp?.secret, uri}};
   } catch(e){ ui.mfa = {fehler: e.message}; }
   finally { mfaLaeuft = false; }
   render();
@@ -766,7 +777,7 @@ function mfaCard(){
   if (m.neu) return kopf + `<p>Für deinen Zugang ist eine zweite Bestätigung nötig. Einmal einrichten, danach fragt die App bei jeder neuen Anmeldung nach dem Code.</p>
     <ol class="mfasteps"><li>Installiere auf dem Handy eine Authenticator-App, zum Beispiel <b>Microsoft Authenticator</b>, <b>Google Authenticator</b> oder die Passwörter-App auf dem iPhone.</li>
     <li>Scanne in der App diesen QR-Code.${m.neu.uri ? ` Bist du schon auf dem Handy, tippe auf <a href="${esc(m.neu.uri)}">In App öffnen</a>.` : ''}</li><li>Gib den 6-stelligen Code ein, den die App anzeigt.</li></ol>
-    ${m.neu.svg ? `<div class="mfaqr" role="img" aria-label="QR-Code für die Authenticator-App">${m.neu.svg}</div>` : m.neu.qr ? `<div style="text-align:center"><img class="mfaqr" src="${esc(m.neu.qr)}" alt="QR-Code für die Authenticator-App"></div>` : ''}
+    ${m.neu.svg ? `<div class="mfaqr" role="img" aria-label="QR-Code für die Authenticator-App">${m.neu.svg}</div>` : '<p class="hint" style="text-align:center">QR-Code konnte nicht angezeigt werden. Bitte den Schlüssel unten von Hand eingeben.</p>'}
     ${m.neu.secret ? `<p class="hint" style="text-align:center">Ohne Kamera: Schlüssel von Hand eingeben<br><code class="mfakey">${esc(m.neu.secret)}</code></p>` : ''}` + codeFeld + fuss;
   return kopf + `<p>Öffne deine Authenticator-App und gib den Code für <b>FCF Staff</b> ein.</p>` + codeFeld + fuss;
 }
