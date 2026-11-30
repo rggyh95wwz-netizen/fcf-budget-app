@@ -275,6 +275,7 @@ html.rail nav .navsuche{display:none}
 .printlist{background:#fff;color:#111;padding:12mm;font-size:9pt}
 .pbpdf h2{margin:0 0 2px;font-size:14pt;color:#c8102e}.pbpdf .stand{color:#666;font-size:8pt;margin:0 0 8px}
 .pbpdf table{width:100%;border-collapse:collapse}.pbpdf th,.pbpdf td{padding:3px 5px;border-bottom:1px solid #e3e3e3;text-align:left;white-space:normal}.pbpdf th{background:#eee;font-size:8pt}.pbpdf .n{text-align:right;white-space:nowrap}
+select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .pbpdf th.c{text-align:center}.pbpdf tr.gk th{font-size:8pt;padding-bottom:0}.pbpdf .h1,.pbpdf .h2{background:rgba(0,0,0,.025)}.pbpdf .h2{background:rgba(0,0,0,.05)}.pbpdf .jb{border-left:2px solid #bbb}.pbpdf td.h1:nth-child(6),.pbpdf th.h1{border-left:1px solid #ddd}
 .pbpdf tr.kopf td{background:#c8102e;color:#fff;font-weight:700;font-size:10pt;padding-top:5px}.pbpdf tr.kopf span{font-weight:400;opacity:.85;margin-left:6px}
 .pbpdf tr.sum td{font-weight:700;border-top:1px solid #999;border-bottom:none;padding-bottom:10px}.pbpdf tr.gt td{font-weight:800;font-size:10pt;background:#eee;border-top:2px solid #111}
@@ -446,7 +447,7 @@ function abrechnung(s, pid, hj){
 }
 function personenMitBetrag(s, hj){
   const ids = [...new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId))];
-  return ids.map(pid => ({p: idx.p[pid], a: abrechnung(s, pid, hj)})).filter(x => x.p && x.a.brutto)
+  return ids.map(pid => ({p: idx.p[pid], a: abrechnung(s, pid, hj)})).filter(x => x.p && x.a.brutto && scPersonOk(s, x.p.id))
     .sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
 }
 const teamBudgetSum = (s, tid, gruppe) => {
@@ -977,7 +978,7 @@ async function openSource(s, quiet){
   }
   D = d; noData = false; conflict = null; dirty = false; migrate();
   if (s.kind === 'sb' && istTrainer() && (!quiet || !TRAINER_VIEWS.includes(ui.view))) ui.view = 'mein';
-  if (!quiet) hjNachDatum();
+  if (!quiet) { hjNachDatum(); let gespeichert = null; try { gespeichert = localStorage.getItem('fcf_sc'); } catch(e){} if (gespeichert === null && src?.personId && scListe().includes(src.personId)) ui.sc = src.personId; }
   if (s.kind === 'sb' && rolle() === 'shop') ui.view = 'einloesen';
   if (GS_URL && (s.kind !== 'sb' || ['shop', 'admin', 'sportchef'].includes(rolle()))) { ui.view = 'einloesen'; const c = GS_URL; GS_URL = ''; history.replaceState(null, '', location.pathname); setTimeout(() => gsPruefen(c), 0); }
   if (s.kind === 'fs') { try { await idb('readwrite', st => st.put(s.root, 'dir')); } catch(e){} }
@@ -1122,8 +1123,32 @@ function saveBox(){
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="reloadData" title="Nach git pull die Daten neu einlesen">Neu laden</button></div>
     <div class="hint" style="margin-top:6px">Commit &amp; Push mit GitHub Desktop</div>`;
 }
+/* Filter nach zuständigem Sportchef (Zuständigkeit pro Team in Einstellungen › Listen). Wirkt nur in den Ansichten mit Auswahl. */
+const SC_VIEWS = ['teambudget', 'budgetmatrix', 'personenbudget', 'personen', 'erfassung', 'auszahlung', 'spesen'];
+try { ui.sc = localStorage.getItem('fcf_sc') || ''; } catch(e){}
+const zustaendig = () => D.einstellungen.zustaendig || {};
+const scListe = () => [...new Set(Object.values(zustaendig()).filter(id => idx.p[id]))].sort((a, b) => pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
+const scDarf = () => !!src && (src.kind !== 'sb' || spLeitung());
+const scAktiv = () => scDarf() && SC_VIEWS.includes(ui.view) && ui.sc && (ui.sc === '-' || scListe().includes(ui.sc)) ? ui.sc : '';
+const scOk = tid => { const sc = scAktiv(); return !sc || (sc === '-' ? !idx.p[zustaendig()[tid]] : zustaendig()[tid] === sc); };
+const scPersonOk = (s, pid) => !scAktiv() || s.zuordnungen.some(z => z.personId === pid && scOk(z.teamId));
+function scSel(){
+  const l = scListe(); if (!l.length || !scDarf() || !SC_VIEWS.includes(ui.view)) return '';
+  const sc = scAktiv();
+  return `<select data-act="sc" title="Nur Teams eines Sportchefs zeigen" class="${sc ? 'scon' : ''}"><option value="">Alle Sportchefs</option>${l.map(id => `<option value="${id}" ${sc === id ? 'selected' : ''}>Sportchef: ${esc(pname(idx.p[id]))}</option>`).join('')}<option value="-" ${sc === '-' ? 'selected' : ''}>Ohne Zuständigkeit</option></select>`;
+}
+function zustCard(){
+  const z = zustaendig(), teams = D.teams.filter(t => t.aktiv !== false), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
+  const gewaehlt = scListe(), rest = D.personen.filter(p => p.aktiv !== false && !gewaehlt.includes(p.id)).sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de'));
+  const opts = sel => `<option value="">– niemand –</option>${gewaehlt.length ? `<optgroup label="Bereits zuständig">${gewaehlt.map(id => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(pname(idx.p[id]))}</option>`).join('')}</optgroup>` : ''}<optgroup label="Alle Personen">${rest.map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(pnameRev(p))}</option>`).join('')}</optgroup>`;
+  return `<h2>Zuständigkeit Sportchef <small>pro Team, für den Filter «Sportchef» in Budget, Personen, Erfassung, Auszahlung und Teamspesen</small></h2>
+    <div class="tw" style="max-height:none"><table class="nort"><tbody>${kats.map(k => { const ts = teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k), ids = [...new Set(ts.map(t => z[t.id] || ''))];
+      return `<tr><th style="position:static">${esc(k)}</th><th style="position:static"><select data-zustkat="${esc(k)}">${ids.length === 1 ? opts(ids[0]) : `<option value="">(gemischt, für alle setzen …)</option>` + opts('').replace('<option value="">– niemand –</option>', '<option value="__leer">– niemand –</option>')}</select></th></tr>` +
+        ts.map(t => `<tr><td style="padding-left:18px">${esc(t.name)}</td><td><select data-zust="${t.id}">${opts(z[t.id] || '')}</select></td></tr>`).join(''); }).join('')}</tbody></table></div>
+    <p class="hint">Die Auswahl bei der Kategorie setzt alle Teams darin. Ein Team kann danach einzeln abweichen.</p>`;
+}
 function saisonSel(withHj){
-  return `<div class="sel"><select data-act="saison">${D.saisons.map(s => `<option value="${s.id}" ${s.id === S().id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` +
+  return `<div class="sel">${scSel()}<select data-act="saison">${D.saisons.map(s => `<option value="${s.id}" ${s.id === S().id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` +
     (withHj ? `<select data-act="hj">${Object.entries(HJ).map(([k, v]) => `<option value="${k}" ${ui.hj === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : '') + `</div>`;
 }
 const pageTop = (title, withSaison = true, withHj = false, extra = '') => `<div class="top"><h1>${title}</h1><div class="sel">${extra}${withSaison ? saisonSel(withHj) : ''}</div></div>`;
@@ -1394,7 +1419,7 @@ V.budgetmatrix = () => {
   if (s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const nf = D.funktionen.length, vor = JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]); bmRecalcAll(s); if (D.funktionen.length !== nf || JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]) !== vor) persist(); }
   if (!ui.bmSnap || ui.bmSnap.saison !== s.id) ui.bmSnap = bmSnapshot(s);
   const snap = ui.bmSnap, tb0 = JSON.parse(snap.tb), ek0 = JSON.parse(snap.ek);
-  const teams = bmTeams(s), th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
+  const teams = bmTeams(s).filter(t => scOk(t.id)), th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
   const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
   const aufw = teams.reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr = teams.reduce((a, t) => a + teamErtrag(s, t.id), 0);
   const nManu = teams.reduce((a, t) => a + Object.keys(s.teamEckdaten[t.id] || {}).filter(k => k.startsWith('m:') && num(s.teamEckdaten[t.id][k])).length, 0);
@@ -1457,7 +1482,7 @@ const spAbr = (s, tid, hj) => (s.spesenAbr ||= []).find(a => a.teamId === tid &&
 const spAbrSet = (s, tid, hj) => spAbr(s, tid, hj) || (s.spesenAbr.push({teamId: tid, halbjahr: hj, status: 'offen'}), spAbr(s, tid, hj));
 const spStatus = (s, tid, hj) => spAbr(s, tid, hj)?.status || 'offen';
 const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef'].includes(rolle());
-const spMeineTeams = s => spLeitung() ? bmTeams(s) : [...new Set(s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean);
+const spMeineTeams = s => spLeitung() ? bmTeams(s).filter(t => scOk(t.id)) : [...new Set(s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean);
 const spEintraege = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && a.halbjahr === hj).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
 function spCalc(s, tid, hj){
   bmS = s; const e = s.teamEckdaten[tid] || {}, a = spAbr(s, tid, hj) || {}, sf = num(e.spielform);
@@ -2229,7 +2254,7 @@ function zuErledigen(s, x){
   return `<table><tbody>${html || '<tr><td class="muted">Alles erledigt 🎉</td></tr>'}</tbody></table>`;
 }
 function teamCompareRows(s){
-  return D.teams.filter(t => s.teamBudget[t.id] || s.zuordnungen.some(z => z.teamId === t.id)).map(t => {
+  return D.teams.filter(t => scOk(t.id) && (s.teamBudget[t.id] || s.zuordnungen.some(z => z.teamId === t.id))).map(t => {
     const zs = s.zuordnungen.filter(z => z.teamId === t.id);
     const pb = zs.reduce((a, z) => a + budget(z), 0);
     const i1 = zs.reduce((a, z) => a + ist(s, z, 'H1'), 0), i2 = zs.reduce((a, z) => a + ist(s, z, 'H2'), 0);
@@ -2255,7 +2280,7 @@ function teamCompareTable(s, kat){
 V.teambudget = () => {
   const s = S();
   const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
-  const teams = D.teams.filter(t => t.aktiv !== false || s.teamBudget[t.id]);
+  const teams = D.teams.filter(t => scOk(t.id) && (t.aktiv !== false || s.teamBudget[t.id]));
   const mk = t => { const r = {t}; groups.forEach(g => r[g] = teamBudgetSum(s, t.id, g)); r.aufw = teamAufwand(s, t.id); r.ertr = teamErtrag(s, t.id); r.db = r.ertr - r.aufw; r.sp = num((s.teamEckdaten[t.id] || {}).spieler); return r; };
   const all = teams.map(mk);
   const katOf = r => r.t.kategorie || 'Ohne Kategorie';
@@ -2299,7 +2324,7 @@ V.teambudget = () => {
 
 function pbZeilen(s){
   const ft = ui.q.pbTeam || '', ff = ui.q.pbFkt || '';
-  return s.zuordnungen.map(z => ({z, p: idx.p[z.personId]})).filter(r => match('pb', pname(r.p), tname(r.z.teamId), fname(r.z.funktionId), r.z.rolle) && (!ft || r.z.teamId === ft) && (!ff || idx.f[r.z.funktionId]?.bereich === ff));
+  return s.zuordnungen.map(z => ({z, p: idx.p[z.personId]})).filter(r => match('pb', pname(r.p), tname(r.z.teamId), fname(r.z.funktionId), r.z.rolle) && (!ft || r.z.teamId === ft) && (!ff || idx.f[r.z.funktionId]?.bereich === ff) && scOk(r.z.teamId));
 }
 /* Excel-Export Budget Personen: Blatt «Nach Team» (gruppiert, Zwischensummen, auf-/zuklappbar) und Blatt «Liste» (flach, für Filter/Pivot). Ohne IBAN/Adressen. */
 let xlLib = null;
@@ -2326,7 +2351,7 @@ async function pbExcel(){
   const {sortiert, werte} = pbDaten(s, rows);
   const wb = new ExcelJS.Workbook(); wb.creator = 'FCF Staff'; wb.created = new Date(); wb.calcProperties.fullCalcOnLoad = true;
   const rot = 'FFC8102E', grau = 'FFF1F1F1', chfF = '#,##0.00', titel = `${D.verein.name || 'FC Frauenfeld'} · Budget Personen ${s.name}`;
-  const filterTxt = [ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
+  const filterTxt = [scAktiv() ? (scAktiv() === '-' ? 'ohne Sportchef' : 'Sportchef: ' + pname(idx.p[scAktiv()])) : '', ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
   const stand = `Stand ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}${filterTxt ? ' · gefiltert: ' + filterTxt : ''}`;
   // Blatt 1: Nach Team
   const ws = wb.addWorksheet('Nach Team', {properties: {outlineLevelRow: 1}, pageSetup: {paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0}});
@@ -2374,7 +2399,7 @@ async function pbExcel(){
 function pbPdf(){
   const s = S(), rows = pbZeilen(s); if (!rows.length) return toast('Keine Zeilen für den Export');
   const {sortiert, werte} = pbDaten(s, rows);
-  const filterTxt = [ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
+  const filterTxt = [scAktiv() ? (scAktiv() === '-' ? 'ohne Sportchef' : 'Sportchef: ' + pname(idx.p[scAktiv()])) : '', ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
   const kurzArt = {einheiten: 'pro Einheit', pauschal: 'Pauschal', einsatz: 'pro Einsatz'};
   const leer = () => ({b1: 0, i1: 0, b2: 0, i2: 0});
   const add = (x, v) => { x.b1 += v.b1; x.i1 += v.i1; x.b2 += v.b2; x.i2 += v.i2; return x; };
@@ -2429,7 +2454,7 @@ V.erfassung = () => {
   const s = S(), hj = ui.hj;
   const ft = ui.q.erTeam || '', fa = ui.q.erArt || '';
   let rows = s.zuordnungen.map(z => ({z, p: idx.p[z.personId], e: erf(s, hj, z.id) || {}}))
-    .filter(r => match('er', pname(r.p), tname(r.z.teamId), r.z.rolle) && (!ft || r.z.teamId === ft) && (!fa || art(r.z) === fa));
+    .filter(r => match('er', pname(r.p), tname(r.z.teamId), r.z.rolle) && (!ft || r.z.teamId === ft) && (!fa || art(r.z) === fa) && scOk(r.z.teamId));
   const total = rows.reduce((a, r) => a + ist(s, r.z, hj), 0);
   const inp = (r, f, w = 70, type = 'number') => `<input type="${type}" ${type === 'number' ? 'step="any"' : ''} style="width:${w}px" data-erf="${r.z.id}" data-f="${f}" value="${esc(r.e[f] ?? '')}">`;
   return pageTop('Erfassung Einsätze', true, true) +
@@ -2558,7 +2583,7 @@ V.personen = () => {
   if (src?.kind === 'sb' && istTrainer()) return meinProfil();
   const s = S();
   const ohne = !!ui.q.peOhne, nurIban = !!ui.q.peIban && (src?.kind !== 'sb' || istAdmin());
-  const rows = D.personen.filter(p => !(src?.kind === 'sb' && istTrainer()) || p.id === src.personId).filter(p => !nurIban || (!p.iban && s.zuordnungen.some(z => z.personId === p.id))).filter(p => match('pe', p.vorname, p.nachname, p.ort, p.email, p.notiz, p.ccRollen)).map(p => ({p, zs: s.zuordnungen.filter(z => z.personId === p.id)})).filter(r => !ohne || (!r.zs.length && r.p.aktiv !== false));
+  const rows = D.personen.filter(p => !(src?.kind === 'sb' && istTrainer()) || p.id === src.personId).filter(p => !nurIban || (!p.iban && s.zuordnungen.some(z => z.personId === p.id))).filter(p => scPersonOk(s, p.id)).filter(p => match('pe', p.vorname, p.nachname, p.ort, p.email, p.notiz, p.ccRollen)).map(p => ({p, zs: s.zuordnungen.filter(z => z.personId === p.id)})).filter(r => !ohne || (!r.zs.length && r.p.aktiv !== false));
   const nOhne = D.personen.filter(p => p.aktiv !== false && !s.zuordnungen.some(z => z.personId === p.id)).length;
   return pageTop('Personen', true, false) +
     `<div class="card"><h2>Personen <small>${D.personen.length} erfasst, Funktionen/Budget für ${esc(s.name)}</small></h2>
@@ -2690,6 +2715,7 @@ V.einstellungen = () => {
     <div class="card" data-etab="listen"><h2>Auswahllisten <small>ein Eintrag pro Zeile, Reihenfolge = Reihenfolge im Dropdown</small></h2><div class="grid2">
       ${Object.entries(LISTEN).map(([k, l]) => { const fehlt = [...new Set(l.used().filter(x => x && !liste(k).includes(x)))]; return `<label>${l.label}<textarea data-liste="${k}" rows="8">${esc(liste(k).join('\n'))}</textarea>${fehlt.length ? `<span class="hint">Noch verwendet, aber nicht in der Liste: ${fehlt.map(esc).join(', ')}</span>` : ''}</label>`; }).join('')}</div>
       <p class="hint">Umbenennen hier ändert bestehende Funktionen und Teams nicht. Dafür die Funktion oder das Team bearbeiten.</p></div>
+    ${src?.kind !== 'sb' || istAdmin() ? `<div class="card" data-etab="listen" id="zustCard">${zustCard()}</div>` : ''}
     <div class="card" data-etab="listen"><h2>Saisons</h2>
       ${table('sa', [{key: 'id', label: 'ID'}, {key: 'name', label: 'Name'}, {key: 'status', label: 'Status'}, {key: 'n', label: 'Zuordnungen', n: 1, v: r => r.zuordnungen.length}, {key: 'notiz', label: 'Notiz', h: r => `<span class="muted">${esc((r.notiz || '').slice(0, 80))}</span>`},
         {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="saisonEdit" data-id="${r.id}">bearbeiten</button>`}], D.saisons)}
@@ -3407,6 +3433,11 @@ document.addEventListener('change', e => {
   if (el.dataset.ben) { const email = el.closest('tr').dataset.email; benSet(email, {[el.dataset.ben]: el.type === 'checkbox' ? el.checked : (el.value || null)}); return; }
   if (el.dataset.benq !== undefined) { ui.q.ben = el.value; benutzerLaden(); return; }
   if (el.dataset.act === 'saison') { ui.saison = el.value; render(); return; }
+  if (el.dataset.act === 'sc') { ui.sc = el.value; try { localStorage.setItem('fcf_sc', el.value); } catch(e){} render(); return; }
+  if (el.dataset.zust || el.dataset.zustkat) { const z = D.einstellungen.zustaendig ||= {}, v = el.value === '__leer' ? '' : el.value;
+    if (el.dataset.zustkat && el.value === '' && el.options[0].text.startsWith('(gemischt')) return;
+    const ids = el.dataset.zust ? [el.dataset.zust] : D.teams.filter(t => t.aktiv !== false && (t.kategorie || 'Ohne Kategorie') === el.dataset.zustkat).map(t => t.id);
+    ids.forEach(id => { if (v) z[id] = v; else delete z[id]; }); persist(); render(); toast('Zuständigkeit gespeichert'); return; }
   if (el.dataset.act === 'hj') { ui.hj = el.value; render(); return; }
   if (el.dataset.qs) { ui.q[el.dataset.qs] = el.value; render(); return; }
   if (el.dataset.qcheck) { ui.q[el.dataset.qcheck] = el.checked; render(); return; }
