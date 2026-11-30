@@ -470,3 +470,10 @@ drop policy if exists anmeldungen_lesen on storage.objects;
 drop policy if exists anmeldungen_loeschen on storage.objects;
 create policy anmeldungen_lesen on storage.objects for select to authenticated using (bucket_id = 'anmeldungen' and (select public.ist_admin()));
 create policy anmeldungen_loeschen on storage.objects for delete to authenticated using (bucket_id = 'anmeldungen' and (select public.ist_admin()));
+
+-- Rolle «geschaeftsstelle»: sieht nur «Neuanmeldungen» (Tabelle, Ausweis/Foto) und bekommt die Meldung bei neuen Anmeldungen
+alter table benutzer drop constraint if exists benutzer_rolle_check;
+alter table benutzer add constraint benutzer_rolle_check check (rolle in ('admin', 'sportchef', 'trainer', 'shop', 'geschaeftsstelle'));
+create policy geschaeftsstelle on anmeldungen for all to authenticated using ((select app_rolle()) = 'geschaeftsstelle') with check ((select app_rolle()) = 'geschaeftsstelle');
+create policy anmeldungen_gs_lesen on storage.objects for select to authenticated using (bucket_id = 'anmeldungen' and (select public.app_rolle()) = 'geschaeftsstelle');
+create policy anmeldungen_gs_loeschen on storage.objects for delete to authenticated using (bucket_id = 'anmeldungen' and (select public.app_rolle()) = 'geschaeftsstelle');

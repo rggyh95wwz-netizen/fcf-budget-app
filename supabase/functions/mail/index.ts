@@ -82,6 +82,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       sportchef: ["alle Teams, Budgets und Zuteilungen verwalten", "Teamspesen prüfen und freigeben", "Gutscheine für die Trainer-Ausstattung ausstellen"],
       admin: ["alles verwalten, inklusive Auszahlungen und Benutzer"],
       shop: ["Gutscheine der Trainer prüfen und als bezogen markieren"],
+      geschaeftsstelle: ["neue Mitglieder-Anmeldungen ansehen und mit der Checkliste abarbeiten", "Rückfragen und Begrüssungsmails an neue Mitglieder schicken"],
     };
     const punkte = was[b.rolle] || was.trainer;
     const notiz = String(body.notiz || "").trim().slice(0, 1000), ab = String(body.absender || info.email);
@@ -172,8 +173,8 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       text: [...zeilen, "", text, "", "Antworten geht direkt an die Person."].join("\n"),
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:620px"><p style="color:#555">${zeilen.map(esc).join("<br>")}</p><div style="border-left:3px solid #d61f2c;padding:6px 12px;white-space:pre-wrap">${esc(text)}</div><p style="color:#555;font-size:12px">Mit «Antworten» geht die Mail direkt an ${esc(info.email)}.</p></div>` };
   } },
-  // Mitglieder-Anmeldung: Rückfrage oder Begrüssung an die angemeldete Person (und Kontaktperson bei unter 18). Nur Admin, Text vom Admin.
-  anmeldung: { rollen: ["admin"], bauen: async ({ db, body, info, verein }) => {
+  // Mitglieder-Anmeldung: Rückfrage oder Begrüssung an die angemeldete Person (und Kontaktperson bei unter 18). Admin und Geschäftsstelle, Text von ihnen.
+  anmeldung: { rollen: ["admin", "geschaeftsstelle"], bauen: async ({ db, body, info, verein }) => {
     const id = String(body.id || ""), art = body.art === "willkommen" ? "willkommen" : "rueckfrage";
     const { data: a, error } = await db.from("anmeldungen").select("id,vorname,nachname,email,daten").eq("id", id).maybeSingle();
     if (error) throw new Fehler(500, "Datenbank: " + error.message);

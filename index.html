@@ -567,7 +567,7 @@ const SB_CFG_KEY = 'fcf_budget_sb_cfg_v1', SB_SESS_KEY = 'fcf_budget_sb_v1';
 const sbCfg = () => { try { const c = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null'); if (c?.url && c?.key) return c; } catch(e){} return SB_DEFAULT.url ? SB_DEFAULT : null; };
 let sbSess = (() => { try { return JSON.parse(localStorage.getItem(SB_SESS_KEY) || 'null'); } catch(e){ return null; } })();
 const rolle = () => src?.kind === 'sb' ? src.rolle : 'admin';
-const istTrainer = () => rolle() === 'trainer', istAdmin = () => rolle() === 'admin';
+const istTrainer = () => rolle() === 'trainer', istAdmin = () => rolle() === 'admin', istGS = () => src?.kind === 'sb' && rolle() === 'geschaeftsstelle';
 const SB_PRIVAT = ['adresse', 'plz', 'ort', 'email', 'telefon', 'iban', 'ahvNr', 'geburtsdatum'];
 const SB_BASE = ['id', 'anrede', 'vorname', 'nachname', 'ahvPflicht', 'eintritt', 'aktiv', 'notiz', 'ccId', 'ccRollen', 'jsBis', 'jsDiplom'];
 const SB_TABLES = {   // Datei → Tabelle, Schlüssel
@@ -615,7 +615,7 @@ async function sbLoad(){
   const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
   const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
-  src.anmOffen = info.rolle === 'admin' && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
+  src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
   c['daten/stammdaten/personen.csv'] = toCSV('personen', res.personen.map(p => ({...p, ...(priv[p.id] || {}), id: p.id})).sort(byKey('id')));
@@ -763,7 +763,7 @@ async function benutzerLaden(){
         <button class="btn ${bsel.size ? 'pri' : ''}" data-act="benEinladen" ${bsel.size ? '' : 'disabled'}>✉ Einladung senden${bsel.size ? ` (${bsel.size})` : ''}</button>
         <button class="btn" data-act="benAlle">Alle Personen mit E-Mail als Trainer</button><button class="btn" data-act="benNeu">+ Zugang</button></div>
       <div class="tw"><table><thead><tr><th class="ns" style="width:30px"><input type="checkbox" data-bselall ${alleSel ? 'checked' : ''} title="Alle in der Liste auswählen"></th><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th><th class="ns">Status</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
-      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
+      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
         <td style="white-space:nowrap">${status(r)}</td><td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
       </tbody></table></div><p class="hint">Neue Personen melden sich mit ihrer E-Mail an. Sie sehen nur Daten, wenn sie hier eingetragen und aktiv sind. Trainer sehen die Teams, in denen sie eine Zuordnung haben. «drin» heisst: hat sich schon mindestens einmal angemeldet.</p>`;
   } catch(e){ el.innerHTML = `<h2>Benutzer &amp; Rollen</h2><p class="neg">${esc(e.message)}</p>`; }
@@ -798,7 +798,7 @@ async function benSet(email, patch){
 }
 function benNeu(){
   const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
-  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop']])}${fs('personId', 'Person', '', pOpts)}</div>`, null,
+  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']])}${fs('personId', 'Person', '', pOpts)}</div>`, null,
     async (rv, f) => { if (!f.email) return; try { await sb('benutzer', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{email: f.email.trim().toLowerCase(), rolle: f.rolle, personId: f.personId || null, aktiv: true}])}); toast('Zugang erstellt'); } catch(e){ toast(e.message); } benutzerLaden(); });
 }
 async function benAlle(){
@@ -1013,6 +1013,7 @@ async function openSource(s, quiet){
   if (s.kind === 'sb' && istTrainer() && (!quiet || !TRAINER_VIEWS.includes(ui.view))) ui.view = 'mein';
   if (!quiet) { hjNachDatum(); let gespeichert = null; try { gespeichert = localStorage.getItem('fcf_sc'); } catch(e){} if (gespeichert === null && src?.personId && scListe().includes(src.personId)) ui.sc = src.personId; }
   if (s.kind === 'sb' && rolle() === 'shop') ui.view = 'einloesen';
+  if (s.kind === 'sb' && rolle() === 'geschaeftsstelle') ui.view = 'anmeldungen';
   if (GS_URL && (s.kind !== 'sb' || ['shop', 'admin', 'sportchef'].includes(rolle()))) { ui.view = 'einloesen'; const c = GS_URL; GS_URL = ''; history.replaceState(null, '', location.pathname); setTimeout(() => gsPruefen(c), 0); }
   if (s.kind === 'fs') { try { await idb('readwrite', st => st.put(s.root, 'dir')); } catch(e){} }
   if (!quiet) toast(s.kind === 'sb' ? `Angemeldet als ${src.user} (${ROLLEN[src.rolle]})` : `${D.personen.length} Personen, ${D.saisons.length} Saisons geladen${readOnly() ? ' (nur lesen)' : ''}`);
@@ -1082,7 +1083,7 @@ const NAV = [
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen']]],
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
-const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop: 'Shop'};
+const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const TRAINER_VIEWS = ['mein', 'hilfe', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['mein', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
@@ -1111,14 +1112,15 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = src?.kind === 'sb' && istAdmin() ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen'];
+  const nav = navListeRoh(), weg = src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen'];
   return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]) : nav;
 }
 function navListeRoh(){
+  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen']]]];
   return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
-const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Belege']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']]};
+const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Belege']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
@@ -1131,7 +1133,7 @@ function renderNav(){
 function renderAppNav(nav = navListe()){
   const top = $('#apptop'); if (!top) return;
   const items = nav.flatMap(g => g[1]), it = id => items.find(x => x[0] === id);
-  const set = !src ? [] : src.kind === 'sb' && rolle() === 'shop' ? APP_TABS.shop : src.kind === 'sb' && istTrainer() ? APP_TABS.trainer : APP_TABS.leitung;
+  const set = !src ? [] : istGS() ? APP_TABS.gs : src.kind === 'sb' && rolle() === 'shop' ? APP_TABS.shop : src.kind === 'sb' && istTrainer() ? APP_TABS.trainer : APP_TABS.leitung;
   const tabs = set.filter(([id]) => it(id)).map(([id, l]) => [id, it(id)[1], l]);
   const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'FCF Staff';
   const besetzt = dirty || saving || conflict;
@@ -2010,7 +2012,7 @@ const HILFE = [
     'Öffne die App und gib deine E-Mail ein. Du bekommst einen 6-stelligen Code per Mail, den gibst du ein. Fertig, kein Passwort nötig.',
     'Links ist das Menü. Oben rechts wählst du die Saison (z. B. 2026/27). Saison und Halbjahr stellen sich beim Anmelden nach dem Datum ein.',
     'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
-    'Rollen: Admin sieht und darf alles. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Trainer sehen nur ihre Teams und ihre eigenen Beträge. Shop sieht nur «Gutschein einlösen».']],
+    'Rollen: Admin sieht und darf alles. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Trainer sehen nur ihre Teams und ihre eigenen Beträge. Shop sieht nur «Gutschein einlösen». Geschäftsstelle sieht nur «Neuanmeldungen».']],
   ['dashboard', '◧', 'Dashboard', 'dashboard', 'Überblick über den ganzen Verein', [
     'Zeigt Budget gegenüber Ist nach Bereich, das Personalbudget pro Team und offene Punkte, zum Beispiel fehlende Erfassungen oder Belege.']],
   ['statistik', '▤', 'Statistiken', 'statistik', 'Auswertungen', [
@@ -2070,6 +2072,7 @@ const HILFE = [
     '«📱 QR-Code & Aushang»: QR-Code für Eltern, auf Wunsch mit vorgewähltem Team. Als PDF-Aushang (A4) oder Bild für WhatsApp und Elternbrief.',
     'Jede neue Anmeldung kommt per Mail an die Admins. In der Liste öffnest du sie: Angaben in der Reihenfolge von Club Corner mit 📋 zum Kopieren, Ausweis und Foto, Checkliste.',
     'Checkliste: geprüft, in Club Corner erfasst (Mitgliedsnummer eintragen), Spielerpass, Trainer informiert, Beitrag, bei Trainern «Als Person übernehmen», Begrüssungsmail, Ausweis gelöscht. Sind alle Haken gesetzt, ist die Anmeldung erledigt.',
+    'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): sieht nur die Neuanmeldungen, bearbeitet sie mit der Checkliste und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Spätestens nach 90 Tagen löscht die App sie automatisch. «⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (nur Admin)', [
@@ -2986,7 +2989,7 @@ document.addEventListener('click', e => {
 
 /* --- intern: Neuanmeldungen (nur Admin) --- */
 const anmZu = () => { const d = $('#dlg'); if (d.open) d.close('cancel'); };
-const anmDarf = () => src?.kind === 'sb' && istAdmin();
+const anmDarf = () => src?.kind === 'sb' && (istAdmin() || istGS());
 const anmCheckListe = a => ANM_CHECK.filter(c => !c[2] || c[2](a));
 const anmFortschritt = a => { const l = anmCheckListe(a); return [l.filter(c => a.checkliste?.[c[0]]).length, l.length]; };
 const anmOffen = a => !['erledigt', 'abgelehnt'].includes(a.status);
@@ -2995,7 +2998,7 @@ function anmStatusNeu(a){
   const [n, m] = anmFortschritt(a);
   return n === m ? 'erledigt' : a.status === 'rueckfrage' ? 'rueckfrage' : n ? 'in_arbeit' : 'neu';
 }
-V.anmeldungen = () => anmDarf() ? pageTop('Neuanmeldungen', false) + '<div class="card" id="anmCard"><p class="muted">Lade …</p></div>' : pageTop('Neuanmeldungen', false) + '<div class="card empty">Nur für Admins (mit Supabase-Anmeldung).</div>';
+V.anmeldungen = () => anmDarf() ? pageTop('Neuanmeldungen', false) + '<div class="card" id="anmCard"><p class="muted">Lade …</p></div>' : pageTop('Neuanmeldungen', false) + '<div class="card empty">Nur für Admins und die Geschäftsstelle.</div>';
 async function anmLaden(){
   if (!$('#anmCard')) return;
   try { ui.anmRows = (await sb('anmeldungen?select=*')).sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt))); }
@@ -3014,11 +3017,11 @@ function anmListe(){
   el.innerHTML = `<h2>Neuanmeldungen <small>aus dem Online-Formular</small></h2>
     <div class="toolbar"><div class="tabs kattabs" style="margin:0">${[['offen', 'Offen'], ['erledigt', 'Erledigt / abgelehnt'], ['alle', 'Alle']].map(([k, l]) => `<a data-anm="tab" data-k="${k}" class="${tab === k ? 'on' : ''}">${l}<span class="cnt">${n[k]}</span></a>`).join('')}</div>
       <input type="search" id="anmQ" placeholder="Name, E-Mail, Team" value="${esc(ui.anmQ || '')}" style="width:200px">
-      <span style="flex:1"></span><button class="btn" data-anm="qr">📱 QR-Code &amp; Aushang</button><button class="btn" data-anm="setup">⚙ Formular</button></div>
+      <span style="flex:1"></span><button class="btn" data-anm="qr">📱 QR-Code &amp; Aushang</button>${istAdmin() ? '<button class="btn" data-anm="setup">⚙ Formular</button>' : ''}</div>
     ${D.einstellungen.anmeldung?.offen === false ? '<div class="notice">Das Formular ist zurzeit geschlossen (⚙ Formular).</div>' : ''}
     ${liste.length ? `<div class="tw"><table><thead><tr><th class="ns">Eingang</th><th class="ns">Name</th><th class="ns">Jahrgang</th><th class="ns">Rolle</th><th class="ns">Team</th><th class="ns">E-Mail</th><th class="ns">Checkliste</th><th class="ns">Status</th></tr></thead><tbody>
       ${liste.map(a => { const [x, y] = anmFortschritt(a), st = ANM_STATUS[a.status] || [a.status, '']; return `<tr data-anm="open" data-id="${esc(a.id)}" style="cursor:pointer">
-        <td>${esc(new Date(a.erstellt).toLocaleDateString('de-CH'))}</td><td><b>${esc(a.nachname)}</b> ${esc(a.vorname)}${a.daten?.ausgefuelltVon === 'eltern' ? ' <span class="hint">· Eltern</span>' : ''}</td><td>${esc(String(a.geburtsdatum || '').slice(0, 4))}</td>
+        <td>${esc(new Date(a.erstellt).toLocaleDateString('de-CH'))}</td><td><span><b>${esc(a.nachname)}</b> ${esc(a.vorname)}${a.daten?.ausgefuelltVon === 'eltern' ? ' <span class="hint">· Eltern</span>' : ''}</span></td><td>${esc(String(a.geburtsdatum || '').slice(0, 4))}</td>
         <td>${esc(ANM_ROLLEN[a.rolle] || a.rolle || '')}</td><td>${esc(a.teamId ? tname(a.teamId) : '–')}</td><td>${esc(a.email || '')}</td>
         <td><span class="minibar"><i style="width:${y ? x / y * 100 : 0}%"></i></span>${x}/${y}</td><td><span class="tag ${st[1]}">${esc(st[0])}</span>${(a.dateien || []).length ? ' <span title="Ausweis/Foto vorhanden">🪪</span>' : ''}</td></tr>`; }).join('')}
       </tbody></table></div>` : `<p class="muted">${rows.length ? 'Keine Anmeldungen in dieser Auswahl.' : 'Noch keine Anmeldungen. Mit «📱 QR-Code & Aushang» kannst du den Link verteilen.'}</p>`}
@@ -3064,7 +3067,7 @@ function anmDetail(id){
     `<button type="button" class="btn gefahr" data-ab="loeschen" style="margin-right:auto">Anmeldung löschen</button>
      ${(a.dateien || []).length ? '<button type="button" class="btn" data-ab="dateien">🗑 Ausweis &amp; Foto löschen</button>' : ''}
      <button type="button" class="btn" data-ab="rueckfrage">✉ Rückfrage</button><button type="button" class="btn" data-ab="willkommen">✉ Begrüssung</button>
-     ${ANM_STAFF.includes(a.rolle) && !a.personId ? '<button type="button" class="btn" data-ab="person">👤 Als Person übernehmen</button>' : ''}
+     ${ANM_STAFF.includes(a.rolle) && !a.personId && istAdmin() ? '<button type="button" class="btn" data-ab="person">👤 Als Person übernehmen</button>' : ''}
      <button class="btn pri" value="cancel">Fertig</button>`);
   const dlg = $('#dlg'); dlg.classList.add('breit'); dlg.addEventListener('close', () => dlg.classList.remove('breit'), {once: true});
   (a.dateien || []).forEach(async f => { const el = $(`#anmBilder [data-pfad="${CSS.escape(f.pfad)}"]`); try { const u = await anmDateiUrl(f.pfad); el.href = u; if (f.mime !== 'application/pdf') el.querySelector('span').innerHTML = `<img src="${esc(u)}" alt="">`; } catch(e){ el.querySelector('span').textContent = '⚠️'; } });

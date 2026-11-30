@@ -1,7 +1,7 @@
 // Öffentliche Mitglieder-Anmeldung der App FCF Staff (ohne Login, verify_jwt = false).
 // POST {aktion: 'info'}                       → Vereinsname, aktive Teams, Datenschutz-Text, Formular offen?
 // POST {aktion: 'senden', daten, dateien, hp, ms} → speichert die Anmeldung (Tabelle anmeldungen, Bilder im privaten Bucket «anmeldungen»),
-//                                                  Bestätigung an die angegebene E-Mail, Info an alle aktiven Admins.
+//                                                  Bestätigung an die angegebene E-Mail, Info an alle aktiven Admins und die Geschäftsstelle.
 // Schutz: Honeypot-Feld, Mindest-Ausfüllzeit, max. 5 Anmeldungen pro Stunde und Anschluss, 60 pro Stunde gesamt, Grössen- und Typprüfung.
 // Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt nie Daten zurück.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -124,7 +124,7 @@ async function mails(db: SupabaseClient, ein: Record<string, any>, d: Record<str
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p>${esc(gruss)}</p><p>${esc(satz)}</p><p>Sportliche Grüsse<br>${esc(verein)}</p></div>` });
     await log("anmeldung_bestaetigung", an.join(", "), betreff, true);
   } catch (e) { await log("anmeldung_bestaetigung", an.join(", "), betreff, false, String((e as Error).message).slice(0, 300)); }
-  const { data: ad } = await db.from("benutzer").select("email").eq("rolle", "admin").eq("aktiv", true);
+  const { data: ad } = await db.from("benutzer").select("email").in("rolle", ["admin", "geschaeftsstelle"]).eq("aktiv", true);
   const admins = [...new Set((ad || []).map((b: any) => String(b.email).toLowerCase()))]; if (!admins.length) return;
   const b2 = `Neue Anmeldung: ${name} (${ROLLEN[d.rolle]}${team ? ", " + team : ""})`, link = origin + "/fcf-budget-app/?v=anmeldungen";
   try {
