@@ -277,6 +277,7 @@ html.rail nav .navsuche{display:none}
 .pbpdf table{width:100%;border-collapse:collapse}.pbpdf th,.pbpdf td{padding:3px 5px;border-bottom:1px solid #e3e3e3;text-align:left;white-space:normal}.pbpdf th{background:#eee;font-size:8pt}.pbpdf .n{text-align:right;white-space:nowrap}
 .pbpdf tr.kopf td{background:#c8102e;color:#fff;font-weight:700;font-size:10pt;padding-top:5px}.pbpdf tr.kopf span{font-weight:400;opacity:.85;margin-left:6px}
 .pbpdf tr.sum td{font-weight:700;border-top:1px solid #999;border-bottom:none;padding-bottom:10px}.pbpdf tr.gt td{font-weight:800;font-size:10pt;background:#eee;border-top:2px solid #111}
+.pdfbox.quer,.pdfbox.quer .printlist{width:297mm}.pbpdf td{white-space:nowrap}
 .pdfbox{position:fixed;left:-10000px;top:0;width:210mm;background:#fff;color:#111;color-scheme:light}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
 @media print{
@@ -2388,7 +2389,7 @@ function pbPdf(){
     <table><thead><tr><th>Person</th><th>Funktion</th><th>Abrechnung</th><th class="n">Ansatz</th><th class="n">Menge</th><th class="n">Budget</th><th class="n">Ist</th><th class="n">Rest</th></tr></thead>
     <tbody>${tb}${zeile(`Gesamttotal (${rows.length} Zuordnungen)`, g.b, g.i, 'gt')}</tbody></table>
     <p class="stand">Ansatz «m» = aus manuellem Budget. Ist = 1. + 2. Halbjahr. Rest = Budget − Ist.</p></div>`;
-  pdfZeigen(html, `Budget_Personen_${s.name}${ui.q.pbTeam ? '_' + tname(ui.q.pbTeam) : ''}`);
+  pdfZeigen(html, `Budget_Personen_${s.name}${ui.q.pbTeam ? '_' + tname(ui.q.pbTeam) : ''}`, true);
 }
 V.personenbudget = () => {
   const s = S();
@@ -3211,17 +3212,18 @@ function belegHTML(s, pid, hj){
 /* Belege, Spesen und Listen als echtes PDF (statt Drucken): jede Seite mit html2canvas als Bild, jsPDF A4. Danach öffnen oder herunterladen. */
 let pdfLibs = null;
 const dateiTeil = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
-async function pdfAusHTML(html){
+async function pdfAusHTML(html, quer = false){
+  const PW = quer ? 297 : 210, PH = quer ? 210 : 297;
   pdfLibs ||= Promise.all([gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf), gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas)]).catch(e => { pdfLibs = null; throw e; });
   await pdfLibs;
-  const box = document.createElement('div'); box.className = 'pdfbox'; box.innerHTML = html; document.body.appendChild(box);
+  const box = document.createElement('div'); box.className = 'pdfbox' + (quer ? ' quer' : ''); box.innerHTML = html; document.body.appendChild(box);
   try {
     await Promise.all([...box.querySelectorAll('img')].map(async i => { try { const bl = await fetch(i.src).then(r => r.ok ? r.blob() : Promise.reject());
       i.src = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bl); }); await i.decode().catch(() => {}); } catch(e){ i.remove(); } }));
-    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4'}), seiten = [...box.children]; let erste = true;
+    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: quer ? 'landscape' : 'portrait'}), seiten = [...box.children]; let erste = true;
     for (const el of seiten) {
-      const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 794});
-      const seiteH = Math.floor(c.width * 297 / 210), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, rand = Math.round(seiteH * 10 / 297);
+      const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794});
+      const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, rand = Math.round(seiteH * 10 / PH);
       // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
       const stellen = [...el.querySelectorAll('tr')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
       let y = 0, folge = false;
@@ -3231,16 +3233,16 @@ async function pdfAusHTML(html){
         const t = document.createElement('canvas'); t.width = c.width; t.height = h;
         t.getContext('2d').drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
         if (!erste) doc.addPage(); erste = false;
-        doc.addImage(t.toDataURL('image/jpeg', 0.92), 'JPEG', 0, folge ? 10 : 0, 210, h * 210 / c.width);
+        doc.addImage(t.toDataURL('image/jpeg', 0.92), 'JPEG', 0, folge ? 10 : 0, PW, h * PW / c.width);
         y += h; folge = true;
       }
     }
     return doc.output('blob');
   } finally { box.remove(); }
 }
-async function pdfZeigen(html, name){
+async function pdfZeigen(html, name, quer = false){
   toast('PDF wird erstellt …');
-  let blob; try { blob = await pdfAusHTML(html); } catch(e){ return toast('PDF nicht möglich: ' + e.message); }
+  let blob; try { blob = await pdfAusHTML(html, quer); } catch(e){ return toast('PDF nicht möglich: ' + e.message); }
   const url = URL.createObjectURL(blob), datei = dateiTeil(name.replace(/\.pdf$/i, '')) + '.pdf';
   dialog('PDF bereit', `<p style="font-size:15px;margin:0 0 6px"><b>${esc(datei)}</b></p><p class="hint" style="margin:0">${(blob.size / 1024).toFixed(0)} KB. Öffnen zum Ansehen, Teilen oder Drucken. Herunterladen speichert die Datei.</p>`,
     `<button class="btn" value="cancel">Schliessen</button><a class="btn" href="${url}" download="${esc(datei)}" style="text-decoration:none;color:var(--text)">⬇ Herunterladen</a><a class="btn pri" href="${url}" target="_blank" rel="noopener" style="text-decoration:none">PDF öffnen</a>`);
