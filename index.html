@@ -2909,7 +2909,14 @@ const ANM_CHECK = [
   ['geloescht', 'Ausweis und Foto gelöscht'],
 ];
 const ANM_DATEI = {ausweisVorne: ['Ausweis Vorderseite', true, 'Pass oder ID-Karte, gut lesbar'], ausweisHinten: ['Ausweis Rückseite', false, 'nur bei ID-Karte'], foto: ['Profilfoto', true, 'Porträt, Gesicht gut erkennbar (für Spielerpass)']};
-const ANM_DS = 'Der FC Frauenfeld verwendet deine Angaben nur für die Mitgliedschaft: Erfassung in Club Corner (Software des Fussballverbands), Spielerpass, J+S-Meldungen und Kontakt durch Trainer und Vorstand. Ausweis und Foto brauchen wir nur zur Prüfung und für den Spielerpass. Sie werden danach gelöscht, spätestens nach 90 Tagen. Die Daten werden nicht an Dritte weitergegeben.';
+const ANM_DS = [
+  'Verantwortlich: FC Frauenfeld, 8500 Frauenfeld, mitglieder@fcf.ch',
+  'Wofür: Wir brauchen deine Angaben für die Mitgliedschaft: Aufnahme ins Team, Spielerpass, Kontakt durch Trainer und Vorstand, Mitgliederbeitrag und J+S-Meldungen. Bei Trainer/innen und Funktionär/innen zusätzlich die IBAN für Entschädigungen.',
+  'Wer sie erhält: Der Schweizerische Fussballverband und der Ostschweizer Fussballverband (Club Corner, Spielerpass), für J+S das Bundesamt für Sport. Trainer sehen nur, was sie für ihr Team brauchen. IBAN und AHV-Nummer sehen nur die Geschäftsstelle und wenige Administratoren. Wir verkaufen keine Daten und machen keine Werbung damit.',
+  'Wo: Die Daten liegen auf Servern in der Schweiz (Zürich). Bestätigungsmails versenden wir über Google (Gmail), dabei können Name und E-Mail-Adresse in die USA gelangen.',
+  'Wie lange: Ausweis und Foto löschen wir nach der Prüfung, spätestens nach 90 Tagen, das Anmeldeformular 90 Tage nach Abschluss. Mitgliederdaten behalten wir, solange du Mitglied bist. IBAN und AHV-Nummer löschen wir 6 Monate nach dem Austritt. Buchhaltungsbelege bewahren wir 10 Jahre auf, wie es das Gesetz verlangt.',
+  'Deine Rechte: Du kannst jederzeit Auskunft verlangen und deine Daten berichtigen oder löschen lassen: mitglieder@fcf.ch',
+  'Kinder: Bei Kindern unter 16 Jahren füllt ein Elternteil oder eine erziehungsberechtigte Person das Formular aus.'].join('\n');
 const anmLink = team => `${location.origin}${location.pathname}?anmeldung${team ? '=' + encodeURIComponent(team) : ''}`;
 const anmAhvOk = s => { const d = String(s).replace(/\D/g, ''); if (!/^756\d{10}$/.test(d)) return false; const sum = [...d.slice(0, 12)].reduce((a, c, i) => a + +c * (i % 2 ? 3 : 1), 0); return (10 - sum % 10) % 10 === +d[12]; };
 const anmAhvFmt = s => { const d = String(s).replace(/\D/g, ''); return d.length === 13 ? `${d.slice(0, 3)}.${d.slice(3, 7)}.${d.slice(7, 11)}.${d.slice(11)}` : s; };
@@ -2979,7 +2986,7 @@ function anmFormHTML(){
       ${Object.entries(ANM_DATEI).map(([kk, [l, req, h]]) => `<label class="anmdatei" data-feld="f_${kk}"><input type="file" data-datei="${kk}" accept="${kk === 'foto' ? 'image/*' : 'image/*,application/pdf'}"><span class="anmvor" id="vor_${kk}">${kk === 'foto' ? '🙂' : '🪪'}</span><b>${esc(l)}${req ? ' <span class="req">*</span>' : ''}</b><small>${esc(h)}</small></label>`).join('')}
     </div></section>
     <section class="card"><h2>Bemerkungen</h2><label class="anmfull"><textarea name="bemerkung" rows="3" maxlength="1500" placeholder="z. B. früherer Verein, Geschwister im Verein, Fragen"></textarea></label></section>
-    <section class="card"><h2>Datenschutz</h2><p class="anmds">${esc(I.datenschutz || ANM_DS).replace(/\n/g, '<br>')}</p>
+    <section class="card"><h2>Datenschutz</h2><p class="anmds">${esc(I.datenschutz || ANM_DS).replace(/^([^:\n]{2,24}):/gm, '<b>$1:</b>').replace(/\n+/g, '</p><p class="anmds" style="margin-top:-4px">')}</p>
       <label class="anmcheck" data-feld="zustimmung"><input type="checkbox" name="zustimmung"> Ich habe das gelesen und bin einverstanden. <b class="req">*</b></label>
       <label class="anmhp" aria-hidden="true">Firma<input name="firma" tabindex="-1" autocomplete="off"></label>
       <p class="neg" id="anmFehler" role="alert"></p>
