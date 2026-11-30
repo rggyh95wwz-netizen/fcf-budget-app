@@ -153,8 +153,9 @@ dialog .body{padding:16px 18px;max-height:70vh;overflow:auto}
 dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px}
 .form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-.form label.w2{grid-column:span 2}.form label.full{grid-column:1/-1}
+.form label.w2{grid-column:span 2}.form label.full,.form p.full,.form div.full{grid-column:1/-1}
 .form input,.form select,.form textarea{color:var(--text);font-size:14px}
+.form .formsek{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--text);border-bottom:1px solid var(--line);padding:6px 0 3px;margin-top:4px}.form .formsek:first-child{margin-top:0}
 .form .calc{grid-column:1/-1;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13px}
 .hint{font-size:12px;color:var(--muted)}
 .notice{padding:10px 14px;border-radius:10px;background:var(--warnSoft);color:var(--warn);margin-bottom:14px}
@@ -2156,6 +2157,7 @@ const HILFE = [
     '«📱 QR-Code & Aushang»: QR-Code für Eltern, auf Wunsch mit vorgewähltem Team. Als PDF-Aushang (A4) oder Bild für WhatsApp und Elternbrief.',
     'Jede neue Anmeldung kommt per Mail an die Admins. In der Liste öffnest du sie: Angaben in der Reihenfolge von Club Corner mit 📋 zum Kopieren, Ausweis und Foto, Checkliste.',
     'Checkliste: geprüft, in Club Corner erfasst (Mitgliedsnummer eintragen), Spielerpass, Trainer informiert, Beitrag, bei Trainern und Funktionären «Als Person übernehmen», Begrüssungsmail, Ausweis gelöscht. Sind alle Haken gesetzt, ist die Anmeldung erledigt.',
+    '«👤 Als Person übernehmen» legt die Person an. Gibt es sie schon, öffnet sich der Abgleich: Angaben, die in der Anmeldung anders sind (Adresse, Handy, AHV, IBAN, Club-Corner-ID …), stehen nebeneinander, angehakte werden übernommen. Später geht das mit «⇄ Mit Person abgleichen».',
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Sonst löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
@@ -3170,6 +3172,7 @@ function anmDetail(id){
      ${(a.dateien || []).length ? '<button type="button" class="btn" data-ab="dateien">🗑 Ausweis &amp; Foto löschen</button>' : ''}
      <button type="button" class="btn" data-ab="rueckfrage">✉ Rückfrage</button><button type="button" class="btn" data-ab="willkommen">✉ Begrüssung</button>
      ${ANM_STAFF.includes(a.rolle) && !a.personId && istAdmin() ? '<button type="button" class="btn" data-ab="person">👤 Als Person übernehmen</button>' : ''}
+     ${a.personId && idx.p[a.personId] && istAdmin() ? '<button type="button" class="btn" data-ab="abgleich" title="Angaben der Anmeldung mit der Person vergleichen">⇄ Mit Person abgleichen</button>' : ''}
      <button class="btn pri" value="cancel">Fertig</button>`);
   const dlg = $('#dlg'); dlg.classList.add('breit'); dlg.addEventListener('close', () => dlg.classList.remove('breit'), {once: true});
   (a.dateien || []).forEach(async f => { const el = $(`#anmBilder [data-pfad="${CSS.escape(f.pfad)}"]`); try { const u = await anmDateiUrl(f.pfad); el.href = u; if (f.mime !== 'application/pdf') el.querySelector('span').innerHTML = `<img src="${esc(u)}" alt="">`; } catch(e){ el.querySelector('span').textContent = '⚠️'; } });
@@ -3190,6 +3193,7 @@ function anmDetail(id){
       try { if ((a.dateien || []).length) await sbStorage('DELETE', 'object/anmeldungen', JSON.stringify({prefixes: a.dateien.map(f => f.pfad)}), {'Content-Type': 'application/json'}); await sbDelete('anmeldungen', ['id'], {id: a.id}); ui.anmRows = ui.anmRows.filter(x => x !== a); src.anmOffen = ui.anmRows.filter(anmOffen).length; renderNav(); anmListe(); toast('Anmeldung gelöscht'); } catch(err){ toast('Nicht gelöscht: ' + err.message); }
       return; }
     if (ab === 'person') return anmPerson(a);
+    if (ab === 'abgleich') return anmAbgleich(a);
     if (ab === 'rueckfrage' || ab === 'willkommen') return anmMail(a, ab);
   };
 }
@@ -3219,11 +3223,35 @@ async function anmPerson(a){
   const d = a.daten || {}, norm = s => String(s || '').trim().toLowerCase();
   const geb = anmDatum(d.geburtsdatum), felder = {adresse: d.adresse, plz: d.plz, ort: d.ort, email: d.email, telefon: d.handy || d.telefon, iban: d.iban, ahvNr: d.ahvNr, geburtsdatum: geb, ccId: a.ccNr || ''};
   let p = D.personen.find(x => norm(x.vorname) === norm(a.vorname) && norm(x.nachname) === norm(a.nachname));
-  if (p) { Object.entries(felder).forEach(([k, v]) => { if (v && !p[k]) p[k] = v; }); toast(`${pname(p)} gab es schon: verknüpft, leere Felder ergänzt`); }
+  if (p) { await anmPatch(a, {personId: p.id, checkliste: anmHaken(a, 'app')}).catch(e => toast('Nicht gespeichert: ' + e.message)); return anmAbgleich(a, `${pname(p)} gibt es schon und ist jetzt verknüpft.`); }
   else { p = {id: uid('p'), anrede: '', vorname: a.vorname, nachname: a.nachname, ...felder, ahvPflicht: 'auto', eintritt: String(new Date().getFullYear()), notiz: `Online-Anmeldung ${new Date(a.erstellt).toLocaleDateString('de-CH')} als ${ANM_ROLLEN_ALLE[a.rolle] || a.rolle}`, aktiv: true}; D.personen.push(p); toast(`${pname(p)} als Person angelegt`); }
   reindex(); persist();
   await anmPatch(a, {personId: p.id, checkliste: anmHaken(a, 'app')}).catch(e => toast('Nicht gespeichert: ' + e.message));
   anmDetail(a.id);
+}
+/* Anmeldung und Person nebeneinander: unterschiedliche Angaben auswählen und in die Person übernehmen */
+const ANM_ABGLEICH = [['email', 'E-Mail'], ['telefon', 'Handynummer'], ['adresse', 'Adresszeile 1'], ['plz', 'Postleitzahl'], ['ort', 'Stadt'], ['geburtsdatum', 'Geburtstag'], ['ccId', 'Club-Corner-ID'], ['ahvNr', 'AHV-Nummer'], ['iban', 'IBAN']];
+function anmAbgleich(a, info = ''){
+  const p = idx.p[a.personId]; if (!p) return toast('Verknüpfte Person nicht gefunden');
+  if (src?.kind === 'sb' && src.mfaSperre) { anmDetail(a.id); return toast('Zuerst mit 🔒 Freischalten entsperren'); }
+  const d = a.daten || {}, neu = {email: d.email, telefon: d.handy || d.telefon, adresse: d.adresse, plz: d.plz, ort: d.ort, geburtsdatum: anmDatum(d.geburtsdatum), ccId: a.ccNr, ahvNr: d.ahvNr, iban: d.iban};
+  const norm = (k, v) => { const t = String(v || '').trim().toLowerCase();
+    if (k === 'telefon') { const z = t.replace(/\D/g, '').replace(/^00/, '').replace(/^41/, ''); return z.replace(/^0?/, '0'); }
+    return k === 'iban' || k === 'ahvNr' ? t.replace(/[\s.]/g, '') : t.replace(/\s+/g, ' '); };
+  const diff = ANM_ABGLEICH.filter(([k]) => neu[k] && norm(k, neu[k]) !== norm(k, p[k]));
+  const zeig = (k, v) => k === 'iban' && v ? anmIbanFmt(v) : v || '';
+  anmZu();
+  if (!diff.length) { toast((info ? info + ' ' : '') + 'Alle Angaben stimmen mit der Person überein'); return anmDetail(a.id); }
+  dialog(`Abgleich mit ${pname(p)}`, `${info ? `<p class="hint">${esc(info)}</p>` : ''}<p class="hint">Diese Angaben sind in der Anmeldung anders. Angehakte Werte werden in die Person übernommen.</p>
+    <table class="anmtab"><thead><tr><th></th><th>In FCF Staff</th><th>Aus der Anmeldung</th><th></th></tr></thead><tbody>
+    ${diff.map(([k, l]) => `<tr><td class="muted">${esc(l)}</td><td>${esc(zeig(k, p[k])) || '<span class="muted">leer</span>'}</td><td><b>${esc(zeig(k, neu[k]))}</b></td><td><input type="checkbox" name="ab_${k}" checked title="Übernehmen"></td></tr>`).join('')}
+    </tbody></table>`,
+    `<button class="btn" value="nichts" formnovalidate>Nichts ändern</button><button class="btn pri" value="ok">Übernehmen</button>`,
+    (rv, f) => {
+      const n = rv !== 'ok' ? 0 : diff.filter(([k]) => f['ab_' + k]).map(([k]) => { p[k] = k === 'iban' ? anmIbanFmt(neu[k]) : neu[k]; return k; }).length;
+      if (n) { reindex(); persist(); toast(`${n} Angabe${n > 1 ? 'n' : ''} übernommen`); }
+      setTimeout(() => anmDetail(a.id), 0);
+    });
 }
 function anmSetup(){
   const e = D.einstellungen.anmeldung || {};
@@ -3298,10 +3326,14 @@ const fs = (name, label, val, opts, cls = '') => `<label class="${cls}">${esc(la
 function personEdit(id){
   const p = id ? idx.p[id] : {id: uid('p'), anrede: '', vorname: '', nachname: '', adresse: '', plz: '', ort: '', email: '', telefon: '', iban: '', ahvNr: '', ahvPflicht: 'auto', eintritt: '', notiz: '', aktiv: true};
   dialog(id ? 'Person bearbeiten' : 'Neue Person', `<div class="form">
-    ${fs('anrede', 'Anrede', p.anrede, ['', 'Herr', 'Frau'])}${ff('vorname', 'Vorname', p.vorname)}${ff('nachname', 'Nachname', p.nachname)}
-    ${ff('adresse', 'Adresse', p.adresse, 'text', 'w2')}${ff('plz', 'PLZ', p.plz)}${ff('ort', 'Ort', p.ort)}${ff('email', 'E-Mail', p.email)}${ff('telefon', 'Telefon', p.telefon)}
-    ${ff('iban', 'IBAN', p.iban, 'text', 'w2')}${ff('ahvNr', 'AHV-Nr.', p.ahvNr)}${ff('geburtsdatum', 'Geburtsdatum', p.geburtsdatum)}${ff('ccId', 'Club-Corner-ID', p.ccId)}
+    <div class="formsek">Persönliche Informationen</div>
+    ${fs('anrede', 'Anrede', p.anrede, ['', 'Herr', 'Frau'])}${ff('vorname', 'Vorname', p.vorname)}${ff('nachname', 'Nachname', p.nachname)}${ff('geburtsdatum', 'Geburtstag (TT.MM.JJJJ)', p.geburtsdatum)}
+    <div class="formsek">Kontaktdaten</div>
+    ${ff('email', 'E-Mail', p.email)}${ff('telefon', 'Handynummer', p.telefon)}${ff('adresse', 'Adresszeile 1', p.adresse)}${ff('plz', 'Postleitzahl', p.plz)}${ff('ort', 'Stadt', p.ort)}
+    <div class="formsek">Informationen zum Verein</div>
+    ${ff('ccId', 'Club-Corner-ID', p.ccId)}${ff('ahvNr', 'AHV-Nummer', p.ahvNr)}${ff('iban', 'IBAN', p.iban)}
     ${ff('jsDiplom', 'Diplom / J+S', p.jsDiplom, 'text', 'w2')}${ff('jsBis', 'J+S gültig bis (TT.MM.JJJJ)', p.jsBis)}
+    <div class="formsek">Entschädigung und Status</div>
     ${fs('ahvPflicht', 'AHV-Abzug', p.ahvPflicht || 'auto', [['auto', 'automatisch (Freigrenze)'], ['ja', 'immer abziehen'], ['nein', 'nie abziehen']])}
     ${ff('eintritt', 'Im Verein seit (Jahr)', p.eintritt, 'number')}
     <label>Status<select name="aktiv"><option value="1">aktiv</option><option value="" ${p.aktiv === false ? 'selected' : ''}>inaktiv</option></select></label>
@@ -3325,6 +3357,7 @@ function personEdit(id){
     if (istTrainer()) { ['ahvPflicht', 'eintritt', 'aktiv'].forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelector('p.hint.full')?.remove(); body.querySelectorAll('[name]').forEach(el => { if (!SB_PRIVAT.includes(el.name)) el.disabled = true; }); $('#dlgFoot [value=del]')?.remove(); body.insertAdjacentHTML('afterbegin', '<p class="hint full">Du kannst deine Adresse, Kontaktdaten und IBAN anpassen. Für andere Änderungen bitte beim Admin melden.</p>'); }
     else if (!istAdmin()) { SB_PRIVAT.forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); }
     else if (src.mfaSperre) { SB_PRIVAT.forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelector('.form')?.insertAdjacentHTML('afterbegin', `<div class="full">${mfaSchloss('Adresse, Kontakt, IBAN und AHV-Nr. sind gesperrt.')}</div>`); }
+    body.querySelectorAll('.formsek').forEach(h => { let n = h.nextElementSibling; if (!n || n.classList.contains('formsek') || !n.matches('label')) h.remove(); });
   }
 }
 
