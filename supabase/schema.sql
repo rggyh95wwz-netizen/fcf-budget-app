@@ -534,3 +534,39 @@ select cron.schedule('datenschutz-dateien', '0 2 * * *', $$select net.http_post(
   headers := '{"Content-Type": "application/json"}'::jsonb,
   body := jsonb_build_object('aktion', 'aufraeumen', 'token', (select decrypted_secret from vault.decrypted_secrets where name = 'aufraeumen_token')),
   timeout_milliseconds := 30000)$$);
+
+-- ===== Zwei-Faktor-Anmeldung (MFA, Authenticator-App) (2026-11-30) =====
+-- benutzer.mfa = true: diese Person braucht nach dem Mail-Code zusätzlich den Code aus der Authenticator-App (Sitzung «aal2»).
+-- Ohne zweiten Faktor liefern app_email()/app_rolle()/app_person() nichts, damit greifen alle RLS-Regeln und die Mail-Funktion nicht.
+alter table benutzer add column if not exists mfa boolean not null default false;
+create or replace function mfa_noetig() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select bool_or(b.mfa) from benutzer b where lower(b.email) = lower(auth.jwt() ->> 'email') and b.aktiv), false)
+    and coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
+$$;
+create or replace function app_email() returns text language sql stable security definer set search_path = public as $$
+  select case when (select mfa_noetig()) then null else
+    coalesce((select a.ziel_email from ansicht_als a where a.admin_email = lower(auth.jwt() ->> 'email') and a.seit > now() - interval '2 hours' and (select echt_admin())), auth.jwt() ->> 'email') end
+$$;
+create or replace function echt_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select not (select mfa_noetig()) and exists (select 1 from benutzer where lower(email) = lower(auth.jwt() ->> 'email') and aktiv and rolle in ('admin', 'geschaeftsstelle'))
+$$;
+create or replace function app_info() returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('email', app_email(), 'rolle', app_rolle(), 'personId', app_person(), 'version', (select version from meta where id = 1),
+    'echt', auth.jwt() ->> 'email', 'vorschau', lower(app_email()) is distinct from lower(auth.jwt() ->> 'email'),
+    'mfa', (select mfa_noetig()), 'aal', coalesce(auth.jwt() ->> 'aal', 'aal1'))
+$$;
+-- Für die Benutzerliste: wer hat die Authenticator-App schon eingerichtet?
+create or replace function benutzer_mfa() returns table(email text, eingerichtet boolean) language sql stable security definer set search_path = public as $$
+  select b.email, exists (select 1 from auth.mfa_factors f join auth.users u on u.id = f.user_id where lower(u.email) = lower(b.email) and f.status = 'verified')
+  from benutzer b where (select ist_admin())
+$$;
+-- Handy verloren: ein Admin setzt die Authenticator-App einer Person zurück, danach richtet sie sie beim nächsten Login neu ein.
+create or replace function mfa_zuruecksetzen(p_email text) returns integer language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not (select echt_admin()) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  delete from auth.mfa_factors where user_id in (select id from auth.users where lower(email) = lower(p_email));
+  get diagnostics n = row_count; return n;
+end $$;
+revoke all on function mfa_zuruecksetzen(text) from public, anon;
+grant execute on function mfa_zuruecksetzen(text) to authenticated;

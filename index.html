@@ -135,6 +135,10 @@ dialog.breit{width:min(1040px,96vw)}
 .anmcheckl label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;cursor:pointer}.anmcheckl input{width:18px;height:18px;flex:none;accent-color:var(--ok)}
 .anmqr{display:grid;grid-template-columns:1fr 240px;gap:18px;align-items:start}.anmqrbox{background:#fff;padding:8px;border-radius:10px;border:1px solid var(--line)}.anmqrbox svg{display:block;width:100%;height:auto}
 @media (max-width:760px){.anmcols,.anmqr{grid-template-columns:1fr}}
+/* Zwei-Faktor */
+.mfaqr{width:200px;height:200px;background:#fff;padding:8px;border-radius:10px;margin:8px auto}
+.mfakey{font-size:14px;letter-spacing:1px;word-break:break-all;user-select:all}
+.mfasteps{margin:8px 0 4px 18px;padding:0}.mfasteps li{margin:4px 0}
 /* Rollen (Supabase): nur lesen bzw. ausgeblendete Bearbeitung */
 #main.ro input:not([data-q]):not([data-qcheck]):not([data-benq]):not([data-ben]),#main.ro select:not([data-act]):not([data-qs]):not([data-ben]),#main.ro textarea,
 #main.r-trainer [data-f=ok],#main.r-trainer [data-f=manuell],#main.r-trainer [data-f=korrektur],
@@ -610,6 +614,7 @@ async function sbAll(table){
 }
 async function sbLoad(){
   const info = await sbRpc('app_info');
+  if (info?.mfa) { const e = new Error('Zweiter Faktor nötig'); e.mfa = true; throw e; }
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
   Object.assign(src, {rolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email});
   const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
@@ -713,10 +718,55 @@ async function sbVerify(){
   catch(e){ toast('Anmeldung fehlgeschlagen: ' + e.message); }
 }
 const sbOpen = () => openSource({kind: 'sb'});
+/* Zwei-Faktor (MFA) mit Authenticator-App: Pflicht für Zugänge mit benutzer.mfa. Die Datenbank gibt ohne Sitzung «aal2» keine Rechte (mfa_noetig()). */
+async function sbAuthReq(method, path, body){
+  const c = sbCfg(), t = await sbToken();
+  const r = await fetch(`${c.url}/auth/v1/${path}`, {method, headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, ...(body ? {body: JSON.stringify(body)} : {})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.msg || j.message || j.error_description || j.error || r.statusText);
+  return j;
+}
+async function mfaStart(){
+  try {
+    const u = await sbAuthReq('GET', 'user'), f = (u.factors || []).filter(x => x.factor_type === 'totp');
+    const ok = f.find(x => x.status === 'verified');
+    if (ok) { ui.mfa = {factorId: ok.id}; render(); setTimeout(() => $('#mfaForm [name=code]')?.focus(), 50); return; }
+    for (const x of f) await sbAuthReq('DELETE', `factors/${x.id}`).catch(() => {});
+    const n = await sbAuthReq('POST', 'factors', {factor_type: 'totp', friendly_name: 'FCF Staff', issuer: 'FCF Staff'});
+    ui.mfa = {factorId: n.id, neu: {qr: n.totp?.qr_code, secret: n.totp?.secret, uri: n.totp?.uri}};
+  } catch(e){ ui.mfa = {fehler: e.message}; }
+  render();
+}
+async function mfaVerify(){
+  const code = ($('#mfaForm')?.code?.value || '').replace(/\s/g, '');
+  if (!/^\d{6}$/.test(code)) return toast('Bitte den 6-stelligen Code aus der Authenticator-App eingeben');
+  try {
+    const ch = await sbAuthReq('POST', `factors/${ui.mfa.factorId}/challenge`);
+    const j = await sbAuthReq('POST', `factors/${ui.mfa.factorId}/verify`, {challenge_id: ch.id, code});
+    sbStore(j); const neu = !!ui.mfa.neu; ui.mfa = null;
+    if (neu) toast('Zwei-Faktor eingerichtet');
+    await sbOpen();
+  } catch(e){ toast(/invalid|expired|totp/i.test(e.message) ? 'Code stimmt nicht oder ist abgelaufen. Bitte den aktuellen Code eingeben.' : 'Bestätigung fehlgeschlagen: ' + e.message); }
+}
+function mfaCard(){
+  const m = ui.mfa || {}, wer = esc(sbSess?.email || '');
+  const kopf = `<div class="card" style="max-width:560px;margin:40px auto"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h2 style="text-align:center">Zweiter Schritt: Authenticator-App</h2>`;
+  const fuss = `<p class="hint" style="margin-top:14px">Angemeldet mit ${wer}. Handy verloren? Ein Admin kann die Authenticator-App unter «Benutzer &amp; Einladungen» zurücksetzen.</p></div>`;
+  const codeFeld = `<form id="mfaForm" class="form" onsubmit="return false"><label class="full">6-stelliger Code aus der App<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label></form>
+    <div class="toolbar" style="margin-top:12px"><button class="btn pri" data-act="mfaVerify">Bestätigen</button><button class="btn" data-act="sbLogout">Abmelden</button></div>`;
+  if (m.laden) return kopf + '<p class="muted">Lade …</p>' + fuss;
+  if (m.fehler) return kopf + `<p class="neg">Zwei-Faktor konnte nicht geladen werden: ${esc(m.fehler)}</p><div class="toolbar"><button class="btn pri" data-act="mfaStart">Nochmals versuchen</button><button class="btn" data-act="sbLogout">Abmelden</button></div>` + fuss;
+  if (m.neu) return kopf + `<p>Für deinen Zugang ist eine zweite Bestätigung nötig. Einmal einrichten, danach fragt die App bei jeder neuen Anmeldung nach dem Code.</p>
+    <ol class="mfasteps"><li>Installiere auf dem Handy eine Authenticator-App, zum Beispiel <b>Microsoft Authenticator</b>, <b>Google Authenticator</b> oder die Passwörter-App auf dem iPhone.</li>
+    <li>Scanne in der App diesen QR-Code.${m.neu.uri ? ` Bist du schon auf dem Handy, tippe auf <a href="${esc(m.neu.uri)}">In App öffnen</a>.` : ''}</li><li>Gib den 6-stelligen Code ein, den die App anzeigt.</li></ol>
+    ${m.neu.qr ? `<div style="text-align:center"><img class="mfaqr" src="${esc(m.neu.qr)}" alt="QR-Code für die Authenticator-App"></div>` : ''}
+    ${m.neu.secret ? `<p class="hint" style="text-align:center">Ohne Kamera: Schlüssel von Hand eingeben<br><code class="mfakey">${esc(m.neu.secret)}</code></p>` : ''}` + codeFeld + fuss;
+  return kopf + `<p>Öffne deine Authenticator-App und gib den Code für <b>FCF Staff</b> ein.</p>` + codeFeld + fuss;
+}
 async function sbLogout(quiet){
   try { if (src?.vorschau) await sbRpc('ansicht_beenden'); } catch(e){}
   try { if (!quiet && sbSess) await sbAuth('logout'); } catch(e){}
-  sbSess = null; try { localStorage.removeItem(SB_SESS_KEY); } catch(e){}
+  sbSess = null; ui.mfa = null; try { localStorage.removeItem(SB_SESS_KEY); } catch(e){}
   src = null; D = emptyData(); migrate(); render();
 }
 function sbLoginCard(){
@@ -742,9 +792,9 @@ const kurzDatum = d => d ? new Date(d).toLocaleDateString('de-CH', {day: 'numeri
 async function benutzerLaden(){
   const el = $('#benutzerCard'); if (!el) return;
   try {
-    const [rows, st] = await Promise.all([sb('benutzer?select=*&order=email'), sbRpc('benutzer_status').catch(() => [])]);
-    const stat = Object.fromEntries((st || []).map(x => [x.email, x]));
-    rows.forEach(r => { const x = stat[r.email] || {}; r.login = x.letzter_login || null; r.eing = x.eingeladen || r.eingeladen || null; });
+    const [rows, st, mf] = await Promise.all([sb('benutzer?select=*&order=email'), sbRpc('benutzer_status').catch(() => []), sbRpc('benutzer_mfa').catch(() => [])]);
+    const stat = Object.fromEntries((st || []).map(x => [x.email, x])), mfa = Object.fromEntries((mf || []).map(x => [x.email, x.eingerichtet]));
+    rows.forEach(r => { const x = stat[r.email] || {}; r.login = x.letzter_login || null; r.eing = x.eingeladen || r.eingeladen || null; r.mfaApp = !!mfa[r.email]; });
     const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
     const sel = (name, val, opts) => `<select data-ben="${name}">${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(val ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
     const q = (ui.q.ben || '').toLowerCase(), f = ui.benF || '';
@@ -757,14 +807,14 @@ async function benutzerLaden(){
       : r.eing ? `<span class="tag eins" title="Einladung gesendet ${esc(new Date(r.eing).toLocaleString('de-CH'))}">eingeladen · ${kurzDatum(r.eing)}</span>` : `<span class="tag">noch nie</span>`;
     const akt = list.filter(r => r.aktiv), alleSel = akt.length > 0 && akt.every(r => bsel.has(r.email));
     el.innerHTML = `<h2>Benutzer &amp; Rollen <small>${rows.length} Zugänge · ${nDrin} schon angemeldet · ${nEing} eingeladen · ${rows.length - nDrin - nEing} noch nie</small></h2>
-      <p class="hint" style="margin-top:-6px">Admin: alles · Sportchef: alles ausser IBAN/AHV und Auszahlung · Trainer: eigene Teams</p>
+      <p class="hint" style="margin-top:-6px">Admin: alles · Sportchef: alles ausser IBAN/AHV und Auszahlung · Trainer: eigene Teams · 2FA: nach dem Mail-Code zusätzlich der Code aus einer Authenticator-App</p>
       <div class="toolbar"><input type="search" placeholder="Suchen …" value="${esc(ui.q.ben || '')}" data-benq style="max-width:240px">
         <select data-benf>${BEN_F.map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="sp"></span>
         <button class="btn ${bsel.size ? 'pri' : ''}" data-act="benEinladen" ${bsel.size ? '' : 'disabled'}>✉ Einladung senden${bsel.size ? ` (${bsel.size})` : ''}</button>
         <button class="btn" data-act="benAlle">Alle Personen mit E-Mail als Trainer</button><button class="btn" data-act="benNeu">+ Zugang</button></div>
-      <div class="tw"><table><thead><tr><th class="ns" style="width:30px"><input type="checkbox" data-bselall ${alleSel ? 'checked' : ''} title="Alle in der Liste auswählen"></th><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th><th class="ns">Status</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
+      <div class="tw"><table><thead><tr><th class="ns" style="width:30px"><input type="checkbox" data-bselall ${alleSel ? 'checked' : ''} title="Alle in der Liste auswählen"></th><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th><th class="ns">Status</th><th class="ns" title="Zwei-Faktor: nach dem Mail-Code zusätzlich der Code aus der Authenticator-App">2FA</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
       ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
-        <td style="white-space:nowrap">${status(r)}</td><td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
+        <td style="white-space:nowrap">${status(r)}</td><td style="white-space:nowrap"><input type="checkbox" data-ben="mfa" ${r.mfa ? 'checked' : ''} title="Zwei-Faktor verlangen">${r.mfaApp ? ` <span class="tag pau" title="Authenticator-App ist eingerichtet">App ✓</span> <button class="btn sm" data-act="benMfaReset" data-id="${esc(r.email)}" title="Authenticator-App zurücksetzen (z. B. Handy verloren)">↺</button>` : r.mfa ? ' <span class="tag eins" title="Wird bei der nächsten Anmeldung eingerichtet">offen</span>' : ''}</td><td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
       </tbody></table></div><p class="hint">Neue Personen melden sich mit ihrer E-Mail an. Sie sehen nur Daten, wenn sie hier eingetragen und aktiv sind. Trainer sehen die Teams, in denen sie eine Zuordnung haben. «drin» heisst: hat sich schon mindestens einmal angemeldet.</p>`;
   } catch(e){ el.innerHTML = `<h2>Benutzer &amp; Rollen</h2><p class="neg">${esc(e.message)}</p>`; }
 }
@@ -793,8 +843,17 @@ function benEinladen(){
     });
 }
 async function benSet(email, patch){
-  try { await sb(`benutzer?email=eq.${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(patch)}); toast('Gespeichert'); }
-  catch(e){ toast(e.message); } benutzerLaden();
+  const selbst = email === (src.echt || '').toLowerCase();
+  if (patch.mfa && selbst && !await frage('Zwei-Faktor für deinen eigenen Zugang einschalten? Die App lädt danach neu und führt dich durch die Einrichtung. Halte dein Handy mit einer Authenticator-App bereit.')) return benutzerLaden();
+  try { await sb(`benutzer?email=eq.${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(patch)}); toast(patch.mfa ? 'Zwei-Faktor eingeschaltet. Gilt ab der nächsten Anmeldung.' : 'Gespeichert'); }
+  catch(e){ toast(e.message); }
+  if ('mfa' in patch && selbst) return openSource({kind: 'sb'}, true);
+  benutzerLaden();
+}
+async function benMfaReset(email){
+  if (!await frage(`Authenticator-App von ${email} zurücksetzen? Die Person richtet sie bei der nächsten Anmeldung neu ein.`)) return;
+  try { const n = await sbRpc('mfa_zuruecksetzen', {p_email: email}); toast(n ? 'Zurückgesetzt' : 'Es war keine App eingerichtet'); } catch(e){ toast(e.message); }
+  benutzerLaden();
 }
 function benNeu(){
   const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
@@ -1001,7 +1060,7 @@ const idb = (mode, fn) => new Promise((res, rej) => {
 async function openSource(s, quiet){
   const prev = src; src = s;
   if (s.kind === 'gh') { try { await ghLoad(); } catch(e){ src = prev; toast('Laden fehlgeschlagen: ' + e.message); render(); return; } }
-  if (s.kind === 'sb') { try { await sbLoad(); } catch(e){ src = null; if (!e.noAccess && /jwt|token|refresh|angemeldet/i.test(e.message)) { sbSess = null; try { localStorage.removeItem(SB_SESS_KEY); } catch(x){} } toast(e.noAccess ? e.message : 'Laden fehlgeschlagen: ' + e.message); render(); return; } }
+  if (s.kind === 'sb') { try { await sbLoad(); } catch(e){ src = null; if (e.mfa) { ui.mfa = {laden: true}; render(); mfaStart(); return; } if (!e.noAccess && /jwt|token|refresh|angemeldet/i.test(e.message)) { sbSess = null; try { localStorage.removeItem(SB_SESS_KEY); } catch(x){} } toast(e.noAccess ? e.message : 'Laden fehlgeschlagen: ' + e.message); render(); return; } }
   const d = await readAll();
   if (!d) {
     if (s.kind === 'fs' && confirm(`Im Ordner "${s.root.name}" gibt es noch keine Daten (daten/stammdaten/personen.csv). Neue, leere Datenstruktur anlegen?`)) {
@@ -2010,6 +2069,7 @@ function gsTeamKarte(s, t){
 const HILFE = [
   ['start', '🚀', 'Erste Schritte', '', 'Anmelden und zurechtfinden', [
     'Öffne die App und gib deine E-Mail ein. Du bekommst einen 6-stelligen Code per Mail, den gibst du ein. Fertig, kein Passwort nötig.',
+    'Ist für deinen Zugang Zwei-Faktor eingeschaltet, fragt die App danach zusätzlich nach dem Code aus deiner Authenticator-App. Beim ersten Mal scannst du dafür einen QR-Code.',
     'Links ist das Menü. Oben rechts wählst du die Saison (z. B. 2026/27). Saison und Halbjahr stellen sich beim Anmelden nach dem Datum ein.',
     'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
     'Rollen: Admin sieht und darf alles. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Trainer sehen nur ihre Teams und ihre eigenen Beträge. Shop sieht nur «Gutschein einlösen». Geschäftsstelle darf alles wie ein Admin und bekommt zusätzlich die Mail bei jeder neuen Anmeldung.']],
@@ -2084,7 +2144,8 @@ const HILFE = [
     'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail als Trainer» legt für alle Personen mit E-Mail auf einmal einen Trainer-Zugang an.',
     'Status: «drin» = hat sich schon angemeldet, «eingeladen» = Mail verschickt, «noch nie» = weder noch.',
     'Einladen: mit dem Filter z. B. «Noch nicht eingeladen» wählen, Häkchen setzen, «✉ Einladung senden». Wer schon eingeladen, aber nie angemeldet ist, bekommt automatisch eine «Erinnerung».',
-    '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).']],
+    '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).',
+    'Spalte «2FA» (Zwei-Faktor): Häkchen setzen, dann braucht diese Person nach dem Mail-Code zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Beim nächsten Login richtet sie die App mit einem QR-Code ein. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist. Ohne den zweiten Code sieht die Person keine Daten.']],
   ['einstellungen', '⚒', 'Einstellungen & Mailversand', 'einstellungen', 'Verein, Ansätze, Listen, Import, Mail, Daten', [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Club Corner Import, Mailversand, Daten.',
     'Listen & Saisons: unter «Zuständigkeit Sportchef» legst du pro Team fest, welcher Sportchef zuständig ist. Das steuert den Sportchef-Filter.',
@@ -3800,13 +3861,13 @@ function render(){
   const scroll = $('.tw')?.scrollTop;
   const ro = src?.kind === 'sb' && istTrainer() && !TRAINER_EDIT.includes(ui.view);
   $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef');
-  $('#main').innerHTML = !src ? (sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : (conflict ? conflictCard() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
+  $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : (conflict ? conflictCard() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
 }
 document.addEventListener('click', e => { const d = document.querySelector('.tspick[open]'); if (d && !e.target.closest('.tspick')) { ui.tsPick = false; d.open = false; } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = document.querySelector('.tspick[open]'); if (d) { ui.tsPick = false; d.open = false; } } if (e.key === 'Enter' && e.target.dataset?.q === 'ts') { const a = document.querySelector('.tslist .tsitem'); if (a) a.click(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#mfaForm')) { e.preventDefault(); mfaVerify(); return; } if (e.key === 'Escape') { const d = document.querySelector('.tspick[open]'); if (d) { ui.tsPick = false; d.open = false; } } if (e.key === 'Enter' && e.target.dataset?.q === 'ts') { const a = document.querySelector('.tslist .tsitem'); if (a) a.click(); } });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
@@ -3861,7 +3922,7 @@ document.addEventListener('click', e => {
     printAlle: () => { const s = S(); const l = personenMitBetrag(s, ui.hj).filter(x => match('az', pname(x.p), x.p.ort)); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
     printListe: () => { const s = S(); const l = personenMitBetrag(s, ui.hj); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}`); },
     pauschOk: () => { const s = S(); let c = 0; s.zuordnungen.filter(z => art(z) === 'pauschal' && num(z['pauschale' + ui.hj])).forEach(z => { const e = s.erfassung[ui.hj][z.id] ||= {}; if (!e.ok) { e.ok = true; c++; } }); persist(); render(); toast(`${c} Pauschalen bestätigt`); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
