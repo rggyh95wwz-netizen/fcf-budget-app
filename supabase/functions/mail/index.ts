@@ -15,7 +15,7 @@ class Fehler extends Error { constructor(public status: number, msg: string, pub
 
 type Info = { rolle: string; email: string; personId?: string; vorschau?: boolean };
 type Mail = { skip?: string; an: string; cc?: string; personId?: string; betreff: string; text: string; html: string; anhaenge?: { filename: string; content: string; encoding: string; contentType: string }[]; ref?: string; nachher?: () => Promise<unknown> };
-type Ctx = { db: SupabaseClient; info: Info; body: Record<string, any>; verein: string; ein: Record<string, any>; origin: string };
+type Ctx = { db: SupabaseClient; info: Info; body: Record<string, any>; verein: string; ein: Record<string, any>; origin: string }; // origin = App-Adresse mit / am Ende
 
 const LEITUNG = ["admin", "sportchef"];
 const rahmen = (inhalt: string, absender: string) => `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px">${inhalt}<p>Sportliche Grüsse<br>${esc(absender)}</p></div>`;
@@ -27,7 +27,10 @@ async function emailVon(db: SupabaseClient, personId: string) {
 
 
 const HJT: Record<string, string> = { H1: "1. Halbjahr (Vorrunde)", H2: "2. Halbjahr (Rückrunde)" };
-const appLink = (origin: string) => origin + "/fcf-budget-app/";
+// App-Adresse für Links in Mails: nur bekannte Adressen, nie ein beliebiger Origin-Header (sonst könnte eine gefälschte Anfrage fremde Links in Mails setzen)
+const APP_ORTE: Record<string, string> = { "https://staff.fcf.ch": "https://staff.fcf.ch/", "https://rggyh95wwz-netizen.github.io": "https://rggyh95wwz-netizen.github.io/fcf-budget-app/" };
+const appBasis = (req: Request) => APP_ORTE[String(req.headers.get("origin") || "").replace(/\/$/, "")] || Deno.env.get("APP_URL") || "https://rggyh95wwz-netizen.github.io/fcf-budget-app/";
+const appLink = (basis: string) => basis;
 const knopf = (link: string, text = "Zur App") => `<p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">${esc(text)}</a></p>`;
 async function schonGesendet(db: SupabaseClient, typ: string, ref: string) {
   const { data } = await db.from("mail_log").select("zeit").eq("typ", typ).eq("ref", ref).eq("ok", true).limit(1);
@@ -53,7 +56,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       g.setId ? db.from("ausstattung_sets").select("name,inhalt,link").eq("id", g.setId).maybeSingle() : Promise.resolve({ data: null }),
       db.from("teams").select("name").eq("id", g.teamId).maybeSingle()]);
     const shop = String(ein.einstellungen?.shopEmail || "").trim();
-    const link = origin + "/fcf-budget-app/?gs=" + encodeURIComponent(g.code);
+    const link = origin + "?gs=" + encodeURIComponent(g.code);
     const shopUrl = set?.link ? (/^https?:\/\//.test(set.link) ? set.link : "https://" + set.link) : "";
     const zeilen: [string, string][] = [["Set", set?.name || ""], ["Inhalt", set?.inhalt || ""], ["Betrag", `CHF ${chf(g.betrag)}`], ["Team", team?.name || ""], ["Gültig bis", datum(g.gueltigBis)], ["Code", g.code]];
     const hinweis = "Der Gutschein ist als PDF angehängt. Zeig ihn im Shop vor (QR-Code). Grössen wählst du direkt im Shop, die Rechnung geht an den Verein.";
@@ -76,7 +79,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     if (!b) throw new Fehler(404, "Kein Zugang für " + email);
     if (!b.aktiv) throw new Fehler(409, "Zugang ist nicht aktiv");
     const { data: p } = b.personId ? await db.from("personen").select("vorname").eq("id", b.personId).maybeSingle() : { data: null };
-    const link = origin + "/fcf-budget-app/";
+    const link = origin;
     const was: Record<string, string[]> = {
       trainer: ["dein Team, den Staff und das Teambudget sehen", "Teamspesen mit Foto der Quittung erfassen", "deine Einsätze, dein Budget und deine Belege pro Halbjahr ansehen", "Gutscheine für die Trainer-Ausstattung erhalten"],
       sportchef: ["alle Teams, Budgets und Zuteilungen verwalten", "Teamspesen prüfen und freigeben", "Gutscheine für die Trainer-Ausstattung ausstellen"],
@@ -206,7 +209,7 @@ Deno.serve(async (req) => {
     const user = Deno.env.get("SMTP_USER") || "appfcfrauenfeld@gmail.com";
     const { data: e } = await db.from("einstellungen").select("data").eq("id", 1).maybeSingle();
     const ein = e?.data || {}, verein = ein.verein?.name || "FC Frauenfeld";
-    mail = await T.bauen({ db, info, body, verein, ein, origin: String(req.headers.get("origin") || "https://rggyh95wwz-netizen.github.io") });
+    mail = await T.bauen({ db, info, body, verein, ein, origin: appBasis(req) });
     if (mail.skip) { const grund = mail.skip; mail = null; return antwort(200, { ok: true, uebersprungen: grund }); }
     const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +(Deno.env.get("SMTP_PORT") || 465), secure: (Deno.env.get("SMTP_PORT") || "465") === "465", auth: { user, pass } });
     try { await tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || verein}" <${user}>`, to: mail.an, cc: mail.cc || undefined, replyTo: info.email, subject: mail.betreff, text: mail.text, html: mail.html, attachments: mail.anhaenge || [] }); }

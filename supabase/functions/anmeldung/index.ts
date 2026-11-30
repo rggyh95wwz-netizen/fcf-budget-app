@@ -76,6 +76,9 @@ function pruefen(d: Record<string, any>, teamIds: Set<string>) {
   return o;
 }
 
+// App-Adresse für Links in Mails: nur bekannte Adressen, nie ein beliebiger Origin-Header (sonst könnte eine gefälschte Anfrage fremde Links in Mails setzen)
+const APP_ORTE: Record<string, string> = { "https://staff.fcf.ch": "https://staff.fcf.ch/", "https://rggyh95wwz-netizen.github.io": "https://rggyh95wwz-netizen.github.io/fcf-budget-app/" };
+const appBasis = (req: Request) => APP_ORTE[String(req.headers.get("origin") || "").replace(/\/$/, "")] || Deno.env.get("APP_URL") || "https://rggyh95wwz-netizen.github.io/fcf-budget-app/";
 async function senden(db: SupabaseClient, body: Record<string, any>, ip: string, origin: string) {
   const ein = await einstellungen(db), anm = ein.einstellungen?.anmeldung || {};
   if (anm.offen === false) throw new Fehler(403, "Die Online-Anmeldung ist zurzeit geschlossen.");
@@ -127,7 +130,7 @@ async function mails(db: SupabaseClient, ein: Record<string, any>, d: Record<str
   } catch (e) { await log("anmeldung_bestaetigung", an.join(", "), betreff, false, String((e as Error).message).slice(0, 300)); }
   const { data: ad } = await db.from("benutzer").select("email").in("rolle", ["admin", "geschaeftsstelle"]).eq("aktiv", true);
   const admins = [...new Set((ad || []).map((b: any) => String(b.email).toLowerCase()))]; if (!admins.length) return;
-  const b2 = `Neue Anmeldung: ${name} (${ROLLEN[d.rolle]}${team ? ", " + team : ""})`, link = origin + "/fcf-budget-app/?v=anmeldungen";
+  const b2 = `Neue Anmeldung: ${name} (${ROLLEN[d.rolle]}${team ? ", " + team : ""})`, link = origin + "?v=anmeldungen";
   try {
     await tr.sendMail({ from, to: admins.join(", "), subject: b2,
       text: [`${name}, Jahrgang ${d.geburtsdatum.slice(0, 4)}, ${ROLLEN[d.rolle]}${team ? ", " + team : ""}`, "", `In der App unter «Neuanmeldungen»: ${link}`].join("\n"),
@@ -174,7 +177,7 @@ Deno.serve(async (req) => {
     const roh = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
     const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(roh + "|" + Deno.env.get("SUPABASE_URL")));
     const ip = [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
-    return antwort(200, await senden(db, body, ip, String(req.headers.get("origin") || "https://rggyh95wwz-netizen.github.io")));
+    return antwort(200, await senden(db, body, ip, appBasis(req)));
   } catch (err) {
     const f = err instanceof Fehler ? err : new Fehler(500, "Unerwarteter Fehler, bitte später nochmals versuchen");
     if (!(err instanceof Fehler)) console.error(err);
