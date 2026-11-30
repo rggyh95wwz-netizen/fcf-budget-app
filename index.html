@@ -155,6 +155,7 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .form label.w2{grid-column:span 2}.form label.full,.form p.full,.form div.full{grid-column:1/-1}
 .form input,.form select,.form textarea{color:var(--text);font-size:14px}
+.hilfezweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px;line-height:1.5}
 .form .formsek{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--text);border-bottom:1px solid var(--line);padding:6px 0 3px;margin-top:4px}.form .formsek:first-child{margin-top:0}
 .form .calc{grid-column:1/-1;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13px}
 .hint{font-size:12px;color:var(--muted)}
@@ -2236,18 +2237,57 @@ const HILFE_TR = [
     'Die App prüft die IBAN. Stimmt sie nicht, siehst du eine Meldung.',
     'Name, Diplome und Funktionen pflegt der Verein. Stimmt dort etwas nicht? Melde dich beim Sportchef.']],
 ];
+/* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
+const HILFE_ZWECK = {
+"start": "FCF Staff ist die gemeinsame App des Vereins für Budget, Spesen und Auszahlungen der Trainer und Funktionäre sowie für neue Mitglieder. Sie ersetzt die Excel-Listen: Alle arbeiten auf demselben Stand, und jede Person sieht nur, was sie für ihre Rolle braucht.",
+"dashboard": "Der Startpunkt für die Leitung. Auf einen Blick siehst du, ob der Verein im Budget ist und was noch zu erledigen ist, damit nichts liegen bleibt.",
+"statistik": "Für Auswertungen und Entscheide: Wohin geht das Geld, welches Team kostet wie viel, und wer braucht bald einen J+S-Wiederholungskurs?",
+"teamseite": "Alles zu einem Team an einem Ort, statt in mehreren Listen zu suchen. Praktisch fürs Gespräch mit dem Trainer oder um ein Team schnell zu prüfen.",
+"spesen": "Trainer bekommen hier Auslagen fürs Team zurück, zum Beispiel für Schiri oder Turniere. Statt Quittungen auf Papier gibt es eine digitale Abrechnung mit Foto, die der Sportchef prüft und freigibt.",
+"material": "Hält fest, welches Material der Verein hat und welches Team was bekommen hat. So ist der Bestand bekannt und die Kosten landen im richtigen Teambudget.",
+"ausstattung": "Trainer bekommen ihre Vereinskleider über einen Gutschein statt über Bargeld oder Rückerstattung. Der Verein behält Betrag und Budget im Griff, der Shop rechnet direkt mit dem Verein ab.",
+"einloesen": "Damit der Shop einen Gutschein sicher prüfen und einlösen kann. Jeder Code gilt nur einmal, und der bezogene Betrag fliesst automatisch ins Teambudget.",
+"teambudget": "Das Budget jedes Teams für die Saison: was es kosten darf und was es einbringt. Grundlage für die Planung und für den Vergleich mit dem Ist.",
+"budgetmatrix": "Plant die Budgets aller Teams nach einheitlichen Regeln statt von Hand. Änderst du einen Ansatz, rechnen alle Teams automatisch neu.",
+"personenbudget": "Legt fest, wer in welchem Team welche Funktion hat und was das kostet. Das ist die Grundlage für alle späteren Auszahlungen.",
+"erfassung": "Hier steht, wie viele Trainings und Spiele effektiv stattgefunden haben. Daraus berechnet die App, was jede Person im Halbjahr bekommt.",
+"auszahlung": "Macht aus den erfassten Einsätzen die Auszahlung pro Halbjahr, inklusive AHV-Abzug. Jede Person bekommt einen korrekten Beleg, die Buchhaltung eine Liste.",
+"personen": "Das Verzeichnis aller Trainer und Funktionäre mit Kontakt- und Auszahlungsdaten. Diese Angaben braucht es für Belege, Mails und Auszahlungen.",
+"teams": "Die Liste aller Teams des Vereins. Teams sind die Grundlage für Budgets, Zuordnungen und Spesen.",
+"funktionen": "Beschreibt die Aufgaben im Verein, zum Beispiel Trainer, Koordinator oder Schiri, und wie jede entschädigt wird. Daraus rechnet die App die Beträge.",
+"anmeldungen": "Neue Mitglieder, Trainer und Funktionäre melden sich online an statt mit einem Papierformular. Du bekommst alle Angaben geordnet wie in Club Corner und arbeitest sie mit einer Checkliste ab.",
+"benutzer": "Regelt, wer die App benutzen darf und was er oder sie sieht. Hier lädst du neue Personen ein und schützt heikle Daten mit 2FA.",
+"einstellungen": "Die Grundeinstellungen, die überall in der App gelten: Ansätze, Listen, Mailversand und Datenimport. Meist braucht es sie nur einmal pro Saison.",
+"sportchef": "Jeder Sportchef sieht damit nur seine eigenen Teams. Das macht die Listen kürzer und die Exporte passend für seinen Bereich.",
+"menue": "Tipps, wie du dich in der App schnell zurechtfindest, am Computer und am Handy."
+};
+const HILFE_ZWECK_TR = {
+"start": "FCF Staff ist die App des Vereins für dich als Trainer oder Funktionär. Hier erfasst du Spesen, siehst dein Geld und deine Teams.",
+"mein": "Deine Startseite. Alles, was du regelmässig brauchst, findest du hier.",
+"rueckmeldung": "Etwas funktioniert nicht, oder du hast eine Idee? So erreichst du den Admin direkt.",
+"app": "So öffnest du FCF Staff mit einem Tipp, wie eine normale App.",
+"teamseite": "Hier siehst du alles zu deinem Team: wer dazugehört und wie viel Geld das Team zur Verfügung hat.",
+"spesen": "So bekommst du Geld zurück, das du fürs Team ausgelegt hast. Ein Foto der Quittung genügt.",
+"gutschein": "Der Verein bezahlt deine Trainer-Kleider. Mit dem Gutschein holst du sie im Shop, ohne selbst zu bezahlen.",
+"material": "Hält fest, welches Material der Verein hat und welches Team was bekommt.",
+"personenbudget": "Zeigt, wie viel du in der Saison voraussichtlich bekommst und wie das berechnet wird.",
+"erfassung": "Deine Trainings und Spiele bestimmen, wie viel du bekommst. Hier kannst du sie kontrollieren.",
+"auszahlung": "Hier findest du deine Abrechnungen. Den Beleg brauchst du zum Beispiel für die Steuererklärung.",
+"personen": "Deine Kontakt- und Bankdaten. Ohne IBAN kann dir der Verein nichts auszahlen."
+};
+const hilfeZweck = (id, tr) => { const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id]; return z ? `<p class="hilfezweck"><b>Wofür?</b> ${esc(z)}</p>` : ''; };
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
     const ok = v => !v || v !== 'material' || matChef();
     const l = HILFE_TR.filter(([, , , v]) => ok(v));
     return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten.<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
       l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
-        <ol style="margin:0;padding-left:22px;line-height:1.8">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
+        ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
   }
   const l = HILFE.filter(([, , , v]) => !v || (NAV.flatMap(([, it]) => it).some(([id]) => id === v)));
   const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
   const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
-    <ol style="margin:0;padding-left:20px;line-height:1.6">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
+    ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
   return pageTop('Hilfe', false) + `<div style="display:grid;grid-template-columns:minmax(180px,230px) 1fr;gap:16px;align-items:start" class="hilfegrid">
     <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${menu}</nav><div>${teile}
     ${feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen oder Ideen? Melde dich beim Admin.</p>'}</div></div>
