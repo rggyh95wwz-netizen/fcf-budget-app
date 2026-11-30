@@ -570,3 +570,39 @@ begin
 end $$;
 revoke all on function mfa_zuruecksetzen(text) from public, anon;
 grant execute on function mfa_zuruecksetzen(text) to authenticated;
+
+-- ===== Zwei-Faktor erst bei heiklen Daten («Step-up», 2026-11-30) =====
+-- Anmeldung normal mit Mail-Code. Für Zugänge mit benutzer.mfa braucht es den zweiten Code (Sitzung «aal2») nur für:
+-- private Personendaten (IBAN, AHV, Adresse, Geburtsdatum), Neuanmeldungen inkl. Ausweis/Foto und Änderungen an Benutzern/Rollen.
+create or replace function aal_ok() returns boolean language sql stable security definer set search_path = public as $$
+  select not (select mfa_noetig())
+$$;
+-- Die generelle Sperre aus dem ersten Schritt wieder aufheben (app_email/echt_admin wie vorher)
+create or replace function app_email() returns text language sql stable security definer set search_path = public as $$
+  select coalesce((select a.ziel_email from ansicht_als a where a.admin_email = lower(auth.jwt() ->> 'email') and a.seit > now() - interval '2 hours' and (select echt_admin())), auth.jwt() ->> 'email')
+$$;
+create or replace function echt_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from benutzer where lower(email) = lower(auth.jwt() ->> 'email') and aktiv and rolle in ('admin', 'geschaeftsstelle'))
+$$;
+-- Einschränkende Regeln (restrictive: gelten zusätzlich zu allen anderen)
+drop policy if exists mfa_privat on personen_privat;
+create policy mfa_privat on personen_privat as restrictive for all to authenticated using ((select aal_ok())) with check ((select aal_ok()));
+drop policy if exists mfa_anmeldungen on anmeldungen;
+create policy mfa_anmeldungen on anmeldungen as restrictive for all to authenticated using ((select aal_ok())) with check ((select aal_ok()));
+drop policy if exists mfa_benutzer_neu on benutzer;
+create policy mfa_benutzer_neu on benutzer as restrictive for insert to authenticated with check ((select aal_ok()));
+drop policy if exists mfa_benutzer_aendern on benutzer;
+create policy mfa_benutzer_aendern on benutzer as restrictive for update to authenticated using ((select aal_ok())) with check ((select aal_ok()));
+drop policy if exists mfa_benutzer_entfernen on benutzer;
+create policy mfa_benutzer_entfernen on benutzer as restrictive for delete to authenticated using ((select aal_ok()));
+drop policy if exists mfa_anmeldungen_dateien on storage.objects;
+create policy mfa_anmeldungen_dateien on storage.objects as restrictive for all to authenticated
+  using (bucket_id <> 'anmeldungen' or (select aal_ok())) with check (bucket_id <> 'anmeldungen' or (select aal_ok()));
+-- Zurücksetzen der Authenticator-App nur mit zweitem Code
+create or replace function mfa_zuruecksetzen(p_email text) returns integer language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not ((select echt_admin()) and (select aal_ok())) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  delete from auth.mfa_factors where user_id in (select id from auth.users where lower(email) = lower(p_email));
+  get diagnostics n = row_count; return n;
+end $$;

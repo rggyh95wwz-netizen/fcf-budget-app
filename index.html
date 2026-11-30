@@ -614,9 +614,8 @@ async function sbAll(table){
 }
 async function sbLoad(){
   const info = await sbRpc('app_info');
-  if (info?.mfa) { const e = new Error('Zweiter Faktor nötig'); e.mfa = true; throw e; }
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
-  Object.assign(src, {rolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email});
+  Object.assign(src, {rolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email, mfaSperre: !!info.mfa});
   const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
   const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
@@ -726,6 +725,9 @@ async function sbAuthReq(method, path, body){
   if (!r.ok) throw new Error(j.msg || j.message || j.error_description || j.error || r.statusText);
   return j;
 }
+/* Step-up: Wer 2FA hat, meldet sich normal an. IBAN, AHV, Adressen, Neuanmeldungen und Änderungen an Benutzern gibt die Datenbank erst mit dem zweiten Code frei. */
+const MFA_VIEWS = ['personen', 'auszahlung', 'anmeldungen', 'benutzer'];
+const mfaSchloss = (was = 'IBAN, AHV-Nummern, Adressen, Kontaktdaten und Neuanmeldungen sind gesperrt.') => `<div class="notice mfalock">🔒 ${was} Gib dafür den Code aus deiner Authenticator-App ein. <button class="btn sm pri" data-act="mfaFreischalten">Freischalten</button></div>`;
 let mfaLaeuft = false;
 /* Ersatz, falls die QR-Bibliothek nicht lädt: SVG von Supabase direkt einbetten (nur das <svg>, ohne Skripte/Ereignisse) */
 function mfaSvg(roh){
@@ -762,6 +764,7 @@ async function mfaVerify(){
     const ch = await sbAuthReq('POST', `factors/${ui.mfa.factorId}/challenge`);
     const j = await sbAuthReq('POST', `factors/${ui.mfa.factorId}/verify`, {challenge_id: ch.id, code});
     sbStore(j); const neu = !!ui.mfa.neu; ui.mfa = null;
+    if (src) { await openSource({kind: 'sb'}, true); toast(neu ? 'Zwei-Faktor eingerichtet und freigeschaltet' : 'Freigeschaltet'); return; }
     if (neu) toast('Zwei-Faktor eingerichtet');
     await sbOpen();
   } catch(e){ toast(/invalid|expired|totp/i.test(e.message) ? 'Code stimmt nicht oder ist abgelaufen. Bitte den aktuellen Code eingeben.' : 'Bestätigung fehlgeschlagen: ' + e.message); }
@@ -771,15 +774,15 @@ function mfaCard(){
   const kopf = `<div class="card" style="max-width:560px;margin:40px auto"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h2 style="text-align:center">Zweiter Schritt: Authenticator-App</h2>`;
   const fuss = `<p class="hint" style="margin-top:14px">Angemeldet mit ${wer}. Handy verloren? Ein Admin kann die Authenticator-App unter «Benutzer &amp; Einladungen» zurücksetzen.</p></div>`;
   const codeFeld = `<form id="mfaForm" class="form" onsubmit="return false"><label class="full">6-stelliger Code aus der App<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456"></label></form>
-    <div class="toolbar" style="margin-top:12px"><button class="btn pri" data-act="mfaVerify">Bestätigen</button><button class="btn" data-act="sbLogout">Abmelden</button></div>`;
+    <div class="toolbar" style="margin-top:12px"><button class="btn pri" data-act="mfaVerify">Bestätigen</button>${src ? '<button class="btn" data-act="mfaAbbrechen">Abbrechen</button>' : '<button class="btn" data-act="sbLogout">Abmelden</button>'}</div>`;
   if (m.laden) return kopf + '<p class="muted">Lade …</p>' + fuss;
   if (m.fehler) return kopf + `<p class="neg">Zwei-Faktor konnte nicht geladen werden: ${esc(m.fehler)}</p><div class="toolbar"><button class="btn pri" data-act="mfaStart">Nochmals versuchen</button><button class="btn" data-act="sbLogout">Abmelden</button></div>` + fuss;
-  if (m.neu) return kopf + `<p>Für deinen Zugang ist eine zweite Bestätigung nötig. Einmal einrichten, danach fragt die App bei jeder neuen Anmeldung nach dem Code.</p>
+  if (m.neu) return kopf + `<p>Für IBAN, AHV-Nummern, Adressen und Neuanmeldungen braucht dein Zugang eine zweite Bestätigung. Einmal einrichten, danach fragt die App pro Anmeldung einmal nach dem Code, sobald du solche Daten öffnest.</p>
     <ol class="mfasteps"><li>Installiere auf dem Handy eine Authenticator-App, zum Beispiel <b>Microsoft Authenticator</b>, <b>Google Authenticator</b> oder die Passwörter-App auf dem iPhone.</li>
     <li>Scanne in der App diesen QR-Code.${m.neu.uri ? ` Bist du schon auf dem Handy, tippe auf <a href="${esc(m.neu.uri)}">In App öffnen</a>.` : ''}</li><li>Gib den 6-stelligen Code ein, den die App anzeigt.</li></ol>
     ${m.neu.svg ? `<div class="mfaqr" role="img" aria-label="QR-Code für die Authenticator-App">${m.neu.svg}</div>` : '<p class="hint" style="text-align:center">QR-Code konnte nicht angezeigt werden. Bitte den Schlüssel unten von Hand eingeben.</p>'}
     ${m.neu.secret ? `<p class="hint" style="text-align:center">Ohne Kamera: Schlüssel von Hand eingeben<br><code class="mfakey">${esc(m.neu.secret)}</code></p>` : ''}` + codeFeld + fuss;
-  return kopf + `<p>Öffne deine Authenticator-App und gib den Code für <b>FCF Staff</b> ein.</p>` + codeFeld + fuss;
+  return kopf + `<p>${src ? 'Zum Freischalten von IBAN, AHV-Nummern, Adressen und Neuanmeldungen: ' : ''}Öffne deine Authenticator-App und gib den Code für <b>FCF Staff</b> ein.</p>` + codeFeld + fuss;
 }
 async function sbLogout(quiet){
   try { if (src?.vorschau) await sbRpc('ansicht_beenden'); } catch(e){}
@@ -862,8 +865,8 @@ function benEinladen(){
 }
 async function benSet(email, patch){
   const selbst = email === (src.echt || '').toLowerCase();
-  if (patch.mfa && selbst && !await frage('Zwei-Faktor für deinen eigenen Zugang einschalten? Die App lädt danach neu und führt dich durch die Einrichtung. Halte dein Handy mit einer Authenticator-App bereit.')) return benutzerLaden();
-  try { await sb(`benutzer?email=eq.${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(patch)}); toast(patch.mfa ? 'Zwei-Faktor eingeschaltet. Gilt ab der nächsten Anmeldung.' : 'Gespeichert'); }
+  if (patch.mfa && selbst && !await frage('Zwei-Faktor für deinen eigenen Zugang einschalten? Danach fragt die App nach dem Code aus einer Authenticator-App, sobald du IBAN, AHV-Nummern, Adressen oder Neuanmeldungen öffnest. Ausschalten geht dann nur noch mit diesem Code.')) return benutzerLaden();
+  try { await sb(`benutzer?email=eq.${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(patch)}); toast(patch.mfa ? 'Zwei-Faktor eingeschaltet' : 'Gespeichert'); }
   catch(e){ toast(e.message); }
   if ('mfa' in patch && selbst) return openSource({kind: 'sb'}, true);
   benutzerLaden();
@@ -2087,7 +2090,7 @@ function gsTeamKarte(s, t){
 const HILFE = [
   ['start', '🚀', 'Erste Schritte', '', 'Anmelden und zurechtfinden', [
     'Öffne die App und gib deine E-Mail ein. Du bekommst einen 6-stelligen Code per Mail, den gibst du ein. Fertig, kein Passwort nötig.',
-    'Ist für deinen Zugang Zwei-Faktor eingeschaltet, fragt die App danach zusätzlich nach dem Code aus deiner Authenticator-App. Beim ersten Mal scannst du dafür einen QR-Code.',
+    'Ist für deinen Zugang Zwei-Faktor eingeschaltet, sind IBAN, AHV-Nummern, Adressen und Neuanmeldungen zuerst mit 🔒 gesperrt. «Freischalten» fragt nach dem Code aus deiner Authenticator-App, danach ist alles offen, bis du dich abmeldest. Beim ersten Mal scannst du dafür einen QR-Code.',
     'Links ist das Menü. Oben rechts wählst du die Saison (z. B. 2026/27). Saison und Halbjahr stellen sich beim Anmelden nach dem Datum ein.',
     'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
     'Rollen: Admin sieht und darf alles. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Trainer sehen nur ihre Teams und ihre eigenen Beträge. Shop sieht nur «Gutschein einlösen». Geschäftsstelle darf alles wie ein Admin und bekommt zusätzlich die Mail bei jeder neuen Anmeldung.']],
@@ -2163,7 +2166,7 @@ const HILFE = [
     'Status: «drin» = hat sich schon angemeldet, «eingeladen» = Mail verschickt, «noch nie» = weder noch.',
     'Einladen: mit dem Filter z. B. «Noch nicht eingeladen» wählen, Häkchen setzen, «✉ Einladung senden». Wer schon eingeladen, aber nie angemeldet ist, bekommt automatisch eine «Erinnerung».',
     '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).',
-    'Spalte «2FA» (Zwei-Faktor): Häkchen setzen, dann braucht diese Person nach dem Mail-Code zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Beim nächsten Login richtet sie die App mit einem QR-Code ein. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist. Ohne den zweiten Code sieht die Person keine Daten.']],
+    'Spalte «2FA» (Zwei-Faktor): Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
   ['einstellungen', '⚒', 'Einstellungen & Mailversand', 'einstellungen', 'Verein, Ansätze, Listen, Import, Mail, Daten', [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Club Corner Import, Mailversand, Daten.',
     'Listen & Saisons: unter «Zuständigkeit Sportchef» legst du pro Team fest, welcher Sportchef zuständig ist. Das steuert den Sportchef-Filter.',
@@ -2844,7 +2847,7 @@ V.funktionen = () => pageTop('Funktionen', false) + `<div class="card"><h2>Funkt
       {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="fktEdit" data-id="${r.id}">bearbeiten</button>`},
     ], D.funktionen)}</div>`;
 
-V.benutzer = () => src?.kind === 'sb' && istAdmin() ? pageTop('Benutzer & Einladungen', false) + '<div class="card" id="benutzerCard"><h2>Benutzer &amp; Rollen</h2><p class="muted">Lade …</p></div>' : pageTop('Benutzer', false) + '<div class="card empty">Nur für Admins.</div>';
+V.benutzer = () => src?.kind === 'sb' && istAdmin() && src.mfaSperre ? pageTop('Benutzer & Einladungen', false) : src?.kind === 'sb' && istAdmin() ? pageTop('Benutzer & Einladungen', false) + '<div class="card" id="benutzerCard"><h2>Benutzer &amp; Rollen</h2><p class="muted">Lade …</p></div>' : pageTop('Benutzer', false) + '<div class="card empty">Nur für Admins.</div>';
 V.einstellungen = () => {
   const v = D.verein, E = D.einstellungen;
   const tabs = [['verein', 'Verein & Ansätze'], ['listen', 'Listen & Saisons'], ...(!readOnly() && (src?.kind !== 'sb' || istAdmin()) ? [['import', 'Club Corner Import']] : []), ...(src?.kind === 'sb' && istAdmin() ? [['mail', 'Mailversand']] : []), ['daten', 'Daten']];
@@ -3090,7 +3093,7 @@ function anmStatusNeu(a){
   const [n, m] = anmFortschritt(a);
   return n === m ? 'erledigt' : a.status === 'rueckfrage' ? 'rueckfrage' : n ? 'in_arbeit' : 'neu';
 }
-V.anmeldungen = () => anmDarf() ? pageTop('Neuanmeldungen', false) + '<div class="card" id="anmCard"><p class="muted">Lade …</p></div>' : pageTop('Neuanmeldungen', false) + '<div class="card empty">Nur für Admins und die Geschäftsstelle.</div>';
+V.anmeldungen = () => anmDarf() && src.mfaSperre ? pageTop('Neuanmeldungen', false) : anmDarf() ? pageTop('Neuanmeldungen', false) + '<div class="card" id="anmCard"><p class="muted">Lade …</p></div>' : pageTop('Neuanmeldungen', false) + '<div class="card empty">Nur für Admins und die Geschäftsstelle.</div>';
 async function anmLaden(){
   if (!$('#anmCard')) return;
   try { ui.anmRows = (await sb('anmeldungen?select=*')).sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt))); }
@@ -3314,6 +3317,7 @@ function personEdit(id){
     const body = $('#dlgBody');
     if (istTrainer()) { ['ahvPflicht', 'eintritt', 'aktiv'].forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelector('p.hint.full')?.remove(); body.querySelectorAll('[name]').forEach(el => { if (!SB_PRIVAT.includes(el.name)) el.disabled = true; }); $('#dlgFoot [value=del]')?.remove(); body.insertAdjacentHTML('afterbegin', '<p class="hint full">Du kannst deine Adresse, Kontaktdaten und IBAN anpassen. Für andere Änderungen bitte beim Admin melden.</p>'); }
     else if (!istAdmin()) { SB_PRIVAT.forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); }
+    else if (src.mfaSperre) { SB_PRIVAT.forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelector('.form')?.insertAdjacentHTML('afterbegin', `<div class="full">${mfaSchloss('Adresse, Kontakt, IBAN und AHV-Nr. sind gesperrt.')}</div>`); }
   }
 }
 
@@ -3879,7 +3883,7 @@ function render(){
   const scroll = $('.tw')?.scrollTop;
   const ro = src?.kind === 'sb' && istTrainer() && !TRAINER_EDIT.includes(ui.view);
   $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef');
-  $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : (conflict ? conflictCard() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
+  $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
@@ -3940,7 +3944,7 @@ document.addEventListener('click', e => {
     printAlle: () => { const s = S(); const l = personenMitBetrag(s, ui.hj).filter(x => match('az', pname(x.p), x.p.ort)); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
     printListe: () => { const s = S(); const l = personenMitBetrag(s, ui.hj); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}`); },
     pauschOk: () => { const s = S(); let c = 0; s.zuordnungen.filter(z => art(z) === 'pauschal' && num(z['pauschale' + ui.hj])).forEach(z => { const e = s.erfassung[ui.hj][z.id] ||= {}; if (!e.ok) { e.ok = true; c++; } }); persist(); render(); toast(`${c} Pauschalen bestätigt`); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
