@@ -81,7 +81,9 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const { data: p } = b.personId ? await db.from("personen").select("vorname").eq("id", b.personId).maybeSingle() : { data: null };
     const link = origin;
     const was: Record<string, string[]> = {
-      trainer: ["dein Team, den Staff und das Teambudget sehen", "Teamspesen mit Foto der Quittung erfassen", "deine Einsätze, dein Budget und deine Belege pro Halbjahr ansehen", "Gutscheine für die Trainer-Ausstattung erhalten"],
+      trainer: ["dein Team, den Staff und das Teambudget sehen", "Teamspesen mit Foto der Quittung erfassen", "bei den Teams G bis D deine Spielerinnen und Spieler pro Halbjahr bewerten", "deine Einsätze, dein Budget und deine Belege pro Halbjahr ansehen", "Gutscheine für die Trainer-Ausstattung erhalten"],
+      funktionaer: ["deine Teams und deine Funktionen sehen", "Spesen mit Foto der Quittung erfassen", "deine Einsätze, dein Budget und deine Belege pro Halbjahr ansehen"],
+      vorstand: ["alle Teams, Budgets, Spesen und Auszahlungen ansehen (nur lesen, ohne private Personendaten)"],
       sportchef: ["alle Teams, Budgets und Zuteilungen verwalten", "Teamspesen prüfen und freigeben", "Gutscheine für die Trainer-Ausstattung ausstellen"],
       admin: ["alles verwalten, inklusive Auszahlungen und Benutzer"],
       shop: ["Gutscheine der Trainer prüfen und als bezogen markieren"],
@@ -154,7 +156,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
   } },
 
   // Rückmeldung aus der App (Fehler, Vorschlag, Frage) an alle aktiven Admins. Jede Rolle darf senden, max. 10 pro Stunde.
-  feedback: { rollen: ["admin", "sportchef", "trainer", "shop", "geschaeftsstelle"], bauen: async ({ db, body, info }) => {
+  feedback: { rollen: ["admin", "sportchef", "vorstand", "trainer", "funktionaer", "shop", "geschaeftsstelle"], bauen: async ({ db, body, info }) => {
     const ARTEN: Record<string, string> = { fehler: "Fehler", vorschlag: "Vorschlag", frage: "Frage" };
     const art = ARTEN[String(body.art)] || "Rückmeldung", text = String(body.text || "").trim().slice(0, 5000);
     if (text.length < 3) throw new Fehler(400, "Bitte kurz beschreiben");

@@ -673,3 +673,45 @@ begin
 end $$;
 drop trigger if exists spieler_inaktiv_trg on spieler;
 create trigger spieler_inaktiv_trg before insert or update on spieler for each row execute function spieler_inaktiv_seit();
+
+-- ===== Rollen Funktionär und Vorstand (2026-11-30) =====
+-- Rollen Funktionär und Vorstand (2026-11-30). Im Supabase SQL Editor einmal ausführen.
+-- Funktionär: wie Trainer (eigene Teams, eigene Einsätze und Belege), aber keine Spielerbewertung.
+-- Vorstand: sieht alles wie die Sportleitung, ändert nichts. Nicht sichtbar: IBAN/AHV (personen_privat), Spielerbewertung, Benutzer, Neuanmeldungen, Protokoll.
+
+alter table benutzer drop constraint if exists benutzer_rolle_check;
+alter table benutzer add constraint benutzer_rolle_check check (rolle in ('admin', 'sportchef', 'trainer', 'funktionaer', 'vorstand', 'shop', 'geschaeftsstelle'));
+
+create or replace function ist_vorstand() returns boolean language sql stable set search_path = public as $$ select coalesce(app_rolle() = 'vorstand', false) $$;
+revoke all on function ist_vorstand() from public, anon;
+grant execute on function ist_vorstand() to authenticated;
+
+-- Vorstand: nur lesen
+do $$ declare t text; begin
+  foreach t in array array['ausgaben', 'belege', 'erfassung', 'gutscheine', 'material_buchungen', 'personen', 'spesen_abr', 'team_eckdaten', 'teambudget', 'zuordnungen'] loop
+    execute format('drop policy if exists vorstand_lesen on %I', t);
+    execute format('create policy vorstand_lesen on %I for select to authenticated using ((select ist_vorstand()))', t);
+  end loop;
+end $$;
+drop policy if exists belege_vorstand_lesen on storage.objects;
+create policy belege_vorstand_lesen on storage.objects for select to authenticated using (bucket_id = 'belege' and (select public.ist_vorstand()));
+
+create or replace function team_besetzung() returns table ("saisonId" text, "teamId" text, "personId" text, vorname text, nachname text, rolle text, funktion text)
+  language sql stable security definer set search_path = public as $$
+  select z."saisonId", z."teamId", z."personId", p.vorname, p.nachname, z.rolle, f.name
+  from zuordnungen z left join personen p on p.id = z."personId" left join funktionen f on f.id = z."funktionId"
+  where (select ist_benutzer()) and ((select ist_leitung()) or (select ist_vorstand()) or z."teamId" in (select app_teams()))
+$$;
+
+-- Spielerbewertung: nur Rolle Trainer (plus Sportchef/Admin über die Regel «leitung»)
+drop policy if exists trainer_lesen on spieler;
+create policy trainer_lesen on spieler for select to authenticated using ((select app_rolle()) = 'trainer' and "teamId" in (select app_teams()));
+drop policy if exists trainer_lesen on bewertungen;
+drop policy if exists trainer_neu on bewertungen;
+drop policy if exists trainer_aendern on bewertungen;
+create policy trainer_lesen on bewertungen for select to authenticated using ((select app_rolle()) = 'trainer' and "spielerId" in (select team_spieler()));
+create policy trainer_neu on bewertungen for insert to authenticated
+  with check ((select app_rolle()) = 'trainer' and "spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())));
+create policy trainer_aendern on bewertungen for update to authenticated
+  using ((select app_rolle()) = 'trainer' and "spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())))
+  with check ((select app_rolle()) = 'trainer' and "spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())));

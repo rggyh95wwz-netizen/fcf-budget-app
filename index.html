@@ -144,7 +144,7 @@ dialog.breit{width:min(1040px,96vw)}
 #main.r-trainer [data-f=ok],#main.r-trainer [data-f=manuell],#main.r-trainer [data-f=korrektur],
 #main.r-sportchef [data-beleg],#main.r-sportchef [data-set]{pointer-events:none;opacity:.75;border-color:transparent;background:transparent}
 #main.ro [data-act=zuEdit],#main.ro [data-act=teamEdit],#main.ro [data-act=teamDetail],#main.ro [data-act=fktEdit],#main.ro [data-act=saisonNeu],#main.ro [data-act=saisonEdit],
-#main.r-trainer [data-act=pauschOk],#main.r-trainer [data-act=csvPersonen],#main.r-trainer .stamm,#main.r-trainer [data-act=personEdit]:not([data-id]){display:none!important}
+#main.r-vorstand .btn.primary,#main.r-vorstand [data-act$=Neu],#main.r-vorstand [data-act$=Edit]:not([data-act=personEdit]),#main.r-trainer [data-act=pauschOk],#main.r-trainer [data-act=csvPersonen],#main.r-trainer .stamm,#main.r-trainer [data-act=personEdit]:not([data-id]){display:none!important}
 
 dialog::backdrop{background:rgba(10,14,22,.45)}
 dialog header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
@@ -547,7 +547,7 @@ let lastText = {};       // zuletzt gelesener/geschriebener Inhalt pro Datei
 let lastMod = {};        // lastModified pro Datei beim Lesen/Schreiben
 let conflict = null;     // Pfad einer extern geänderten Datei
 let saveTimer = null, saving = false;
-const readOnly = () => src?.kind === 'files' || (src?.kind === 'gh' && !src.push) || !!src?.vorschau;
+const readOnly = () => src?.kind === 'files' || (src?.kind === 'gh' && !src.push) || !!src?.vorschau || (src?.kind === 'sb' && src.rolle === 'vorstand');
 
 function csvCell(v){ if (v === null || v === undefined) return ''; const s = typeof v === 'boolean' ? (v ? 'ja' : 'nein') : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 function toCSV(name, rows){
@@ -597,7 +597,7 @@ const SB_CFG_KEY = 'fcf_budget_sb_cfg_v1', SB_SESS_KEY = 'fcf_budget_sb_v1';
 const sbCfg = () => { try { const c = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null'); if (c?.url && c?.key) return c; } catch(e){} return SB_DEFAULT.url ? SB_DEFAULT : null; };
 let sbSess = (() => { try { return JSON.parse(localStorage.getItem(SB_SESS_KEY) || 'null'); } catch(e){ return null; } })();
 const rolle = () => src?.kind === 'sb' ? src.rolle : 'admin';
-const istTrainer = () => rolle() === 'trainer', istAdmin = () => rolle() === 'admin', istGS = () => src?.kind === 'sb' && rolle() === 'geschaeftsstelle';
+const istTrainer = () => ['trainer', 'funktionaer'].includes(rolle()), istFunktionaer = () => src?.kind === 'sb' && rolle() === 'funktionaer', istVorstand = () => src?.kind === 'sb' && rolle() === 'vorstand', istAdmin = () => rolle() === 'admin', istGS = () => src?.kind === 'sb' && rolle() === 'geschaeftsstelle';
 const SB_PRIVAT = ['adresse', 'plz', 'ort', 'email', 'telefon', 'iban', 'ahvNr', 'geburtsdatum'];
 const SB_BASE = ['id', 'anrede', 'vorname', 'nachname', 'ahvPflicht', 'eintritt', 'aktiv', 'notiz', 'ccId', 'ccRollen', 'jsBis', 'jsDiplom'];
 const SB_TABLES = {   // Datei → Tabelle, Schlüssel
@@ -859,9 +859,9 @@ async function benutzerLaden(){
       <div class="toolbar"><input type="search" placeholder="Suchen …" value="${esc(ui.q.ben || '')}" data-benq style="max-width:240px">
         <select data-benf>${BEN_F.map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="sp"></span>
         <button class="btn ${bsel.size ? 'pri' : ''}" data-act="benEinladen" ${bsel.size ? '' : 'disabled'}>✉ Einladung senden${bsel.size ? ` (${bsel.size})` : ''}</button>
-        <button class="btn" data-act="benAlle">Alle Personen mit E-Mail als Trainer</button><button class="btn" data-act="benNeu">+ Zugang</button></div>
+        <button class="btn" data-act="benAlle">Alle Personen mit E-Mail eintragen</button><button class="btn" data-act="benNeu">+ Zugang</button></div>
       <div class="tw"><table><thead><tr><th class="ns" style="width:30px"><input type="checkbox" data-bselall ${alleSel ? 'checked' : ''} title="Alle in der Liste auswählen"></th><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th><th class="ns">Status</th><th class="ns" title="Zwei-Faktor: nach dem Mail-Code zusätzlich der Code aus der Authenticator-App">2FA</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
-      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']])}</td><td>${sel('personId', r.personId, pOpts)}</td>
+      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, ROLLEN_WAHL)}</td><td>${sel('personId', r.personId, pOpts)}</td>
         <td style="white-space:nowrap">${status(r)}</td><td style="white-space:nowrap">${['admin', 'geschaeftsstelle'].includes(r.rolle) ? '<input type="checkbox" checked disabled title="Bei Admin und Geschäftsstelle immer verlangt (Rolle)">' : `<input type="checkbox" data-ben="mfa" ${r.mfa ? 'checked' : ''} title="Zwei-Faktor verlangen">`}${r.mfaApp ? ` <span class="tag pau" title="Authenticator-App ist eingerichtet">App ✓</span> <button class="btn sm" data-act="benMfaReset" data-id="${esc(r.email)}" title="Authenticator-App zurücksetzen (z. B. Handy verloren)">↺</button>` : r.mfa ? ' <span class="tag eins" title="Wird bei der nächsten Anmeldung eingerichtet">offen</span>' : ''}</td><td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
       </tbody></table></div><p class="hint">Neue Personen melden sich mit ihrer E-Mail an. Sie sehen nur Daten, wenn sie hier eingetragen und aktiv sind. Trainer sehen die Teams, in denen sie eine Zuordnung haben. «drin» heisst: hat sich schon mindestens einmal angemeldet.</p>`;
   } catch(e){ el.innerHTML = `<h2>Benutzer &amp; Rollen</h2><p class="neg">${esc(e.message)}</p>`; }
@@ -905,13 +905,19 @@ async function benMfaReset(email){
 }
 function benNeu(){
   const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
-  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', [['trainer', 'Trainer'], ['sportchef', 'Sportchef'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']])}${fs('personId', 'Person', '', pOpts)}</div>`, null,
+  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', ROLLEN_WAHL)}${fs('personId', 'Person', '', pOpts)}</div>`, null,
     async (rv, f) => { if (!f.email) return; try { await sb('benutzer', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{email: f.email.trim().toLowerCase(), rolle: f.rolle, personId: f.personId || null, aktiv: true}])}); toast('Zugang erstellt'); } catch(e){ toast(e.message); } benutzerLaden(); });
 }
+// Vorschlag für neue Zugänge: wer in der aktuellen Saison nur in Teams der Kategorie «Funktionäre» ist, wird Funktionär
+function benRolleVorschlag(pid){
+  const zs = (S()?.zuordnungen || []).filter(z => z.personId === pid);
+  return zs.length && zs.every(z => idx.t[z.teamId]?.kategorie === 'Funktionäre') ? 'funktionaer' : 'trainer';
+}
 async function benAlle(){
-  const rows = D.personen.filter(p => p.email && p.aktiv !== false).map(p => ({email: p.email.trim().toLowerCase(), rolle: 'trainer', personId: p.id, aktiv: true}));
+  const rows = D.personen.filter(p => p.email && p.aktiv !== false).map(p => ({email: p.email.trim().toLowerCase(), rolle: benRolleVorschlag(p.id), personId: p.id, aktiv: true}));
   const uniq = [...new Map(rows.map(r => [r.email, r])).values()];
-  if (!await frage(`${uniq.length} Personen mit E-Mail als Trainer eintragen? Bestehende Zugänge bleiben unverändert.`)) return;
+  const nf = uniq.filter(r => r.rolle === 'funktionaer').length;
+  if (!await frage(`${uniq.length} Personen mit E-Mail eintragen (${uniq.length - nf} als Trainer, ${nf} als Funktionär, je nach Team)? Bestehende Zugänge bleiben unverändert.`)) return;
   try { await sb('benutzer?on_conflict=email', {method: 'POST', headers: {Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify(uniq)}); toast('Zugänge ergänzt'); } catch(e){ toast(e.message); }
   benutzerLaden();
 }
@@ -1190,7 +1196,8 @@ const NAV = [
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen']]],
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
-const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
+const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
+const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand (nur lesen)'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
 const TRAINER_VIEWS = ['mein', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['mein', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
@@ -1219,7 +1226,7 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen'];
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen'] : []);
   return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]) : nav;
 }
 function navListeRoh(){
@@ -1625,7 +1632,7 @@ BM_PARAMS.push(...SP_PARAMS);
 const spAbr = (s, tid, hj) => (s.spesenAbr ||= []).find(a => a.teamId === tid && a.halbjahr === hj);
 const spAbrSet = (s, tid, hj) => spAbr(s, tid, hj) || (s.spesenAbr.push({teamId: tid, halbjahr: hj, status: 'offen'}), spAbr(s, tid, hj));
 const spStatus = (s, tid, hj) => spAbr(s, tid, hj)?.status || 'offen';
-const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef'].includes(rolle());
+const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef', 'vorstand'].includes(rolle());
 const spMeineTeams = s => spLeitung() ? bmTeams(s).filter(t => scOk(t.id)) : [...new Set(s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean);
 const spEintraege = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && a.halbjahr === hj).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
 function spCalc(s, tid, hj){
@@ -2121,7 +2128,7 @@ const HILFE = [
     'iPhone mit Face ID statt Abtippen: Beim Einrichten den QR-Code mit der Kamera scannen und «Bestätigungscode einrichten» wählen (oder in der App «Passwörter» beim Eintrag für die App unter «Bestätigungscode einrichten»). Wichtig ist, dass der Eintrag die Webadresse der App hat (rggyh95wwz-netizen.github.io), sonst schlägt iOS den Code nicht vor. Gibt es noch keinen Eintrag, lege in «Passwörter» einen neuen mit dieser Adresse und deiner E-Mail an. Dann braucht es keine zusätzliche Authenticator-App. Beim «Freischalten» tippst du ins Codefeld, die Tastatur schlägt den Code vor, ein Tipp und Face ID genügen. Auch den Mail-Code beim Login schlägt iOS direkt aus der Mail-App vor. Wichtig: Die Apple-ID selbst muss mit Zwei-Faktor geschützt sein.',
     'Links ist das Menü. Oben rechts wählst du die Saison (z. B. 2026/27). Saison und Halbjahr stellen sich beim Anmelden nach dem Datum ein.',
     'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
-    'Rollen: Admin sieht und darf alles. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Trainer sehen nur ihre Teams und ihre eigenen Beträge. Shop sieht nur «Gutschein einlösen». Geschäftsstelle darf alles wie ein Admin und bekommt zusätzlich die Mail bei jeder neuen Anmeldung.']],
+    'Rollen: Admin sieht und darf alles. Geschäftsstelle darf alles wie ein Admin und bekommt zusätzlich die Mail bei jeder neuen Anmeldung. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Vorstand sieht alles wie ein Sportchef, kann aber nichts ändern, und sieht weder private Personendaten noch die Spielerbewertung. Trainer sehen nur ihre Teams und ihre eigenen Beträge, Trainer der Teams G bis D zusätzlich die Spielerbewertung. Funktionäre (z. B. Vorstand, Koordination, Material) sehen wie Trainer nur ihre Teams und eigenen Beträge, aber keine Spielerbewertung. Shop sieht nur «Gutschein einlösen».']],
   ['dashboard', '◧', 'Dashboard', 'dashboard', 'Überblick über den ganzen Verein', [
     'Zeigt Budget gegenüber Ist nach Bereich, das Personalbudget pro Team und offene Punkte, zum Beispiel fehlende Erfassungen oder Belege.']],
   ['statistik', '▤', 'Statistiken', 'statistik', 'Auswertungen', [
@@ -2134,7 +2141,7 @@ const HILFE = [
     'Die Spalte «Auszahlung» zeigt, wie eine Position bezahlt wird: Lohn (über Beleg), Spesen (Teamspesen-Abrechnung) oder Bezug (der Verein bezahlt direkt).']],
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Spielerinnen und Spieler G bis D pro Halbjahr bewerten (Selektion)', [
     'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams, pro Kriterium eine Zahl von 1 bis 5 antippen. Jede Trainerin und jeder Trainer bewertet einzeln, die Note einer Person ist der Schnitt aller Wertungen. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
-    'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Spieler und Eltern sehen nichts.',
+    'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Trainer von Teams ohne Bewertung, Funktionäre, Vorstand, Shop, Spieler und Eltern sehen die Spielerbewertung gar nicht, auch nicht im Menü.',
     'Spieler kommen aus Club Corner: «⇪ Spieler aus Club Corner» und das Mitgliederverzeichnis (CSV) wählen. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
     'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
     'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind.',
@@ -2203,8 +2210,8 @@ const HILFE = [
     'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
-    'Jeder Zugang hat eine E-Mail, eine Rolle (Trainer, Sportchef, Admin, Geschäftsstelle, Shop) und ist mit einer Person verknüpft.',
-    'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail als Trainer» legt für alle Personen mit E-Mail auf einmal einen Trainer-Zugang an.',
+    'Jeder Zugang hat eine E-Mail, eine Rolle und ist mit einer Person verknüpft. Rollen: Trainer, Funktionär, Sportchef, Vorstand (sieht alles, ändert nichts), Admin, Geschäftsstelle und Shop. Was jede Rolle darf, steht unter «Erste Schritte».',
+    'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail eintragen» legt für alle Personen mit E-Mail auf einmal einen Zugang an: wer in der Saison nur in Teams der Kategorie «Funktionäre» ist, wird Funktionär, alle anderen Trainer. Bestehende Zugänge bleiben, wie sie sind.',
     'Status: «drin» = hat sich schon angemeldet, «eingeladen» = Mail verschickt, «noch nie» = weder noch.',
     'Einladen: mit dem Filter z. B. «Noch nicht eingeladen» wählen, Häkchen setzen, «✉ Einladung senden». Wer schon eingeladen, aber nie angemeldet ist, bekommt automatisch eine «Erinnerung».',
     '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).',
@@ -2321,16 +2328,17 @@ const HILFE_ZWECK_TR = {
 "auszahlung": "Hier findest du deine Abrechnungen. Den Beleg brauchst du zum Beispiel für die Steuererklärung.",
 "personen": "Deine Kontakt- und Bankdaten. Ohne IBAN kann dir der Verein nichts auszahlen."
 };
+// Hilfe zeigt nur Themen, deren Menüpunkt die Person auch hat
+const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => id === v));
 const hilfeZweck = (id, tr) => { const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id]; return z ? `<p class="hilfezweck"><b>Wofür?</b> ${esc(z)}</p>` : ''; };
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
-    const ok = v => !v || v !== 'material' || matChef();
-    const l = HILFE_TR.filter(([, , , v]) => ok(v));
+    const l = HILFE_TR.filter(([, , , v]) => hilfeSichtbar(v));
     return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten.<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
       l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
         ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
   }
-  const l = HILFE.filter(([, , , v]) => !v || (NAV.flatMap(([, it]) => it).some(([id]) => id === v)));
+  const l = HILFE.filter(([id, , , v]) => hilfeSichtbar(v) && !(id === 'sportchef' && istVorstand()));
   const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
   const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
     ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
@@ -3573,7 +3581,7 @@ const bwCfg = () => D.einstellungen.bewertung || {};
 const bwArt = tid => (bwCfg().teams || BW_STD)[tid] || '';
 const bwKrit = art => BW_K.filter(k => (art === 'DA' ? k[3] : k[2]) > 0).map(([key, label, ge, da]) => ({key, label, w: art === 'DA' ? da : ge}));
 function bwNote(werte, art){ let s = 0, w = 0; for (const k of bwKrit(art)) { const v = +werte?.[k.key]; if (!(v >= 1)) return null; s += v * k.w; w += k.w; } return w ? Math.round(s / w * 10) / 10 : null; }
-const bwDarf = () => src?.kind === 'sb' && (spLeitung() || (src.bwOk !== false && bwMeineTeams().length > 0));
+const bwDarf = () => src?.kind === 'sb' && (['admin', 'sportchef'].includes(rolle()) || (rolle() === 'trainer' && src.bwOk !== false && bwMeineTeams().length > 0));
 const bwTeams = () => D.teams.filter(t => t.aktiv !== false && bwArt(t.id));
 const bwMeineTeams = () => spLeitung() ? bwTeams() : spMeineTeams(S()).filter(t => bwArt(t.id));
 const bwPer = () => ui.bwPer || `${S().id}|${ui.hj || 'H1'}`;
@@ -3619,7 +3627,7 @@ const bwPfeil = (n, v) => n == null || v == null ? '' : n > v ? `<span class="po
 V.bewertung = () => {
   const top = pageTop('Spielerbewertung', false);
   if (src?.kind !== 'sb') return top + '<div class="card empty">Die Spielerbewertung gibt es nur mit der Datenbank-Anmeldung.</div>';
-  if (!bwDarf()) return top + '<div class="card empty">Du bist in dieser Saison keinem Team zugeordnet, das bewertet wird (G bis D).</div>';
+  if (!bwDarf()) return top + `<div class="card empty">${rolle() === 'trainer' ? 'Du bist in dieser Saison keinem Team zugeordnet, das bewertet wird (G bis D).' : 'Die Spielerbewertung sehen nur Trainer der bewerteten Teams, Sportchefs und Admins.'}</div>`;
   return top + '<div id="bwBox"><div class="card"><p class="muted">Lade …</p></div></div>';
 };
 async function bwLaden(neu){
@@ -4392,9 +4400,9 @@ function render(){
   if (ANM !== null) return anmRender();
   saveUi(); renderNav();
   const scroll = $('.tw')?.scrollTop;
-  const ro = src?.kind === 'sb' && istTrainer() && !TRAINER_EDIT.includes(ui.view);
-  $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef');
-  $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
+  const ro = src?.kind === 'sb' && ((istTrainer() && !TRAINER_EDIT.includes(ui.view)) || istVorstand());
+  $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef'); $('#main').classList.toggle('r-vorstand', istVorstand());
+  $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : istVorstand() ? '<div class="notice">Vorstand: Du siehst alles, kannst aber nichts ändern.</div>' : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
