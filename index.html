@@ -2163,6 +2163,7 @@ const HILFE = [
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Sonst löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
+    'Früherer Verein: Spielerinnen und Spieler geben an, ob sie schon in einem Verein im In- oder Ausland aktiv waren. Bei «Ja» braucht es letzten Verein und Land, und in der Checkliste erscheint «Transfer mit dem alten Verein geklärt». Bei «Nein» bestätigen sie das ausdrücklich (sonst drohen Bussen).',
     'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
@@ -2945,6 +2946,7 @@ const ANM_STATUS = {neu: ['Neu', 'red'], in_arbeit: ['In Arbeit', 'eins'], rueck
 const ANM_CHECK = [
   ['geprueft', 'Angaben und Ausweis geprüft'],
   ['cc', 'In Club Corner erfasst'],
+  ['transfer', 'Transfer mit dem alten Verein geklärt', a => a.rolle === 'mitglied' && a.daten?.transfer === 'ja'],
   ['pass', 'Spielerpass beantragt', a => a.rolle === 'mitglied'],
   ['nds', 'In NDS-Kurs aufgenommen (J+S)', a => a.rolle === 'mitglied' && anmAlter(a.daten?.geburtsdatum || a.geburtsdatum) >= 0 && anmAlter(a.daten?.geburtsdatum || a.geburtsdatum) < 18],
   ['team', 'Trainer bzw. Sportchef informiert'],
@@ -3027,6 +3029,14 @@ function anmFormHTML(){
       ${f('ahvNr', 'AHV-Nummer', {im: 'numeric', ph: '756.____.____.__', hint: 'Braucht es für Jugend und Sport. Steht auf der Krankenkassenkarte.'})}
       ${f('iban', 'IBAN für die Entschädigung', {cls: 'full', show: 'staff', ph: 'CH.. .... .... .... .... .', hint: 'Für Trainer und Funktionäre, auf dein eigenes Konto'})}
     </div></section>
+    <section class="card" data-show="spieler" data-feld="transfer"><h2>Früherer Verein</h2>
+      <p class="anmds">Wichtig für den Spielerpass: War die Spielerin oder der Spieler schon einmal bei einem Fussballverein in der Schweiz oder im Ausland aktiv (mit Spielerpass oder Lizenz)? Ohne korrekte Angabe drohen dem Verein Bussen.</p>
+      <div class="anmwahl"><label><input type="radio" name="transfer" value="nein"><span><b>Nein</b>, noch nie in einem Verein</span></label><label><input type="radio" name="transfer" value="ja"><span><b>Ja</b>, Wechsel von einem anderen Verein</span></label></div>
+      <div class="anmgrid" data-show="transferJa" style="margin-top:12px">
+        ${f('vorVerein', 'Letzter Verein', {req: true, cls: 'full', ph: 'z. B. FC Weinfelden'})}${f('vorLand', 'Land', {req: true, val: 'Schweiz'})}${f('vorBis', 'Bis wann (Monat/Jahr)', {ph: 'z. B. 06/2026'})}
+      </div>
+      <label class="anmcheck" data-show="transferNein" data-feld="keinVerein" style="margin-top:12px"><input type="checkbox" name="keinVerein"> Ich bestätige, dass die Spielerin oder der Spieler bisher bei keinem Fussballverein in der Schweiz oder im Ausland aktiv war. <b class="req">*</b></label>
+    </section>
     <section class="card"><h2>Ausweis und Foto</h2><p class="hint">Mit dem Handy direkt fotografieren oder ein Bild auswählen. Pass oder ID-Karte gehen beide.</p><div class="anmdateien">
       ${Object.entries(ANM_DATEI).map(([kk, [l, req, h]]) => `<label class="anmdatei" data-feld="f_${kk}"><input type="file" data-datei="${kk}" accept="${kk === 'foto' ? 'image/*' : 'image/*,application/pdf'}"><span class="anmvor" id="vor_${kk}">${kk === 'foto' ? '🙂' : '🪪'}</span><b>${esc(l)}${req ? ' <span class="req">*</span>' : ''}</b><small>${esc(h)}</small></label>`).join('')}
     </div></section>
@@ -3051,12 +3061,13 @@ function anmWerte(){
     email: g('email'), email2: g('email2'), telefon: g('telefon'), handy: g('handy'), adresse: g('adresse'), plz: g('plz'), ort: g('ort'),
     kontakt: {name: g('k_name'), email: g('k_email'), email2: g('k_email2'), telefon: g('k_telefon'), handy: g('k_handy'), adresse: g('k_adresse'), plz: g('k_plz'), ort: g('k_ort')},
     jsNr: g('jsNr'), ahvNr: g('ahvNr'), iban: g('iban'), bemerkung: g('bemerkung'), zustimmung: !!F.querySelector('[name=zustimmung]')?.checked,
-    kodex: !!F.querySelector('[name=kodex]')?.checked, mitarbeit: !!F.querySelector('[name=mitarbeit]')?.checked};
+    kodex: !!F.querySelector('[name=kodex]')?.checked, mitarbeit: !!F.querySelector('[name=mitarbeit]')?.checked,
+    transfer: r('transfer'), vorVerein: g('vorVerein'), vorLand: g('vorLand'), vorBis: g('vorBis'), keinVerein: !!F.querySelector('[name=keinVerein]')?.checked};
 }
 function anmUpdate(){
   const F = $('#anmForm'); if (!F) return;
   const d = anmWerte(), a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18);
-  const an = {eltern: d.ausgefuelltVon === 'eltern', selbst: d.ausgefuelltVon !== 'eltern', staff: ANM_STAFF.includes(d.rolle), spieler: d.rolle === 'mitglied', jung, alt: !jung};
+  const an = {eltern: d.ausgefuelltVon === 'eltern', selbst: d.ausgefuelltVon !== 'eltern', staff: ANM_STAFF.includes(d.rolle), spieler: d.rolle === 'mitglied', transferJa: d.transfer === 'ja', transferNein: d.transfer === 'nein', jung, alt: !jung};
   F.querySelectorAll('[data-show]').forEach(el => { el.hidden = !an[el.dataset.show]; });
 }
 function anmFehler(msg, feld){
@@ -3065,7 +3076,7 @@ function anmFehler(msg, feld){
   if (!feld) return;
   const el = $('#anmForm').querySelector(`[name=${feld}]`)?.closest('label') || $('#anmForm').querySelector(`[data-feld=${feld}]`);
   if (el) { el.classList.add('anmerr'); el.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => el.querySelector('input,select,textarea')?.focus({preventScroll: true}), 400); }
-  if (!el || !['zustimmung', 'kodex', 'mitarbeit'].includes(feld)) setTimeout(() => { if (el) return; $('#anmFehler').scrollIntoView({block: 'center'}); }, 0);
+  if (!el || !['zustimmung', 'kodex', 'mitarbeit', 'keinVerein', 'transfer'].includes(feld)) setTimeout(() => { if (el) return; $('#anmFehler').scrollIntoView({block: 'center'}); }, 0);
 }
 function anmPruefen(d){
   const a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18), mail = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(s);
@@ -3084,6 +3095,12 @@ function anmPruefen(d){
   if (d.kontakt.email2 && !mail(d.kontakt.email2)) return ['Zusätzliche E-Mail der Kontaktperson ist ungültig', 'k_email2'];
   if (d.ahvNr && !anmAhvOk(d.ahvNr)) return ['Die AHV-Nummer stimmt nicht. Sie beginnt mit 756 und hat 13 Ziffern.', 'ahvNr'];
   if (ANM_STAFF.includes(d.rolle) && d.iban && !anmIbanOk(d.iban)) return ['Die IBAN stimmt nicht. Bitte prüfen.', 'iban'];
+  if (d.rolle === 'mitglied') {
+    if (!d.transfer) return ['Bitte angeben, ob schon einmal in einem anderen Fussballverein gespielt wurde', 'transfer'];
+    if (d.transfer === 'ja' && !d.vorVerein) return ['Bitte den letzten Verein angeben', 'vorVerein'];
+    if (d.transfer === 'ja' && !d.vorLand) return ['Bitte das Land des letzten Vereins angeben', 'vorLand'];
+    if (d.transfer === 'nein' && !d.keinVerein) return ['Bitte bestätigen, dass bisher kein Verein im In- oder Ausland', 'keinVerein'];
+  }
   for (const [k, [l, req]] of Object.entries(ANM_DATEI)) if (req && !anmS.files[k]) return [`Bitte ${l} hochladen`, 'f_' + k];
   if (!d.kodex) return ['Bitte den Ehrenkodex akzeptieren', 'kodex'];
   if (d.rolle === 'mitglied' && !d.mitarbeit) return ['Bitte die Mitarbeit im Verein bestätigen', 'mitarbeit'];
@@ -3211,6 +3228,7 @@ function anmDetail(id){
       ${block('Kontaktdaten', [zeile('E-Mail', d.email), zeile('Zusätzliche E-Mail', d.email2), zeile('Telefonnummer', d.telefon), zeile('Handynummer', d.handy), zeile('Adresszeile 1', d.adresse), zeile('Postleitzahl', d.plz), zeile('Stadt', d.ort)])}
       ${block('Zusätzliche Kontaktperson', [zeile('Name', k.name), zeile('E-Mail', k.email), zeile('Zusätzliche E-Mail', k.email2), zeile('Telefonnummer', k.telefon), zeile('Handynummer', k.handy), zeile('Adresszeile 1', k.adresse), zeile('Postleitzahl', k.plz), zeile('Stadt', k.ort)])}
       ${block('Informationen zum Verein', [zeile('J+S-Nummer', d.jsNr), zeile('AHV-Nummer', d.ahvNr), zeile('IBAN', d.iban ? anmIbanFmt(d.iban) : '')])}
+      ${a.rolle === 'mitglied' ? block('Früherer Verein', [zeile('Schon in einem Verein', d.transfer === 'ja' ? 'Ja, Transfer' : d.transfer === 'nein' ? 'Nein' : 'nicht gefragt'), zeile('Letzter Verein', d.vorVerein), zeile('Land', d.vorLand), zeile('Bis', d.vorBis), zeile('Bestätigt', d.keinVerein ? 'kein Verein im In- oder Ausland, ' + new Date(d.keinVerein).toLocaleDateString('de-CH') : '')]) : ''}
       ${block('Beitrittserklärung', [zeile('Ehrenkodex', d.kodex ? 'akzeptiert ' + new Date(d.kodex).toLocaleDateString('de-CH') : ''), zeile('Mitarbeit 4 Std./Jahr', d.mitarbeit ? 'zugesagt ' + new Date(d.mitarbeit).toLocaleDateString('de-CH') : '')])}
       ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung)])}
     </tbody></table></div>

@@ -71,6 +71,15 @@ function pruefen(d: Record<string, any>, teamIds: Set<string>) {
   if (o.iban && !ibanOk(o.iban)) throw new Fehler(400, "IBAN ist ungültig", "iban");
   o.bemerkung = txt(d.bemerkung, 1500);
   o.ausgefuelltVon = d.ausgefuelltVon === "eltern" ? "eltern" : "selbst";
+  if (o.rolle === "mitglied") {
+    o.transfer = d.transfer === "ja" ? "ja" : d.transfer === "nein" ? "nein" : "";
+    if (!o.transfer) throw new Fehler(400, "Bitte angeben, ob schon einmal in einem anderen Fussballverein gespielt wurde", "transfer");
+    o.vorVerein = o.transfer === "ja" ? txt(d.vorVerein, 120) : ""; o.vorLand = o.transfer === "ja" ? txt(d.vorLand, 60) : ""; o.vorBis = o.transfer === "ja" ? txt(d.vorBis, 20) : "";
+    if (o.transfer === "ja" && !o.vorVerein) throw new Fehler(400, "Bitte den letzten Verein angeben", "vorVerein");
+    if (o.transfer === "ja" && !o.vorLand) throw new Fehler(400, "Bitte das Land des letzten Vereins angeben", "vorLand");
+    if (o.transfer === "nein" && d.keinVerein !== true) throw new Fehler(400, "Bitte bestätigen, dass bisher kein Verein im In- oder Ausland", "keinVerein");
+    o.keinVerein = o.transfer === "nein" ? new Date().toISOString() : "";
+  }
   if (d.kodex !== true) throw new Fehler(400, "Bitte den Ehrenkodex akzeptieren", "kodex");
   if (o.rolle === "mitglied" && d.mitarbeit !== true) throw new Fehler(400, "Bitte die Mitarbeit im Verein bestätigen", "mitarbeit");
   if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
