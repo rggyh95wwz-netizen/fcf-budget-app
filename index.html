@@ -2164,7 +2164,7 @@ const HILFE = [
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Sonst löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
     'Früherer Verein: Spielerinnen und Spieler geben an, ob sie schon in einem Verein im In- oder Ausland aktiv waren. Bei «Ja» braucht es letzten Verein und Land, und in der Checkliste erscheint «Transfer mit dem alten Verein geklärt». Bei «Nein» bestätigen sie das ausdrücklich (sonst drohen Bussen).',
-    'Mitgliederbeitrag im Formular (nur Spielerinnen und Spieler): Der Betrag kommt aus der Budget-Matrix, Feld «Mitgliederbeitrag pro Spieler» des gewählten Teams in der laufenden Saison. Ohne Team sieht man die Spanne pro Kategorie. Die Person bestätigt den Beitrag, die Anmeldung zeigt den Betrag und das Datum.',
+    'Mitgliederbeitrag im Formular (nur Spielerinnen und Spieler): feste Jahresbeiträge, Junioren G CHF 300, ab Junioren F und alle Juniorinnen CHF 450, Aktive CHF 500, Senioren CHF 400. Mit gewähltem Team sieht man den genauen Betrag, sonst die Übersicht. Die Person bestätigt den Beitrag, die Anmeldung zeigt den Betrag und das Datum.',
     'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
@@ -3074,14 +3074,12 @@ function anmUpdate(){
   F.querySelectorAll('[data-show]').forEach(el => { el.hidden = !an[el.dataset.show]; });
   const b = $('#anmBeitrag'); if (b) b.innerHTML = anmBeitragText(d.teamId);
 }
-/* Jahresbeitrag aus dem Budget (Feld «Mitgliederbeitrag» der Budget-Matrix): mit Team genau, ohne Team pro Kategorie von/bis */
+/* Jahresbeitrag (feste Ansätze, kommen vom Server pro Team): mit Team genau, sonst die Übersicht */
+const ANM_BEITRAG_TXT = 'Junioren G: CHF 300<br>Ab Junioren F, alle Junioren und Juniorinnen: CHF 450<br>Aktive (Frauen und Herren): CHF 500<br>Senioren: CHF 400';
 function anmBeitragText(teamId){
-  const I = anmS.info || {}, ts = (I.teams || []).filter(t => t.beitrag > 0), sa = I.beitragSaison ? ` (Saison ${esc(I.beitragSaison)})` : '';
-  const t = ts.find(x => x.id === teamId);
-  if (t) return `Jahresbeitrag für ${esc(t.name)}${sa}: <b style="white-space:nowrap;color:var(--text)">CHF ${esc(t.beitrag)}</b>.`;
-  if (!ts.length) return 'Der Jahresbeitrag richtet sich nach dem Team.';
-  const kat = {}; ts.forEach(x => { const k = x.kategorie || 'Weitere'; (kat[k] = kat[k] || []).push(+x.beitrag); });
-  return `Der Jahresbeitrag richtet sich nach dem Team${sa}:<br>` + Object.entries(kat).map(([k, l]) => { const lo = Math.min(...l), hi = Math.max(...l); return `${esc(k)}: CHF ${lo}${hi > lo ? ' bis ' + hi : ''}`; }).join('<br>');
+  const t = ((anmS.info || {}).teams || []).find(x => x.id === teamId && x.beitrag > 0);
+  if (t) return `Jahresbeitrag für ${esc(t.name)}: <b style="white-space:nowrap;color:var(--text)">CHF ${esc(t.beitrag)}</b>.`;
+  return 'Der Jahresbeitrag richtet sich nach dem Team:<br>' + ANM_BEITRAG_TXT;
 }
 function anmFehler(msg, feld){
   $('#anmFehler').textContent = msg || '';
@@ -3243,7 +3241,7 @@ function anmDetail(id){
       ${block('Zusätzliche Kontaktperson', [zeile('Name', k.name), zeile('E-Mail', k.email), zeile('Zusätzliche E-Mail', k.email2), zeile('Telefonnummer', k.telefon), zeile('Handynummer', k.handy), zeile('Adresszeile 1', k.adresse), zeile('Postleitzahl', k.plz), zeile('Stadt', k.ort)])}
       ${block('Informationen zum Verein', [zeile('J+S-Nummer', d.jsNr), zeile('AHV-Nummer', d.ahvNr), zeile('IBAN', d.iban ? anmIbanFmt(d.iban) : '')])}
       ${a.rolle === 'mitglied' ? block('Früherer Verein', [zeile('Schon in einem Verein', d.transfer === 'ja' ? 'Ja, Transfer' : d.transfer === 'nein' ? 'Nein' : 'nicht gefragt'), zeile('Letzter Verein', d.vorVerein), zeile('Land', d.vorLand), zeile('Bis', d.vorBis), zeile('Bestätigt', d.keinVerein ? 'kein Verein im In- oder Ausland, ' + new Date(d.keinVerein).toLocaleDateString('de-CH') : '')]) : ''}
-      ${a.rolle === 'mitglied' ? block('Mitgliederbeitrag', [zeile('Jahresbeitrag', d.beitrag ? `CHF ${d.beitrag}${d.beitragSaison ? ' (Saison ' + d.beitragSaison + ')' : ''}` : (d.beitragOk ? 'je nach Team, noch offen' : '')), zeile('Zur Kenntnis genommen', d.beitragOk ? new Date(d.beitragOk).toLocaleDateString('de-CH') : '')]) : ''}
+      ${a.rolle === 'mitglied' ? block('Mitgliederbeitrag', [zeile('Jahresbeitrag', d.beitrag ? `CHF ${d.beitrag}` : (d.beitragOk ? 'je nach Team, noch offen' : '')), zeile('Zur Kenntnis genommen', d.beitragOk ? new Date(d.beitragOk).toLocaleDateString('de-CH') : '')]) : ''}
       ${block('Beitrittserklärung', [zeile('Ehrenkodex', d.kodex ? 'akzeptiert ' + new Date(d.kodex).toLocaleDateString('de-CH') : ''), zeile('Mitarbeit 4 Std./Jahr', d.mitarbeit ? 'zugesagt ' + new Date(d.mitarbeit).toLocaleDateString('de-CH') : '')])}
       ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung)])}
     </tbody></table></div>
