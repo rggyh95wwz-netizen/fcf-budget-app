@@ -2163,6 +2163,7 @@ const HILFE = [
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Sonst löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
+    'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
     'Jeder Zugang hat eine E-Mail, eine Rolle (Trainer, Sportchef, Admin, Geschäftsstelle, Shop) und ist mit einer Person verknüpft.',
@@ -3029,6 +3030,11 @@ function anmFormHTML(){
     <section class="card"><h2>Ausweis und Foto</h2><p class="hint">Mit dem Handy direkt fotografieren oder ein Bild auswählen. Pass oder ID-Karte gehen beide.</p><div class="anmdateien">
       ${Object.entries(ANM_DATEI).map(([kk, [l, req, h]]) => `<label class="anmdatei" data-feld="f_${kk}"><input type="file" data-datei="${kk}" accept="${kk === 'foto' ? 'image/*' : 'image/*,application/pdf'}"><span class="anmvor" id="vor_${kk}">${kk === 'foto' ? '🙂' : '🪪'}</span><b>${esc(l)}${req ? ' <span class="req">*</span>' : ''}</b><small>${esc(h)}</small></label>`).join('')}
     </div></section>
+    <section class="card"><h2>Beitrittserklärung</h2><p class="anmds">Mit der Anmeldung wirst du Mitglied des FC Frauenfeld. Dafür gilt unser Ehrenkodex.</p>
+      <p><a class="btn" href="ehrenkodex.pdf" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text)">📄 Ehrenkodex lesen (PDF)</a></p>
+      <label class="anmcheck" data-feld="kodex"><input type="checkbox" name="kodex"> Ich akzeptiere den Ehrenkodex des FC Frauenfeld. <b class="req">*</b></label>
+      <div data-show="spieler" style="margin-top:12px"><p class="anmds"><b>Mitarbeit im Verein:</b> Jedes Mitglied des FCF ist bereit, mindestens 4 Stunden pro Jahr aktiv im Verein mitzuhelfen. Bei Kindern hilft die Familie mit.</p>
+      <label class="anmcheck" data-feld="mitarbeit"><input type="checkbox" name="mitarbeit"> Ich bin bereit, aktiv im Verein mitzuhelfen. <b class="req">*</b></label></div></section>
     <section class="card"><h2>Bemerkungen</h2><label class="anmfull"><textarea name="bemerkung" rows="3" maxlength="1500" placeholder="z. B. früherer Verein, Geschwister im Verein, Fragen"></textarea></label></section>
     <section class="card"><h2>Datenschutz</h2><p class="anmds">${esc(I.datenschutz || ANM_DS).replace(/^([^:\n]{2,24}):/gm, '<b>$1:</b>').replace(/\n+/g, '</p><p class="anmds" style="margin-top:-4px">')}</p>
       <label class="anmcheck" data-feld="zustimmung"><input type="checkbox" name="zustimmung"> Ich habe das gelesen und bin einverstanden. <b class="req">*</b></label>
@@ -3044,12 +3050,13 @@ function anmWerte(){
   return {ausgefuelltVon: von, rolle: von === 'eltern' ? 'mitglied' : r('rolle') || 'mitglied', vorname: g('vorname'), nachname: g('nachname'), geburtsdatum: g('geburtsdatum'), teamId: g('teamId'),
     email: g('email'), email2: g('email2'), telefon: g('telefon'), handy: g('handy'), adresse: g('adresse'), plz: g('plz'), ort: g('ort'),
     kontakt: {name: g('k_name'), email: g('k_email'), email2: g('k_email2'), telefon: g('k_telefon'), handy: g('k_handy'), adresse: g('k_adresse'), plz: g('k_plz'), ort: g('k_ort')},
-    jsNr: g('jsNr'), ahvNr: g('ahvNr'), iban: g('iban'), bemerkung: g('bemerkung'), zustimmung: !!F.querySelector('[name=zustimmung]')?.checked};
+    jsNr: g('jsNr'), ahvNr: g('ahvNr'), iban: g('iban'), bemerkung: g('bemerkung'), zustimmung: !!F.querySelector('[name=zustimmung]')?.checked,
+    kodex: !!F.querySelector('[name=kodex]')?.checked, mitarbeit: !!F.querySelector('[name=mitarbeit]')?.checked};
 }
 function anmUpdate(){
   const F = $('#anmForm'); if (!F) return;
   const d = anmWerte(), a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18);
-  const an = {eltern: d.ausgefuelltVon === 'eltern', selbst: d.ausgefuelltVon !== 'eltern', staff: ANM_STAFF.includes(d.rolle), jung, alt: !jung};
+  const an = {eltern: d.ausgefuelltVon === 'eltern', selbst: d.ausgefuelltVon !== 'eltern', staff: ANM_STAFF.includes(d.rolle), spieler: d.rolle === 'mitglied', jung, alt: !jung};
   F.querySelectorAll('[data-show]').forEach(el => { el.hidden = !an[el.dataset.show]; });
 }
 function anmFehler(msg, feld){
@@ -3058,7 +3065,7 @@ function anmFehler(msg, feld){
   if (!feld) return;
   const el = $('#anmForm').querySelector(`[name=${feld}]`)?.closest('label') || $('#anmForm').querySelector(`[data-feld=${feld}]`);
   if (el) { el.classList.add('anmerr'); el.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => el.querySelector('input,select,textarea')?.focus({preventScroll: true}), 400); }
-  if (!el || feld !== 'zustimmung') setTimeout(() => { if (el) return; $('#anmFehler').scrollIntoView({block: 'center'}); }, 0);
+  if (!el || !['zustimmung', 'kodex', 'mitarbeit'].includes(feld)) setTimeout(() => { if (el) return; $('#anmFehler').scrollIntoView({block: 'center'}); }, 0);
 }
 function anmPruefen(d){
   const a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18), mail = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(s);
@@ -3078,6 +3085,8 @@ function anmPruefen(d){
   if (d.ahvNr && !anmAhvOk(d.ahvNr)) return ['Die AHV-Nummer stimmt nicht. Sie beginnt mit 756 und hat 13 Ziffern.', 'ahvNr'];
   if (ANM_STAFF.includes(d.rolle) && d.iban && !anmIbanOk(d.iban)) return ['Die IBAN stimmt nicht. Bitte prüfen.', 'iban'];
   for (const [k, [l, req]] of Object.entries(ANM_DATEI)) if (req && !anmS.files[k]) return [`Bitte ${l} hochladen`, 'f_' + k];
+  if (!d.kodex) return ['Bitte den Ehrenkodex akzeptieren', 'kodex'];
+  if (d.rolle === 'mitglied' && !d.mitarbeit) return ['Bitte die Mitarbeit im Verein bestätigen', 'mitarbeit'];
   if (!d.zustimmung) return ['Bitte den Datenschutz-Hinweis bestätigen', 'zustimmung'];
   return null;
 }
@@ -3202,6 +3211,7 @@ function anmDetail(id){
       ${block('Kontaktdaten', [zeile('E-Mail', d.email), zeile('Zusätzliche E-Mail', d.email2), zeile('Telefonnummer', d.telefon), zeile('Handynummer', d.handy), zeile('Adresszeile 1', d.adresse), zeile('Postleitzahl', d.plz), zeile('Stadt', d.ort)])}
       ${block('Zusätzliche Kontaktperson', [zeile('Name', k.name), zeile('E-Mail', k.email), zeile('Zusätzliche E-Mail', k.email2), zeile('Telefonnummer', k.telefon), zeile('Handynummer', k.handy), zeile('Adresszeile 1', k.adresse), zeile('Postleitzahl', k.plz), zeile('Stadt', k.ort)])}
       ${block('Informationen zum Verein', [zeile('J+S-Nummer', d.jsNr), zeile('AHV-Nummer', d.ahvNr), zeile('IBAN', d.iban ? anmIbanFmt(d.iban) : '')])}
+      ${block('Beitrittserklärung', [zeile('Ehrenkodex', d.kodex ? 'akzeptiert ' + new Date(d.kodex).toLocaleDateString('de-CH') : ''), zeile('Mitarbeit 4 Std./Jahr', d.mitarbeit ? 'zugesagt ' + new Date(d.mitarbeit).toLocaleDateString('de-CH') : '')])}
       ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung)])}
     </tbody></table></div>
     <div><h3>Ausweis und Foto</h3><div class="anmbilder" id="anmBilder">${(a.dateien || []).length ? a.dateien.map(f => `<a class="anmbild" data-pfad="${esc(f.pfad)}" target="_blank" rel="noopener"><span>${f.mime === 'application/pdf' ? '📄' : '⏳'}</span><small>${esc(ANM_DATEI[f.typ]?.[0] || f.typ)}</small></a>`).join('') : `<p class="muted">${a.dateienGeloescht ? 'Gelöscht am ' + esc(new Date(a.dateienGeloescht).toLocaleDateString('de-CH')) : 'Keine Dateien'}</p>`}</div>

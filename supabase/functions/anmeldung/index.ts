@@ -71,7 +71,10 @@ function pruefen(d: Record<string, any>, teamIds: Set<string>) {
   if (o.iban && !ibanOk(o.iban)) throw new Fehler(400, "IBAN ist ungültig", "iban");
   o.bemerkung = txt(d.bemerkung, 1500);
   o.ausgefuelltVon = d.ausgefuelltVon === "eltern" ? "eltern" : "selbst";
+  if (d.kodex !== true) throw new Fehler(400, "Bitte den Ehrenkodex akzeptieren", "kodex");
+  if (o.rolle === "mitglied" && d.mitarbeit !== true) throw new Fehler(400, "Bitte die Mitarbeit im Verein bestätigen", "mitarbeit");
   if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
+  o.kodex = new Date().toISOString(); o.mitarbeit = o.rolle === "mitglied" ? o.kodex : "";
   o.zustimmung = new Date().toISOString(); o.alter = a;
   return o;
 }
