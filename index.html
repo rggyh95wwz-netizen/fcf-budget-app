@@ -2070,10 +2070,10 @@ const HILFE = [
   ['funktionen', '⚙', 'Funktionen', 'funktionen', 'Funktionen und Abrechnungsart', [
     'Jede Funktion rechnet nach Einheiten, als Pauschale oder pro Einsatz ab, mit Spesenanteil in Prozent (z. B. Trainer 25 % Spesen).']],
   ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (Admin und Geschäftsstelle)', [
-    'Neue Spieler, Trainer und Assistenten melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern die IBAN.',
+    'Neue Spieler, Trainer und Funktionäre melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern und Funktionären die IBAN.',
     '«📱 QR-Code & Aushang»: QR-Code für Eltern, auf Wunsch mit vorgewähltem Team. Als PDF-Aushang (A4) oder Bild für WhatsApp und Elternbrief.',
     'Jede neue Anmeldung kommt per Mail an die Admins. In der Liste öffnest du sie: Angaben in der Reihenfolge von Club Corner mit 📋 zum Kopieren, Ausweis und Foto, Checkliste.',
-    'Checkliste: geprüft, in Club Corner erfasst (Mitgliedsnummer eintragen), Spielerpass, Trainer informiert, Beitrag, bei Trainern «Als Person übernehmen», Begrüssungsmail, Ausweis gelöscht. Sind alle Haken gesetzt, ist die Anmeldung erledigt.',
+    'Checkliste: geprüft, in Club Corner erfasst (Mitgliedsnummer eintragen), Spielerpass, Trainer informiert, Beitrag, bei Trainern und Funktionären «Als Person übernehmen», Begrüssungsmail, Ausweis gelöscht. Sind alle Haken gesetzt, ist die Anmeldung erledigt.',
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Spätestens nach 90 Tagen löscht die App sie automatisch. «⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
@@ -2809,8 +2809,9 @@ const fi = (k, l, v, type = 'text') => `<label>${esc(l)}<input type="${type}" ${
    Intern (nur Admin): Ansicht «Neuanmeldungen» mit Checkliste. Ausweis und Foto liegen im privaten Bucket «anmeldungen» und werden nach Erledigung
    gelöscht, spätestens nach 90 Tagen (beim Öffnen der Ansicht). Felder wie Club Corner «Ich bin Mitglied». */
 const ANM = (() => { const q = new URLSearchParams(location.search); return q.has('anmeldung') ? (q.get('anmeldung') || '') : null; })();
-const ANM_ROLLEN = {mitglied: 'Mitglied (Spieler/in)', assistent2: '2. Assistent/in', assistent: 'Assistent/in', trainer: 'Trainer/in'};
-const ANM_STAFF = ['assistent2', 'assistent', 'trainer'];
+const ANM_ROLLEN = {mitglied: 'Mitglied (Spieler/in)', funktionaer: 'Funktionär/in', trainer: 'Trainer/in'};
+const ANM_ROLLEN_ALLE = {...ANM_ROLLEN, assistent2: '2. Assistent/in', assistent: 'Assistent/in'}; /* alte Werte nur zur Anzeige */
+const ANM_STAFF = ['funktionaer', 'trainer', 'assistent2', 'assistent'];
 const ANM_STATUS = {neu: ['Neu', 'red'], in_arbeit: ['In Arbeit', 'eins'], rueckfrage: ['Rückfrage offen', 'eins'], erledigt: ['Erledigt', 'pau'], abgelehnt: ['Abgelehnt', '']};
 const ANM_CHECK = [
   ['geprueft', 'Angaben und Ausweis geprüft'],
@@ -2887,7 +2888,7 @@ function anmFormHTML(){
     <section class="card"><h2>Informationen zum Verein</h2><div class="anmgrid">
       ${f('jsNr', 'J+S-Nummer', {im: 'numeric', hint: 'Falls vorhanden (z. B. von einem J+S-Kurs)'})}
       ${f('ahvNr', 'AHV-Nummer', {im: 'numeric', ph: '756.____.____.__', hint: 'Braucht es für Jugend und Sport. Steht auf der Krankenkassenkarte.'})}
-      ${f('iban', 'IBAN für die Entschädigung', {cls: 'full', show: 'staff', ph: 'CH.. .... .... .... .... .', hint: 'Für Trainer und Assistenten, auf dein eigenes Konto'})}
+      ${f('iban', 'IBAN für die Entschädigung', {cls: 'full', show: 'staff', ph: 'CH.. .... .... .... .... .', hint: 'Für Trainer und Funktionäre, auf dein eigenes Konto'})}
     </div></section>
     <section class="card"><h2>Ausweis und Foto</h2><p class="hint">Mit dem Handy direkt fotografieren oder ein Bild auswählen. Pass oder ID-Karte gehen beide.</p><div class="anmdateien">
       ${Object.entries(ANM_DATEI).map(([kk, [l, req, h]]) => `<label class="anmdatei" data-feld="f_${kk}"><input type="file" data-datei="${kk}" accept="${kk === 'foto' ? 'image/*' : 'image/*,application/pdf'}"><span class="anmvor" id="vor_${kk}">${kk === 'foto' ? '🙂' : '🪪'}</span><b>${esc(l)}${req ? ' <span class="req">*</span>' : ''}</b><small>${esc(h)}</small></label>`).join('')}
@@ -3031,7 +3032,7 @@ function anmListe(){
     ${liste.length ? `<div class="tw"><table><thead><tr><th class="ns">Eingang</th><th class="ns">Name</th><th class="ns">Jahrgang</th><th class="ns">Rolle</th><th class="ns">Team</th><th class="ns">E-Mail</th><th class="ns">Checkliste</th><th class="ns">Status</th></tr></thead><tbody>
       ${liste.map(a => { const [x, y] = anmFortschritt(a), st = ANM_STATUS[a.status] || [a.status, '']; return `<tr data-anm="open" data-id="${esc(a.id)}" style="cursor:pointer">
         <td>${esc(new Date(a.erstellt).toLocaleDateString('de-CH'))}</td><td><span><b>${esc(a.nachname)}</b> ${esc(a.vorname)}${a.daten?.ausgefuelltVon === 'eltern' ? ' <span class="hint">· Eltern</span>' : ''}</span></td><td>${esc(String(a.geburtsdatum || '').slice(0, 4))}</td>
-        <td>${esc(ANM_ROLLEN[a.rolle] || a.rolle || '')}</td><td>${esc(a.teamId ? tname(a.teamId) : '–')}</td><td>${esc(a.email || '')}</td>
+        <td>${esc(ANM_ROLLEN_ALLE[a.rolle] || a.rolle || '')}</td><td>${esc(a.teamId ? tname(a.teamId) : '–')}</td><td>${esc(a.email || '')}</td>
         <td><span class="minibar"><i style="width:${y ? x / y * 100 : 0}%"></i></span>${x}/${y}</td><td><span class="tag ${st[1]}">${esc(st[0])}</span>${(a.dateien || []).length ? ' <span title="Ausweis/Foto vorhanden">🪪</span>' : ''}</td></tr>`; }).join('')}
       </tbody></table></div>` : `<p class="muted">${rows.length ? 'Keine Anmeldungen in dieser Auswahl.' : 'Noch keine Anmeldungen. Mit «📱 QR-Code & Aushang» kannst du den Link verteilen.'}</p>`}
     <p class="hint">Link zum Formular: <a href="${esc(anmLink())}" target="_blank" rel="noopener">${esc(anmLink())}</a>. Ausweis und Foto werden gelöscht, sobald du sie nicht mehr brauchst, spätestens nach 90 Tagen.</p>`;
@@ -3060,7 +3061,7 @@ function anmDetail(id){
   dialog(`${a.vorname} ${a.nachname}`, `<div class="anmdetail">
     <p class="hint" style="margin:0 0 10px"><span class="tag ${st[1]}">${esc(st[0])}</span> Eingang ${esc(new Date(a.erstellt).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}${d.ausgefuelltVon === 'eltern' ? ' · von den Eltern ausgefüllt' : ''}${a.quelle?.startsWith('qr-') ? ' · über QR-Code ' + esc(tname(a.quelle.slice(3))) : ''}</p>
     <div class="anmcols"><div><h3>Angaben <small class="hint">in der Reihenfolge von Club Corner, 📋 kopiert</small></h3><table class="anmtab"><tbody>
-      ${block('Rolle', [zeile('Rolle im Verein', ANM_ROLLEN[a.rolle] || a.rolle), zeile('Team', a.teamId ? tname(a.teamId) : 'Weiss nicht / Probetraining')])}
+      ${block('Rolle', [zeile('Rolle im Verein', ANM_ROLLEN_ALLE[a.rolle] || a.rolle), zeile('Team', a.teamId ? tname(a.teamId) : 'Weiss nicht / Probetraining')])}
       ${block('Persönliche Informationen', [zeile('Vorname', d.vorname), zeile('Nachname', d.nachname), zeile('Geburtstag', anmDatum(d.geburtsdatum) + (d.alter !== undefined ? ` (${anmAlter(d.geburtsdatum)} J.)` : ''))])}
       ${block('Kontaktdaten', [zeile('E-Mail', d.email), zeile('Zusätzliche E-Mail', d.email2), zeile('Telefonnummer', d.telefon), zeile('Handynummer', d.handy), zeile('Adresszeile 1', d.adresse), zeile('Postleitzahl', d.plz), zeile('Stadt', d.ort)])}
       ${block('Zusätzliche Kontaktperson', [zeile('Name', k.name), zeile('E-Mail', k.email), zeile('Zusätzliche E-Mail', k.email2), zeile('Telefonnummer', k.telefon), zeile('Handynummer', k.handy), zeile('Adresszeile 1', k.adresse), zeile('Postleitzahl', k.plz), zeile('Stadt', k.ort)])}
@@ -3127,7 +3128,7 @@ async function anmPerson(a){
   const geb = anmDatum(d.geburtsdatum), felder = {adresse: d.adresse, plz: d.plz, ort: d.ort, email: d.email, telefon: d.handy || d.telefon, iban: d.iban, ahvNr: d.ahvNr, geburtsdatum: geb, ccId: a.ccNr || ''};
   let p = D.personen.find(x => norm(x.vorname) === norm(a.vorname) && norm(x.nachname) === norm(a.nachname));
   if (p) { Object.entries(felder).forEach(([k, v]) => { if (v && !p[k]) p[k] = v; }); toast(`${pname(p)} gab es schon: verknüpft, leere Felder ergänzt`); }
-  else { p = {id: uid('p'), anrede: '', vorname: a.vorname, nachname: a.nachname, ...felder, ahvPflicht: 'auto', eintritt: String(new Date().getFullYear()), notiz: `Online-Anmeldung ${new Date(a.erstellt).toLocaleDateString('de-CH')} als ${ANM_ROLLEN[a.rolle]}`, aktiv: true}; D.personen.push(p); toast(`${pname(p)} als Person angelegt`); }
+  else { p = {id: uid('p'), anrede: '', vorname: a.vorname, nachname: a.nachname, ...felder, ahvPflicht: 'auto', eintritt: String(new Date().getFullYear()), notiz: `Online-Anmeldung ${new Date(a.erstellt).toLocaleDateString('de-CH')} als ${ANM_ROLLEN_ALLE[a.rolle] || a.rolle}`, aktiv: true}; D.personen.push(p); toast(`${pname(p)} als Person angelegt`); }
   reindex(); persist();
   await anmPatch(a, {personId: p.id, checkliste: anmHaken(a, 'app')}).catch(e => toast('Nicht gespeichert: ' + e.message));
   anmDetail(a.id);
@@ -3165,7 +3166,7 @@ function anmAushangHTML(qr, tid, link){
     <img src="logo.png" style="height:34mm;width:auto" alt="">
     <div style="font-size:15pt;color:#c8102e;font-weight:700;margin-top:6mm;letter-spacing:.5px">${esc(v.toUpperCase())}</div>
     <div style="font-size:38pt;font-weight:800;margin-top:4mm;line-height:1.1">Jetzt anmelden</div>
-    <div style="font-size:16pt;margin-top:3mm;color:#333">${tid ? `für <b>${esc(tname(tid))}</b>` : 'als Spieler/in, Trainer/in oder Assistent/in'}</div>
+    <div style="font-size:16pt;margin-top:3mm;color:#333">${tid ? `für <b>${esc(tname(tid))}</b>` : 'als Spieler/in, Trainer/in oder Funktionär/in'}</div>
     <img src="${qr}" style="width:95mm;height:95mm;margin-top:10mm;image-rendering:pixelated" alt="">
     <div style="font-size:13pt;margin-top:8mm;text-align:left;line-height:1.7">
       <div><b style="color:#c8102e">1</b>&nbsp; QR-Code mit der Handy-Kamera scannen</div>

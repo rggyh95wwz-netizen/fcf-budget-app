@@ -12,8 +12,8 @@ const antwort = (status: number, body: unknown) => new Response(JSON.stringify(b
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 class Fehler extends Error { constructor(public status: number, msg: string, public feld = "") { super(msg); } }
 
-export const ROLLEN: Record<string, string> = { mitglied: "Mitglied (Spieler/in)", assistent2: "2. Assistent/in", assistent: "Assistent/in", trainer: "Trainer/in" };
-const STAFF = ["assistent2", "assistent", "trainer"];
+export const ROLLEN: Record<string, string> = { mitglied: "Mitglied (Spieler/in)", funktionaer: "Funktionär/in", trainer: "Trainer/in" };
+const STAFF = ["funktionaer", "trainer"];
 const DATEIEN: Record<string, { label: string; pflicht: boolean; pdf: boolean }> = {
   ausweisVorne: { label: "Ausweis Vorderseite", pflicht: true, pdf: true },
   ausweisHinten: { label: "Ausweis Rückseite", pflicht: false, pdf: true },
