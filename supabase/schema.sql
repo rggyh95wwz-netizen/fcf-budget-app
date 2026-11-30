@@ -477,3 +477,10 @@ alter table benutzer add constraint benutzer_rolle_check check (rolle in ('admin
 create policy geschaeftsstelle on anmeldungen for all to authenticated using ((select app_rolle()) = 'geschaeftsstelle') with check ((select app_rolle()) = 'geschaeftsstelle');
 create policy anmeldungen_gs_lesen on storage.objects for select to authenticated using (bucket_id = 'anmeldungen' and (select public.app_rolle()) = 'geschaeftsstelle');
 create policy anmeldungen_gs_loeschen on storage.objects for delete to authenticated using (bucket_id = 'anmeldungen' and (select public.app_rolle()) = 'geschaeftsstelle');
+-- 2026-11-30: Geschäftsstelle hat alle Rechte eines Admins (app_rolle liefert 'admin'); die echte Rolle in benutzer steuert nur die Anmelde-Meldung
+create or replace function public.app_rolle() returns text language sql stable security definer set search_path to 'public' as $$
+  select case when rolle = 'geschaeftsstelle' then 'admin' else rolle end from benutzer where lower(email) = (select lower(app_email())) and aktiv
+$$;
+create or replace function public.echt_admin() returns boolean language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from benutzer where lower(email) = lower(auth.jwt() ->> 'email') and aktiv and rolle in ('admin', 'geschaeftsstelle'))
+$$;

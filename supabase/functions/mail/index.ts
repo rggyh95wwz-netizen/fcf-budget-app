@@ -82,7 +82,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       sportchef: ["alle Teams, Budgets und Zuteilungen verwalten", "Teamspesen prüfen und freigeben", "Gutscheine für die Trainer-Ausstattung ausstellen"],
       admin: ["alles verwalten, inklusive Auszahlungen und Benutzer"],
       shop: ["Gutscheine der Trainer prüfen und als bezogen markieren"],
-      geschaeftsstelle: ["neue Mitglieder-Anmeldungen ansehen und mit der Checkliste abarbeiten", "Rückfragen und Begrüssungsmails an neue Mitglieder schicken"],
+      geschaeftsstelle: ["alles verwalten wie ein Admin, inklusive Auszahlungen und Benutzer", "neue Mitglieder-Anmeldungen bearbeiten (bei jeder Anmeldung bekommst du eine Mail)"],
     };
     const punkte = was[b.rolle] || was.trainer;
     const notiz = String(body.notiz || "").trim().slice(0, 1000), ab = String(body.absender || info.email);
