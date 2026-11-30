@@ -151,7 +151,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
   } },
 
   // Rückmeldung aus der App (Fehler, Vorschlag, Frage) an alle aktiven Admins. Jede Rolle darf senden, max. 10 pro Stunde.
-  feedback: { rollen: ["admin", "sportchef", "trainer", "shop"], bauen: async ({ db, body, info }) => {
+  feedback: { rollen: ["admin", "sportchef", "trainer", "shop", "geschaeftsstelle"], bauen: async ({ db, body, info }) => {
     const ARTEN: Record<string, string> = { fehler: "Fehler", vorschlag: "Vorschlag", frage: "Frage" };
     const art = ARTEN[String(body.art)] || "Rückmeldung", text = String(body.text || "").trim().slice(0, 5000);
     if (text.length < 3) throw new Fehler(400, "Bitte kurz beschreiben");
