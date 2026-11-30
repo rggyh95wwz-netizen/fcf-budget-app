@@ -624,14 +624,15 @@ create table if not exists spieler (
   "teamId" text, "ccTeam" text, aktiv boolean not null default true,
   "inaktivSeit" date, geaendert timestamptz default now());
 
--- Bewertungen: eine pro Spieler und Halbjahr, Werte 1 bis 5 pro Kriterium
+-- Bewertungen: jede Trainerin und jeder Trainer bewertet einzeln (eine Zeile pro Spieler, Halbjahr und Person), Werte 1 bis 5 pro Kriterium.
+-- Die Note einer Person im Halbjahr ist der Schnitt aller Einzelbewertungen.
 create table if not exists bewertungen (
   "spielerId" text not null references spieler(id) on delete cascade,
   "saisonId" text not null, halbjahr text not null check (halbjahr in ('H1', 'H2')),
   "teamId" text, art text check (art in ('GE', 'DA')),
   werte jsonb not null default '{}', kommentare jsonb not null default '{}', note numeric,
-  von text, geaendert timestamptz default now(),
-  primary key ("spielerId", "saisonId", halbjahr));
+  von text not null, "vonName" text, geaendert timestamptz default now(),
+  primary key ("spielerId", "saisonId", halbjahr, von));
 
 alter table spieler enable row level security;
 alter table bewertungen enable row level security;
@@ -653,13 +654,13 @@ drop policy if exists trainer_lesen on bewertungen;
 drop policy if exists trainer_neu on bewertungen;
 drop policy if exists trainer_aendern on bewertungen;
 create policy leitung on bewertungen for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
--- Trainer sehen auch frühere Bewertungen ihrer Spieler (Entwicklung), schreiben aber nur für ihr Team
+-- Trainer sehen auch frühere Bewertungen ihrer Spieler (Entwicklung, Team-Schnitt), schreiben aber nur ihre eigene Bewertung für ihr Team
 create policy trainer_lesen on bewertungen for select to authenticated using ("spielerId" in (select team_spieler()));
 create policy trainer_neu on bewertungen for insert to authenticated
-  with check ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()));
+  with check ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())));
 create policy trainer_aendern on bewertungen for update to authenticated
-  using ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()))
-  with check ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()));
+  using ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())))
+  with check ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())));
 
 revoke all on spieler, bewertungen from anon;
 grant select, insert, update, delete on spieler, bewertungen to authenticated;

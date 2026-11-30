@@ -187,8 +187,10 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .bwleg{margin:8px 0 0}.bwlt{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3b6fd8;margin-right:4px}.bwlv{display:inline-block;width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 2px var(--muted);margin:0 4px -1px 0}
 .bwnetz polygon.g{fill:none}.bwnetz .np{fill:var(--accent);fill-opacity:.18;stroke:var(--accent);stroke-width:2}.bwnetz .nt{fill:#3b6fd8;fill-opacity:.1;stroke:#3b6fd8;stroke-width:2}.bwnetz .nv{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3}
 .bwnetz text.lp{fill:var(--accent);font-weight:700;font-size:11px}.bwnetz text.lt{fill:#3b6fd8;font-weight:700;font-size:11px}.bwnetz text.lv{fill:var(--muted);font-size:11px}
-@media (max-width:560px){.bwz{grid-template-columns:1fr auto}.bwzl{grid-column:1;grid-row:1}.bwkb{grid-column:2;grid-row:1}.bwcells{grid-column:1/-1;grid-row:2;gap:5px}.bwcells button{flex:1;height:38px;font-size:15px}.bwkt{grid-row:3}}
-.bwtab td{white-space:nowrap}.bwhm{display:inline-block;width:24px;text-align:center;border-radius:5px;font-size:12px;font-weight:600}.bwhm1{background:var(--accentSoft);color:var(--accent)}.bwhm2{background:var(--warnSoft);color:var(--warn)}.bwhm3{background:var(--panel2)}.bwhm4,.bwhm5{background:var(--okSoft);color:var(--ok)}.bwhm5{outline:1px solid var(--ok)}
+@media (max-width:560px){.bwz{grid-template-columns:1fr auto}.bwzl{grid-column:1;grid-row:1}.bwkb{grid-column:2;grid-row:1}.bwcells{grid-column:1/-1;grid-row:2;gap:5px}.bwcells button{flex:1;height:38px;font-size:15px}.bwkt{grid-row:3}.bwprof .bwam{display:none}.bwprof td,.bwprof th{padding-left:5px;padding-right:5px}}
+.bwtab td{white-space:nowrap}.bwprof td,.bwprof th{padding:4px 6px}.bwkomm{font-size:12px;border-left:3px solid var(--line);padding:3px 8px;margin:5px 0}.bwkomm b{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.bwmass{display:grid;grid-template-columns:minmax(90px,140px) 1fr 52px;gap:8px;align-items:center;margin:4px 0;font-size:12px}.bwmass .tr{position:relative;height:10px;background:var(--panel2);border-radius:5px}.bwmass .tr .m{position:absolute;left:50%;top:-2px;width:1px;height:14px;background:var(--muted)}.bwmass .tr .b{position:absolute;top:1px;height:8px;border-radius:4px}
+@media (min-width:900px){dialog:has(.bwprofil){width:min(980px,96vw)}}.bwhm{display:inline-block;width:24px;text-align:center;border-radius:5px;font-size:12px;font-weight:600}.bwhm1{background:var(--accentSoft);color:var(--accent)}.bwhm2{background:var(--warnSoft);color:var(--warn)}.bwhm3{background:var(--panel2)}.bwhm4,.bwhm5{background:var(--okSoft);color:var(--ok)}.bwhm5{outline:1px solid var(--ok)}
 .minibar{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--panel2);vertical-align:middle;overflow:hidden;margin-right:6px}.minibar i{display:block;height:100%;background:var(--accent)}
 
 .empty{padding:30px;text-align:center;color:var(--muted)}
@@ -2131,12 +2133,14 @@ const HILFE = [
     'Jahr: Budget gegenüber Ist pro Person und pro Position, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
     'Die Spalte «Auszahlung» zeigt, wie eine Position bezahlt wird: Lohn (über Beleg), Spesen (Teamspesen-Abrechnung) oder Bezug (der Verein bezahlt direkt).']],
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Spielerinnen und Spieler G bis D pro Halbjahr bewerten (Selektion)', [
-    'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams, pro Kriterium eine Zahl von 1 bis 5 antippen. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
+    'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams, pro Kriterium eine Zahl von 1 bis 5 antippen. Jede Trainerin und jeder Trainer bewertet einzeln, die Note einer Person ist der Schnitt aller Wertungen. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
     'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Spieler und Eltern sehen nichts.',
     'Spieler kommen aus Club Corner: «⇪ Spieler aus Club Corner» und das Mitgliederverzeichnis (CSV) wählen. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
     'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
     'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind.',
     'Im Bewertungsfenster: oben das Netz (rot die Person, blau der Team-Schnitt, gestrichelt das letzte Halbjahr), pro Kriterium der Team-Schnitt als blauer Punkt mit ▲▼, die gewichtete Gesamtnote, das Alter im Team und die Entwicklung über die Halbjahre.',
+    'Auf eine Person tippen öffnet das Profil: Netz gegen Team und Jahrgang, die letzten Halbjahre, jede einzelne Trainer-Wertung mit Datum, alle Kommentare und die Entwicklung. «Selbst bewerten» öffnet das Bewertungsfenster.',
+    'Unten «Teams und Trainer vergleichen»: die Team-Schnitte im Netz (nur Kriterien, die alle Teams haben), Spanne und Stand pro Team. «Massstab der Trainer» zeigt, ob jemand strenger oder grosszügiger bewertet als der Vereins-Schnitt. Aussagekräftig ist vor allem die Abweichung zu Co-Trainern, die dieselben Spieler bewertet haben.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und freigeben', [
     'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
@@ -2249,7 +2253,8 @@ const HILFE_TR = [
     'Einmal pro Halbjahr bewertest du alle Spielerinnen und Spieler deines Teams. Der Balken oben zeigt, wie viele schon fertig sind.',
     'Auf einen Namen tippen, pro Kriterium eine Zahl von 1 bis 5 antippen. Der blaue Punkt ist der Schnitt deines Teams, der graue Rahmen dein Wert vom letzten Halbjahr. 💬 für einen Kommentar, freiwillig.',
     '«Speichern & weiter» öffnet gleich die nächste Person, die noch offen ist.',
-    'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur du und die Sportleitung, nie die Spieler oder Eltern.']],
+    'Sind mehrere im Trainerteam, bewertet jede und jeder selbst. Die Note ist der Schnitt aller Wertungen. Du änderst nur deine eigene Wertung.',
+    'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur die Trainer deines Teams und die Sportleitung, nie die Spieler oder Eltern.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO', [
     'Team und Halbjahr wählen.',
     '«📷 Quittung fotografieren» drücken, dann Betrag und Art eintragen, «Speichern».',
@@ -3579,13 +3584,32 @@ const bwA = a => a == null ? '–' : a.toFixed(1);
 const bwQ = geb => { const m = +String(geb || '').slice(5, 7); return m ? 'Q' + Math.ceil(m / 3) : ''; };
 const BW_MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const bwName = p => `${p.vorname || ''} ${p.nachname || ''}`.trim();
-const bwBew = (sid, per = bwPer()) => (ui.bw?.bew || []).find(b => b.spielerId === sid && bwPerKey(b) === per);
-const bwVerlauf = sid => (ui.bw?.bew || []).filter(b => b.spielerId === sid && b.note != null).sort((a, b) => bwPerKey(a).localeCompare(bwPerKey(b)));
+/* Jede Trainerin, jeder Trainer bewertet einzeln (Zeile pro Person «von»). Die Note im Halbjahr ist der Schnitt aller Einzelbewertungen. */
+const bwIch = () => String(src?.user || '').toLowerCase();
+const bwMw = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const bwEinzel = (sid, per = bwPer()) => (ui.bw?.bew || []).filter(b => b.spielerId === sid && bwPerKey(b) === per && b.note != null);
+const bwMeine = (sid, per = bwPer()) => (ui.bw?.bew || []).find(b => b.spielerId === sid && bwPerKey(b) === per && String(b.von).toLowerCase() === bwIch());
+function bwBew(sid, per = bwPer()){
+  const rs = bwEinzel(sid, per); if (!rs.length) return null;
+  const werte = {}; BW_K.forEach(([k]) => { const v = rs.map(r => r.werte?.[k]).filter(x => x != null).map(Number); if (v.length) werte[k] = bwMw(v); });
+  const [saisonId, halbjahr] = per.split('|');
+  return {spielerId: sid, saisonId, halbjahr, teamId: rs[0].teamId, art: rs[0].art, werte, note: Math.round(bwMw(rs.map(r => +r.note)) * 10) / 10, n: rs.length, rows: rs};
+}
+const bwVerlauf = sid => [...new Set((ui.bw?.bew || []).filter(b => b.spielerId === sid && b.note != null).map(bwPerKey))].sort().map(per => bwBew(sid, per));
 const bwVorher = (sid, per = bwPer()) => bwVerlauf(sid).filter(b => bwPerKey(b) < per).pop();
+// Anzeigename einer bewertenden Person: der zuletzt gespeicherte Name, damit dieselbe Person nicht doppelt erscheint
+function bwVonName(von) {
+  const v = String(von || '').toLowerCase();
+  const r = (ui.bw?.bew || []).filter(b => String(b.von).toLowerCase() === v && b.vonName).sort((a, b) => String(b.geaendert || '').localeCompare(String(a.geaendert || '')))[0];
+  return r?.vonName || v.split('@')[0];
+}
+const bwWer = rows => [...new Set(rows.map(r => String(r.von).toLowerCase()))].map(bwVonName).join(', ');
+const bwZahl = v => v == null ? '–' : Number.isInteger(+v) ? String(v) : (+v).toFixed(1);
 const bwTeamSpieler = tid => (ui.bw?.sp || []).filter(p => p.teamId === tid && p.aktiv !== false).sort((a, b) => bwName(a).localeCompare(bwName(b), 'de'));
 /* Team-Schnitt im gleichen Halbjahr (ohne die Person selbst), pro Kriterium und für die Note */
 function bwTeamSchnitt(tid, per, ohne){
-  const bs = (ui.bw?.bew || []).filter(b => b.teamId === tid && bwPerKey(b) === per && b.spielerId !== ohne && b.note != null), o = {n: bs.length};
+  const ids = [...new Set((ui.bw?.bew || []).filter(b => b.teamId === tid && bwPerKey(b) === per && b.spielerId !== ohne && b.note != null).map(b => b.spielerId))];
+  const bs = ids.map(id => bwBew(id, per)).filter(Boolean), o = {n: bs.length};
   const mw = f => { const v = bs.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, c) => a + c, 0) / v.length : null; };
   o.note = mw(b => +b.note); BW_K.forEach(([k]) => { o[k] = mw(b => b.werte?.[k] != null ? +b.werte[k] : null); });
   return o;
@@ -3618,15 +3642,15 @@ function bwRender(){
 }
 function bwTeamListe(tid, per){
   const t = idx.t[tid]; if (!t) return '<div class="card empty">Kein Team gewählt.</div>';
-  const sp = bwTeamSpieler(tid), fertig = sp.filter(p => bwBew(p.id, per)?.note != null).length, alter = sp.map(p => bwAlter(p.geb)).filter(a => a != null);
+  const lt = spLeitung(), sp = bwTeamSpieler(tid), erledigt = p => lt ? !!bwBew(p.id, per) : !!bwMeine(p.id, per), fertig = sp.filter(erledigt).length, alter = sp.map(p => bwAlter(p.geb)).filter(a => a != null);
   const avg = alter.length ? alter.reduce((a, b) => a + b, 0) / alter.length : null;
   if (!sp.length) return `<div class="card empty">Für ${esc(t.name)} sind noch keine Spielerinnen und Spieler erfasst.${spLeitung() ? ' Mit «⇪ Spieler aus Club Corner» übernimmst du sie aus dem Mitgliederverzeichnis.' : ' Die Sportleitung übernimmt sie aus Club Corner.'}</div>`;
   const tsn = bwTeamSchnitt(tid, per).note;
   return `<div class="card"><h2>${esc(t.name)} <small>${esc(bwPerLabel(per))} · ${esc(BW_ART[bwArt(tid)])} · Alter Ø ${bwA(avg)} J${tsn != null ? ` · Note Ø ${tsn.toFixed(1)}` : ''}</small></h2>
-      <div class="bwprog"><i style="width:${fertig / sp.length * 100}%"></i></div><p class="hint" style="margin:4px 0 0">${fertig} von ${sp.length} bewertet${fertig < sp.length ? '. Tippe auf einen Namen, um zu bewerten.' : '. Alle bewertet ✓'}</p></div>
+      <div class="bwprog"><i style="width:${fertig / sp.length * 100}%"></i></div><p class="hint" style="margin:4px 0 0">${fertig} von ${sp.length} ${lt ? 'bewertet' : 'von dir bewertet'}${fertig < sp.length ? '. Tippe auf einen Namen, um zu bewerten.' : '. Alle bewertet ✓'}${lt ? '' : ' Bewerten mehrere Trainer, zählt der Schnitt.'}</p></div>
     <div class="card bwliste">${sp.map(p => { const b = bwBew(p.id, per), v = bwVorher(p.id, per), a = bwAlter(p.geb);
       return `<a class="bwrow" data-bw="open" data-id="${esc(p.id)}"><span class="bwav">${esc((p.vorname || '?')[0] + (p.nachname || '')[0])}</span><span class="bwpn"><b>${esc(bwName(p))}</b><small>${bwA(a)} J · Jg. ${esc(String(p.geb || '').slice(0, 4) || '–')}${a != null && avg != null ? ` · ${a < avg - 0.25 ? 'jünger als Ø' : a > avg + 0.25 ? 'älter als Ø' : 'etwa Ø'}` : ''}</small></span>
-        ${b?.note != null ? `<span class="bwsc">${b.note.toFixed(1)}<small>${v ? bwPfeil(b.note, v.note) : 'neu'}</small></span>` : '<span class="tag eins">offen</span>'}</a>`; }).join('')}</div>`;
+        ${erledigt(p) && b ? `<span class="bwsc">${b.note.toFixed(1)}<small>${b.n > 1 ? `${b.n} Wertungen` : v ? bwPfeil(b.note, v.note) : 'neu'}</small></span>` : `<span class="tag eins">offen</span>${b ? `<small class="muted" style="display:block;font-size:11px;text-align:right">${b.n} von anderen</small>` : ''}`}</a>`; }).join('')}</div>`;
 }
 function bwUebersicht(per){
   const teams = bwTeams(), ids = new Set(teams.map(t => t.id)), sp = (ui.bw.sp || []).filter(p => p.aktiv !== false && ids.has(p.teamId));
@@ -3638,10 +3662,10 @@ function bwUebersicht(per){
   rows.sort((x, y) => sort === 'alter' ? (y.a ?? 0) - (x.a ?? 0) : sort === 'name' ? bwName(x.p).localeCompare(bwName(y.p), 'de') : sort === 'team' ? tname(x.p.teamId).localeCompare(tname(y.p.teamId), 'de') || (y.n ?? -1) - (x.n ?? -1) : (y.n ?? -1) - (x.n ?? -1));
   const stand = teams.map(t => { const s = bwTeamSpieler(t.id), f = s.filter(p => bwBew(p.id, per)?.note != null).length; return s.length ? `<span class="tag ${f === s.length ? 'pau' : f ? 'eins' : ''}" title="${esc(t.name)}">${esc(t.id)} ${f === s.length ? '✓ ' : ''}${f}/${s.length}</span>` : ''; }).join(' ');
   const K5 = BW_K.filter(k => k[3] > 0);
-  const zelle = v => v ? `<span class="bwhm bwhm${v}">${v}</span>` : '<span class="muted">–</span>';
+  const zelle = v => v ? `<span class="bwhm bwhm${Math.round(v)}">${bwZahl(v)}</span>` : '<span class="muted">–</span>';
   const tab = rows.length ? `<div class="tw"><table class="bwtab"><thead><tr><th class="ns">Spieler/in</th><th class="ns">Team</th><th class="ns n">Alter</th><th class="ns" title="Geburtsquartal: Q1 = Januar bis März … Q4 = Oktober bis Dezember">Quartal</th><th class="ns n">Note</th><th class="ns n">Vorher</th>${K5.map(k => `<th class="ns" title="${esc(k[1])}">${BW_KURZ[k[0]]}</th>`).join('')}<th class="ns">Bewertet von</th></tr></thead><tbody>
-    ${rows.map(({p, b, v, a, n}) => `<tr data-bw="open" data-id="${esc(p.id)}" style="cursor:pointer"><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(tname(p.teamId))}</td><td class="n">${bwA(a)}</td><td><span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span></td>
-      <td class="n"><b>${n != null ? n.toFixed(1) : '<span class="tag eins">offen</span>'}</b></td><td class="n muted">${v ? v.note.toFixed(1) + ' ' + bwPfeil(n, v.note) : '–'}</td>${K5.map(k => `<td>${zelle(b?.werte?.[k[0]])}</td>`).join('')}<td class="muted">${esc(b?.von ? String(b.von).split('@')[0] : '')}</td></tr>`).join('')}
+    ${rows.map(({p, b, v, a, n}) => `<tr data-bw="profil" data-id="${esc(p.id)}" style="cursor:pointer"><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(tname(p.teamId))}</td><td class="n">${bwA(a)}</td><td><span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span></td>
+      <td class="n"><b>${n != null ? n.toFixed(1) : '<span class="tag eins">offen</span>'}</b></td><td class="n muted">${v ? v.note.toFixed(1) + ' ' + bwPfeil(n, v.note) : '–'}</td>${K5.map(k => `<td>${zelle(b?.werte?.[k[0]])}</td>`).join('')}<td class="muted">${b ? esc(bwWer(b.rows)) + (b.n > 1 ? ` <span class="tag">${b.n}</span>` : '') : ''}</td></tr>`).join('')}
     </tbody></table></div>` : '<p class="muted">Keine Spielerinnen und Spieler in dieser Auswahl.</p>';
   const punkte = rows.filter(r => r.n != null && r.a != null);
   return `<div class="card"><h2>Übersicht <small>${esc(bwPerLabel(per))} · alle Teams G bis D</small></h2><p class="hint" style="margin-top:-6px">Stand pro Team: ${stand || '–'}</p>
@@ -3651,7 +3675,8 @@ function bwUebersicht(per){
         <input type="search" id="bwQ" placeholder="Name" value="${esc(ui.bwQ || '')}" style="width:160px"></div>
       ${tab}</div>
     ${punkte.length >= 2 ? `<div class="card"><h2>Alter und Note <small>${ui.bwJg ? 'Jahrgang ' + esc(ui.bwJg) : 'alle Jahrgänge'} · Punkt = Spieler/in</small></h2>${bwStreu(punkte)}
-      <p class="hint">Früh im Jahr Geborene sind oft weiter. Grün = jünger als der Schnitt dieser Auswahl und trotzdem mindestens Note 3.5. ${ui.bwJg ? '' : 'Am besten einen Jahrgang wählen.'}</p></div>` : ''}`;
+      <p class="hint">Früh im Jahr Geborene sind oft weiter. Grün = jünger als der Schnitt dieser Auswahl und trotzdem mindestens Note 3.5. ${ui.bwJg ? '' : 'Am besten einen Jahrgang wählen.'}</p></div>` : ''}
+    ${bwTeamsKarte(per)}`;
 }
 function bwStreu(pts){
   const W = 640, H = 230, as = pts.map(r => r.a), ns = pts.map(r => r.n), a0 = Math.min(...as) - 0.15, a1 = Math.max(...as) + 0.15, n0 = Math.max(1, Math.floor(Math.min(...ns) * 2) / 2 - 0.5), n1 = Math.min(5, Math.ceil(Math.max(...ns) * 2) / 2 + 0.5);
@@ -3659,7 +3684,7 @@ function bwStreu(pts){
   const ticks = []; for (let v = n0; v <= n1 + 1e-9; v += 0.5) ticks.push(v);
   return `<svg class="bwsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Alter gegen Note">${ticks.map(v => `<line x1="34" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="28" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
     <line x1="${x(avg)}" x2="${x(avg)}" y1="8" y2="${H - 26}" class="avg"/><text x="${x(avg) + 4}" y="16">Ø ${avg.toFixed(1)} J</text>
-    ${pts.map(r => `<g data-bw="open" data-id="${esc(r.p.id)}" style="cursor:pointer"><circle cx="${x(r.a)}" cy="${y(r.n)}" r="6" class="${r.a < avg && r.n >= 3.5 ? 'gut' : 'pt'}"/><text x="${x(r.a) + 9}" y="${y(r.n) + 4}">${esc(r.p.vorname)}</text><title>${esc(bwName(r.p))}: ${r.n.toFixed(1)}, ${r.a.toFixed(1)} J</title></g>`).join('')}
+    ${pts.map(r => `<g data-bw="profil" data-id="${esc(r.p.id)}" style="cursor:pointer"><circle cx="${x(r.a)}" cy="${y(r.n)}" r="6" class="${r.a < avg && r.n >= 3.5 ? 'gut' : 'pt'}"/><text x="${x(r.a) + 9}" y="${y(r.n) + 4}">${esc(r.p.vorname)}</text><title>${esc(bwName(r.p))}: ${r.n.toFixed(1)}, ${r.a.toFixed(1)} J</title></g>`).join('')}
     <text x="40" y="${H - 6}">← jünger</text><text x="${W - 10}" y="${H - 6}" text-anchor="end">älter →</text></svg>`;
 }
 function bwStreifen(p, tid){
@@ -3682,13 +3707,15 @@ function bwLinie(pts){
 }
 function bwOeffnen(sid){
   const p = (ui.bw?.sp || []).find(x => x.id === sid); if (!p) return;
-  const per = bwPer(), [saisonId, halbjahr] = per.split('|'), b = bwBew(sid, per), v = bwVorher(sid, per);
+  const per = bwPer(), [saisonId, halbjahr] = per.split('|'), b = bwMeine(sid, per), ich = bwIch();
+  const meinVorher = (ui.bw.bew || []).filter(x => x.spielerId === sid && String(x.von).toLowerCase() === ich && bwPerKey(x) < per && x.note != null).sort((x, y) => bwPerKey(x).localeCompare(bwPerKey(y))).pop();
+  const v = meinVorher || bwVorher(sid, per), andere = bwEinzel(sid, per).filter(x => String(x.von).toLowerCase() !== ich);
   const tid = b?.teamId || p.teamId, art = b?.art || bwArt(tid) || 'GE', kr = bwKrit(art), lt = spLeitung();
   const darf = lt || bwMeineTeams().some(t => t.id === tid);
   const wert = k => b?.werte?.[k] ?? v?.werte?.[k] ?? 3;
   const verlauf = bwVerlauf(sid).filter(x => bwPerKey(x) !== per), ts = bwTeamSchnitt(tid, per, sid);
   const vk = k => v?.werte?.[k.key] ?? null, hatC = k => !!b?.kommentare?.[k.key];
-  const body = `<p class="hint" style="margin:-4px 0 10px">${esc(tname(tid))} · ${esc(bwPerLabel(per))} · ${esc(BW_ART[art])} · CC-ID ${esc(p.id)}${b?.von ? ` · zuletzt ${esc(String(b.von).split('@')[0])}, ${esc(new Date(b.geaendert).toLocaleDateString('de-CH'))}` : ''}</p>
+  const body = `<p class="hint" style="margin:-4px 0 10px">${esc(tname(tid))} · ${esc(bwPerLabel(per))} · ${esc(BW_ART[art])} · CC-ID ${esc(p.id)}${b ? ` · deine Bewertung vom ${esc(new Date(b.geaendert).toLocaleDateString('de-CH'))}` : ''}${andere.length ? ` · ${andere.length === 1 ? 'eine weitere Wertung' : andere.length + ' weitere Wertungen'} (${esc(bwWer(andere))}), die Note ist der Schnitt` : ''}</p>
     <div class="bwbox"><div id="bwNetz"></div></div>
     <div class="bwbox"><div class="bwhd"><b>Bewertung</b><span class="muted">1 schwach · 5 sehr stark</span></div>
     ${kr.map(k => `<div class="bwz"><div class="bwzl"><b>${esc(k.label)}</b><small>${k.w}×${ts[k.key] != null ? ` · Team ${ts[k.key].toFixed(1)} <span data-bwd="${k.key}"></span>` : ''}${vk(k) ? ` · zuletzt ${vk(k)}` : ''}</small></div>
@@ -3700,14 +3727,14 @@ function bwOeffnen(sid){
     ${bwStreifen(p, p.teamId)}
     ${verlauf.length ? `<div class="bwbox"><div class="bwhd"><b>Entwicklung</b><span class="muted">Gesamtnote pro Halbjahr</span></div><div id="bwEnt"></div></div>` : ''}
     ${lt ? `<div class="form" style="margin-top:10px">${fs('teamId', 'Team (aktuell)', p.teamId || '', [['', '– kein Team –']].concat(bwTeams().map(t => [t.id, t.name])))}</div>` : ''}`;
-  const naechste = darf ? bwTeamSpieler(tid).filter(x => x.id !== sid && !(bwBew(x.id, per)?.note != null)) : [];
+  const naechste = darf ? bwTeamSpieler(tid).filter(x => x.id !== sid && !bwMeine(x.id, per)) : [];
   dialog(bwName(p), body, darf ? `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn ${naechste.length ? '' : 'pri'}" value="ok">Speichern</button>${naechste.length ? '<button class="btn pri" value="next">Speichern &amp; weiter →</button>' : ''}` : '<button class="btn" value="cancel">Schliessen</button>',
     async (rv, f) => {
       const werte = {}, kommentare = {}; kr.forEach(k => { werte[k.key] = +f['k_' + k.key]; const c = String(f['c_' + k.key] || '').trim(); if (c) kommentare[k.key] = c; });
-      const row = {spielerId: sid, saisonId, halbjahr, teamId: tid, art, werte, kommentare, note: bwNote(werte, art), von: src.user, geaendert: new Date().toISOString()};
+      const row = {spielerId: sid, saisonId, halbjahr, teamId: tid, art, werte, kommentare, note: bwNote(werte, art), von: ich, vonName: (src.personId && idx.p[src.personId] ? pname(idx.p[src.personId]) : '') || ich.split('@')[0], geaendert: new Date().toISOString()};
       try {
-        await sbUpsert('bewertungen', [row], ['spielerId', 'saisonId', 'halbjahr']);
-        ui.bw.bew = ui.bw.bew.filter(x => !(x.spielerId === sid && bwPerKey(x) === per)).concat([row]);
+        await sbUpsert('bewertungen', [row], ['spielerId', 'saisonId', 'halbjahr', 'von']);
+        ui.bw.bew = ui.bw.bew.filter(x => !(x.spielerId === sid && bwPerKey(x) === per && String(x.von).toLowerCase() === ich)).concat([row]);
         if (lt && f.teamId !== undefined && f.teamId !== (p.teamId || '')) { await sb(`spieler?id=eq.${encodeURIComponent(sid)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({teamId: f.teamId || null, geaendert: new Date().toISOString()})}); p.teamId = f.teamId || null; }
         toast(`${bwName(p)}: ${row.note.toFixed(1)} gespeichert`); bwRender();
         if (rv === 'next' && naechste[0]) setTimeout(() => bwOeffnen(naechste[0].id), 50);
@@ -3724,6 +3751,66 @@ function bwOeffnen(sid){
     const kb = e.target.closest('[data-bwc]'); if (kb) { const t = dlg.querySelector(`[name=c_${kb.dataset.bwc}]`); t.hidden = !t.hidden; kb.classList.toggle('on', !t.hidden || !!t.value.trim()); if (!t.hidden) t.focus(); }
   };
   upd();
+}
+/* Allgemeines Netz: keys = Kriterien, series = [{v: {key: wert}, farbe, fuell, strich}], legende = [[text, farbe, gestrichelt]] */
+const BW_FARBEN = ['#c8102e', '#3b6fd8', '#c27a00', '#1f8a4c', '#7a4cc2', '#0e8a8a', '#b8458a', '#667085'];
+function bwRadar(keys, series, legende = [], W = 340, H = 250){
+  const cx = W / 2, cy = H / 2 + 14, R = Math.min(84, W / 4.4), n = keys.length;
+  const pt = (i, val) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * val / 5; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const pts = vals => vals.map((x, i) => pt(i, x).map(z => z.toFixed(1)).join(',')).join(' ');
+  let s = `<svg class="bwsvg bwnetz" viewBox="0 0 ${W} ${H}" role="img" aria-label="Netzdiagramm">`;
+  [1, 2, 3, 4, 5].forEach(l => { s += `<polygon points="${pts(keys.map(() => l))}" class="g"/>`; });
+  keys.forEach((k, i) => { const [x, y] = pt(i, 5), [lx, ly] = pt(i, 6.2); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="g"/><text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx < cx ? 'end' : 'start'}">${BW_NETZ[k] || k}</text>`; });
+  series.filter(x => keys.every(k => x.v[k] != null)).forEach(x => { s += `<polygon points="${pts(keys.map(k => +x.v[k]))}" fill="${x.farbe}" fill-opacity="${x.fuell ?? 0.1}" stroke="${x.farbe}" stroke-width="${x.strich ? 1.5 : 2}" ${x.strich ? 'stroke-dasharray="4 3"' : ''}/>`; });
+  legende.forEach(([t, f, g], i) => { s += `<text x="4" y="${14 + i * 15}" style="fill:${f};font-size:11px;font-weight:${g ? 400 : 700}">${g ? '┅' : '■'} ${esc(t)}</text>`; });
+  return s + '</svg>';
+}
+/* Schnitt mehrerer Bewertungen (je Spieler bereits gemittelt) pro Kriterium und Note */
+function bwSchnitt(bs){ const o = {n: bs.length, note: bwMw(bs.map(b => +b.note))}; BW_K.forEach(([k]) => { const v = bs.map(b => b.werte?.[k]).filter(x => x != null).map(Number); o[k] = v.length ? bwMw(v) : null; }); return o; }
+/* Vorschlag 1: Spielerprofil für die Sportleitung mit allen Einzelbewertungen der Trainer */
+function bwProfil(sid){
+  const p = (ui.bw?.sp || []).find(x => x.id === sid); if (!p) return;
+  const per = bwPer(), b = bwBew(sid, per), verlauf = bwVerlauf(sid), tid = b?.teamId || p.teamId, art = b?.art || bwArt(tid) || 'GE', kr = bwKrit(art), keys = kr.map(k => k.key);
+  const ts = bwTeamSchnitt(tid, per, sid), jg = String(p.geb || '').slice(0, 4);
+  const jgSp = (ui.bw.sp || []).filter(x => x.id !== sid && String(x.geb || '').startsWith(jg) && jg), js = bwSchnitt(jgSp.map(x => bwBew(x.id, per)).filter(Boolean));
+  const netz = b ? bwRadar(keys, [js.n ? {v: js, farbe: '#1f8a4c', fuell: 0, strich: true} : null, ts.n ? {v: ts, farbe: '#3b6fd8'} : null, {v: b.werte, farbe: '#c8102e', fuell: 0.18}].filter(Boolean),
+    [[`${p.vorname} ${b.note.toFixed(1)}`, '#c8102e'], ...(ts.n ? [[`Team ${tname(tid)} ${ts.note.toFixed(1)}`, '#3b6fd8']] : []), ...(js.n ? [[`Jahrgang ${jg}: ${js.note.toFixed(1)} (${js.n})`, '#1f8a4c', true]] : [])]) : `<p class="muted">Im ${esc(bwPerLabel(per))} noch nicht bewertet.</p>`;
+  const spalten = verlauf.slice(-4).reverse();
+  const tab = spalten.length ? `<div class="tw"><table class="bwprof"><thead><tr><th class="ns">Kriterium</th>${spalten.map(x => `<th class="ns n">${esc(bwPerLabel(bwPerKey(x), true))}</th>`).join('')}</tr></thead><tbody>
+    ${kr.map(k => `<tr><td>${esc(BW_NETZ[k.key])} <span class="hint">${k.w}×</span></td>${spalten.map((x, i) => `<td class="n">${i ? '' : '<b>'}${bwZahl(x.werte[k.key])}${i ? '' : '</b>'}</td>`).join('')}</tr>`).join('')}
+    <tr><td><b>Note</b></td>${spalten.map((x, i) => `<td class="n"><b>${x.note.toFixed(1)}</b>${i === 0 && spalten[1] ? ' ' + bwPfeil(x.note, spalten[1].note) : ''}</td>`).join('')}</tr>
+    <tr><td class="muted">Bewertet von</td>${spalten.map(x => `<td class="n muted" style="white-space:normal">${esc(bwWer(x.rows))}</td>`).join('')}</tr></tbody></table></div>` : '';
+  const einzel = b && b.n ? `<h3 style="margin:14px 0 6px;font-size:14px">Alle Wertungen ${esc(bwPerLabel(per))}</h3><div class="tw"><table class="bwprof"><thead><tr><th class="ns">Trainer/in</th>${kr.map(k => `<th class="ns n" title="${esc(k.label)}">${BW_KURZ[k.key]}</th>`).join('')}<th class="ns n">Note</th><th class="ns bwam">am</th></tr></thead><tbody>
+    ${b.rows.map(r => `<tr><td>${esc(bwVonName(r.von))}</td>${kr.map(k => `<td class="n">${bwZahl(r.werte?.[k.key])}</td>`).join('')}<td class="n"><b>${(+r.note).toFixed(1)}</b></td><td class="muted bwam">${esc(r.geaendert ? new Date(r.geaendert).toLocaleDateString('de-CH') : '')}</td></tr>`).join('')}
+    ${b.n > 1 ? `<tr><td><b>Schnitt</b></td>${kr.map(k => `<td class="n"><b>${bwZahl(b.werte[k.key])}</b></td>`).join('')}<td class="n"><b>${b.note.toFixed(1)}</b></td><td class="bwam"></td></tr>` : ''}</tbody></table></div>` : '';
+  const komm = (ui.bw.bew || []).filter(r => r.spielerId === sid && Object.keys(r.kommentare || {}).length).sort((x, y) => bwPerKey(y).localeCompare(bwPerKey(x)))
+    .flatMap(r => Object.entries(r.kommentare).map(([k, t]) => `<div class="bwkomm"><b>${esc(bwVonName(r.von))} · ${esc(bwPerLabel(bwPerKey(r), true))} · ${esc(BW_NETZ[k] || k)}</b>${esc(t)}</div>`));
+  const a = bwAlter(p.geb);
+  dialog(bwName(p), `<div class="bwprofil"><p class="hint" style="margin:-4px 0 10px">${esc(tname(p.teamId))} · ${bwA(a)} J · Jg. ${esc(jg || '–')} <span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span> · CC-ID ${esc(p.id)}</p>
+    <div class="anmcols" style="gap:14px"><div class="bwbox">${netz}</div><div>${tab}${verlauf.length > 1 ? `<div class="bwbox" style="margin-top:10px"><div class="bwhd"><b>Entwicklung</b><span class="muted">Note pro Halbjahr</span></div>${bwLinie(verlauf)}</div>` : ''}</div></div>
+    ${einzel}${komm.length ? `<h3 style="margin:14px 0 6px;font-size:14px">Kommentare der Trainer</h3>${komm.join('')}` : ''}</div>`,
+    `<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="ok">${bwMeine(sid, per) ? 'Meine Bewertung ändern' : 'Selbst bewerten'}</button>`, rv => { if (rv === 'ok') setTimeout(() => bwOeffnen(sid), 50); });
+}
+/* Vorschlag 4: Teams und Trainer vergleichen (Schnitt pro Team, Massstab pro Trainer/in) */
+function bwTeamsKarte(per){
+  const alle = (ui.bw.bew || []).filter(b => bwPerKey(b) === per && b.note != null && bwArt(b.teamId)); if (!alle.length) return '';
+  const teams = bwTeams().map(t => { const ids = [...new Set(alle.filter(b => b.teamId === t.id).map(b => b.spielerId))], bs = ids.map(id => bwBew(id, per)).filter(Boolean);
+    return {t, bs, sch: bwSchnitt(bs), wer: bwWer(alle.filter(b => b.teamId === t.id)), sp: bwTeamSpieler(t.id).length}; }).filter(x => x.bs.length);
+  const K5 = BW_K.filter(k => k[3] > 0).map(k => k[0]), farbe = i => BW_FARBEN[i % BW_FARBEN.length];
+  const sicht = teams.filter(x => !ui.bwTf || x.t.id === ui.bwTf || teams.length <= 8).slice(0, 8);
+  const verein = bwMw(alle.map(b => +b.note));
+  const leute = [...new Set(alle.map(b => String(b.von).toLowerCase()))].map(v => { const rs = alle.filter(b => String(b.von).toLowerCase() === v);
+    const co = rs.map(r => { const o = alle.filter(b => b.spielerId === r.spielerId && String(b.von).toLowerCase() !== v); return o.length ? +r.note - bwMw(o.map(b => +b.note)) : null; }).filter(x => x != null);
+    return {name: bwVonName(v), n: rs.length, mw: bwMw(rs.map(r => +r.note)), d: bwMw(rs.map(r => +r.note)) - verein, co: co.length ? bwMw(co) : null, nco: co.length, teams: [...new Set(rs.map(r => r.teamId))].join(', ')}; }).sort((a, b) => b.d - a.d);
+  const max = Math.max(0.5, ...leute.map(l => Math.abs(l.d)));
+  return `<div class="card"><h2>Teams und Trainer vergleichen <small>${esc(bwPerLabel(per))} · Kriterien, die alle Teams haben</small></h2>
+    <div class="anmcols" style="gap:16px"><div>${bwRadar(K5, sicht.map((x, i) => ({v: x.sch, farbe: farbe(i), fuell: 0.06})), [], 360, 260)}
+      <div class="hint">${sicht.map((x, i) => `<span style="color:${farbe(i)};font-weight:700">■ ${esc(x.t.name)}</span>`).join(' &nbsp; ')}</div></div>
+    <div><div class="tw"><table class="bwprof"><thead><tr><th class="ns">Team</th><th class="ns">Bewertet von</th><th class="ns n">Ø Note</th><th class="ns n">Spanne</th><th class="ns n">Stand</th></tr></thead><tbody>
+      ${teams.map(x => { const ns = x.bs.map(b => b.note), i = sicht.indexOf(x); return `<tr><td><b style="color:${i >= 0 ? farbe(i) : 'inherit'}">${i >= 0 ? '■ ' : ''}${esc(x.t.id)}</b></td><td style="white-space:normal">${esc(x.wer)}</td><td class="n"><b>${x.sch.note.toFixed(1)}</b></td><td class="n muted">${Math.min(...ns).toFixed(1)} bis ${Math.max(...ns).toFixed(1)}</td><td class="n muted">${x.bs.length}/${x.sp}</td></tr>`; }).join('')}</tbody></table></div>
+    <h3 style="margin:14px 0 2px;font-size:14px">Massstab der Trainer</h3><p class="hint" style="margin:0 0 6px">Ø aller Noten der Person gegen den Vereins-Schnitt (${verein.toFixed(1)}). Wo mehrere dieselbe Person bewertet haben, zeigt «zu Co-Trainern» die direkte Abweichung.</p>
+      ${leute.map((l, i) => `<div class="bwmass"><span title="${esc(l.teams)}">${esc(l.name)} <span class="hint">(${l.n})</span></span><span class="tr"><i class="m"></i><i class="b" style="${l.d >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(l.d) / max * 50}%;background:${Math.abs(l.d) > 0.3 ? 'var(--warn)' : 'var(--muted)'}"></i></span><span style="text-align:right" class="${Math.abs(l.d) > 0.3 ? 'neg' : ''}">${l.d >= 0 ? '+' : ''}${l.d.toFixed(1)}</span></div>${l.co != null ? `<div class="hint" style="margin:-2px 0 6px">zu Co-Trainern: ${l.co >= 0 ? '+' : ''}${l.co.toFixed(1)} bei ${l.nco} gemeinsam bewerteten</div>` : ''}`).join('')}
+      <p class="hint" style="margin-top:6px">Ein Team kann auch einfach stärker sein. Aussagekräftig ist vor allem die Abweichung zu Co-Trainern.</p></div></div></div>`;
 }
 /* Netzdiagramm: Spieler/in (rot) gegen Team-Schnitt (blau) und letztes Halbjahr (grau gestrichelt) */
 const BW_NETZ = {mot: 'Motivation', verh: 'Verhalten', team: 'Teamfähigkeit', athl: 'Athletik', fussb: 'Fussball', eltern: 'Eltern', werte: 'Vereinswerte'};
@@ -3812,7 +3899,7 @@ function bwSetup(){
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
   const a = el.dataset.bw;
-  if (a === 'open') bwOeffnen(el.dataset.id); else if (a === 'import') bwImport(); else if (a === 'setup') bwSetup();
+  if (a === 'open') bwOeffnen(el.dataset.id); else if (a === 'profil') bwProfil(el.dataset.id); else if (a === 'import') bwImport(); else if (a === 'setup') bwSetup();
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('select[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
