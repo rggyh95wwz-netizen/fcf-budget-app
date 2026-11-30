@@ -484,3 +484,53 @@ $$;
 create or replace function public.echt_admin() returns boolean language sql stable security definer set search_path to 'public' as $$
   select exists (select 1 from benutzer where lower(email) = lower(auth.jwt() ->> 'email') and aktiv and rolle in ('admin', 'geschaeftsstelle'))
 $$;
+-- ===== Datenschutz: automatisches Aufräumen (2026-11-30) =====
+-- 1) Ausgetretene Personen: «inaktivSeit» merkt sich das Austrittsdatum. 180 Tage danach werden IBAN und AHV-Nummer gelöscht
+--    (genug Zeit für die letzte Halbjahres-Auszahlung). Wird die Person wieder aktiv, fällt das Datum weg.
+alter table personen add column if not exists "inaktivSeit" date;
+create or replace function personen_inaktiv_seit() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.aktiv is false then new."inaktivSeit" := coalesce(new."inaktivSeit", current_date); else new."inaktivSeit" := null; end if;
+  return new;
+end $$;
+create or replace trigger personen_inaktiv_trg before insert or update on personen for each row execute function personen_inaktiv_seit();
+
+-- 2) Täglicher Lauf (pg_cron): private Daten von Ausgetretenen leeren, erledigte/abgelehnte Anmeldungen 90 Tage nach Abschluss löschen
+--    (nur wenn Ausweis und Foto schon weg sind). Ausweis und Foto selbst löscht die Edge Function «anmeldung» (Aktion «aufraeumen»),
+--    weil Dateien nur über die Storage-API gelöscht werden können.
+create or replace function datenschutz_aufraeumen() returns jsonb language plpgsql security definer set search_path = public as $$
+declare n_priv int; n_anm int;
+begin
+  update personen_privat pp set iban = null, "ahvNr" = null
+    from personen p where p.id = pp.id and p.aktiv is false and p."inaktivSeit" <= current_date - 180
+      and (coalesce(pp.iban, '') <> '' or coalesce(pp."ahvNr", '') <> '');
+  get diagnostics n_priv = row_count;
+  delete from anmeldungen where status in ('erledigt', 'abgelehnt') and coalesce(geaendert, erstellt) < now() - interval '90 days'
+    and coalesce(jsonb_array_length(dateien), 0) = 0;
+  get diagnostics n_anm = row_count;
+  return jsonb_build_object('privatGeleert', n_priv, 'anmeldungenGeloescht', n_anm);
+end $$;
+revoke all on function datenschutz_aufraeumen() from public, anon, authenticated;
+grant execute on function datenschutz_aufraeumen() to service_role;
+
+-- Schlüssel für den Aufruf der Edge Function: liegt nur im Vault, die Funktion prüft ihn über aufraeumen_ok() (nur service_role).
+do $$ begin
+  if not exists (select 1 from vault.secrets where name = 'aufraeumen_token') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(24), 'hex'), 'aufraeumen_token', 'Aufruf anmeldung/aufraeumen durch pg_cron');
+  end if;
+end $$;
+create or replace function aufraeumen_ok(t text) returns boolean language sql security definer set search_path = public as $$
+  select exists (select 1 from vault.decrypted_secrets where name = 'aufraeumen_token' and decrypted_secret = t and length(t) >= 32);
+$$;
+revoke all on function aufraeumen_ok(text) from public, anon, authenticated;
+grant execute on function aufraeumen_ok(text) to service_role;
+
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+-- cron.schedule mit gleichem Namen ersetzt einen bestehenden Job
+select cron.schedule('datenschutz-db', '15 2 * * *', $$select public.datenschutz_aufraeumen()$$);
+select cron.schedule('datenschutz-dateien', '0 2 * * *', $$select net.http_post(
+  url := 'https://sudpqpimuisvokekmdoz.supabase.co/functions/v1/anmeldung',
+  headers := '{"Content-Type": "application/json"}'::jsonb,
+  body := jsonb_build_object('aktion', 'aufraeumen', 'token', (select decrypted_secret from vault.decrypted_secrets where name = 'aufraeumen_token')),
+  timeout_milliseconds := 30000)$$);

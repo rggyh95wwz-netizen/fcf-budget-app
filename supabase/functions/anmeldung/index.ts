@@ -2,6 +2,7 @@
 // POST {aktion: 'info'}                       → Vereinsname, aktive Teams, Datenschutz-Text, Formular offen?
 // POST {aktion: 'senden', daten, dateien, hp, ms} → speichert die Anmeldung (Tabelle anmeldungen, Bilder im privaten Bucket «anmeldungen»),
 //                                                  Bestätigung an die angegebene E-Mail, Info an alle aktiven Admins und die Geschäftsstelle.
+// POST {aktion: 'aufraeumen', token}              → täglicher Datenschutz-Lauf (nur mit Schlüssel aus dem Vault, siehe schema.sql).
 // Schutz: Honeypot-Feld, Mindest-Ausfüllzeit, max. 5 Anmeldungen pro Stunde und Anschluss, 60 pro Stunde gesamt, Grössen- und Typprüfung.
 // Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt nie Daten zurück.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -135,6 +136,27 @@ async function mails(db: SupabaseClient, ein: Record<string, any>, d: Record<str
   } catch (e) { await log("anmeldung_info", admins.join(", "), b2, false, String((e as Error).message).slice(0, 300)); }
 }
 
+// Täglich per pg_cron (Job «datenschutz-dateien»): Ausweis und Foto 90 Tage nach der Anmeldung löschen, bei abgelehnten nach 14 Tagen.
+// Der Aufruf braucht den Schlüssel aus dem Vault (aufraeumen_ok), sonst passiert nichts.
+async function aufraeumen(db: SupabaseClient, token: string) {
+  const { data: ok } = await db.rpc("aufraeumen_ok", { t: String(token || "") });
+  if (ok !== true) throw new Fehler(403, "Nicht erlaubt");
+  const jetzt = Date.now(), aelter = (t: string | null, n: number) => !!t && new Date(t).getTime() < jetzt - n * 864e5;
+  const { data, error } = await db.from("anmeldungen").select("id,erstellt,geaendert,status,dateien,checkliste");
+  if (error) throw new Fehler(500, "Lesen fehlgeschlagen");
+  let n = 0;
+  for (const a of data || []) {
+    const pf = (a.dateien || []).map((d: any) => d.pfad).filter(Boolean); if (!pf.length) continue;
+    if (!(aelter(a.erstellt, 90) || (a.status === "abgelehnt" && aelter(a.geaendert || a.erstellt, 14)))) continue;
+    const { error: e1 } = await db.storage.from("anmeldungen").remove(pf); if (e1) continue;
+    const am = new Date().toISOString();
+    await db.from("anmeldungen").update({ dateien: [], dateienGeloescht: am, checkliste: { ...(a.checkliste || {}), geloescht: { am, von: "automatisch" } } }).eq("id", a.id);
+    n++;
+  }
+  const { data: db2 } = await db.rpc("datenschutz_aufraeumen").then((r) => r, () => ({ data: null }));
+  return { ok: true, dateienGeloescht: n, ...(db2 || {}) };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return antwort(405, { error: "Nur POST" });
@@ -146,6 +168,7 @@ Deno.serve(async (req) => {
       const [ein, ts] = await Promise.all([einstellungen(db), teams(db)]), anm = ein.einstellungen?.anmeldung || {};
       return antwort(200, { verein: ein.verein?.name || "FC Frauenfeld", offen: anm.offen !== false, datenschutz: String(anm.datenschutz || ""), hinweis: String(anm.hinweis || ""), teams: ts, kategorien: ein.einstellungen?.kategorien || [] });
     }
+    if (body.aktion === "aufraeumen") return antwort(200, await aufraeumen(db, body.token));
     if (body.aktion !== "senden") throw new Fehler(400, "Unbekannte Aktion");
     if (body.hp || +body.ms < 3000) return antwort(200, { ok: true });   // Bot: still verwerfen
     const roh = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";

@@ -2064,7 +2064,8 @@ const HILFE = [
     'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
   ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
     'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
-    'Private Daten (Adresse, IBAN, AHV) sieht und ändert nur der Admin.']],
+    'Private Daten (Adresse, IBAN, AHV) sieht und ändert nur der Admin.',
+    'Setzt du eine Person auf inaktiv, werden ihre IBAN und AHV-Nr. 6 Monate später automatisch gelöscht. Kommt sie zurück, holt der Club Corner Import die Daten wieder.']],
   ['teams', '⚑', 'Teams', 'teams', 'Teams und Kategorien', [
     'Teams anlegen, umbenennen und Kategorien zuweisen. Inaktive Teams verschwinden aus der laufenden Saison.']],
   ['funktionen', '⚙', 'Funktionen', 'funktionen', 'Funktionen und Abrechnungsart', [
@@ -2076,7 +2077,8 @@ const HILFE = [
     'Checkliste: geprüft, in Club Corner erfasst (Mitgliedsnummer eintragen), Spielerpass, Trainer informiert, Beitrag, bei Trainern und Funktionären «Als Person übernehmen», Begrüssungsmail, Ausweis gelöscht. Sind alle Haken gesetzt, ist die Anmeldung erledigt.',
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
-    'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Spätestens nach 90 Tagen löscht die App sie automatisch. «⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
+    'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Sonst löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
+    '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
     'Jeder Zugang hat eine E-Mail, eine Rolle (Trainer, Sportchef, Admin, Geschäftsstelle, Shop) und ist mit einer Person verknüpft.',
     'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail als Trainer» legt für alle Personen mit E-Mail auf einmal einen Trainer-Zugang an.',
@@ -2807,7 +2809,8 @@ const fi = (k, l, v, type = 'text') => `<label>${esc(l)}<input type="${type}" ${
 /* ---------- Mitglieder-Anmeldung ----------
    Öffentlich: ?anmeldung (bzw. ?anmeldung=TEAMID vom QR-Code) zeigt nur das Formular, ohne Login. Absenden über die Edge Function «anmeldung».
    Intern (nur Admin): Ansicht «Neuanmeldungen» mit Checkliste. Ausweis und Foto liegen im privaten Bucket «anmeldungen» und werden nach Erledigung
-   gelöscht, spätestens nach 90 Tagen (beim Öffnen der Ansicht). Felder wie Club Corner «Ich bin Mitglied». */
+   gelöscht, spätestens nach 90 Tagen (täglich auf dem Server, Edge Function «anmeldung» Aktion «aufraeumen», bei abgelehnten nach 14 Tagen).
+   Erledigte und abgelehnte Anmeldungen löscht der Server 90 Tage nach Abschluss ganz (datenschutz_aufraeumen). Felder wie Club Corner «Ich bin Mitglied». */
 const ANM = (() => { const q = new URLSearchParams(location.search); return q.has('anmeldung') ? (q.get('anmeldung') || '') : null; })();
 const ANM_ROLLEN = {mitglied: 'Mitglied (Spieler/in)', funktionaer: 'Funktionär/in', trainer: 'Trainer/in'};
 const ANM_ROLLEN_ALLE = {...ANM_ROLLEN, assistent2: '2. Assistent/in', assistent: 'Assistent/in'}; /* alte Werte nur zur Anzeige */
@@ -3035,7 +3038,7 @@ function anmListe(){
         <td>${esc(ANM_ROLLEN_ALLE[a.rolle] || a.rolle || '')}</td><td>${esc(a.teamId ? tname(a.teamId) : '–')}</td><td>${esc(a.email || '')}</td>
         <td><span class="minibar"><i style="width:${y ? x / y * 100 : 0}%"></i></span>${x}/${y}</td><td><span class="tag ${st[1]}">${esc(st[0])}</span>${(a.dateien || []).length ? ' <span title="Ausweis/Foto vorhanden">🪪</span>' : ''}</td></tr>`; }).join('')}
       </tbody></table></div>` : `<p class="muted">${rows.length ? 'Keine Anmeldungen in dieser Auswahl.' : 'Noch keine Anmeldungen. Mit «📱 QR-Code & Aushang» kannst du den Link verteilen.'}</p>`}
-    <p class="hint">Link zum Formular: <a href="${esc(anmLink())}" target="_blank" rel="noopener">${esc(anmLink())}</a>. Ausweis und Foto werden gelöscht, sobald du sie nicht mehr brauchst, spätestens nach 90 Tagen.</p>`;
+    <p class="hint">Link zum Formular: <a href="${esc(anmLink())}" target="_blank" rel="noopener">${esc(anmLink())}</a>. Ausweis und Foto werden gelöscht, sobald du sie nicht mehr brauchst, spätestens nach 90 Tagen. Erledigte und abgelehnte Anmeldungen löscht der Server 90 Tage nach Abschluss.</p>`;
   $('#anmQ').oninput = e => { ui.anmQ = e.target.value; const p = e.target.selectionStart; anmListe(); const i = $('#anmQ'); i.focus(); i.setSelectionRange(p, p); };
 }
 async function anmPatch(a, felder){
@@ -3213,6 +3216,7 @@ function personEdit(id){
     ${fs('ahvPflicht', 'AHV-Abzug', p.ahvPflicht || 'auto', [['auto', 'automatisch (Freigrenze)'], ['ja', 'immer abziehen'], ['nein', 'nie abziehen']])}
     ${ff('eintritt', 'Im Verein seit (Jahr)', p.eintritt, 'number')}
     <label>Status<select name="aktiv"><option value="1">aktiv</option><option value="" ${p.aktiv === false ? 'selected' : ''}>inaktiv</option></select></label>
+    <p class="hint full">Datenschutz: Bei inaktiven Personen werden IBAN und AHV-Nr. 6 Monate nach dem Austritt automatisch gelöscht (genug Zeit für die letzte Auszahlung).</p>
     <label class="full">Notiz<textarea name="notiz">${esc(p.notiz)}</textarea></label></div>`,
     (id ? `<button class="btn" value="del" formnovalidate style="margin-right:auto">Löschen</button>` : '') + `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`,
     async (rv, f) => {
@@ -3229,7 +3233,7 @@ function personEdit(id){
     });
   if (src?.kind === 'sb') {
     const body = $('#dlgBody');
-    if (istTrainer()) { ['ahvPflicht', 'eintritt', 'aktiv'].forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelectorAll('[name]').forEach(el => { if (!SB_PRIVAT.includes(el.name)) el.disabled = true; }); $('#dlgFoot [value=del]')?.remove(); body.insertAdjacentHTML('afterbegin', '<p class="hint full">Du kannst deine Adresse, Kontaktdaten und IBAN anpassen. Für andere Änderungen bitte beim Admin melden.</p>'); }
+    if (istTrainer()) { ['ahvPflicht', 'eintritt', 'aktiv'].forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelector('p.hint.full')?.remove(); body.querySelectorAll('[name]').forEach(el => { if (!SB_PRIVAT.includes(el.name)) el.disabled = true; }); $('#dlgFoot [value=del]')?.remove(); body.insertAdjacentHTML('afterbegin', '<p class="hint full">Du kannst deine Adresse, Kontaktdaten und IBAN anpassen. Für andere Änderungen bitte beim Admin melden.</p>'); }
     else if (!istAdmin()) { SB_PRIVAT.forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); }
   }
 }
