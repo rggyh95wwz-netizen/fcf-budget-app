@@ -273,6 +273,10 @@ html.rail nav .navsuche{display:none}
 .beleg .sig div{border-top:1px solid #333;padding-top:4px;font-size:9pt;color:#444}
 .beleg .foot{position:absolute;bottom:10mm;left:18mm;right:18mm;font-size:8pt;color:#777;border-top:1px solid #ddd;padding-top:4px}
 .printlist{background:#fff;color:#111;padding:12mm;font-size:9pt}
+.pbpdf h2{margin:0 0 2px;font-size:14pt;color:#c8102e}.pbpdf .stand{color:#666;font-size:8pt;margin:0 0 8px}
+.pbpdf table{width:100%;border-collapse:collapse}.pbpdf th,.pbpdf td{padding:3px 5px;border-bottom:1px solid #e3e3e3;text-align:left;white-space:normal}.pbpdf th{background:#eee;font-size:8pt}.pbpdf .n{text-align:right;white-space:nowrap}
+.pbpdf tr.kopf td{background:#c8102e;color:#fff;font-weight:700;font-size:10pt;padding-top:5px}.pbpdf tr.kopf span{font-weight:400;opacity:.85;margin-left:6px}
+.pbpdf tr.sum td{font-weight:700;border-top:1px solid #999;border-bottom:none;padding-bottom:10px}.pbpdf tr.gt td{font-weight:800;font-size:10pt;background:#eee;border-top:2px solid #111}
 .pdfbox{position:fixed;left:-10000px;top:0;width:210mm;background:#fff;color:#111;color-scheme:light}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
 @media print{
@@ -2296,27 +2300,32 @@ function pbZeilen(s){
 /* Excel-Export Budget Personen: Blatt «Nach Team» (gruppiert, Zwischensummen, auf-/zuklappbar) und Blatt «Liste» (flach, für Filter/Pivot). Ohne IBAN/Adressen. */
 let xlLib = null;
 const budgetHJ = (z, hj) => art(z) === 'pauschal' && !isSet(z.budgetManuell) ? num(z['pauschale' + hj]) : budget(z) / 2;
+function pbDaten(s, rows){
+  const tPos = new Map(D.teams.map((t, i) => [t.id, i])), fPos = new Map(D.funktionen.map((f, i) => [f.id, i]));
+  const sortiert = [...rows].sort((a, b) => (tPos.get(a.z.teamId) ?? 999) - (tPos.get(b.z.teamId) ?? 999) || (fPos.get(a.z.funktionId) ?? 999) - (fPos.get(b.z.funktionId) ?? 999) || pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
+  const einheit = z => ({einheiten: 'Einheiten', einsatz: 'Einsätze', pauschal: 'Pauschale'})[art(z)] || '';
+  const rein = x => String(x ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  const werte = r => { const z = r.z, e = art(z) === 'einheiten';
+    return {person: r.p ? pname(r.p) : 'offen', vorname: r.p?.vorname || '', nachname: r.p?.nachname || '', fkt: z.rolle || fname(z.funktionId), bereich: idx.f[z.funktionId]?.bereich || '', art: ART[art(z)] || '',
+      js: e ? num(z.js) : null, treue: e ? num(z.treue) : null, faktor: e ? num(z.faktor) : null,
+      ansatz: e ? Math.round(ansatzEff(z) * 100) / 100 : art(z) === 'einsatz' ? ansatzE(z) : null, m: ansatzM(z) || isSet(z.budgetManuell) ? 'm' : '',
+      menge: e ? num(z.einheitenBudget) : art(z) === 'einsatz' ? num(z.budgetEinsaetze) : null, einheit: einheit(z),
+      b1: budgetHJ(z, 'H1'), b2: budgetHJ(z, 'H2'), bj: budget(z), i1: ist(s, z, 'H1'), i2: ist(s, z, 'H2'), notiz: rein(z.notiz)}; };
+  return {sortiert, werte};
+}
 async function pbExcel(){
   const s = S(), rows = pbZeilen(s);
   if (!rows.length) return toast('Keine Zeilen für den Export');
   toast('Excel wird erstellt …');
   try { xlLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', () => window.ExcelJS).catch(e => { xlLib = null; throw e; }); await xlLib; }
   catch(e){ return toast('Excel nicht möglich: ' + e.message); }
-  const tPos = new Map(D.teams.map((t, i) => [t.id, i])), fPos = new Map(D.funktionen.map((f, i) => [f.id, i]));
-  const sortiert = [...rows].sort((a, b) => (tPos.get(a.z.teamId) ?? 999) - (tPos.get(b.z.teamId) ?? 999) || (fPos.get(a.z.funktionId) ?? 999) - (fPos.get(b.z.funktionId) ?? 999) || pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
-  const einheit = z => ({einheiten: 'Einheiten', einsatz: 'Einsätze', pauschal: 'Pauschale'})[art(z)] || '';
-  const werte = r => { const z = r.z, e = art(z) === 'einheiten';
-    return {person: r.p ? pname(r.p) : 'offen', vorname: r.p?.vorname || '', nachname: r.p?.nachname || '', fkt: z.rolle || fname(z.funktionId), bereich: idx.f[z.funktionId]?.bereich || '', art: ART[art(z)] || '',
-      js: e ? num(z.js) : null, treue: e ? num(z.treue) : null, faktor: e ? num(z.faktor) : null,
-      ansatz: e ? Math.round(ansatzEff(z) * 100) / 100 : art(z) === 'einsatz' ? ansatzE(z) : null, m: ansatzM(z) || isSet(z.budgetManuell) ? 'm' : '',
-      menge: e ? num(z.einheitenBudget) : art(z) === 'einsatz' ? num(z.budgetEinsaetze) : null, einheit: einheit(z),
-      b1: budgetHJ(z, 'H1'), b2: budgetHJ(z, 'H2'), bj: budget(z), i1: ist(s, z, 'H1'), i2: ist(s, z, 'H2'), notiz: z.notiz || ''}; };
+  const {sortiert, werte} = pbDaten(s, rows);
   const wb = new ExcelJS.Workbook(); wb.creator = 'FCF Staff'; wb.created = new Date(); wb.calcProperties.fullCalcOnLoad = true;
   const rot = 'FFC8102E', grau = 'FFF1F1F1', chfF = '#,##0.00', titel = `${D.verein.name || 'FC Frauenfeld'} · Budget Personen ${s.name}`;
   const filterTxt = [ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
   const stand = `Stand ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}${filterTxt ? ' · gefiltert: ' + filterTxt : ''}`;
   // Blatt 1: Nach Team
-  const ws = wb.addWorksheet('Nach Team', {properties: {outlineProperties: {summaryBelow: true}}, pageSetup: {paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0}});
+  const ws = wb.addWorksheet('Nach Team', {properties: {outlineLevelRow: 1}, pageSetup: {paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0}});
   const K = [['Person', 26], ['Funktion', 24], ['Bereich', 14], ['Abrechnung', 15], ['J+S', 6], ['Treue', 6], ['Faktor', 7], ['Ansatz', 9], ['m', 4], ['Menge', 8], ['Einheit', 10], ['Budget 1. HJ', 12], ['Budget 2. HJ', 12], ['Budget Jahr', 12], ['Ist 1. HJ', 11], ['Ist 2. HJ', 11], ['Ist Jahr', 11], ['Rest Budget', 12], ['Notiz', 30]];
   ws.columns = K.map(([h, w]) => ({width: w}));
   ws.addRow([titel]).font = {bold: true, size: 14, color: {argb: rot}};
@@ -2357,6 +2366,28 @@ async function pbExcel(){
   a.download = `Budget_Personen_${dateiTeil(s.name)}${ui.q.pbTeam ? '_' + dateiTeil(tname(ui.q.pbTeam)) : ''}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Excel heruntergeladen');
 }
+
+function pbPdf(){
+  const s = S(), rows = pbZeilen(s); if (!rows.length) return toast('Keine Zeilen für den Export');
+  const {sortiert, werte} = pbDaten(s, rows), c0 = n => n == null ? '' : chf0(n);
+  const filterTxt = [ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
+  const kurzArt = {einheiten: 'pro Einheit', pauschal: 'Pauschal', einsatz: 'pro Einsatz'};
+  const sum = l => l.reduce((x, v) => ({b: x.b + v.bj, i: x.i + v.i1 + v.i2}), {b: 0, i: 0});
+  const zeile = (l, b, i, cls) => `<tr class="${cls}"><td colspan="5">${l}</td><td class="n">${chf0(b)}</td><td class="n">${chf0(i)}</td><td class="n">${chf0(b - i)}</td></tr>`;
+  let tb = '', g = {b: 0, i: 0};
+  for (const tid of [...new Set(sortiert.map(r => r.z.teamId))]) {
+    const l = sortiert.filter(r => r.z.teamId === tid).map(r => ({r, v: werte(r)})), t = sum(l.map(x => x.v)); g.b += t.b; g.i += t.i;
+    tb += `<tr class="kopf"><td colspan="8">${esc(tname(tid))}${idx.t[tid]?.kategorie ? ` <span>${esc(idx.t[tid].kategorie)}</span>` : ''}</td></tr>` +
+      l.map(({r, v}) => `<tr><td>${esc(v.person)}</td><td>${esc(v.fkt)}</td><td>${kurzArt[art(r.z)] || ''}</td><td class="n">${v.ansatz == null ? '' : chf(v.ansatz)}${v.m ? ' m' : ''}</td><td class="n">${v.menge == null ? `${chf0(r.z.pauschaleH1)} / ${chf0(r.z.pauschaleH2)}` : v.menge + (art(r.z) === 'einheiten' ? ' Einh.' : ' Eins.')}</td><td class="n">${chf0(v.bj)}</td><td class="n">${c0(v.i1 + v.i2)}</td><td class="n">${chf0(v.bj - v.i1 - v.i2)}</td></tr>`).join('') +
+      zeile(`Total ${esc(tname(tid))} (${l.length})`, t.b, t.i, 'sum');
+  }
+  const html = `<div class="printlist pbpdf"><h2>${esc(D.verein.name || 'FC Frauenfeld')} · Budget Personen ${esc(s.name)}</h2>
+    <div class="stand">Stand ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}${filterTxt ? ' · gefiltert: ' + esc(filterTxt) : ''} · ${rows.length} Zuordnungen</div>
+    <table><thead><tr><th>Person</th><th>Funktion</th><th>Abrechnung</th><th class="n">Ansatz</th><th class="n">Menge</th><th class="n">Budget</th><th class="n">Ist</th><th class="n">Rest</th></tr></thead>
+    <tbody>${tb}${zeile(`Gesamttotal (${rows.length} Zuordnungen)`, g.b, g.i, 'gt')}</tbody></table>
+    <p class="stand">Ansatz «m» = aus manuellem Budget. Ist = 1. + 2. Halbjahr. Rest = Budget − Ist.</p></div>`;
+  pdfZeigen(html, `Budget_Personen_${s.name}${ui.q.pbTeam ? '_' + tname(ui.q.pbTeam) : ''}`);
+}
 V.personenbudget = () => {
   const s = S();
   const ft = ui.q.pbTeam || '', ff = ui.q.pbFkt || '', rows = pbZeilen(s);
@@ -2367,7 +2398,7 @@ V.personenbudget = () => {
     <div class="toolbar">${searchBox('pb')}
       <select data-qs="pbTeam"><option value="">Alle Teams</option>${D.teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
       <select data-qs="pbFkt"><option value="">Alle Bereiche</option>${bereiche.map(b => `<option ${ff === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
-      <span class="sp"></span><button class="btn" data-act="pbExcel" title="Gruppiert pro Team mit Zwischensummen, plus flache Liste">📊 Excel</button><button class="btn" data-act="csvZuordnungen">CSV</button><button class="btn pri" data-act="zuEdit">+ Zuordnung</button></div>
+      <span class="sp"></span><button class="btn" data-act="pbExcel" title="Gruppiert pro Team mit Zwischensummen, plus flache Liste">📊 Excel</button><button class="btn" data-act="pbPdf" title="Gruppiert pro Team mit Zwischensummen">📄 PDF</button><button class="btn" data-act="csvZuordnungen">CSV</button><button class="btn pri" data-act="zuEdit">+ Zuordnung</button></div>
     ${table('pb', [
       {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => r.p ? `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>${jsBadge(r.p, s, r.z)}` : '<span class="tag red">offen</span>'},
       {key: 'team', label: 'Team', kurz: 1, v: r => tname(r.z.teamId)},
@@ -3188,12 +3219,18 @@ async function pdfAusHTML(html){
     const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4'}), seiten = [...box.children]; let erste = true;
     for (const el of seiten) {
       const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: 794});
-      const seiteH = Math.floor(c.width * 297 / 210);
-      for (let y = 0; y < c.height - 4; y += seiteH) {
-        const h = Math.min(seiteH, c.height - y), t = document.createElement('canvas'); t.width = c.width; t.height = h;
+      const seiteH = Math.floor(c.width * 297 / 210), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, rand = Math.round(seiteH * 10 / 297);
+      // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
+      const stellen = [...el.querySelectorAll('tr')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
+      let y = 0, folge = false;
+      while (y < c.height - 4) {
+        const platz = seiteH - (folge ? 2 * rand : 0); let h = Math.min(platz, c.height - y);
+        if (y + h < c.height - 4) { const s2 = stellen.filter(p => p > y + platz * 0.5 && p <= y + platz); if (s2.length) h = Math.max(...s2) - y; }
+        const t = document.createElement('canvas'); t.width = c.width; t.height = h;
         t.getContext('2d').drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
         if (!erste) doc.addPage(); erste = false;
-        doc.addImage(t.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, h * 210 / c.width);
+        doc.addImage(t.toDataURL('image/jpeg', 0.92), 'JPEG', 0, folge ? 10 : 0, 210, h * 210 / c.width);
+        y += h; folge = true;
       }
     }
     return doc.output('blob');
@@ -3317,7 +3354,7 @@ document.addEventListener('click', e => {
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
     einTab: () => { ui.einTab = id; render(); },
-    sucheDialog, spesenErinnerung, pbExcel,
+    sucheDialog, spesenErinnerung, pbExcel, pbPdf,
     feedback: () => feedbackDialog(el.dataset.art || 'vorschlag'),
     belegInfo: async () => { if (await frage(`Info-Mail an ${pname(idx.p[id])} schicken (Beleg ${HJ[ui.hj]})?`, 'Senden')) belegInfo([id], true); },
     belegInfoAlle: async () => { const s = S(), l = personenMitBetrag(s, ui.hj).filter(x => s.belege[ui.hj]?.[x.p.id]?.status === 'ausbezahlt').map(x => x.p.id); if (!l.length) return toast('Noch niemand mit Status «ausbezahlt»'); if (await frage(`Info-Mail an ${l.length} Personen mit Status «ausbezahlt»? Wer die Info schon bekommen hat, wird übersprungen.`, 'Senden')) belegInfo(l); },
