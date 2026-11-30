@@ -23,10 +23,17 @@ Die Regeln setzt die Datenbank durch, nicht nur die App.
 ## 3. Anmeldung per Code
 1. **Authentication → Sign In / Providers → Email**: aktiv lassen.
 2. **Authentication → Emails → Templates**: in den Vorlagen **Magic Link** und **Confirm signup** den Text ersetzen, z. B.:
+   Betreff: `Dein Anmeldecode für FCF Staff: {{ .Token }}`
    ```
-   <h2>FCF Budget & Löhne</h2>
-   <p>Dein Anmeldecode: <b>{{ .Token }}</b></p>
-   <p>Der Code ist eine Stunde gültig.</p>
+   <div style="font-family:Arial,sans-serif;font-size:15px;color:#111;max-width:520px">
+     <h2 style="color:#c8102e;margin:0 0 12px">FCF Staff</h2>
+     <p>Hallo</p>
+     <p>Hier ist dein Code für die Anmeldung in der App FCF Staff vom FC Frauenfeld:</p>
+     <p style="font-size:30px;font-weight:bold;letter-spacing:4px;margin:16px 0">{{ .Token }}</p>
+     <p>Gib den Code in der App ein. Er ist eine Stunde gültig.</p>
+     <p style="color:#666;font-size:13px">Du hast keinen Code angefordert? Dann kannst du diese Mail einfach ignorieren.</p>
+     <p>Sportliche Grüsse<br>FC Frauenfeld</p>
+   </div>
    ```
    Wichtig ist `{{ .Token }}`, sonst kommt ein Link statt eines Codes.
 3. **Mailversand**: Der eingebaute Versand reicht zum Testen, schafft aber nur wenige Mails pro Stunde.
