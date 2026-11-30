@@ -1,5 +1,5 @@
 // Allgemeiner Mailversand der App FCF Staff.
-// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback', ...}
+// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'anmeldung', ...}
 // Jeder Typ prüft selbst, wer senden darf, und sucht die Empfänger serverseitig (keine freien Adressen vom Browser).
 // Neue Mailarten: unten in TYPEN einen Eintrag ergänzen.
 // Secrets: SMTP_PASS (Pflicht, Gmail-App-Passwort), optional SMTP_USER, SMTP_HOST, SMTP_PORT, SMTP_NAME.
@@ -171,6 +171,21 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     return { an: an.join(", "), betreff: `FCF Staff ${art}: ${text.split("\n")[0].slice(0, 60)}`, anhaenge,
       text: [...zeilen, "", text, "", "Antworten geht direkt an die Person."].join("\n"),
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:620px"><p style="color:#555">${zeilen.map(esc).join("<br>")}</p><div style="border-left:3px solid #d61f2c;padding:6px 12px;white-space:pre-wrap">${esc(text)}</div><p style="color:#555;font-size:12px">Mit «Antworten» geht die Mail direkt an ${esc(info.email)}.</p></div>` };
+  } },
+  // Mitglieder-Anmeldung: Rückfrage oder Begrüssung an die angemeldete Person (und Kontaktperson bei unter 18). Nur Admin, Text vom Admin.
+  anmeldung: { rollen: ["admin"], bauen: async ({ db, body, info, verein }) => {
+    const id = String(body.id || ""), art = body.art === "willkommen" ? "willkommen" : "rueckfrage";
+    const { data: a, error } = await db.from("anmeldungen").select("id,vorname,nachname,email,daten").eq("id", id).maybeSingle();
+    if (error) throw new Fehler(500, "Datenbank: " + error.message);
+    if (!a) throw new Fehler(404, "Anmeldung nicht gefunden");
+    const text = String(body.text || "").trim().slice(0, 5000); if (text.length < 3) throw new Fehler(400, "Bitte einen Text schreiben");
+    const k = a.daten?.kontakt || {}, kind = (a.daten?.alter ?? 99) < 18 || a.daten?.ausgefuelltVon === "eltern";
+    const an = [...new Set([a.email, kind ? k.email : ""].map((x: string) => String(x || "").trim().toLowerCase()).filter(Boolean))];
+    if (!an.length) throw new Fehler(422, "Keine E-Mail in der Anmeldung");
+    const name = `${a.vorname} ${a.nachname}`, ab = String(body.absender || info.email);
+    const betreff = String(body.betreff || "").trim().slice(0, 150) || (art === "willkommen" ? `Willkommen beim ${verein}` : `Anmeldung ${name}: Rückfrage`);
+    return { an: an.join(", "), ref: `${id}-${art}`, betreff, text: [text, "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<div style="white-space:pre-wrap">${esc(text)}</div>`, ab) };
   } },
 };
 

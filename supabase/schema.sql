@@ -452,3 +452,21 @@ grant update (eingeladen) on benutzer to service_role;
 
 -- Mailarten Teamspesen und Beleg-Info: Lesen für die Edge Function «mail»
 grant select on spesen_abr, zuordnungen, saisons, belege to service_role;
+
+-- Mitglieder-Anmeldung: öffentliches Formular (?anmeldung), Edge Function «anmeldung» schreibt mit service_role.
+-- Nur Admins lesen und bearbeiten (Ansicht «Neuanmeldungen»). Ausweis und Foto im privaten Bucket «anmeldungen» (Pfad <id>/<typ>.<ext>).
+create table if not exists anmeldungen (
+  id text primary key, erstellt timestamptz not null default now(), status text not null default 'neu',
+  rolle text, vorname text, nachname text, geburtsdatum text, "teamId" text, email text,
+  daten jsonb not null default '{}', dateien jsonb not null default '[]', checkliste jsonb not null default '{}',
+  notiz text, "personId" text, "ccNr" text, geaendert timestamptz, "geaendertVon" text, "dateienGeloescht" timestamptz, quelle text, ip text);
+alter table anmeldungen enable row level security;
+drop policy if exists admin_alles on anmeldungen;
+create policy admin_alles on anmeldungen for all to authenticated using ((select ist_admin())) with check ((select ist_admin()));
+grant select, update, delete on anmeldungen to authenticated;
+grant select, insert, update on anmeldungen to service_role;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('anmeldungen', 'anmeldungen', false, 8388608, array['image/jpeg','image/png','image/webp','application/pdf']) on conflict (id) do nothing;
+drop policy if exists anmeldungen_lesen on storage.objects;
+drop policy if exists anmeldungen_loeschen on storage.objects;
+create policy anmeldungen_lesen on storage.objects for select to authenticated using (bucket_id = 'anmeldungen' and (select public.ist_admin()));
+create policy anmeldungen_loeschen on storage.objects for delete to authenticated using (bucket_id = 'anmeldungen' and (select public.ist_admin()));
