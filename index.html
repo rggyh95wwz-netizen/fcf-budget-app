@@ -136,7 +136,7 @@ dialog.breit{width:min(1040px,96vw)}
 .anmqr{display:grid;grid-template-columns:1fr 240px;gap:18px;align-items:start}.anmqrbox{background:#fff;padding:8px;border-radius:10px;border:1px solid var(--line)}.anmqrbox svg{display:block;width:100%;height:auto}
 @media (max-width:760px){.anmcols,.anmqr{grid-template-columns:1fr}}
 /* Zwei-Faktor */
-.mfaqr{width:200px;height:200px;background:#fff;padding:8px;border-radius:10px;margin:8px auto}
+.mfaqr{display:block;width:200px;height:200px;background:#fff;padding:8px;border-radius:10px;margin:8px auto;box-sizing:border-box}.mfaqr svg{width:100%;height:100%;display:block}
 .mfakey{font-size:14px;letter-spacing:1px;word-break:break-all;user-select:all}
 .mfasteps{margin:8px 0 4px 18px;padding:0}.mfasteps li{margin:4px 0}
 /* Rollen (Supabase): nur lesen bzw. ausgeblendete Bearbeitung */
@@ -733,7 +733,11 @@ async function mfaStart(){
     if (ok) { ui.mfa = {factorId: ok.id}; render(); setTimeout(() => $('#mfaForm [name=code]')?.focus(), 50); return; }
     for (const x of f) await sbAuthReq('DELETE', `factors/${x.id}`).catch(() => {});
     const n = await sbAuthReq('POST', 'factors', {factor_type: 'totp', friendly_name: 'FCF Staff', issuer: 'FCF Staff'});
-    ui.mfa = {factorId: n.id, neu: {qr: n.totp?.qr_code, secret: n.totp?.secret, uri: n.totp?.uri}};
+    const uri = n.totp?.uri || '', roh = String(n.totp?.qr_code || '');
+    // QR selbst erzeugen (wie beim Gutschein). Supabase liefert das SVG als unkodierte data-URL, die nicht jeder Browser anzeigt.
+    const svg = uri ? await gsQR(uri).catch(() => '') : '';
+    const qr = svg ? '' : roh.startsWith('data:image/svg+xml') && !roh.includes(';base64,') ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(roh.slice(roh.indexOf(',') + 1)) : roh;
+    ui.mfa = {factorId: n.id, neu: {svg, qr, secret: n.totp?.secret, uri}};
   } catch(e){ ui.mfa = {fehler: e.message}; }
   render();
 }
@@ -759,7 +763,7 @@ function mfaCard(){
   if (m.neu) return kopf + `<p>Für deinen Zugang ist eine zweite Bestätigung nötig. Einmal einrichten, danach fragt die App bei jeder neuen Anmeldung nach dem Code.</p>
     <ol class="mfasteps"><li>Installiere auf dem Handy eine Authenticator-App, zum Beispiel <b>Microsoft Authenticator</b>, <b>Google Authenticator</b> oder die Passwörter-App auf dem iPhone.</li>
     <li>Scanne in der App diesen QR-Code.${m.neu.uri ? ` Bist du schon auf dem Handy, tippe auf <a href="${esc(m.neu.uri)}">In App öffnen</a>.` : ''}</li><li>Gib den 6-stelligen Code ein, den die App anzeigt.</li></ol>
-    ${m.neu.qr ? `<div style="text-align:center"><img class="mfaqr" src="${esc(m.neu.qr)}" alt="QR-Code für die Authenticator-App"></div>` : ''}
+    ${m.neu.svg ? `<div class="mfaqr" role="img" aria-label="QR-Code für die Authenticator-App">${m.neu.svg}</div>` : m.neu.qr ? `<div style="text-align:center"><img class="mfaqr" src="${esc(m.neu.qr)}" alt="QR-Code für die Authenticator-App"></div>` : ''}
     ${m.neu.secret ? `<p class="hint" style="text-align:center">Ohne Kamera: Schlüssel von Hand eingeben<br><code class="mfakey">${esc(m.neu.secret)}</code></p>` : ''}` + codeFeld + fuss;
   return kopf + `<p>Öffne deine Authenticator-App und gib den Code für <b>FCF Staff</b> ein.</p>` + codeFeld + fuss;
 }
