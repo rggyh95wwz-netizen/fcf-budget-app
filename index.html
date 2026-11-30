@@ -180,6 +180,14 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .bwtot{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:8px}.bwtot b{font-size:22px;text-align:right}.bwtot b small{display:block;font-size:12px}
 .bwsvg{width:100%;height:auto;display:block}.bwsvg text{font-size:10px;fill:var(--muted)}.bwsvg text.b{font-size:11px;font-weight:700;fill:var(--text)}.bwsvg .g{stroke:var(--line)}.bwsvg .avg{stroke:var(--muted);stroke-dasharray:3 3}
 .bwsvg .pt{fill:var(--muted);opacity:.7}.bwsvg .me{fill:var(--accent)}.bwsvg .gut{fill:var(--ok)}.bwsvg .ln{fill:none;stroke:var(--accent);stroke-width:2.5}
+.bwz{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 8px;padding:9px 0;border-top:1px solid var(--line)}.bwbox .bwhd+.bwz{margin-top:8px}.bwzl b{display:block;font-size:13px;line-height:1.25}.bwzl small{display:block;color:var(--muted);font-size:11px}
+.bwcells{display:flex;gap:3px}.bwcells button{position:relative;width:32px;height:34px;border-radius:8px;border:0;background:var(--panel2);color:var(--muted);font-weight:700;font-size:14px;cursor:pointer;padding:0}
+.bwcells button.v{box-shadow:inset 0 0 0 2px var(--muted)}.bwcells button.on{background:var(--accent);color:#fff;box-shadow:none}.bwcells button.t::after{content:'';position:absolute;bottom:-6px;left:50%;margin-left:-3px;width:6px;height:6px;border-radius:50%;background:#3b6fd8}
+.bwcells button:disabled{cursor:default}.bwkb{border:0;background:none;font-size:16px;cursor:pointer;opacity:.35;padding:2px}.bwkb.on{opacity:1}.bwkt{grid-column:1/-1;min-height:44px}
+.bwleg{margin:8px 0 0}.bwlt{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3b6fd8;margin-right:4px}.bwlv{display:inline-block;width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 2px var(--muted);margin:0 4px -1px 0}
+.bwnetz polygon.g{fill:none}.bwnetz .np{fill:var(--accent);fill-opacity:.18;stroke:var(--accent);stroke-width:2}.bwnetz .nt{fill:#3b6fd8;fill-opacity:.1;stroke:#3b6fd8;stroke-width:2}.bwnetz .nv{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 3}
+.bwnetz text.lp{fill:var(--accent);font-weight:700;font-size:11px}.bwnetz text.lt{fill:#3b6fd8;font-weight:700;font-size:11px}.bwnetz text.lv{fill:var(--muted);font-size:11px}
+@media (max-width:560px){.bwz{grid-template-columns:1fr auto}.bwzl{grid-column:1;grid-row:1}.bwkb{grid-column:2;grid-row:1}.bwcells{grid-column:1/-1;grid-row:2;gap:5px}.bwcells button{flex:1;height:38px;font-size:15px}.bwkt{grid-row:3}}
 .bwtab td{white-space:nowrap}.bwhm{display:inline-block;width:24px;text-align:center;border-radius:5px;font-size:12px;font-weight:600}.bwhm1{background:var(--accentSoft);color:var(--accent)}.bwhm2{background:var(--warnSoft);color:var(--warn)}.bwhm3{background:var(--panel2)}.bwhm4,.bwhm5{background:var(--okSoft);color:var(--ok)}.bwhm5{outline:1px solid var(--ok)}
 .minibar{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--panel2);vertical-align:middle;overflow:hidden;margin-right:6px}.minibar i{display:block;height:100%;background:var(--accent)}
 
@@ -2123,12 +2131,12 @@ const HILFE = [
     'Jahr: Budget gegenüber Ist pro Person und pro Position, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
     'Die Spalte «Auszahlung» zeigt, wie eine Position bezahlt wird: Lohn (über Beleg), Spesen (Teamspesen-Abrechnung) oder Bezug (der Verein bezahlt direkt).']],
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Spielerinnen und Spieler G bis D pro Halbjahr bewerten (Selektion)', [
-    'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams mit Slidern von 1 bis 5. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
+    'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams, pro Kriterium eine Zahl von 1 bis 5 antippen. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
     'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Spieler und Eltern sehen nichts.',
     'Spieler kommen aus Club Corner: «⇪ Spieler aus Club Corner» und das Mitgliederverzeichnis (CSV) wählen. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
     'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
     'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind.',
-    'Im Bewertungsfenster: Alter im Vergleich zum Team, pro Kriterium der Team-Schnitt (Strich auf dem Slider) und die Abweichung, die gewichtete Gesamtnote und die Entwicklung über die Halbjahre.',
+    'Im Bewertungsfenster: oben das Netz (rot die Person, blau der Team-Schnitt, gestrichelt das letzte Halbjahr), pro Kriterium der Team-Schnitt als blauer Punkt mit ▲▼, die gewichtete Gesamtnote, das Alter im Team und die Entwicklung über die Halbjahre.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und freigeben', [
     'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
@@ -2239,9 +2247,9 @@ const HILFE_TR = [
     'Hast du einen Gutschein für Kleider? Dann siehst du ihn ganz oben.']],
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Dein Team jedes Halbjahr bewerten', [
     'Einmal pro Halbjahr bewertest du alle Spielerinnen und Spieler deines Teams. Der Balken oben zeigt, wie viele schon fertig sind.',
-    'Auf einen Namen tippen, pro Kriterium den Slider auf 1 bis 5 schieben. Der Strich auf dem Slider ist der Schnitt deines Teams. Kommentar ist freiwillig.',
+    'Auf einen Namen tippen, pro Kriterium eine Zahl von 1 bis 5 antippen. Der blaue Punkt ist der Schnitt deines Teams, der graue Rahmen dein Wert vom letzten Halbjahr. 💬 für einen Kommentar, freiwillig.',
     '«Speichern & weiter» öffnet gleich die nächste Person, die noch offen ist.',
-    'Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur du und die Sportleitung, nie die Spieler oder Eltern.']],
+    'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur du und die Sportleitung, nie die Spieler oder Eltern.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO', [
     'Team und Halbjahr wählen.',
     '«📷 Quittung fotografieren» drücken, dann Betrag und Art eintragen, «Speichern».',
@@ -3679,14 +3687,17 @@ function bwOeffnen(sid){
   const darf = lt || bwMeineTeams().some(t => t.id === tid);
   const wert = k => b?.werte?.[k] ?? v?.werte?.[k] ?? 3;
   const verlauf = bwVerlauf(sid).filter(x => bwPerKey(x) !== per), ts = bwTeamSchnitt(tid, per, sid);
+  const vk = k => v?.werte?.[k.key] ?? null, hatC = k => !!b?.kommentare?.[k.key];
   const body = `<p class="hint" style="margin:-4px 0 10px">${esc(tname(tid))} · ${esc(bwPerLabel(per))} · ${esc(BW_ART[art])} · CC-ID ${esc(p.id)}${b?.von ? ` · zuletzt ${esc(String(b.von).split('@')[0])}, ${esc(new Date(b.geaendert).toLocaleDateString('de-CH'))}` : ''}</p>
-    ${bwStreifen(p, p.teamId)}
+    <div class="bwbox"><div id="bwNetz"></div></div>
     <div class="bwbox"><div class="bwhd"><b>Bewertung</b><span class="muted">1 schwach · 5 sehr stark</span></div>
-    ${kr.map(k => `<div class="bwkrit"><div class="bwhd"><span><b>${esc(k.label)}</b><br><span class="hint">Gewicht ${k.w}${v?.werte?.[k.key] ? ` · letztes Halbjahr ${v.werte[k.key]}` : ''}</span></span><span class="bwval"><span data-bwv="${k.key}">${wert(k.key)}</span>${ts[k.key] != null ? `<small class="bwvgl" data-bwd="${k.key}"></small>` : ''}</span></div>
-      <div class="bwrange"><input type="range" min="1" max="5" step="1" name="k_${k.key}" value="${wert(k.key)}" ${darf ? '' : 'disabled'} aria-label="${esc(k.label)}">${ts[k.key] != null ? `<i class="bwmark" style="left:calc(11px + (100% - 22px) * ${(ts[k.key] - 1) / 4})" title="Team-Ø ${ts[k.key].toFixed(1)}"></i>` : ''}</div>
-      ${ts[k.key] != null ? `<div class="bwteam"><i></i>Team-Ø ${ts[k.key].toFixed(1)}</div>` : ''}<div class="bwticks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
-      <details class="bwkom" ${b?.kommentare?.[k.key] ? 'open' : ''}><summary>＋ Kommentar</summary><textarea name="c_${k.key}" rows="2" maxlength="500" ${darf ? '' : 'disabled'}>${esc(b?.kommentare?.[k.key] || '')}</textarea></details></div>`).join('')}
-    <div class="bwtot"><span>Gesamtnote <span class="hint">(gewichtet)</span>${ts.note != null ? `<br><span class="hint">Team-Ø ${ts.note.toFixed(1)}, ${ts.n} bewertet</span>` : ''}</span><b id="bwTot"></b></div>${ts.n ? '' : '<p class="hint" style="margin:6px 0 0">Der Vergleich zum Team erscheint, sobald weitere Spieler/innen dieses Teams bewertet sind.</p>'}${b ? '' : `<p class="hint" style="margin:6px 0 0">${v ? 'Die Slider stehen auf den Werten vom letzten Halbjahr.' : 'Die Slider stehen auf 3. Bitte jeden Wert prüfen.'}</p>`}</div>
+    ${kr.map(k => `<div class="bwz"><div class="bwzl"><b>${esc(k.label)}</b><small>${k.w}×${ts[k.key] != null ? ` · Team ${ts[k.key].toFixed(1)} <span data-bwd="${k.key}"></span>` : ''}${vk(k) ? ` · zuletzt ${vk(k)}` : ''}</small></div>
+      <div class="bwcells" data-bwk="${k.key}" role="radiogroup" aria-label="${esc(k.label)}">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-v="${i}" class="${i === +wert(k.key) ? 'on' : ''}${ts[k.key] != null && Math.round(ts[k.key]) === i ? ' t' : ''}${vk(k) === i ? ' v' : ''}" ${darf ? '' : 'disabled'} aria-label="${i}">${i}</button>`).join('')}</div>
+      <button type="button" class="bwkb${hatC(k) ? ' on' : ''}" data-bwc="${k.key}" title="Kommentar" aria-label="Kommentar">💬</button><input type="hidden" name="k_${k.key}" value="${wert(k.key)}">
+      <textarea name="c_${k.key}" class="bwkt" rows="2" maxlength="500" placeholder="Kommentar (freiwillig)" ${hatC(k) ? '' : 'hidden'} ${darf ? '' : 'disabled'}>${esc(b?.kommentare?.[k.key] || '')}</textarea></div>`).join('')}
+    <p class="hint bwleg"><span class="bwlt"></span>Team-Ø gerundet${v ? ' · <span class="bwlv"></span>letztes Halbjahr' : ''} · 💬 Kommentar</p>
+    <div class="bwtot"><span>Gesamtnote <span class="hint">(gewichtet)</span>${ts.note != null ? `<br><span class="hint">Team-Ø ${ts.note.toFixed(1)}, ${ts.n} bewertet</span>` : ''}</span><b id="bwTot"></b></div>${ts.n ? '' : '<p class="hint" style="margin:6px 0 0">Der Vergleich zum Team erscheint, sobald weitere Spieler/innen dieses Teams bewertet sind.</p>'}${b ? '' : `<p class="hint" style="margin:6px 0 0">${v ? 'Vorausgewählt sind die Werte vom letzten Halbjahr.' : 'Vorausgewählt ist überall 3. Bitte jeden Wert prüfen.'}</p>`}</div>
+    ${bwStreifen(p, p.teamId)}
     ${verlauf.length ? `<div class="bwbox"><div class="bwhd"><b>Entwicklung</b><span class="muted">Gesamtnote pro Halbjahr</span></div><div id="bwEnt"></div></div>` : ''}
     ${lt ? `<div class="form" style="margin-top:10px">${fs('teamId', 'Team (aktuell)', p.teamId || '', [['', '– kein Team –']].concat(bwTeams().map(t => [t.id, t.name])))}</div>` : ''}`;
   const naechste = darf ? bwTeamSpieler(tid).filter(x => x.id !== sid && !(bwBew(x.id, per)?.note != null)) : [];
@@ -3702,11 +3713,33 @@ function bwOeffnen(sid){
         if (rv === 'next' && naechste[0]) setTimeout(() => bwOeffnen(naechste[0].id), 50);
       } catch(e){ toast('Nicht gespeichert: ' + e.message); }
     });
-  const dlg = $('#dlgBody'), upd = () => { const w = {}; kr.forEach(k => { w[k.key] = +dlg.querySelector(`[name=k_${k.key}]`).value; dlg.querySelector(`[data-bwv=${k.key}]`).textContent = w[k.key]; });
-    kr.forEach(k => { const d = dlg.querySelector(`[data-bwd=${k.key}]`); if (d) { const x = w[k.key] - ts[k.key]; d.className = 'bwvgl ' + (x > 0.25 ? 'pos' : x < -0.25 ? 'neg' : 'muted'); d.textContent = x > 0.25 ? `+${x.toFixed(1)} zum Team` : x < -0.25 ? `${x.toFixed(1)} zum Team` : '≈ Team'; } });
+  const dlg = $('#dlgBody'), upd = () => {
+    const w = {}; kr.forEach(k => { w[k.key] = +dlg.querySelector(`[name=k_${k.key}]`).value; dlg.querySelectorAll(`[data-bwk=${k.key}] button`).forEach(x => x.classList.toggle('on', +x.dataset.v === w[k.key])); });
+    kr.forEach(k => { const d = dlg.querySelector(`[data-bwd=${k.key}]`); if (d) { const x = w[k.key] - ts[k.key]; d.className = x > 0.25 ? 'pos' : x < -0.25 ? 'neg' : ''; d.textContent = x > 0.25 ? '▲' : x < -0.25 ? '▼' : ''; } });
     const n = bwNote(w, art); $('#bwTot').innerHTML = `${n.toFixed(1)} ${v ? `<small>${bwPfeil(n, v.note)}</small>` : ''}${ts.note != null ? `<small class="bwvgl ${n - ts.note > 0.25 ? 'pos' : n - ts.note < -0.25 ? 'neg' : 'muted'}">${n - ts.note > 0.25 ? '+' : ''}${Math.abs(n - ts.note) <= 0.25 ? '≈ Team' : (n - ts.note).toFixed(1) + ' zum Team'}</small>` : ''}`;
+    $('#bwNetz').innerHTML = bwNetz(kr, w, n, ts, v, p);
     const e = $('#bwEnt'); if (e) e.innerHTML = bwLinie(verlauf.concat(verlauf.some(x => bwPerKey(x) > per) ? [] : [{saisonId, halbjahr, note: n}]).sort((a, c) => bwPerKey(a).localeCompare(bwPerKey(c)))); };
-  dlg.querySelectorAll('input[type=range]').forEach(r => { r.oninput = upd; }); upd();
+  dlg.onclick = e => {
+    const c = e.target.closest('.bwcells button'); if (c && !c.disabled) { dlg.querySelector(`[name=k_${c.parentNode.dataset.bwk}]`).value = c.dataset.v; upd(); return; }
+    const kb = e.target.closest('[data-bwc]'); if (kb) { const t = dlg.querySelector(`[name=c_${kb.dataset.bwc}]`); t.hidden = !t.hidden; kb.classList.toggle('on', !t.hidden || !!t.value.trim()); if (!t.hidden) t.focus(); }
+  };
+  upd();
+}
+/* Netzdiagramm: Spieler/in (rot) gegen Team-Schnitt (blau) und letztes Halbjahr (grau gestrichelt) */
+const BW_NETZ = {mot: 'Motivation', verh: 'Verhalten', team: 'Teamfähigkeit', athl: 'Athletik', fussb: 'Fussball', eltern: 'Eltern', werte: 'Vereinswerte'};
+function bwNetz(kr, w, note, ts, v, p){
+  const W = 340, H = 250, cx = W / 2, cy = H / 2 + 14, R = 84, n = kr.length;
+  const pt = (i, val) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * val / 5; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const poly = (vals, cls) => `<polygon points="${vals.map((x, i) => pt(i, x).map(z => z.toFixed(1)).join(',')).join(' ')}" class="${cls}"/>`;
+  const hatT = kr.every(k => ts[k.key] != null), hatV = !!v && kr.every(k => v.werte?.[k.key] != null);
+  let s = `<svg class="bwsvg bwnetz" viewBox="0 0 ${W} ${H}" role="img" aria-label="Profil im Vergleich zum Team">`;
+  [1, 2, 3, 4, 5].forEach(l => { s += poly(kr.map(() => l), 'g'); });
+  kr.forEach((k, i) => { const [x, y] = pt(i, 5), [lx, ly] = pt(i, 6.2); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="g"/><text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx < cx ? 'end' : 'start'}">${BW_NETZ[k.key] || k.label}</text>`; });
+  if (hatV) s += poly(kr.map(k => +v.werte[k.key]), 'nv');
+  if (hatT) s += poly(kr.map(k => ts[k.key]), 'nt');
+  s += poly(kr.map(k => w[k.key]), 'np');
+  s += `<text x="4" y="14" class="lp">■ ${esc(p.vorname || 'Spieler/in')} ${note.toFixed(1)}</text>${hatT ? `<text x="4" y="30" class="lt">■ Team-Ø ${ts.note.toFixed(1)}</text>` : ''}${hatV ? `<text x="4" y="${hatT ? 46 : 30}" class="lv">┅ letztes Halbjahr ${(+v.note).toFixed(1)}</text>` : ''}</svg>`;
+  return s;
 }
 /* Spieler aus dem Club Corner Mitgliederverzeichnis: nur PersonID, Name, Vorname, Geburtsmonat und Team. Alles andere wird im Browser verworfen. */
 function bwTeamRaten(cc){
