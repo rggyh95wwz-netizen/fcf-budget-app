@@ -2164,6 +2164,7 @@ const HILFE = [
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Sonst löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
     'Früherer Verein: Spielerinnen und Spieler geben an, ob sie schon in einem Verein im In- oder Ausland aktiv waren. Bei «Ja» braucht es letzten Verein und Land, und in der Checkliste erscheint «Transfer mit dem alten Verein geklärt». Bei «Nein» bestätigen sie das ausdrücklich (sonst drohen Bussen).',
+    'Mitgliederbeitrag im Formular (nur Spielerinnen und Spieler): Der Betrag kommt aus der Budget-Matrix, Feld «Mitgliederbeitrag pro Spieler» des gewählten Teams in der laufenden Saison. Ohne Team sieht man die Spanne pro Kategorie. Die Person bestätigt den Beitrag, die Anmeldung zeigt den Betrag und das Datum.',
     'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
@@ -3040,6 +3041,8 @@ function anmFormHTML(){
     <section class="card"><h2>Ausweis und Foto</h2><p class="hint">Mit dem Handy direkt fotografieren oder ein Bild auswählen. Pass oder ID-Karte gehen beide.</p><div class="anmdateien">
       ${Object.entries(ANM_DATEI).map(([kk, [l, req, h]]) => `<label class="anmdatei" data-feld="f_${kk}"><input type="file" data-datei="${kk}" accept="${kk === 'foto' ? 'image/*' : 'image/*,application/pdf'}"><span class="anmvor" id="vor_${kk}">${kk === 'foto' ? '🙂' : '🪪'}</span><b>${esc(l)}${req ? ' <span class="req">*</span>' : ''}</b><small>${esc(h)}</small></label>`).join('')}
     </div></section>
+    <section class="card" data-show="spieler"><h2>Mitgliederbeitrag</h2><p class="anmds" id="anmBeitrag"></p>
+      <label class="anmcheck" data-feld="beitragOk"><input type="checkbox" name="beitragOk"> Ich habe den Mitgliederbeitrag zur Kenntnis genommen. Die Rechnung kommt nach der Aufnahme. <b class="req">*</b></label></section>
     <section class="card"><h2>Beitrittserklärung</h2><p class="anmds">Mit der Anmeldung wirst du Mitglied des FC Frauenfeld. Dafür gilt unser Ehrenkodex.</p>
       <p><a class="btn" href="ehrenkodex.pdf" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text)">📄 Ehrenkodex lesen (PDF)</a></p>
       <label class="anmcheck" data-feld="kodex"><input type="checkbox" name="kodex"> Ich akzeptiere den Ehrenkodex des FC Frauenfeld. <b class="req">*</b></label>
@@ -3062,13 +3065,23 @@ function anmWerte(){
     kontakt: {name: g('k_name'), email: g('k_email'), email2: g('k_email2'), telefon: g('k_telefon'), handy: g('k_handy'), adresse: g('k_adresse'), plz: g('k_plz'), ort: g('k_ort')},
     jsNr: g('jsNr'), ahvNr: g('ahvNr'), iban: g('iban'), bemerkung: g('bemerkung'), zustimmung: !!F.querySelector('[name=zustimmung]')?.checked,
     kodex: !!F.querySelector('[name=kodex]')?.checked, mitarbeit: !!F.querySelector('[name=mitarbeit]')?.checked,
-    transfer: r('transfer'), vorVerein: g('vorVerein'), vorLand: g('vorLand'), vorBis: g('vorBis'), keinVerein: !!F.querySelector('[name=keinVerein]')?.checked};
+    beitragOk: !!F.querySelector('[name=beitragOk]')?.checked, transfer: r('transfer'), vorVerein: g('vorVerein'), vorLand: g('vorLand'), vorBis: g('vorBis'), keinVerein: !!F.querySelector('[name=keinVerein]')?.checked};
 }
 function anmUpdate(){
   const F = $('#anmForm'); if (!F) return;
   const d = anmWerte(), a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18);
   const an = {eltern: d.ausgefuelltVon === 'eltern', selbst: d.ausgefuelltVon !== 'eltern', staff: ANM_STAFF.includes(d.rolle), spieler: d.rolle === 'mitglied', transferJa: d.transfer === 'ja', transferNein: d.transfer === 'nein', jung, alt: !jung};
   F.querySelectorAll('[data-show]').forEach(el => { el.hidden = !an[el.dataset.show]; });
+  const b = $('#anmBeitrag'); if (b) b.innerHTML = anmBeitragText(d.teamId);
+}
+/* Jahresbeitrag aus dem Budget (Feld «Mitgliederbeitrag» der Budget-Matrix): mit Team genau, ohne Team pro Kategorie von/bis */
+function anmBeitragText(teamId){
+  const I = anmS.info || {}, ts = (I.teams || []).filter(t => t.beitrag > 0), sa = I.beitragSaison ? ` (Saison ${esc(I.beitragSaison)})` : '';
+  const t = ts.find(x => x.id === teamId);
+  if (t) return `Jahresbeitrag für ${esc(t.name)}${sa}: <b style="white-space:nowrap;color:var(--text)">CHF ${esc(t.beitrag)}</b>.`;
+  if (!ts.length) return 'Der Jahresbeitrag richtet sich nach dem Team.';
+  const kat = {}; ts.forEach(x => { const k = x.kategorie || 'Weitere'; (kat[k] = kat[k] || []).push(+x.beitrag); });
+  return `Der Jahresbeitrag richtet sich nach dem Team${sa}:<br>` + Object.entries(kat).map(([k, l]) => { const lo = Math.min(...l), hi = Math.max(...l); return `${esc(k)}: CHF ${lo}${hi > lo ? ' bis ' + hi : ''}`; }).join('<br>');
 }
 function anmFehler(msg, feld){
   $('#anmFehler').textContent = msg || '';
@@ -3076,7 +3089,7 @@ function anmFehler(msg, feld){
   if (!feld) return;
   const el = $('#anmForm').querySelector(`[name=${feld}]`)?.closest('label') || $('#anmForm').querySelector(`[data-feld=${feld}]`);
   if (el) { el.classList.add('anmerr'); el.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => el.querySelector('input,select,textarea')?.focus({preventScroll: true}), 400); }
-  if (!el || !['zustimmung', 'kodex', 'mitarbeit', 'keinVerein', 'transfer'].includes(feld)) setTimeout(() => { if (el) return; $('#anmFehler').scrollIntoView({block: 'center'}); }, 0);
+  if (!el || !['zustimmung', 'kodex', 'mitarbeit', 'keinVerein', 'transfer', 'beitragOk'].includes(feld)) setTimeout(() => { if (el) return; $('#anmFehler').scrollIntoView({block: 'center'}); }, 0);
 }
 function anmPruefen(d){
   const a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18), mail = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(s);
@@ -3102,6 +3115,7 @@ function anmPruefen(d){
     if (d.transfer === 'nein' && !d.keinVerein) return ['Bitte bestätigen, dass bisher kein Verein im In- oder Ausland', 'keinVerein'];
   }
   for (const [k, [l, req]] of Object.entries(ANM_DATEI)) if (req && !anmS.files[k]) return [`Bitte ${l} hochladen`, 'f_' + k];
+  if (d.rolle === 'mitglied' && !d.beitragOk) return ['Bitte den Mitgliederbeitrag bestätigen', 'beitragOk'];
   if (!d.kodex) return ['Bitte den Ehrenkodex akzeptieren', 'kodex'];
   if (d.rolle === 'mitglied' && !d.mitarbeit) return ['Bitte die Mitarbeit im Verein bestätigen', 'mitarbeit'];
   if (!d.zustimmung) return ['Bitte den Datenschutz-Hinweis bestätigen', 'zustimmung'];
@@ -3229,6 +3243,7 @@ function anmDetail(id){
       ${block('Zusätzliche Kontaktperson', [zeile('Name', k.name), zeile('E-Mail', k.email), zeile('Zusätzliche E-Mail', k.email2), zeile('Telefonnummer', k.telefon), zeile('Handynummer', k.handy), zeile('Adresszeile 1', k.adresse), zeile('Postleitzahl', k.plz), zeile('Stadt', k.ort)])}
       ${block('Informationen zum Verein', [zeile('J+S-Nummer', d.jsNr), zeile('AHV-Nummer', d.ahvNr), zeile('IBAN', d.iban ? anmIbanFmt(d.iban) : '')])}
       ${a.rolle === 'mitglied' ? block('Früherer Verein', [zeile('Schon in einem Verein', d.transfer === 'ja' ? 'Ja, Transfer' : d.transfer === 'nein' ? 'Nein' : 'nicht gefragt'), zeile('Letzter Verein', d.vorVerein), zeile('Land', d.vorLand), zeile('Bis', d.vorBis), zeile('Bestätigt', d.keinVerein ? 'kein Verein im In- oder Ausland, ' + new Date(d.keinVerein).toLocaleDateString('de-CH') : '')]) : ''}
+      ${a.rolle === 'mitglied' ? block('Mitgliederbeitrag', [zeile('Jahresbeitrag', d.beitrag ? `CHF ${d.beitrag}${d.beitragSaison ? ' (Saison ' + d.beitragSaison + ')' : ''}` : (d.beitragOk ? 'je nach Team, noch offen' : '')), zeile('Zur Kenntnis genommen', d.beitragOk ? new Date(d.beitragOk).toLocaleDateString('de-CH') : '')]) : ''}
       ${block('Beitrittserklärung', [zeile('Ehrenkodex', d.kodex ? 'akzeptiert ' + new Date(d.kodex).toLocaleDateString('de-CH') : ''), zeile('Mitarbeit 4 Std./Jahr', d.mitarbeit ? 'zugesagt ' + new Date(d.mitarbeit).toLocaleDateString('de-CH') : '')])}
       ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung)])}
     </tbody></table></div>

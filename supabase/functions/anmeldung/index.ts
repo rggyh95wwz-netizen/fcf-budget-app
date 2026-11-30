@@ -43,6 +43,16 @@ async function teams(db: SupabaseClient) {
   const { data } = await db.from("teams").select("id,name,kategorie,aktiv,pos").order("pos");
   return (data || []).filter((t: any) => t.aktiv !== false && t.name).map((t: any) => ({ id: t.id, name: t.name, kategorie: t.kategorie || "" }));
 }
+// Mitgliederbeitrag pro Team aus dem Budget (team_eckdaten, Feld «beitrag») der laufenden Saison (ab 1. Juli die neue), sonst der neusten mit Beiträgen
+async function beitraege(db: SupabaseClient) {
+  const h = new Date(), sy = h.getMonth() + 1 >= 7 ? h.getFullYear() : h.getFullYear() - 1, soll = `${sy}-${String(sy + 1).slice(2)}`;
+  const { data } = await db.from("team_eckdaten").select("saisonId,teamId,wert").eq("feld", "beitrag");
+  const rows = (data || []).filter((r: any) => Number(r.wert) > 0), ids = [...new Set(rows.map((r: any) => r.saisonId))].sort();
+  const sid = ids.includes(soll) ? soll : ids.filter((x) => x <= soll).pop() || ids.pop() || "";
+  const { data: sa } = sid ? await db.from("saisons").select("name").eq("id", sid).maybeSingle() : { data: null };
+  const map: Record<string, number> = {}; rows.filter((r: any) => r.saisonId === sid).forEach((r: any) => { map[r.teamId] = Number(r.wert); });
+  return { saison: sa?.name || sid, map };
+}
 async function einstellungen(db: SupabaseClient) { const { data } = await db.from("einstellungen").select("data").eq("id", 1).maybeSingle(); return data?.data || {}; }
 
 function pruefen(d: Record<string, any>, teamIds: Set<string>) {
@@ -80,6 +90,7 @@ function pruefen(d: Record<string, any>, teamIds: Set<string>) {
     if (o.transfer === "nein" && d.keinVerein !== true) throw new Fehler(400, "Bitte bestätigen, dass bisher kein Verein im In- oder Ausland", "keinVerein");
     o.keinVerein = o.transfer === "nein" ? new Date().toISOString() : "";
   }
+  if (o.rolle === "mitglied" && d.beitragOk !== true) throw new Fehler(400, "Bitte den Mitgliederbeitrag bestätigen", "beitragOk");
   if (d.kodex !== true) throw new Fehler(400, "Bitte den Ehrenkodex akzeptieren", "kodex");
   if (o.rolle === "mitglied" && d.mitarbeit !== true) throw new Fehler(400, "Bitte die Mitarbeit im Verein bestätigen", "mitarbeit");
   if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
@@ -100,6 +111,7 @@ async function senden(db: SupabaseClient, body: Record<string, any>, ip: string,
     db.from("anmeldungen").select("id", { count: "exact", head: true }).gte("erstellt", seit)]);
   if ((proIp || 0) >= 5 || (total || 0) >= 60) throw new Fehler(429, "Zu viele Anmeldungen in kurzer Zeit. Bitte später nochmals versuchen.");
   const ts = await teams(db), d = pruefen(body.daten || {}, new Set(ts.map((t) => t.id)));
+  if (d.rolle === "mitglied") { const b = await beitraege(db); d.beitrag = d.teamId && b.map[d.teamId] ? b.map[d.teamId] : null; d.beitragSaison = b.saison; d.beitragOk = new Date().toISOString(); }
   const files: { typ: string; mime: string; bytes: Uint8Array }[] = [];
   for (const [typ, def] of Object.entries(DATEIEN)) {
     const v = String(body.dateien?.[typ] || "");
@@ -180,8 +192,8 @@ Deno.serve(async (req) => {
     if (+(req.headers.get("content-length") || 0) > 26_000_000) throw new Fehler(413, "Dateien sind zu gross");
     const body = await req.json().catch(() => ({}));
     if (body.aktion === "info") {
-      const [ein, ts] = await Promise.all([einstellungen(db), teams(db)]), anm = ein.einstellungen?.anmeldung || {};
-      return antwort(200, { verein: ein.verein?.name || "FC Frauenfeld", offen: anm.offen !== false, datenschutz: String(anm.datenschutz || ""), hinweis: String(anm.hinweis || ""), teams: ts, kategorien: ein.einstellungen?.kategorien || [] });
+      const [ein, ts, b] = await Promise.all([einstellungen(db), teams(db), beitraege(db)]), anm = ein.einstellungen?.anmeldung || {};
+      return antwort(200, { verein: ein.verein?.name || "FC Frauenfeld", offen: anm.offen !== false, datenschutz: String(anm.datenschutz || ""), hinweis: String(anm.hinweis || ""), teams: ts.map((t) => ({ ...t, beitrag: b.map[t.id] || null })), beitragSaison: b.saison, kategorien: ein.einstellungen?.kategorien || [] });
     }
     if (body.aktion === "aufraeumen") return antwort(200, await aufraeumen(db, body.token));
     if (body.aktion !== "senden") throw new Fehler(400, "Unbekannte Aktion");
