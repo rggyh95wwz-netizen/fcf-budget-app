@@ -606,3 +606,9 @@ begin
   delete from auth.mfa_factors where user_id in (select id from auth.users where lower(email) = lower(p_email));
   get diagnostics n = row_count; return n;
 end $$;
+
+-- ===== 2FA an die Rolle geknüpft: Admin und Geschäftsstelle immer, andere nur mit Häkchen =====
+create or replace function mfa_noetig() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select bool_or(b.mfa or b.rolle in ('admin', 'geschaeftsstelle')) from benutzer b where lower(b.email) = lower(auth.jwt() ->> 'email') and b.aktiv), false)
+    and coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
+$$;
