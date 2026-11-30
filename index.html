@@ -2027,7 +2027,7 @@ const HILFE = [
     'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
     'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen.',
-    '«Drucken» erstellt die Abrechnung als Beleg.']],
+    '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.']],
   ['material', '📦', 'Materiallager', 'material', 'Mini-Lager für Bälle, Leibchen usw.', [
     'Eingang: Einkauf mit Quittungsfoto einbuchen. Häkchen «Schenkung» für Gratismaterial: Es zählt zum Bestand, beeinflusst aber den Preis nicht.',
     'Abgabe: Material an ein Team abgeben. Die Kosten gehen ins Teambudget (z. B. Position Material), es gibt keine Auszahlung. Ist das Budget schon aufgebraucht, musst du das bestätigen.',
@@ -2052,13 +2052,15 @@ const HILFE = [
     'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.']],
   ['personenbudget', '👤', 'Budget Personen', 'personenbudget', 'Zuordnungen und Budget pro Person', [
     'Wer ist in welchem Team mit welcher Funktion? Hier legst du Zuordnungen an («+ Zuordnung») und bearbeitest sie.',
-    'Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten × Ansatz, ausser es ist ein manueller Betrag gesetzt (m).']],
+    'Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten × Ansatz, ausser es ist ein manueller Betrag gesetzt (m).',
+    '«📊 Excel»: Blatt «Nach Team» mit Zwischensummen (auf- und zuklappbar) und Blatt «Liste» zum Filtern. Es gelten die aktuellen Filter, ohne private Daten.',
+    '«📄 PDF»: Querformat mit Spalten pro Halbjahr. Ist der Sportchef-Filter auf «Alle», beginnt jeder Sportchef auf einer neuen Seite, am Schluss eine Übersicht pro Sportchef.']],
   ['erfassung', '✎', 'Erfassung Einsätze', 'erfassung', 'Effektive Einheiten pro Halbjahr', [
     'Halbjahr wählen. «NDS-Import» liest die Anwesenheitslisten aus der NDS (Excel) und füllt die Einheiten automatisch.',
     'Pauschalen mit «Alle Pauschalen bestätigen» abhaken. «Betrag manuell» überschreibt die Berechnung, «Korrektur» wird dazugezählt.']],
   ['auszahlung', '₣', 'Auszahlung & Belege', 'auszahlung', 'Löhne und Belege pro Halbjahr', [
     'Pro Person der Betrag des Halbjahrs, aufgeteilt in Lohn und Spesen, mit AHV-Abzug, wenn die Freigrenze überschritten ist.',
-    '«Beleg» zeigt den Beleg einer Person. «Alle Belege drucken / PDF» und «Auszahlungsliste CSV» für die Buchhaltung.',
+    '«Beleg» zeigt den Beleg einer Person. «📄 Alle Belege als PDF» und «Auszahlungsliste CSV» für die Buchhaltung. Mit ✉ bekommen die Personen eine Info-Mail zu ihrem Beleg.',
     'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
   ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
     'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
@@ -2067,7 +2069,7 @@ const HILFE = [
     'Teams anlegen, umbenennen und Kategorien zuweisen. Inaktive Teams verschwinden aus der laufenden Saison.']],
   ['funktionen', '⚙', 'Funktionen', 'funktionen', 'Funktionen und Abrechnungsart', [
     'Jede Funktion rechnet nach Einheiten, als Pauschale oder pro Einsatz ab, mit Spesenanteil in Prozent (z. B. Trainer 25 % Spesen).']],
-  ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (nur Admin)', [
+  ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (Admin und Geschäftsstelle)', [
     'Neue Spieler, Trainer und Assistenten melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern die IBAN.',
     '«📱 QR-Code & Aushang»: QR-Code für Eltern, auf Wunsch mit vorgewähltem Team. Als PDF-Aushang (A4) oder Bild für WhatsApp und Elternbrief.',
     'Jede neue Anmeldung kommt per Mail an die Admins. In der Liste öffnest du sie: Angaben in der Reihenfolge von Club Corner mit 📋 zum Kopieren, Ausweis und Foto, Checkliste.',
@@ -2075,16 +2077,23 @@ const HILFE = [
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
     'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Spätestens nach 90 Tagen löscht die App sie automatisch. «⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
-  ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (nur Admin)', [
-    'Jeder Zugang hat eine E-Mail, eine Rolle (Trainer, Sportchef, Admin, Shop) und ist mit einer Person verknüpft.',
+  ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
+    'Jeder Zugang hat eine E-Mail, eine Rolle (Trainer, Sportchef, Admin, Geschäftsstelle, Shop) und ist mit einer Person verknüpft.',
+    'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail als Trainer» legt für alle Personen mit E-Mail auf einmal einen Trainer-Zugang an.',
     'Status: «drin» = hat sich schon angemeldet, «eingeladen» = Mail verschickt, «noch nie» = weder noch.',
     'Einladen: mit dem Filter z. B. «Noch nicht eingeladen» wählen, Häkchen setzen, «✉ Einladung senden». Wer schon eingeladen, aber nie angemeldet ist, bekommt automatisch eine «Erinnerung».',
     '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).']],
   ['einstellungen', '⚒', 'Einstellungen & Mailversand', 'einstellungen', 'Verein, Ansätze, Listen, Import, Mail, Daten', [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Club Corner Import, Mailversand, Daten.',
+    'Listen & Saisons: unter «Zuständigkeit Sportchef» legst du pro Team fest, welcher Sportchef zuständig ist. Das steuert den Sportchef-Filter.',
     'Mailversand: Testmail, Protokoll aller Mails und ob Trainer bei Freigabe und Auszahlung der Teamspesen automatisch eine Mail bekommen.',
     'Weitere Mails: Erinnerung «Spesen einreichen» in der Teamspesen-Übersicht, Beleg-Info unter Auszahlung (✉). Gleiche Infos werden nicht doppelt verschickt.']],
+  ['sportchef', '🎯', 'Sportchef-Filter', '', 'Nur die Teams eines Sportchefs zeigen', [
+    'Oben rechts in Budget Teams, Budget-Matrix, Budget Personen, Personen, Erfassung, Auszahlung und Teamspesen wählst du «Sportchef: …». Dann siehst du nur noch die Teams dieses Sportchefs, Summen und Exporte inklusive. «Alle Sportchefs» hebt den Filter auf, «Ohne Zuständigkeit» zeigt Teams ohne Sportchef.',
+    'Ein Sportchef sieht beim ersten Anmelden automatisch seine eigenen Teams. Die Wahl bleibt gespeichert, bis du sie änderst.',
+    'Welcher Sportchef für welches Team zuständig ist, legt der Admin unter Einstellungen › Listen & Saisons › «Zuständigkeit Sportchef» fest.']],
   ['menue', '☰', 'Menü, Suche und Handy', '', 'Schneller ans Ziel', [
+    'Das Menü ist in Gruppen geordnet: Übersicht, Budget planen, Abrechnen, Material, Stammdaten und System.',
     'Am Computer klappst du das Menü mit « neben dem Logo ein. Mit » geht es wieder auf.',
     'Suche oben im Menü (am Handy 🔍): Person oder Team eintippen und wählen.',
     'Auf dem Handy ist das Menü unten, «Mehr» zeigt alles andere inkl. Hell/Dunkel und Abmelden.',
