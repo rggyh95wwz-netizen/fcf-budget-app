@@ -150,7 +150,7 @@ dialog::backdrop{background:rgba(10,14,22,.45)}
 dialog header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
 dialog header h3{margin:0;font-size:16px}
 dialog .body{padding:16px 18px;max-height:70vh;overflow:auto}
-dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px}
 .form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .form label.w2{grid-column:span 2}.form label.full,.form p.full,.form div.full{grid-column:1/-1}
@@ -167,6 +167,20 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .tabs a.on{border-color:var(--accent);color:var(--text);font-weight:600}
 .kattabs{flex-wrap:wrap}.kattabs a{white-space:nowrap}.kattabs .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--panel2);color:var(--muted);font-size:11px;text-align:center}.kattabs a.on .cnt{background:var(--accentSoft);color:var(--accent)}
 .katkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 14px}.katkpi div{background:var(--panel2);border-radius:10px;padding:8px 12px}.katkpi small{display:block;color:var(--muted);font-size:11px}.katkpi b{font-size:16px}
+/* Spielerbewertung */
+.bwbar{margin-bottom:12px}.bwprog{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}.bwprog i{display:block;height:100%;background:var(--ok)}
+.bwliste{padding:4px 16px}.bwrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;color:inherit;text-decoration:none}.bwrow:first-child{border-top:0}.bwrow:hover .bwpn b{color:var(--accent)}
+.bwav{width:34px;height:34px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:700;color:var(--muted);font-size:12px;flex:none}
+.bwpn{flex:1;min-width:0}.bwpn b{display:block}.bwpn small{color:var(--muted)}.bwsc{font-weight:700;font-size:16px;text-align:right;min-width:48px}.bwsc small{display:block;font-weight:400;font-size:11px}
+.bwbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.bwhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bwhd .muted{font-size:12px}
+.bwkrit{padding:10px 0;border-top:1px solid var(--line)}.bwbox .bwhd+.bwkrit{margin-top:8px}.bwval{font-weight:700;font-size:20px;color:var(--accent);text-align:right;white-space:nowrap}.bwvgl{display:block;font-size:11px;font-weight:600}
+.bwrange{position:relative}.bwrange input{width:100%;accent-color:var(--accent);margin:8px 0 0;position:relative;z-index:1}.bwmark{position:absolute;top:2px;width:3px;height:20px;margin-left:-1px;border-radius:2px;background:var(--text);opacity:.55;z-index:2;pointer-events:none}
+.bwteam{font-size:11px;color:var(--muted);margin-top:2px}.bwteam i{display:inline-block;width:3px;height:10px;background:var(--text);opacity:.55;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bwticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:0 5px}.bwkom summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}.bwkom textarea{margin-top:4px;min-height:44px}
+.bwtot{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:8px}.bwtot b{font-size:22px;text-align:right}.bwtot b small{display:block;font-size:12px}
+.bwsvg{width:100%;height:auto;display:block}.bwsvg text{font-size:10px;fill:var(--muted)}.bwsvg text.b{font-size:11px;font-weight:700;fill:var(--text)}.bwsvg .g{stroke:var(--line)}.bwsvg .avg{stroke:var(--muted);stroke-dasharray:3 3}
+.bwsvg .pt{fill:var(--muted);opacity:.7}.bwsvg .me{fill:var(--accent)}.bwsvg .gut{fill:var(--ok)}.bwsvg .ln{fill:none;stroke:var(--accent);stroke-width:2.5}
+.bwtab td{white-space:nowrap}.bwhm{display:inline-block;width:24px;text-align:center;border-radius:5px;font-size:12px;font-weight:600}.bwhm1{background:var(--accentSoft);color:var(--accent)}.bwhm2{background:var(--warnSoft);color:var(--warn)}.bwhm3{background:var(--panel2)}.bwhm4,.bwhm5{background:var(--okSoft);color:var(--ok)}.bwhm5{outline:1px solid var(--ok)}
 .minibar{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--panel2);vertical-align:middle;overflow:hidden;margin-right:6px}.minibar i{display:block;height:100%;background:var(--accent)}
 
 .empty{padding:30px;text-align:center;color:var(--muted)}
@@ -621,6 +635,7 @@ async function sbLoad(){
   const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
   const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
+  src.bwOk = await sb('spieler?select=id&limit=1').then(() => true, () => false);   // Spielerbewertung eingerichtet?
   src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -1158,7 +1173,7 @@ function bars(items, legend){
 
 /* ---------- Navigation ---------- */
 const NAV = [
-  ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken'], ['teamseite', '▣', 'Team-Seite']]],
+  ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken'], ['teamseite', '▣', 'Team-Seite'], ['bewertung', '⭐', 'Spielerbewertung']]],
   ['Budget planen', [['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen']]],
   ['Abrechnen', [['erfassung', '✎', 'Erfassung Einsätze'], ['spesen', '🧾', 'Teamspesen'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen']]],
@@ -1166,9 +1181,9 @@ const NAV = [
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', trainer: 'Trainer', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
-const TRAINER_VIEWS = ['mein', 'hilfe', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['mein', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['mein', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['mein', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){
@@ -1199,7 +1214,7 @@ function navListe(){
 }
 function navListeRoh(){
   if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
 const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Belege']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen']]};
@@ -2107,6 +2122,14 @@ const HILFE = [
     '1. / 2. HJ: Einheiten oder Einsätze direkt erfassen, Belegstatus sehen und die Teamspesen des Halbjahrs erfassen.',
     'Jahr: Budget gegenüber Ist pro Person und pro Position, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
     'Die Spalte «Auszahlung» zeigt, wie eine Position bezahlt wird: Lohn (über Beleg), Spesen (Teamspesen-Abrechnung) oder Bezug (der Verein bezahlt direkt).']],
+  ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Spielerinnen und Spieler G bis D pro Halbjahr bewerten (Selektion)', [
+    'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams mit Slidern von 1 bis 5. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
+    'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Spieler und Eltern sehen nichts.',
+    'Spieler kommen aus Club Corner: «⇪ Spieler aus Club Corner» und das Mitgliederverzeichnis (CSV) wählen. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
+    'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
+    'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind.',
+    'Im Bewertungsfenster: Alter im Vergleich zum Team, pro Kriterium der Team-Schnitt (Strich auf dem Slider) und die Abweichung, die gewichtete Gesamtnote und die Entwicklung über die Halbjahre.',
+    '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und freigeben', [
     'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
@@ -2214,6 +2237,11 @@ const HILFE_TR = [
     'Oben rechts: Budget, 1. HJ, 2. HJ oder Jahr wählen.',
     'Hast du mehrere Teams? Oben beim Teamnamen wechseln.',
     'Hast du einen Gutschein für Kleider? Dann siehst du ihn ganz oben.']],
+  ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Dein Team jedes Halbjahr bewerten', [
+    'Einmal pro Halbjahr bewertest du alle Spielerinnen und Spieler deines Teams. Der Balken oben zeigt, wie viele schon fertig sind.',
+    'Auf einen Namen tippen, pro Kriterium den Slider auf 1 bis 5 schieben. Der Strich auf dem Slider ist der Schnitt deines Teams. Kommentar ist freiwillig.',
+    '«Speichern & weiter» öffnet gleich die nächste Person, die noch offen ist.',
+    'Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur du und die Sportleitung, nie die Spieler oder Eltern.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO', [
     'Team und Halbjahr wählen.',
     '«📷 Quittung fotografieren» drücken, dann Betrag und Art eintragen, «Speichern».',
@@ -2258,6 +2286,7 @@ const HILFE_ZWECK = {
 "personen": "Das Verzeichnis aller Trainer und Funktionäre mit Kontakt- und Auszahlungsdaten. Diese Angaben braucht es für Belege, Mails und Auszahlungen.",
 "teams": "Die Liste aller Teams des Vereins. Teams sind die Grundlage für Budgets, Zuordnungen und Spesen.",
 "funktionen": "Beschreibt die Aufgaben im Verein, zum Beispiel Trainer, Koordinator oder Schiri, und wie jede entschädigt wird. Daraus rechnet die App die Beträge.",
+"bewertung": "Damit die Selektion auf mehr als einem Eindruck beruht: Jedes Halbjahr bewerten die Trainer alle Spielerinnen und Spieler G bis D nach den gleichen Kriterien. Die Sportleitung vergleicht über Teams und Jahrgänge und sieht Entwicklung und Alterseffekt.",
 "anmeldungen": "Neue Mitglieder, Trainer und Funktionäre melden sich online an statt mit einem Papierformular. Du bekommst alle Angaben geordnet wie in Club Corner und arbeitest sie mit einer Checkliste ab.",
 "benutzer": "Regelt, wer die App benutzen darf und was er oder sie sieht. Hier lädst du neue Personen ein und schützt heikle Daten mit 2FA.",
 "einstellungen": "Die Grundeinstellungen, die überall in der App gelten: Ansätze, Listen, Mailversand und Datenimport. Meist braucht es sie nur einmal pro Saison.",
@@ -2265,6 +2294,7 @@ const HILFE_ZWECK = {
 "menue": "Tipps, wie du dich in der App schnell zurechtfindest, am Computer und am Handy."
 };
 const HILFE_ZWECK_TR = {
+"bewertung": "Du hältst jedes Halbjahr fest, wo deine Spielerinnen und Spieler stehen. So siehst du ihre Entwicklung und die Sportleitung hat eine faire Grundlage für die Einteilung.",
 "start": "FCF Staff ist die App des Vereins für dich als Trainer oder Funktionär. Hier erfasst du Spesen, siehst dein Geld und deine Teams.",
 "mein": "Deine Startseite. Alles, was du regelmässig brauchst, findest du hier.",
 "rueckmeldung": "Etwas funktioniert nicht, oder du hast eine Idee? So erreichst du den Admin direkt.",
@@ -3518,6 +3548,244 @@ function treueCalc(){
   form.querySelector('[name=treue]').value = st.wert; form.dispatchEvent(new Event('input')); toast(`${jahre} Jahre im Verein → ${st.wert}`);
 }
 
+/* ---------- Spielerbewertung (G bis D): Trainer bewerten ihr Team pro Halbjahr, nur die Sportleitung sieht alle ----------
+   Tabellen spieler (nur Club-Corner-ID, Vorname, Nachname, Geburtsmonat) und bewertungen, Rechte in supabase/schema.sql.
+   Kriterien und Gewichte vom Verein: erste Zahl für G bis E, zweite für D bis A (0 = wird dort nicht bewertet). */
+const BW_K = [['mot', 'Motivation & Einsatz', 3, 5], ['verh', 'Verhalten & Verlässlichkeit', 3, 5], ['team', 'Teamfähigkeit (macht Mitspieler besser)', 2, 5],
+  ['athl', 'Athletische Fähigkeiten', 2, 5], ['fussb', 'Fussballerische Leistung', 2, 5], ['eltern', 'Verhalten & Verlässlichkeit Eltern', 3, 0], ['werte', 'Unterstützung Vereinswerte & Zusammenarbeit', 3, 0]];
+const BW_KURZ = {mot: 'Mot', verh: 'Verh', team: 'Team', athl: 'Athl', fussb: 'Fussb', eltern: 'Eltern', werte: 'Werte'};
+const BW_ART = {GE: 'Gewichte G–E', DA: 'Gewichte D–A'};
+const BW_STD = {G: 'GE', F: 'GE', E: 'GE', FF11: 'GE', D7: 'DA', D9b: 'DA', 'D-Prom': 'DA', FF14: 'DA'};
+const bwCfg = () => D.einstellungen.bewertung || {};
+const bwArt = tid => (bwCfg().teams || BW_STD)[tid] || '';
+const bwKrit = art => BW_K.filter(k => (art === 'DA' ? k[3] : k[2]) > 0).map(([key, label, ge, da]) => ({key, label, w: art === 'DA' ? da : ge}));
+function bwNote(werte, art){ let s = 0, w = 0; for (const k of bwKrit(art)) { const v = +werte?.[k.key]; if (!(v >= 1)) return null; s += v * k.w; w += k.w; } return w ? Math.round(s / w * 10) / 10 : null; }
+const bwDarf = () => src?.kind === 'sb' && (spLeitung() || (src.bwOk !== false && bwMeineTeams().length > 0));
+const bwTeams = () => D.teams.filter(t => t.aktiv !== false && bwArt(t.id));
+const bwMeineTeams = () => spLeitung() ? bwTeams() : spMeineTeams(S()).filter(t => bwArt(t.id));
+const bwPer = () => ui.bwPer || `${S().id}|${ui.hj || 'H1'}`;
+const bwPerLabel = (p, kurz) => { const [sid, hj] = p.split('|'), n = D.saisons.find(s => s.id === sid)?.name || sid; const k = String(n).match(/(\d{2})\/(\d{2})\s*$/); return kurz ? `${hj === 'H1' ? 'VR' : 'RR'} ${k ? k[1] + '/' + k[2] : n}` : `${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ${String(n).replace(/^Saison\s+/i, '')}`; };
+const bwPerKey = b => `${b.saisonId}|${b.halbjahr}`;
+function bwAlter(geb, am = new Date()){ const m = String(geb || '').match(/^(\d{4})-(\d{2})/); if (!m) return null; return (am - new Date(+m[1], +m[2] - 1, 15)) / (365.25 * 864e5); }
+const bwA = a => a == null ? '–' : a.toFixed(1);
+const bwQ = geb => { const m = +String(geb || '').slice(5, 7); return m ? 'Q' + Math.ceil(m / 3) : ''; };
+const BW_MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const bwName = p => `${p.vorname || ''} ${p.nachname || ''}`.trim();
+const bwBew = (sid, per = bwPer()) => (ui.bw?.bew || []).find(b => b.spielerId === sid && bwPerKey(b) === per);
+const bwVerlauf = sid => (ui.bw?.bew || []).filter(b => b.spielerId === sid && b.note != null).sort((a, b) => bwPerKey(a).localeCompare(bwPerKey(b)));
+const bwVorher = (sid, per = bwPer()) => bwVerlauf(sid).filter(b => bwPerKey(b) < per).pop();
+const bwTeamSpieler = tid => (ui.bw?.sp || []).filter(p => p.teamId === tid && p.aktiv !== false).sort((a, b) => bwName(a).localeCompare(bwName(b), 'de'));
+/* Team-Schnitt im gleichen Halbjahr (ohne die Person selbst), pro Kriterium und für die Note */
+function bwTeamSchnitt(tid, per, ohne){
+  const bs = (ui.bw?.bew || []).filter(b => b.teamId === tid && bwPerKey(b) === per && b.spielerId !== ohne && b.note != null), o = {n: bs.length};
+  const mw = f => { const v = bs.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, c) => a + c, 0) / v.length : null; };
+  o.note = mw(b => +b.note); BW_K.forEach(([k]) => { o[k] = mw(b => b.werte?.[k] != null ? +b.werte[k] : null); });
+  return o;
+}
+const bwPfeil = (n, v) => n == null || v == null ? '' : n > v ? `<span class="pos">▲ ${(n - v).toFixed(1)}</span>` : n < v ? `<span class="neg">▼ ${(v - n).toFixed(1)}</span>` : '<span class="muted">=</span>';
+
+V.bewertung = () => {
+  const top = pageTop('Spielerbewertung', false);
+  if (src?.kind !== 'sb') return top + '<div class="card empty">Die Spielerbewertung gibt es nur mit der Datenbank-Anmeldung.</div>';
+  if (!bwDarf()) return top + '<div class="card empty">Du bist in dieser Saison keinem Team zugeordnet, das bewertet wird (G bis D).</div>';
+  return top + '<div id="bwBox"><div class="card"><p class="muted">Lade …</p></div></div>';
+};
+async function bwLaden(neu){
+  if (!$('#bwBox')) return;
+  if (!ui.bw || neu) {
+    try { const [sp, bew] = await Promise.all([sbAll('spieler'), sbAll('bewertungen')]); ui.bw = {sp, bew}; }
+    catch(e){ $('#bwBox').innerHTML = `<div class="card"><p class="neg">Konnte nicht geladen werden: ${esc(e.message)}</p>${/spieler|bewertungen|schema cache|does not exist/i.test(e.message) ? '<p class="hint">Die Tabellen für die Spielerbewertung sind in der Datenbank noch nicht eingerichtet (supabase/schema.sql, Abschnitt Spielerbewertung).</p>' : ''}</div>`; return; }
+  }
+  bwRender();
+}
+function bwRender(){
+  const box = $('#bwBox'); if (!box || !ui.bw) return;
+  const lt = spLeitung(), teams = bwMeineTeams(), per = bwPer();
+  if (!ui.bwTeam || (ui.bwTeam !== 'alle' && !teams.some(t => t.id === ui.bwTeam))) ui.bwTeam = lt ? 'alle' : teams[0]?.id;
+  const jetzt = `${S().id}|${ui.hj || 'H1'}`, pers = [...new Set(D.saisons.flatMap(s => [`${s.id}|H1`, `${s.id}|H2`]).filter(p => p <= jetzt).concat([per]))].sort().reverse();
+  const bar = `<div class="toolbar bwbar"><select data-bw="per" aria-label="Halbjahr">${pers.map(p => `<option value="${esc(p)}" ${p === per ? 'selected' : ''}>${esc(bwPerLabel(p))}</option>`).join('')}</select>
+    <select data-bw="team" aria-label="Team">${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams (Übersicht)</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+    <span class="sp" style="flex:1"></span>${lt ? `<button class="btn" data-bw="import">⇪ Spieler aus Club Corner</button>${istAdmin() ? '<button class="btn" data-bw="setup">⚙ Teams</button>' : ''}` : ''}</div>`;
+  box.innerHTML = bar + (ui.bwTeam === 'alle' ? bwUebersicht(per) : bwTeamListe(ui.bwTeam, per));
+}
+function bwTeamListe(tid, per){
+  const t = idx.t[tid]; if (!t) return '<div class="card empty">Kein Team gewählt.</div>';
+  const sp = bwTeamSpieler(tid), fertig = sp.filter(p => bwBew(p.id, per)?.note != null).length, alter = sp.map(p => bwAlter(p.geb)).filter(a => a != null);
+  const avg = alter.length ? alter.reduce((a, b) => a + b, 0) / alter.length : null;
+  if (!sp.length) return `<div class="card empty">Für ${esc(t.name)} sind noch keine Spielerinnen und Spieler erfasst.${spLeitung() ? ' Mit «⇪ Spieler aus Club Corner» übernimmst du sie aus dem Mitgliederverzeichnis.' : ' Die Sportleitung übernimmt sie aus Club Corner.'}</div>`;
+  const tsn = bwTeamSchnitt(tid, per).note;
+  return `<div class="card"><h2>${esc(t.name)} <small>${esc(bwPerLabel(per))} · ${esc(BW_ART[bwArt(tid)])} · Alter Ø ${bwA(avg)} J${tsn != null ? ` · Note Ø ${tsn.toFixed(1)}` : ''}</small></h2>
+      <div class="bwprog"><i style="width:${fertig / sp.length * 100}%"></i></div><p class="hint" style="margin:4px 0 0">${fertig} von ${sp.length} bewertet${fertig < sp.length ? '. Tippe auf einen Namen, um zu bewerten.' : '. Alle bewertet ✓'}</p></div>
+    <div class="card bwliste">${sp.map(p => { const b = bwBew(p.id, per), v = bwVorher(p.id, per), a = bwAlter(p.geb);
+      return `<a class="bwrow" data-bw="open" data-id="${esc(p.id)}"><span class="bwav">${esc((p.vorname || '?')[0] + (p.nachname || '')[0])}</span><span class="bwpn"><b>${esc(bwName(p))}</b><small>${bwA(a)} J · Jg. ${esc(String(p.geb || '').slice(0, 4) || '–')}${a != null && avg != null ? ` · ${a < avg - 0.25 ? 'jünger als Ø' : a > avg + 0.25 ? 'älter als Ø' : 'etwa Ø'}` : ''}</small></span>
+        ${b?.note != null ? `<span class="bwsc">${b.note.toFixed(1)}<small>${v ? bwPfeil(b.note, v.note) : 'neu'}</small></span>` : '<span class="tag eins">offen</span>'}</a>`; }).join('')}</div>`;
+}
+function bwUebersicht(per){
+  const teams = bwTeams(), ids = new Set(teams.map(t => t.id)), sp = (ui.bw.sp || []).filter(p => p.aktiv !== false && ids.has(p.teamId));
+  const jgs = [...new Set(sp.map(p => String(p.geb || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (ui.bwJg && !jgs.includes(ui.bwJg)) ui.bwJg = '';
+  const q = (ui.bwQ || '').toLowerCase(), sort = ui.bwSort || 'note';
+  let rows = sp.filter(p => (!ui.bwJg || String(p.geb).startsWith(ui.bwJg)) && (!ui.bwTf || p.teamId === ui.bwTf) && (!q || bwName(p).toLowerCase().includes(q)))
+    .map(p => { const b = bwBew(p.id, per), v = bwVorher(p.id, per); return {p, b, v, a: bwAlter(p.geb), n: b?.note ?? null}; });
+  rows.sort((x, y) => sort === 'alter' ? (y.a ?? 0) - (x.a ?? 0) : sort === 'name' ? bwName(x.p).localeCompare(bwName(y.p), 'de') : sort === 'team' ? tname(x.p.teamId).localeCompare(tname(y.p.teamId), 'de') || (y.n ?? -1) - (x.n ?? -1) : (y.n ?? -1) - (x.n ?? -1));
+  const stand = teams.map(t => { const s = bwTeamSpieler(t.id), f = s.filter(p => bwBew(p.id, per)?.note != null).length; return s.length ? `<span class="tag ${f === s.length ? 'pau' : f ? 'eins' : ''}" title="${esc(t.name)}">${esc(t.id)} ${f === s.length ? '✓ ' : ''}${f}/${s.length}</span>` : ''; }).join(' ');
+  const K5 = BW_K.filter(k => k[3] > 0);
+  const zelle = v => v ? `<span class="bwhm bwhm${v}">${v}</span>` : '<span class="muted">–</span>';
+  const tab = rows.length ? `<div class="tw"><table class="bwtab"><thead><tr><th class="ns">Spieler/in</th><th class="ns">Team</th><th class="ns n">Alter</th><th class="ns" title="Geburtsquartal: Q1 = Januar bis März … Q4 = Oktober bis Dezember">Quartal</th><th class="ns n">Note</th><th class="ns n">Vorher</th>${K5.map(k => `<th class="ns" title="${esc(k[1])}">${BW_KURZ[k[0]]}</th>`).join('')}<th class="ns">Bewertet von</th></tr></thead><tbody>
+    ${rows.map(({p, b, v, a, n}) => `<tr data-bw="open" data-id="${esc(p.id)}" style="cursor:pointer"><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(tname(p.teamId))}</td><td class="n">${bwA(a)}</td><td><span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span></td>
+      <td class="n"><b>${n != null ? n.toFixed(1) : '<span class="tag eins">offen</span>'}</b></td><td class="n muted">${v ? v.note.toFixed(1) + ' ' + bwPfeil(n, v.note) : '–'}</td>${K5.map(k => `<td>${zelle(b?.werte?.[k[0]])}</td>`).join('')}<td class="muted">${esc(b?.von ? String(b.von).split('@')[0] : '')}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">Keine Spielerinnen und Spieler in dieser Auswahl.</p>';
+  const punkte = rows.filter(r => r.n != null && r.a != null);
+  return `<div class="card"><h2>Übersicht <small>${esc(bwPerLabel(per))} · alle Teams G bis D</small></h2><p class="hint" style="margin-top:-6px">Stand pro Team: ${stand || '–'}</p>
+      <div class="toolbar"><select data-bw="jg" aria-label="Jahrgang"><option value="">Alle Jahrgänge</option>${jgs.map(j => `<option ${ui.bwJg === j ? 'selected' : ''}>${j}</option>`).join('')}</select>
+        <select data-bw="tf" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTf === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+        <select data-bw="sort" aria-label="Sortierung">${[['note', 'Nach Note'], ['alter', 'Nach Alter'], ['team', 'Nach Team'], ['name', 'Nach Name']].map(([k, l]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <input type="search" id="bwQ" placeholder="Name" value="${esc(ui.bwQ || '')}" style="width:160px"></div>
+      ${tab}</div>
+    ${punkte.length >= 2 ? `<div class="card"><h2>Alter und Note <small>${ui.bwJg ? 'Jahrgang ' + esc(ui.bwJg) : 'alle Jahrgänge'} · Punkt = Spieler/in</small></h2>${bwStreu(punkte)}
+      <p class="hint">Früh im Jahr Geborene sind oft weiter. Grün = jünger als der Schnitt dieser Auswahl und trotzdem mindestens Note 3.5. ${ui.bwJg ? '' : 'Am besten einen Jahrgang wählen.'}</p></div>` : ''}`;
+}
+function bwStreu(pts){
+  const W = 640, H = 230, as = pts.map(r => r.a), ns = pts.map(r => r.n), a0 = Math.min(...as) - 0.15, a1 = Math.max(...as) + 0.15, n0 = Math.max(1, Math.floor(Math.min(...ns) * 2) / 2 - 0.5), n1 = Math.min(5, Math.ceil(Math.max(...ns) * 2) / 2 + 0.5);
+  const x = a => 40 + (a - a0) / (a1 - a0 || 1) * (W - 60), y = n => H - 26 - (n - n0) / (n1 - n0 || 1) * (H - 44), avg = as.reduce((a, b) => a + b, 0) / as.length;
+  const ticks = []; for (let v = n0; v <= n1 + 1e-9; v += 0.5) ticks.push(v);
+  return `<svg class="bwsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Alter gegen Note">${ticks.map(v => `<line x1="34" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="28" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    <line x1="${x(avg)}" x2="${x(avg)}" y1="8" y2="${H - 26}" class="avg"/><text x="${x(avg) + 4}" y="16">Ø ${avg.toFixed(1)} J</text>
+    ${pts.map(r => `<g data-bw="open" data-id="${esc(r.p.id)}" style="cursor:pointer"><circle cx="${x(r.a)}" cy="${y(r.n)}" r="6" class="${r.a < avg && r.n >= 3.5 ? 'gut' : 'pt'}"/><text x="${x(r.a) + 9}" y="${y(r.n) + 4}">${esc(r.p.vorname)}</text><title>${esc(bwName(r.p))}: ${r.n.toFixed(1)}, ${r.a.toFixed(1)} J</title></g>`).join('')}
+    <text x="40" y="${H - 6}">← jünger</text><text x="${W - 10}" y="${H - 6}" text-anchor="end">älter →</text></svg>`;
+}
+function bwStreifen(p, tid){
+  const sp = bwTeamSpieler(tid), as = sp.map(x => [x.id, bwAlter(x.geb)]).filter(x => x[1] != null), me = bwAlter(p.geb);
+  if (me == null || as.length < 2) return '';
+  const W = 340, H = 56, v = as.map(x => x[1]), a0 = Math.min(...v) - 0.2, a1 = Math.max(...v) + 0.2, x = a => 14 + (a - a0) / (a1 - a0) * (W - 28), avg = v.reduce((a, b) => a + b, 0) / v.length;
+  const jung = [...as].sort((a, b) => a[1] - b[1]).findIndex(z => z[0] === p.id) + 1, m = +String(p.geb).slice(5, 7);
+  const ticks = []; for (let t = Math.ceil(a0); t <= a1; t++) ticks.push(t);
+  return `<div class="bwbox"><div class="bwhd"><b>Alter im Team</b><span class="muted">${bwA(me)} J · Team-Ø ${bwA(avg)} J</span></div>
+    <svg class="bwsvg" viewBox="0 0 ${W} ${H}"><line x1="14" x2="${W - 14}" y1="24" y2="24" class="g" stroke-width="2"/><line x1="${x(avg)}" x2="${x(avg)}" y1="10" y2="38" class="avg"/><text x="${x(avg)}" y="8" text-anchor="middle">Ø</text>
+    ${as.filter(z => z[0] !== p.id).map(z => `<circle cx="${x(z[1])}" cy="24" r="5" class="pt"/>`).join('')}<circle cx="${x(me)}" cy="24" r="7" class="me"/>${ticks.map(t => `<text x="${x(t)}" y="52" text-anchor="middle">${t} J</text>`).join('')}</svg>
+    <p class="hint" style="margin:2px 0 0">Jahrgang ${esc(String(p.geb).slice(0, 4))}, geboren im ${BW_MONATE[m - 1] || '?'} (${bwQ(p.geb)}). Im Team ${jung === 1 ? 'die jüngste Person' : jung === as.length ? 'die älteste Person' : `Platz ${jung} von ${as.length} von jung nach alt`}.</p></div>`;
+}
+function bwLinie(pts){
+  if (!pts.length) return '';
+  const W = 340, H = 130, n = pts.length, x = i => n === 1 ? W / 2 : 34 + i * (W - 74) / (n - 1), y = v => H - 24 - (v - 1) / 4 * (H - 40);
+  return `<svg class="bwsvg" viewBox="0 0 ${W} ${H}">${[1, 2, 3, 4, 5].map(v => `<line x1="26" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="18" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    ${n > 1 ? `<polyline points="${pts.map((p, i) => x(i) + ',' + y(p.note)).join(' ')}" class="ln"/>` : ''}
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.note)}" r="4" class="me"/><text x="${x(i)}" y="${y(p.note) - 9}" text-anchor="middle" class="b">${(+p.note).toFixed(1)}</text><text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(bwPerLabel(bwPerKey(p), true))}</text>`).join('')}</svg>`;
+}
+function bwOeffnen(sid){
+  const p = (ui.bw?.sp || []).find(x => x.id === sid); if (!p) return;
+  const per = bwPer(), [saisonId, halbjahr] = per.split('|'), b = bwBew(sid, per), v = bwVorher(sid, per);
+  const tid = b?.teamId || p.teamId, art = b?.art || bwArt(tid) || 'GE', kr = bwKrit(art), lt = spLeitung();
+  const darf = lt || bwMeineTeams().some(t => t.id === tid);
+  const wert = k => b?.werte?.[k] ?? v?.werte?.[k] ?? 3;
+  const verlauf = bwVerlauf(sid).filter(x => bwPerKey(x) !== per), ts = bwTeamSchnitt(tid, per, sid);
+  const body = `<p class="hint" style="margin:-4px 0 10px">${esc(tname(tid))} · ${esc(bwPerLabel(per))} · ${esc(BW_ART[art])} · CC-ID ${esc(p.id)}${b?.von ? ` · zuletzt ${esc(String(b.von).split('@')[0])}, ${esc(new Date(b.geaendert).toLocaleDateString('de-CH'))}` : ''}</p>
+    ${bwStreifen(p, p.teamId)}
+    <div class="bwbox"><div class="bwhd"><b>Bewertung</b><span class="muted">1 schwach · 5 sehr stark</span></div>
+    ${kr.map(k => `<div class="bwkrit"><div class="bwhd"><span><b>${esc(k.label)}</b><br><span class="hint">Gewicht ${k.w}${v?.werte?.[k.key] ? ` · letztes Halbjahr ${v.werte[k.key]}` : ''}</span></span><span class="bwval"><span data-bwv="${k.key}">${wert(k.key)}</span>${ts[k.key] != null ? `<small class="bwvgl" data-bwd="${k.key}"></small>` : ''}</span></div>
+      <div class="bwrange"><input type="range" min="1" max="5" step="1" name="k_${k.key}" value="${wert(k.key)}" ${darf ? '' : 'disabled'} aria-label="${esc(k.label)}">${ts[k.key] != null ? `<i class="bwmark" style="left:calc(11px + (100% - 22px) * ${(ts[k.key] - 1) / 4})" title="Team-Ø ${ts[k.key].toFixed(1)}"></i>` : ''}</div>
+      ${ts[k.key] != null ? `<div class="bwteam"><i></i>Team-Ø ${ts[k.key].toFixed(1)}</div>` : ''}<div class="bwticks"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+      <details class="bwkom" ${b?.kommentare?.[k.key] ? 'open' : ''}><summary>＋ Kommentar</summary><textarea name="c_${k.key}" rows="2" maxlength="500" ${darf ? '' : 'disabled'}>${esc(b?.kommentare?.[k.key] || '')}</textarea></details></div>`).join('')}
+    <div class="bwtot"><span>Gesamtnote <span class="hint">(gewichtet)</span>${ts.note != null ? `<br><span class="hint">Team-Ø ${ts.note.toFixed(1)}, ${ts.n} bewertet</span>` : ''}</span><b id="bwTot"></b></div>${ts.n ? '' : '<p class="hint" style="margin:6px 0 0">Der Vergleich zum Team erscheint, sobald weitere Spieler/innen dieses Teams bewertet sind.</p>'}${b ? '' : `<p class="hint" style="margin:6px 0 0">${v ? 'Die Slider stehen auf den Werten vom letzten Halbjahr.' : 'Die Slider stehen auf 3. Bitte jeden Wert prüfen.'}</p>`}</div>
+    ${verlauf.length ? `<div class="bwbox"><div class="bwhd"><b>Entwicklung</b><span class="muted">Gesamtnote pro Halbjahr</span></div><div id="bwEnt"></div></div>` : ''}
+    ${lt ? `<div class="form" style="margin-top:10px">${fs('teamId', 'Team (aktuell)', p.teamId || '', [['', '– kein Team –']].concat(bwTeams().map(t => [t.id, t.name])))}</div>` : ''}`;
+  const naechste = darf ? bwTeamSpieler(tid).filter(x => x.id !== sid && !(bwBew(x.id, per)?.note != null)) : [];
+  dialog(bwName(p), body, darf ? `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn ${naechste.length ? '' : 'pri'}" value="ok">Speichern</button>${naechste.length ? '<button class="btn pri" value="next">Speichern &amp; weiter →</button>' : ''}` : '<button class="btn" value="cancel">Schliessen</button>',
+    async (rv, f) => {
+      const werte = {}, kommentare = {}; kr.forEach(k => { werte[k.key] = +f['k_' + k.key]; const c = String(f['c_' + k.key] || '').trim(); if (c) kommentare[k.key] = c; });
+      const row = {spielerId: sid, saisonId, halbjahr, teamId: tid, art, werte, kommentare, note: bwNote(werte, art), von: src.user, geaendert: new Date().toISOString()};
+      try {
+        await sbUpsert('bewertungen', [row], ['spielerId', 'saisonId', 'halbjahr']);
+        ui.bw.bew = ui.bw.bew.filter(x => !(x.spielerId === sid && bwPerKey(x) === per)).concat([row]);
+        if (lt && f.teamId !== undefined && f.teamId !== (p.teamId || '')) { await sb(`spieler?id=eq.${encodeURIComponent(sid)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({teamId: f.teamId || null, geaendert: new Date().toISOString()})}); p.teamId = f.teamId || null; }
+        toast(`${bwName(p)}: ${row.note.toFixed(1)} gespeichert`); bwRender();
+        if (rv === 'next' && naechste[0]) setTimeout(() => bwOeffnen(naechste[0].id), 50);
+      } catch(e){ toast('Nicht gespeichert: ' + e.message); }
+    });
+  const dlg = $('#dlgBody'), upd = () => { const w = {}; kr.forEach(k => { w[k.key] = +dlg.querySelector(`[name=k_${k.key}]`).value; dlg.querySelector(`[data-bwv=${k.key}]`).textContent = w[k.key]; });
+    kr.forEach(k => { const d = dlg.querySelector(`[data-bwd=${k.key}]`); if (d) { const x = w[k.key] - ts[k.key]; d.className = 'bwvgl ' + (x > 0.25 ? 'pos' : x < -0.25 ? 'neg' : 'muted'); d.textContent = x > 0.25 ? `+${x.toFixed(1)} zum Team` : x < -0.25 ? `${x.toFixed(1)} zum Team` : '≈ Team'; } });
+    const n = bwNote(w, art); $('#bwTot').innerHTML = `${n.toFixed(1)} ${v ? `<small>${bwPfeil(n, v.note)}</small>` : ''}${ts.note != null ? `<small class="bwvgl ${n - ts.note > 0.25 ? 'pos' : n - ts.note < -0.25 ? 'neg' : 'muted'}">${n - ts.note > 0.25 ? '+' : ''}${Math.abs(n - ts.note) <= 0.25 ? '≈ Team' : (n - ts.note).toFixed(1) + ' zum Team'}</small>` : ''}`;
+    const e = $('#bwEnt'); if (e) e.innerHTML = bwLinie(verlauf.concat(verlauf.some(x => bwPerKey(x) > per) ? [] : [{saisonId, halbjahr, note: n}]).sort((a, c) => bwPerKey(a).localeCompare(bwPerKey(c)))); };
+  dlg.querySelectorAll('input[type=range]').forEach(r => { r.oninput = upd; }); upd();
+}
+/* Spieler aus dem Club Corner Mitgliederverzeichnis: nur PersonID, Name, Vorname, Geburtsmonat und Team. Alles andere wird im Browser verworfen. */
+function bwTeamRaten(cc){
+  const s = String(cc || '');
+  const r = [[/Jun\.?\s*G\b/i, 'G'], [/Jun\.?\s*F\b/i, 'F'], [/Jun\.?\s*E\b/i, 'E'], [/Jun\.?\s*D-?7/i, 'D7'], [/FF-?11/i, 'FF11'], [/FF-?14/i, 'FF14'], [/Jun\.?\s*D-?9.*(1\/S|Promo|Prom)/i, 'D-Prom'], [/Jun\.?\s*D-?9/i, 'D9b']];
+  const hit = r.find(([re]) => re.test(s)); return hit && bwArt(hit[1]) ? hit[1] : '';
+}
+async function bwImportLesen(file){
+  const {h, rows} = ccParse(await ccRead(file));
+  if (!h.includes('PersonID') || !h.includes('Spieler aktiv')) throw new Error('Das ist nicht das Mitgliederverzeichnis aus Club Corner (Spalten PersonID und «Spieler aktiv» fehlen).');
+  const ix = n => h.indexOf(n), iTeam = h.indexOf('Teamzugehörigkeit');
+  const out = [];
+  rows.forEach(r => {
+    if (ccClean(r[ix('Spieler aktiv')]) !== 'x') return;
+    const g = ccClean(r[ix('Geburtsdatum')]).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/), id = ccClean(r[ix('PersonID')]);
+    if (!id) return;
+    out.push({id, vorname: ccClean(r[ix('Vorname')]), nachname: ccClean(r[ix('Name')]), geb: g ? `${g[3]}-${g[2].padStart(2, '0')}` : '', ccTeam: iTeam >= 0 ? ccClean(r[iTeam]) : ''});
+  });
+  return out;
+}
+/* Inaktiv wird nur, wer in einem Team ist, das in der Datei vorkommt, und dort nicht mehr steht (eine Teil-Datei löscht so nichts) */
+function bwImpWeg(x){
+  const ids = new Set(x.sp.filter(p => x.map[p.ccTeam]).map(p => p.id)), teams = new Set(x.sp.map(p => x.map[p.ccTeam]).filter(Boolean));
+  return (ui.bw.sp || []).filter(p => p.aktiv !== false && teams.has(p.teamId) && !ids.has(p.id));
+}
+function bwImport(){
+  dialog('Spieler aus Club Corner übernehmen', `<p class="hint">Wähle das <b>Mitgliederverzeichnis</b> aus Club Corner (CSV). Die Datei wird nur hier im Browser gelesen. Übernommen werden nur Club-Corner-ID, Vorname, Nachname, Geburtsmonat und Team der aktiven Spielerinnen und Spieler. Adressen, Kontakte und das genaue Geburtsdatum werden nicht gespeichert.</p>
+    <input type="file" id="bwFile" accept=".csv,text/csv"><div id="bwImp" style="margin-top:12px"></div>`, '<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok" id="bwImpOk" disabled>Übernehmen</button>', async rv => {
+    const x = ui.bwImp; if (rv !== 'ok' || !x) return;
+    const map = x.map, vorhanden = new Map((ui.bw.sp || []).map(p => [p.id, p])), jetzt = new Date().toISOString();
+    const rows = x.sp.filter(p => map[p.ccTeam]).map(p => ({id: p.id, vorname: p.vorname, nachname: p.nachname, geb: p.geb, ccTeam: p.ccTeam, teamId: map[p.ccTeam], aktiv: true, geaendert: jetzt}));
+    const weg = bwImpWeg(x);
+    try {
+      for (let i = 0; i < rows.length; i += 200) await sbUpsert('spieler', rows.slice(i, i + 200), ['id']);
+      for (const p of weg) await sb(`spieler?id=eq.${encodeURIComponent(p.id)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({aktiv: false, geaendert: jetzt})});
+      if (istAdmin()) { D.einstellungen.bewertung = {...bwCfg(), ccMap: {...(bwCfg().ccMap || {}), ...map}}; persist(); }
+      const neu = rows.filter(r => !vorhanden.has(r.id)).length;
+      ui.bwImp = null; await bwLaden(true); toast(`${rows.length} Spieler/innen übernommen (${neu} neu)${weg.length ? `, ${weg.length} nicht mehr in Club Corner und auf inaktiv gesetzt` : ''}`);
+    } catch(e){ toast('Fehler: ' + e.message); }
+  });
+  ui.bwImp = null;
+  const zeig = () => {
+    const x = ui.bwImp, el = $('#bwImp'); if (!x) return;
+    const teams = [...new Set(x.sp.map(p => p.ccTeam))].sort((a, b) => a.localeCompare(b, 'de'));
+    const opts = v => [['', 'nicht übernehmen']].concat(bwTeams().map(t => [t.id, t.name])).map(([k, l]) => `<option value="${esc(k)}" ${v === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    const n = x.sp.filter(p => x.map[p.ccTeam]).length, weg = bwImpWeg(x);
+    el.innerHTML = `<p><b>${x.sp.length}</b> aktive Spielerinnen und Spieler gelesen. Ordne die Teams aus Club Corner den Teams der App zu (nur G bis D wird übernommen):</p>
+      <div class="tw" style="max-height:320px"><table><thead><tr><th class="ns">Team in Club Corner</th><th class="ns n">Anzahl</th><th class="ns">Team in der App</th></tr></thead><tbody>
+      ${teams.map(t => `<tr><td>${esc(t || '(ohne Team)')}</td><td class="n">${x.sp.filter(p => p.ccTeam === t).length}</td><td><select data-bwmap="${esc(t)}">${opts(x.map[t] || '')}</select></td></tr>`).join('')}</tbody></table></div>
+      <p class="hint">Es werden <b>${n}</b> übernommen.${weg.length ? ` <b>${weg.length}</b> stehen bei diesen Teams nicht mehr in Club Corner und werden inaktiv: ${weg.slice(0, 12).map(p => esc(bwName(p))).join(', ')}${weg.length > 12 ? ' …' : ''}.` : ''} Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht.</p>`;
+    el.querySelectorAll('[data-bwmap]').forEach(s => { s.onchange = () => { x.map[s.dataset.bwmap] = s.value; zeig(); }; });
+    $('#bwImpOk').disabled = !n;
+  };
+  $('#bwFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const sp = await bwImportLesen(f), alt = bwCfg().ccMap || {}, map = {};
+      sp.forEach(p => { if (!(p.ccTeam in map)) map[p.ccTeam] = p.ccTeam in alt ? (bwArt(alt[p.ccTeam]) ? alt[p.ccTeam] : '') : bwTeamRaten(p.ccTeam); });
+      ui.bwImp = {sp, map}; zeig(); }
+    catch(err){ $('#bwImp').innerHTML = `<p class="neg">${esc(err.message)}</p>`; }
+  };
+}
+function bwSetup(){
+  const cur = bwCfg().teams || BW_STD;
+  dialog('Welche Teams werden bewertet?', `<p class="hint">Pro Team: nicht bewerten, mit den Gewichten G–E (alle 7 Kriterien) oder mit den Gewichten D–A (ohne Eltern und Vereinswerte).</p>
+    <div class="tw" style="max-height:420px"><table><tbody>${D.teams.filter(t => t.aktiv !== false).map(t => `<tr><td>${esc(t.name)}</td><td>${fs('bw_' + t.id, '', cur[t.id] || '', [['', 'nicht bewerten'], ['GE', BW_ART.GE], ['DA', BW_ART.DA]])}</td></tr>`).join('')}</tbody></table></div>`, null, (rv, f) => {
+    const teams = {}; Object.entries(f).forEach(([k, v]) => { if (k.startsWith('bw_') && v) teams[k.slice(3)] = v; });
+    D.einstellungen.bewertung = {...bwCfg(), teams}; persist(); bwRender(); toast('Gespeichert');
+  });
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
+  const a = el.dataset.bw;
+  if (a === 'open') bwOeffnen(el.dataset.id); else if (a === 'import') bwImport(); else if (a === 'setup') bwSetup();
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('select[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
+  const k = {per: 'bwPer', team: 'bwTeam', jg: 'bwJg', tf: 'bwTf', sort: 'bwSort'}[el.dataset.bw]; if (k) { ui[k] = el.value; bwRender(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'bwQ') { ui.bwQ = e.target.value; const p = e.target.selectionStart; bwRender(); const i = $('#bwQ'); if (i) { i.focus(); i.setSelectionRange(p, p); } } });
 /* Verwaltbare Auswahllisten (Einstellungen): Bereiche der Funktionen, Kategorien der Teams */
 const LISTEN = {bereiche: {label: 'Bereiche (Funktionen)', used: () => D.funktionen.map(f => f.bereich)}, kategorien: {label: 'Kategorien (Teams)', used: () => D.teams.map(t => t.kategorie)}};
 function liste(key){
@@ -4010,6 +4278,7 @@ function render(){
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
+  if (ui.view === 'bewertung' && bwDarf()) bwLaden(ui.bwVorher !== 'bewertung'); ui.bwVorher = ui.view;
 }
 document.addEventListener('click', e => { const d = document.querySelector('.tspick[open]'); if (d && !e.target.closest('.tspick')) { ui.tsPick = false; d.open = false; } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#mfaForm')) { e.preventDefault(); mfaVerify(); return; } if (e.key === 'Escape') { const d = document.querySelector('.tspick[open]'); if (d) { ui.tsPick = false; d.open = false; } } if (e.key === 'Enter' && e.target.dataset?.q === 'ts') { const a = document.querySelector('.tslist .tsitem'); if (a) a.click(); } });

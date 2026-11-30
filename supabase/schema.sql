@@ -612,3 +612,63 @@ create or replace function mfa_noetig() returns boolean language sql stable secu
   select coalesce((select bool_or(b.mfa or b.rolle in ('admin', 'geschaeftsstelle')) from benutzer b where lower(b.email) = lower(auth.jwt() ->> 'email') and b.aktiv), false)
     and coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
 $$;
+
+-- ===== Spielerbewertung G bis D (2026-11-30) =====
+-- Spielerbewertung (G bis D): Trainer bewerten die Spielerinnen und Spieler ihres Teams pro Halbjahr,
+-- Sportchefs und Admins sehen alle Bewertungen. Im Supabase SQL Editor einmal ausführen.
+
+-- Spieler: nur Club-Corner-ID, Vorname, Nachname und Geburtsmonat (JJJJ-MM), sonst keine Daten
+create table if not exists spieler (
+  id text primary key,                 -- Club Corner PersonID
+  vorname text, nachname text, geb text,
+  "teamId" text, "ccTeam" text, aktiv boolean not null default true,
+  "inaktivSeit" date, geaendert timestamptz default now());
+
+-- Bewertungen: eine pro Spieler und Halbjahr, Werte 1 bis 5 pro Kriterium
+create table if not exists bewertungen (
+  "spielerId" text not null references spieler(id) on delete cascade,
+  "saisonId" text not null, halbjahr text not null check (halbjahr in ('H1', 'H2')),
+  "teamId" text, art text check (art in ('GE', 'DA')),
+  werte jsonb not null default '{}', kommentare jsonb not null default '{}', note numeric,
+  von text, geaendert timestamptz default now(),
+  primary key ("spielerId", "saisonId", halbjahr));
+
+alter table spieler enable row level security;
+alter table bewertungen enable row level security;
+
+-- Spieler der eigenen Teams (für die Leseregeln, läuft mit den Rechten der Datenbank)
+create or replace function team_spieler() returns setof text language sql stable security definer set search_path = public as $$
+  select id from spieler where "teamId" in (select app_teams())
+$$;
+revoke all on function team_spieler() from public, anon;
+grant execute on function team_spieler() to authenticated;
+
+drop policy if exists leitung on spieler;
+drop policy if exists trainer_lesen on spieler;
+create policy leitung on spieler for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
+create policy trainer_lesen on spieler for select to authenticated using ("teamId" in (select app_teams()));
+
+drop policy if exists leitung on bewertungen;
+drop policy if exists trainer_lesen on bewertungen;
+drop policy if exists trainer_neu on bewertungen;
+drop policy if exists trainer_aendern on bewertungen;
+create policy leitung on bewertungen for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
+-- Trainer sehen auch frühere Bewertungen ihrer Spieler (Entwicklung), schreiben aber nur für ihr Team
+create policy trainer_lesen on bewertungen for select to authenticated using ("spielerId" in (select team_spieler()));
+create policy trainer_neu on bewertungen for insert to authenticated
+  with check ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()));
+create policy trainer_aendern on bewertungen for update to authenticated
+  using ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()))
+  with check ("spielerId" in (select team_spieler()) and "teamId" in (select app_teams()));
+
+revoke all on spieler, bewertungen from anon;
+grant select, insert, update, delete on spieler, bewertungen to authenticated;
+
+-- Austritt merken: wer nicht mehr in Club Corner ist, wird inaktiv (für das spätere Löschen)
+create or replace function spieler_inaktiv_seit() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.aktiv is false then new."inaktivSeit" := coalesce(new."inaktivSeit", current_date); else new."inaktivSeit" := null; end if;
+  return new;
+end $$;
+drop trigger if exists spieler_inaktiv_trg on spieler;
+create trigger spieler_inaktiv_trg before insert or update on spieler for each row execute function spieler_inaktiv_seit();
