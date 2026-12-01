@@ -574,7 +574,7 @@ function fromCSV(name, text){
   const head = rows[0].map(h => h.trim());
   return rows.slice(1).map(r => {
     const o = {}; head.forEach((h, i) => { o[h] = r[i] ?? ''; });
-    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' || k === 'betragEff' ? '' : 0) : num(o[k]); });
+    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' || k === 'betragEff' || k === 'adminBetrag' || k === 'abschlussBetrag' ? '' : 0) : num(o[k]); });
     (sc.bool || []).forEach(k => { o[k] = ['ja', 'true', '1', 'x'].includes(String(o[k]).toLowerCase()); });
     return o;
   });
@@ -1727,13 +1727,13 @@ V.spesen = () => {
   const r = (l, v, sub = '') => `<tr><td>${l}${sub ? `<br><span class="hint">${sub}</span>` : ''}</td><td class="n">${v}</td></tr>`;
   const inpA = (f, v, w = 80) => `<input type="number" step="any" data-spabr="${f}" value="${esc(v ?? '')}" style="width:${w}px" ${edit ? '' : 'disabled'}>`;
   const kuerz = lt && edit && !readOnly() && (sb ? !!src.spKuerzOk : true);
-  const inpK = (f, v, p) => `<input type="number" step="any" min="0" max="${p}" data-spabr="${f}" data-max="${p}" value="${esc(isSet(v) ? Math.min(num(v), p) : '')}" placeholder="${p}" style="width:80px" title="Leer = volle Pauschale ${p}. Kürzen bis 0 möglich, nicht höher.">`;
+  const inpK = (f, v, p) => `<input type="number" step="any" min="0" max="${p}" data-spabr="${f}" data-max="${p}" value="${esc(isSet(v) ? Math.min(num(v), p) : p)}" style="width:80px" title="Pauschale ${p}. Kürzen bis 0 möglich, nicht höher. Leer = wieder volle Pauschale.">`;
   const abr = `<table><tbody>
       ${SP_ART.map(([k, l]) => r(esc(l), chf(c.perArt[k]))).join('')}
       <tr class="grp"><td>Spesen mit Belegen</td><td class="n">${chf(c.belege)}</td></tr>
       ${r('Wäsche', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) · Vorschlag ${c.spieleVorschlag}`)}
-      ${r('Administration', kuerz ? inpK('adminBetrag', a.adminBetrag, c.adminP) : chf(c.admin), c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : kuerz ? `Pauschale ${chf(c.adminP)}, kann gekürzt werden` : '')}
-      ${r('Halbjahres-Abschluss', kuerz ? inpK('abschlussBetrag', a.abschlussBetrag, c.abschlussP) : chf(c.abschluss), [esc(bmSpielform(s.teamEckdaten[t.id] || {})), c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : kuerz ? `Pauschale ${chf(c.abschlussP)}, kann gekürzt werden` : ''].filter(Boolean).join(' · '))}
+      ${r('Administration', kuerz ? inpK('adminBetrag', a.adminBetrag, c.adminP) : chf(c.admin), c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : kuerz ? `Pauschale, kann gekürzt werden` : '')}
+      ${r('Halbjahres-Abschluss', kuerz ? inpK('abschlussBetrag', a.abschlussBetrag, c.abschlussP) : chf(c.abschluss), [esc(bmSpielform(s.teamEckdaten[t.id] || {})), c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : kuerz ? `Pauschale, kann gekürzt werden` : ''].filter(Boolean).join(' · '))}
       <tr class="grp"><td>Total Teamspesen</td><td class="n">${chf(c.total)}</td></tr>
       ${r('abzüglich Spesenvorschuss', inpA('vorschuss', a.vorschuss))}
       <tr class="grp"><td><b>Total Auszahlung</b></td><td class="n"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table>
@@ -2361,7 +2361,7 @@ const HILFE = [
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und freigeben', [
     'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
-    'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (bis 0, nie höher als die Pauschale; leer = volle Pauschale). Die Wäsche steuerst du über die Anzahl Spiele.',
+    'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (das Feld steht auf der Pauschale, kürzen bis 0 ist möglich, höher nicht). Die Wäsche steuerst du über die Anzahl Spiele.',
     '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.',
     'Excel-Spesenblätter («Abrechnung Teamspesen»): In der Übersicht «📥 Spesenblätter importieren» und eine oder mehrere Dateien wählen. Die App findet Person und Team (über den Namen, das Team der Person oder eine früher gewählte Zuordnung), vergleicht Wäsche, Administration und Abschluss mit den App-Ansätzen und zeigt Abweichungen. Admin und Geschäftsstelle können eine neue IBAN aus dem Blatt in die Stammdaten übernehmen. Danach steht die Abrechnung auf «eingereicht» und wird wie gewohnt freigegeben.']],
   ['material', '📦', 'Materiallager', 'material', 'Mini-Lager für Bälle, Leibchen usw.', [
