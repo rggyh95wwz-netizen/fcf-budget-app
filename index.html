@@ -117,6 +117,7 @@ tr.zwd td{border-top:0}tr.zwd td:first-child{font-size:12px}
 .legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--text);width:min(760px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog:has(.tw){width:min(920px,96vw)}
+figure.himg{margin:8px 0 12px}figure.himg img{display:block;max-width:min(100%,720px);height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.15)}figure.himg figcaption{font-size:12px;color:var(--muted);margin-top:4px}
 dialog:has(.spimp){width:min(900px,96vw)}.spimp-b{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.spimp-k{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.spimp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.spimp-g label{display:flex;flex-direction:column;gap:4px;font-size:13px}.spimp-t{width:100%;margin-top:6px;font-size:13px}.spimp-t td,.spimp-t th{padding:3px 6px}@media (max-width:640px){.spimp-g{grid-template-columns:1fr}}
 /* Mitglieder-Anmeldung: öffentliches Formular und interne Ansicht */
 html.public #app{display:block}html.public nav#nav,html.public #apptop,html.public #apptabs,html.public #appsheet,html.public #navtip{display:none!important}
@@ -2401,6 +2402,21 @@ const HILFE = [
     '«🏦 Zahlungsdatei TKB» (Admin und Geschäftsstelle, nach 🔒 Freischalten): erstellt alle Zahlungen als eine Datei (ISO 20022 pain.001.001.09) für den Upload im TKB E-Banking. Wahlweise Entschädigungen (Netto) und freigegebene Teamspesen, Teamfilter gilt. Wer keine gültige IBAN oder keinen Ort hat, kommt nicht in die Datei und wird mit Grund angezeigt. Die IBAN des Vereinskontos steht unter Einstellungen.',
     '«📒 Buchungen Bexio»: Buchungsjournal als CSV (Datum, Beleg, Soll, Haben, Betrag, Text). Pro Beleg Lohnanteil, Spesenanteil und AHV-Abzug, dazu die Teamspesen. Standard nur ausbezahlte Positionen mit ihrem Auszahlungsdatum. Die Kontonummern passt du im Dialog an, sie werden gespeichert.',
     'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
+  ['zahlungen', '🏦', 'Zahlungsdatei TKB und Buchungen Bexio', 'auszahlung', 'Alle Auszahlungen auf einmal bezahlen und verbuchen', [
+    'Einmal einrichten: Unter Einstellungen → Verein & Ansätze die «IBAN Vereinskonto (Zahlungsdatei)» eintragen. Von diesem Konto wird bezahlt.',
+    'img:hilfe/zahlung_1_vereinskonto.png|Einstellungen: IBAN des Vereinskontos',
+    'Damit alle in die Datei kommen, braucht jede Person eine gültige IBAN und den Wohnort (Personen oder «Mein Profil»). Wer etwas nicht hat, wird im nächsten Schritt mit Grund angezeigt.',
+    'Unter «Auszahlung & Belege» Saison und Halbjahr wählen. Mit dem Teamfilter oder dem Sportchef-Filter kannst du die Auswahl eingrenzen, zum Beispiel für einen ersten Test mit einem Team. Falls 🔒 angezeigt wird, zuerst «Freischalten» (die Datei enthält IBAN und Adressen).',
+    'img:hilfe/zahlung_2_knoepfe.png|Die beiden Knöpfe oben in «Auszahlung & Belege»',
+    '«🏦 Zahlungsdatei TKB»: Ausführungsdatum prüfen und wählen, was hinein soll: Entschädigungen (Netto pro Beleg) und freigegebene Teamspesen. Die Liste zeigt jede Zahlung. Rot markierte Zeilen kommen nicht in die Datei, der Grund steht daneben (z. B. «IBAN fehlt»).',
+    'img:hilfe/zahlung_3_tkb.png|Prüfen und Datei erstellen',
+    'Häkchen «Danach als ausbezahlt markieren» nur setzen, wenn du die Datei gleich bei der Bank hochlädst. Sonst den Status später setzen.',
+    '«Datei erstellen» lädt eine XML-Datei herunter (Format ISO 20022 pain.001, gültig ab 14.11.2026). Im TKB E-Banking: Zahlungen → Datei hochladen bzw. Dateiübermittlung, Datei wählen. Die TKB zeigt alle Zahlungen und das Total zur Kontrolle, erst dann gibst du frei.',
+    'Kontrolle: Anzahl und Total in der TKB müssen mit der Zeile «… Zahlungen, total …» im Dialog übereinstimmen. Die heruntergeladene Datei danach löschen, sie enthält IBAN und Adressen.',
+    '«📒 Buchungen Bexio»: Buchungsjournal für die Buchhaltung. Beim ersten Mal die Kontonummern an euren Kontenplan anpassen (Bank, Lohnanteil, Spesenanteil, AHV-Abzug, Teamspesen). Sie werden gespeichert.',
+    'img:hilfe/zahlung_4_bexio.png|Konten anpassen, Buchungen prüfen, CSV erstellen',
+    'Standardmässig kommen nur Positionen mit Status «ausbezahlt» hinein, mit ihrem Auszahlungsdatum. Pro Beleg entstehen drei Buchungen: Lohnanteil (Lohn an Bank), Spesenanteil (Spesen an Bank) und AHV-Abzug (Bank an AHV). Teamspesen: Teamspesen an Bank.',
+    '«CSV erstellen» lädt die Datei herunter (Spalten Datum, Beleg, Soll, Haben, Betrag, Text, Team). Bexio hat keinen eingebauten Import für Buchungen: Importiert wird über eine Import-App aus dem Bexio-Marketplace, dort die Spalten einmal zuordnen.']],
   ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
     'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
     'Private Daten (Adresse, IBAN, AHV) sieht und ändert nur der Admin.',
@@ -2516,6 +2532,7 @@ const HILFE_ZWECK = {
 "budgetmatrix": "Plant die Budgets aller Teams nach einheitlichen Regeln statt von Hand. Änderst du einen Ansatz, rechnen alle Teams automatisch neu.",
 "personenbudget": "Legt fest, wer in welchem Team welche Funktion hat und was das kostet. Das ist die Grundlage für alle späteren Auszahlungen.",
 "erfassung": "Hier steht, wie viele Trainings und Spiele effektiv stattgefunden haben. Daraus berechnet die App, was jede Person im Halbjahr bekommt.",
+"zahlungen": "Statt jede Auszahlung einzeln im E-Banking zu erfassen, lädst du eine Datei mit allen Zahlungen hoch. Und die Buchhaltung bekommt die passenden Buchungen für Bexio, ohne Abtippen.",
 "auszahlung": "Macht aus den erfassten Einsätzen die Auszahlung pro Halbjahr, inklusive AHV-Abzug. Jede Person bekommt einen korrekten Beleg, die Buchhaltung eine Liste.",
 "personen": "Das Verzeichnis aller Trainer und Funktionäre mit Kontakt- und Auszahlungsdaten. Diese Angaben braucht es für Belege, Mails und Auszahlungen.",
 "teams": "Die Liste aller Teams des Vereins. Teams sind die Grundlage für Budgets, Zuordnungen und Spesen.",
@@ -2544,18 +2561,24 @@ const HILFE_ZWECK_TR = {
 };
 // Hilfe zeigt nur Themen, deren Menüpunkt die Person auch hat
 const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => id === v));
+/* Schritt «img:pfad|Bildtext» zeigt ein Bild (antippen = gross) unter dem vorherigen Schritt, ohne eigene Nummer */
+const hilfeListe = schritte => { let h = '', offen = false;
+  schritte.forEach(x => { x = String(x);
+    if (x.startsWith('img:')) { const [pf, cap = ''] = x.slice(4).split('|'); const fig = `<figure class="himg"><a href="${esc(pf)}" target="_blank" rel="noopener"><img src="${esc(pf)}" srcset="${esc(pf)} 2x" alt="${esc(cap)}" loading="lazy"></a>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`; h += offen ? fig : `<li style="list-style:none">${fig}`; offen = true; }
+    else { h += (offen ? '</li>' : '') + `<li>${esc(x)}`; offen = true; } });
+  return h + (offen ? '</li>' : ''); };
 const hilfeZweck = (id, tr) => { const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id]; return z ? `<p class="hilfezweck"><b>Wofür?</b> ${esc(z)}</p>` : ''; };
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
     const l = HILFE_TR.filter(([, , , v]) => hilfeSichtbar(v));
     return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten.<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
       l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
-        ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
+        ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
   }
   const l = HILFE.filter(([id, , , v]) => hilfeSichtbar(v) && !(id === 'sportchef' && istVorstand()));
   const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
   const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
-    ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${schritte.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
+    ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`).join('');
   return pageTop('Hilfe', false) + `<div style="display:grid;grid-template-columns:minmax(180px,230px) 1fr;gap:16px;align-items:start" class="hilfegrid">
     <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${menu}</nav><div>${teile}
     ${feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen oder Ideen? Melde dich beim Admin.</p>'}</div></div>
