@@ -179,6 +179,7 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .bwticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:0 5px}.bwkom summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}.bwkom textarea{margin-top:4px;min-height:44px}
 .bwtot{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:8px}.bwtot b{font-size:22px;text-align:right}.bwtot b small{display:block;font-size:12px}
 .bwsvg{width:100%;height:auto;display:block}.bwsvg text{font-size:10px;fill:var(--muted)}.bwsvg text.b{font-size:11px;font-weight:700;fill:var(--text)}.bwsvg .g{stroke:var(--line)}.bwsvg .avg{stroke:var(--muted);stroke-dasharray:3 3}
+.bwsvg .jgb.b1{fill:var(--line);opacity:.35}.bwsvg .jgb.b2{fill:var(--line);opacity:.7}.bwsvg .jgb.on{fill:var(--accent);opacity:.16}
 .bwsvg .pt{fill:var(--muted);opacity:.7}.bwsvg .me{fill:var(--accent)}.bwsvg .gut{fill:var(--ok)}.bwsvg .ln{fill:none;stroke:var(--accent);stroke-width:2.5}
 .bwz{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 8px;padding:9px 0;border-top:1px solid var(--line)}.bwbox .bwhd+.bwz{margin-top:8px}.bwzl b{display:block;font-size:13px;line-height:1.25}.bwzl small{display:block;color:var(--muted);font-size:11px}
 .bwcells{display:flex;gap:3px}.bwcells button{position:relative;width:32px;height:34px;border-radius:8px;border:0;background:var(--panel2);color:var(--muted);font-weight:700;font-size:14px;cursor:pointer;padding:0}
@@ -2138,8 +2139,8 @@ const HILFE = [
     'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Trainer von Teams ohne Bewertung, Funktionäre, Vorstand, Shop, Spieler und Eltern sehen die Spielerbewertung gar nicht, auch nicht im Menü.',
     'Spieler kommen aus Club Corner: «⇪ Spieler aus Club Corner» und das Mitgliederverzeichnis (CSV) wählen. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
     'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
-    'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind.',
-    'Im Bewertungsfenster: oben das Netz (rot die Person, blau der Team-Schnitt, gestrichelt das letzte Halbjahr), pro Kriterium der Team-Schnitt als blauer Punkt mit ▲▼, die gewichtete Gesamtnote, das Alter im Team und die Entwicklung über die Halbjahre.',
+    'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind. Die Streifen im Hintergrund sind die Jahrgänge mit Anzahl.',
+    'Im Bewertungsfenster: oben das Netz (rot die Person, blau der Team-Schnitt, gestrichelt das letzte Halbjahr), pro Kriterium der Team-Schnitt als blauer Punkt mit ▲▼, die gewichtete Gesamtnote, das Alter im Team (Streifen pro Jahrgang, der eigene Jahrgang rot hinterlegt, Platz von alt nach jung) und die Entwicklung über die Halbjahre.',
     'Auf eine Person tippen öffnet das Profil: Netz gegen Team und Jahrgang, die letzten Halbjahre, jede einzelne Trainer-Wertung mit Datum, alle Kommentare und die Entwicklung. «Selbst bewerten» öffnet das Bewertungsfenster.',
     'Unten «Teams und Trainer vergleichen»: die Team-Schnitte im Netz (nur Kriterien, die alle Teams haben), Spanne und Stand pro Team. «Massstab der Trainer» zeigt, ob jemand strenger oder grosszügiger bewertet als der Vereins-Schnitt. Aussagekräftig ist vor allem die Abweichung zu Co-Trainern, die dieselben Spieler bewertet haben.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
@@ -2255,7 +2256,7 @@ const HILFE_TR = [
     'Auf einen Namen tippen, pro Kriterium eine Zahl von 1 bis 5 antippen. Der blaue Punkt ist der Schnitt deines Teams, der graue Rahmen dein Wert vom letzten Halbjahr. 💬 für einen Kommentar, freiwillig.',
     '«Speichern & weiter» öffnet gleich die nächste Person, die noch offen ist.',
     'Sind mehrere im Trainerteam, bewertet jede und jeder selbst. Die Note ist der Schnitt aller Wertungen. Du änderst nur deine eigene Wertung.',
-    'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur die Trainer deines Teams und die Sportleitung, nie die Spieler oder Eltern.']],
+    'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Darunter das Alter im Team: Die Streifen sind die Jahrgänge, der Jahrgang der Person ist rot hinterlegt. Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur die Trainer deines Teams und die Sportleitung, nie die Spieler oder Eltern.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO', [
     'Team und Halbjahr wählen.',
     '«📷 Quittung fotografieren» drücken, dann Betrag und Art eintragen, «Speichern».',
@@ -3684,21 +3685,31 @@ function bwStreu(pts){
   const W = 640, H = 230, as = pts.map(r => r.a), ns = pts.map(r => r.n), a0 = Math.min(...as) - 0.15, a1 = Math.max(...as) + 0.15, n0 = Math.max(1, Math.floor(Math.min(...ns) * 2) / 2 - 0.5), n1 = Math.min(5, Math.ceil(Math.max(...ns) * 2) / 2 + 0.5);
   const x = a => 40 + (a - a0) / (a1 - a0 || 1) * (W - 60), y = n => H - 26 - (n - n0) / (n1 - n0 || 1) * (H - 44), avg = as.reduce((a, b) => a + b, 0) / as.length;
   const ticks = []; for (let v = n0; v <= n1 + 1e-9; v += 0.5) ticks.push(v);
-  return `<svg class="bwsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Alter gegen Note">${ticks.map(v => `<line x1="34" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="28" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
-    <line x1="${x(avg)}" x2="${x(avg)}" y1="8" y2="${H - 26}" class="avg"/><text x="${x(avg) + 4}" y="16">Ø ${avg.toFixed(1)} J</text>
+  const zaehl = {}; pts.forEach(r => { const j = String(r.p.geb || '').slice(0, 4); if (j) zaehl[j] = (zaehl[j] || 0) + 1; });
+  return `<svg class="bwsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Alter gegen Note">${bwJgBaender(a0, a1, x, 16, H - 26, 11, zaehl)}${ticks.map(v => `<line x1="34" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="28" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    <line x1="${x(avg)}" x2="${x(avg)}" y1="8" y2="${H - 26}" class="avg"/><text x="${x(avg) + 4}" y="30">Ø ${avg.toFixed(1)} J</text>
     ${pts.map(r => `<g data-bw="profil" data-id="${esc(r.p.id)}" style="cursor:pointer"><circle cx="${x(r.a)}" cy="${y(r.n)}" r="6" class="${r.a < avg && r.n >= 3.5 ? 'gut' : 'pt'}"/><text x="${x(r.a) + 9}" y="${y(r.n) + 4}">${esc(r.p.vorname)}</text><title>${esc(bwName(r.p))}: ${r.n.toFixed(1)}, ${r.a.toFixed(1)} J</title></g>`).join('')}
     <text x="40" y="${H - 6}">← jünger</text><text x="${W - 10}" y="${H - 6}" text-anchor="end">älter →</text></svg>`;
+}
+// Jahrgangs-Streifen hinter einer Altersachse: pro Geburtsjahr ein Band (Alter heute zwischen 1.1. des Folgejahres und 1.1. des Jahres)
+const bwAlterAm1Jan = y => (Date.now() - new Date(y, 0, 1)) / (365.25 * 864e5);
+function bwJgBaender(a0, a1, x, y0, y1, ly, zaehl = {}, eigen = ''){
+  const jahre = []; for (let y = Math.floor(new Date().getFullYear() - a1) - 1; y <= Math.ceil(new Date().getFullYear() - a0) + 1; y++) jahre.push(y);
+  return jahre.map((y, i) => { const lo = Math.max(a0, bwAlterAm1Jan(y + 1)), hi = Math.min(a1, bwAlterAm1Jan(y)); if (hi <= lo) return '';
+    const w = x(hi) - x(lo), on = String(y) === String(eigen), n = zaehl[y], lab = w >= 70 ? `Jg. ${y}${n ? ` (${n})` : ''}` : w >= 28 ? String(y) : '';
+    return `<rect x="${x(lo)}" y="${y0}" width="${w}" height="${y1 - y0}" class="jgb ${on ? 'on' : y % 2 ? 'b1' : 'b2'}"/>${lab ? `<text x="${x(lo) + w / 2}" y="${ly}" text-anchor="middle"${on ? ' class="b"' : ''}>${lab}</text>` : ''}`; }).join('');
 }
 function bwStreifen(p, tid){
   const sp = bwTeamSpieler(tid), as = sp.map(x => [x.id, bwAlter(x.geb)]).filter(x => x[1] != null), me = bwAlter(p.geb);
   if (me == null || as.length < 2) return '';
-  const W = 340, H = 56, v = as.map(x => x[1]), a0 = Math.min(...v) - 0.2, a1 = Math.max(...v) + 0.2, x = a => 14 + (a - a0) / (a1 - a0) * (W - 28), avg = v.reduce((a, b) => a + b, 0) / v.length;
-  const jung = [...as].sort((a, b) => a[1] - b[1]).findIndex(z => z[0] === p.id) + 1, m = +String(p.geb).slice(5, 7);
+  const W = 340, H = 62, Y = 31, v = as.map(x => x[1]), a0 = Math.min(...v) - 0.2, a1 = Math.max(...v) + 0.2, x = a => 14 + (a - a0) / (a1 - a0) * (W - 28), avg = v.reduce((a, b) => a + b, 0) / v.length;
+  const jung = [...as].sort((a, b) => a[1] - b[1]).findIndex(z => z[0] === p.id) + 1, m = +String(p.geb).slice(5, 7), jg = String(p.geb).slice(0, 4);
+  const zaehl = {}; sp.forEach(x => { const y = String(x.geb || '').slice(0, 4); if (y) zaehl[y] = (zaehl[y] || 0) + 1; });
   const ticks = []; for (let t = Math.ceil(a0); t <= a1; t++) ticks.push(t);
   return `<div class="bwbox"><div class="bwhd"><b>Alter im Team</b><span class="muted">${bwA(me)} J · Team-Ø ${bwA(avg)} J</span></div>
-    <svg class="bwsvg" viewBox="0 0 ${W} ${H}"><line x1="14" x2="${W - 14}" y1="24" y2="24" class="g" stroke-width="2"/><line x1="${x(avg)}" x2="${x(avg)}" y1="10" y2="38" class="avg"/><text x="${x(avg)}" y="8" text-anchor="middle">Ø</text>
-    ${as.filter(z => z[0] !== p.id).map(z => `<circle cx="${x(z[1])}" cy="24" r="5" class="pt"/>`).join('')}<circle cx="${x(me)}" cy="24" r="7" class="me"/>${ticks.map(t => `<text x="${x(t)}" y="52" text-anchor="middle">${t} J</text>`).join('')}</svg>
-    <p class="hint" style="margin:2px 0 0">Jahrgang ${esc(String(p.geb).slice(0, 4))}, geboren im ${BW_MONATE[m - 1] || '?'} (${bwQ(p.geb)}). Im Team ${jung === 1 ? 'die jüngste Person' : jung === as.length ? 'die älteste Person' : `Platz ${as.length - jung + 1} von ${as.length} von alt nach jung`}.</p></div>`;
+    <svg class="bwsvg" viewBox="0 0 ${W} ${H}">${bwJgBaender(a0, a1, x, 15, 47, 10, zaehl, jg)}<line x1="14" x2="${W - 14}" y1="${Y}" y2="${Y}" class="g" stroke-width="2"/><line x1="${x(avg)}" x2="${x(avg)}" y1="${Y - 14}" y2="${Y + 14}" class="avg"><title>Team-Ø ${bwA(avg)} J</title></line>
+    ${as.filter(z => z[0] !== p.id).map(z => `<circle cx="${x(z[1])}" cy="${Y}" r="5" class="pt"/>`).join('')}<circle cx="${x(me)}" cy="${Y}" r="7" class="me"/>${ticks.map(t => `<text x="${x(t)}" y="${H - 3}" text-anchor="middle">${t} J</text>`).join('')}</svg>
+    <p class="hint" style="margin:2px 0 0">Jahrgang ${esc(jg)}, geboren im ${BW_MONATE[m - 1] || '?'} (${bwQ(p.geb)}). Im Team ${jung === 1 ? 'die jüngste Person' : jung === as.length ? 'die älteste Person' : `Platz ${as.length - jung + 1} von ${as.length} von alt nach jung`}. Gestrichelt der Team-Schnitt.</p></div>`;
 }
 function bwLinie(pts){
   if (!pts.length) return '';
@@ -3789,7 +3800,7 @@ function bwProfil(sid){
     .flatMap(r => Object.entries(r.kommentare).map(([k, t]) => `<div class="bwkomm"><b>${esc(bwVonName(r.von))} · ${esc(bwPerLabel(bwPerKey(r), true))} · ${esc(BW_NETZ[k] || k)}</b>${esc(t)}</div>`));
   const a = bwAlter(p.geb);
   dialog(bwName(p), `<div class="bwprofil"><p class="hint" style="margin:-4px 0 10px">${esc(tname(p.teamId))} · ${bwA(a)} J · Jg. ${esc(jg || '–')} <span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span> · CC-ID ${esc(p.id)}</p>
-    <div class="anmcols" style="gap:14px"><div class="bwbox">${netz}</div><div>${tab}${verlauf.length > 1 ? `<div class="bwbox" style="margin-top:10px"><div class="bwhd"><b>Entwicklung</b><span class="muted">Note pro Halbjahr</span></div>${bwLinie(verlauf)}</div>` : ''}</div></div>
+    <div class="anmcols" style="gap:14px"><div><div class="bwbox">${netz}</div><div style="margin-top:10px">${bwStreifen(p, p.teamId)}</div></div><div>${tab}${verlauf.length > 1 ? `<div class="bwbox" style="margin-top:10px"><div class="bwhd"><b>Entwicklung</b><span class="muted">Note pro Halbjahr</span></div>${bwLinie(verlauf)}</div>` : ''}</div></div>
     ${einzel}${komm.length ? `<h3 style="margin:14px 0 6px;font-size:14px">Kommentare der Trainer</h3>${komm.join('')}` : ''}</div>`,
     `<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="ok">${bwMeine(sid, per) ? 'Meine Bewertung ändern' : 'Selbst bewerten'}</button>`, rv => { if (rv === 'ok') setTimeout(() => bwOeffnen(sid), 50); });
 }
