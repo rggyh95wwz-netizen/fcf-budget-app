@@ -2398,6 +2398,7 @@ const HILFE = [
   ['auszahlung', '₣', 'Auszahlung & Belege', 'auszahlung', 'Löhne und Belege pro Halbjahr', [
     'Pro Person der Betrag des Halbjahrs, aufgeteilt in Lohn und Spesen, mit AHV-Abzug, wenn die Freigrenze überschritten ist.',
     '«Beleg» zeigt den Beleg einer Person. «📄 Alle Belege als PDF» und «Auszahlungsliste CSV» für die Buchhaltung. Mit ✉ bekommen die Personen eine Info-Mail zu ihrem Beleg.',
+    '«🏦 Zahlungsdatei TKB» (Admin und Geschäftsstelle, nach 🔒 Freischalten): erstellt alle Zahlungen als eine Datei (ISO 20022 pain.001.001.09) für den Upload im TKB E-Banking. Wahlweise Entschädigungen (Netto) und freigegebene Teamspesen, Teamfilter gilt. Wer keine gültige IBAN oder keinen Ort hat, kommt nicht in die Datei und wird mit Grund angezeigt. Die IBAN des Vereinskontos steht unter Einstellungen.',
     'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
   ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
     'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
@@ -2956,7 +2957,7 @@ V.auszahlung = () => {
     <div class="toolbar">${searchBox('az')}<select data-qs="azTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select><span class="sp"></span>
       <button class="btn" data-act="csvAuszahlung">Auszahlungsliste CSV</button>
       <button class="btn" data-act="printListe">📄 Liste als PDF</button>
-      <button class="btn pri" data-act="printAlle">📄 Alle Belege als PDF</button>${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
+      <button class="btn pri" data-act="printAlle">📄 Alle Belege als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
     ${table('az', [
       {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>`},
       {key: 'fkt', label: 'Funktionen', kurz: 1, v: r => r.a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), h: r => `<span class="muted">${esc(r.a.pos.map(x => `${x.z.rolle || fname(x.z.funktionId)} (${idx.t[x.z.teamId]?.id || ''})`).join(', ').slice(0, 60))}</span>`},
@@ -2971,6 +2972,109 @@ V.auszahlung = () => {
     ], list.map(x => ({p: x.p, a: x.a})), {foot: {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), netto: tot('netto')}})}
     <p class="hint">AHV/IV/EO/ALV ${chf(D.einstellungen.ahvSatz, 1)} % auf ${D.einstellungen.ahvBasis === 'lohn' ? 'dem Lohnanteil' : 'dem Bruttobetrag'}, wenn der Jahres-Lohnanteil über CHF ${chf0(D.einstellungen.ahvFreigrenze)} liegt oder bei der Person "AHV-pflichtig: ja" gesetzt ist. Einstellbar unter Einstellungen.${ft ? ` Mit Teamfilter: Personen mit einer Funktion in ${esc(tname(ft))}, Beträge pro Person über alle ihre Funktionen. Exporte und PDFs nehmen den Filter mit.` : ''}</p></div>`;
 };
+
+/* ---------- Zahlungsdatei pain.001 (ISO 20022, Swiss Payment Standards, Version pain.001.001.09) für den Upload im E-Banking (z. B. TKB) ----------
+   Ab 14.11.2026 nur noch v09 und strukturierte Adressen (mindestens Ort und Land). IBAN und Adressen sind privat: nur Admin/Geschäftsstelle nach 🔒 Freischalten. */
+const PAIN_OK = /[^ -~ -ÿĀ-ſȘ-ț€]/g;
+const painTxt = (v, max) => String(v ?? '').normalize('NFC').replace(PAIN_OK, '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+const painX = (v, max = 140) => painTxt(v, max).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const painRef = (v, max = 35) => String(v || '').replace(/[^A-Za-z0-9\-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, max);
+function painAdresse(p){
+  const a = painTxt(p.adresse, 140), m = a.match(/^(.*?)[\s,]+(\d+\s?[a-zA-Z]?(?:[\/-]\d+[a-zA-Z]?)?)$/);
+  const ctry = /^\d{4}$/.test(String(p.plz || '').trim()) || !p.plz ? 'CH' : (String(p.land || 'CH').toUpperCase().slice(0, 2));
+  return {strt: m ? m[1] : a, nr: m ? m[2].replace(/\s/g, '') : '', plz: painTxt(p.plz, 16), ort: painTxt(p.ort, 35), ctry};
+}
+const painAdrXml = d => `<PstlAdr>${d.strt ? `<StrtNm>${painX(d.strt, 70)}</StrtNm>` : ''}${d.nr ? `<BldgNb>${painX(d.nr, 16)}</BldgNb>` : ''}${d.plz ? `<PstCd>${painX(d.plz, 16)}</PstCd>` : ''}<TwnNm>${painX(d.ort, 35)}</TwnNm><Ctry>${d.ctry}</Ctry></PstlAdr>`;
+const painIban = v => String(v || '').replace(/\s+/g, '').toUpperCase();
+/* Bank des Vereinskontos: aus der IID im CH-IBAN (Stellen 5–9). TKB = 784 → BIC KBTGCH22 */
+function painDbtrAgt(iban){
+  const iid = /^(CH|LI)\d{2}/.test(iban) ? String(+iban.slice(4, 9)) : '';
+  if (iid === '784') return '<FinInstnId><BICFI>KBTGCH22</BICFI></FinInstnId>';
+  return iid ? `<FinInstnId><ClrSysMmbId><ClrSysId><Cd>CHBCC</Cd></ClrSysId><MmbId>${iid}</MmbId></ClrSysMmbId></FinInstnId>` : '<FinInstnId><Othr><Id>NOTPROVIDED</Id></Othr></FinInstnId>';
+}
+/* Zahlungen eines Halbjahres: Personen-Belege (Netto) und freigegebene Teamspesen. Gibt gültige und ausgeschlossene Zeilen zurück. */
+function painZeilen(s, hj, opt){
+  const out = [], hjT = `${HJ[hj].replace(/\s*\(.*\)/, '')} ${s.name}`;
+  if (opt.belege) azListe(s, hj, false).forEach(({p, a}) => {
+    const st = s.belege[hj]?.[p.id]?.status || 'offen';
+    if (opt.nurOffen && st === 'ausbezahlt') return;
+    out.push({art: 'beleg', id: p.id, p, betrag: Math.round(a.netto * 100) / 100, ref: `${s.id}-${hj}-${p.id}`, text: `${D.verein.kurz || 'FCF'} Entschädigung ${hjT}, Beleg ${s.id}-${hj}-${p.id}`});
+  });
+  if (opt.spesen) (s.spesenAbr || []).filter(a => a.halbjahr === hj && a.status === 'geprueft' && (!ui.q.azTeam || a.teamId === ui.q.azTeam) && scOk(a.teamId)).forEach(a => {
+    const p = idx.p[a.empfaengerId], c = spCalc(s, a.teamId, hj);
+    out.push({art: 'spesen', id: a.teamId, p, tid: a.teamId, betrag: Math.round(c.auszahlung * 100) / 100, ref: `${s.id}-${hj}-SP-${a.teamId}`, text: `${D.verein.kurz || 'FCF'} Teamspesen ${hjT}, ${tname(a.teamId)}`});
+  });
+  out.forEach(z => { const p = z.p, ib = painIban(p?.iban), d = p ? painAdresse(p) : null;
+    z.iban = ib; z.adr = d;
+    z.fehler = !p ? 'kein Empfänger' : !(z.betrag > 0) ? 'Betrag 0' : !ib ? 'IBAN fehlt' : !ibanOk(ib) ? 'IBAN ungültig' : /^CH\d{2}3[01]/.test(ib) ? 'QR-IBAN, nicht erlaubt' : !d.ort ? 'Ort fehlt (Adresse)' : ''; });
+  return out;
+}
+function painXml(zeilen, datum){
+  const v = D.verein, iban = painIban(v.iban), now = new Date(), msg = painRef(`FCF-${now.toISOString().replace(/\D/g, '').slice(0, 14)}`);
+  const ok = zeilen.filter(z => !z.fehler), sum = ok.reduce((a, z) => a + z.betrag, 0).toFixed(2);
+  const dbtrAdr = v.ort ? painAdrXml(painAdresse(v)) : '';
+  const tx = ok.map((z, i) => `
+      <CdtTrfTxInf>
+        <PmtId><InstrId>${painRef(`${msg}-${i + 1}`)}</InstrId><EndToEndId>${painRef(z.ref)}</EndToEndId></PmtId>
+        <Amt><InstdAmt Ccy="CHF">${z.betrag.toFixed(2)}</InstdAmt></Amt>
+        <Cdtr><Nm>${painX(pname(z.p), 140)}</Nm>${painAdrXml(z.adr)}</Cdtr>
+        <CdtrAcct><Id><IBAN>${z.iban}</IBAN></Id></CdtrAcct>
+        <RmtInf><Ustrd>${painX(z.text, 140)}</Ustrd></RmtInf>
+      </CdtTrfTxInf>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09 pain.001.001.09.ch.03.xsd">
+  <CstmrCdtTrfInitn>
+    <GrpHdr>
+      <MsgId>${msg}</MsgId>
+      <CreDtTm>${now.toISOString().slice(0, 19)}</CreDtTm>
+      <NbOfTxs>${ok.length}</NbOfTxs>
+      <CtrlSum>${sum}</CtrlSum>
+      <InitgPty><Nm>${painX(v.name, 140)}</Nm></InitgPty>
+    </GrpHdr>
+    <PmtInf>
+      <PmtInfId>${painRef(msg + '-1')}</PmtInfId>
+      <PmtMtd>TRF</PmtMtd>
+      <BtchBookg>true</BtchBookg>
+      <NbOfTxs>${ok.length}</NbOfTxs>
+      <CtrlSum>${sum}</CtrlSum>
+      <ReqdExctnDt><Dt>${datum}</Dt></ReqdExctnDt>
+      <Dbtr><Nm>${painX(v.name, 140)}</Nm>${dbtrAdr}</Dbtr>
+      <DbtrAcct><Id><IBAN>${iban}</IBAN></Id></DbtrAcct>
+      <DbtrAgt>${painDbtrAgt(iban)}</DbtrAgt>
+      <ChrgBr>SLEV</ChrgBr>${tx}
+    </PmtInf>
+  </CstmrCdtTrfInitn>
+</Document>
+`;
+}
+const painNaechsterTag = () => { const d = new Date(); d.setDate(d.getDate() + 1); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
+function painDialog(){
+  if (src?.kind === 'sb' && src.mfaSperre) return toast('Zuerst mit 🔒 Freischalten entsperren (IBAN und Adressen)');
+  const s = S(), hj = ui.hj, v = D.verein, iban = painIban(v.iban);
+  if (!iban || !ibanOk(iban)) return dialog('Vereinskonto fehlt', '<p>Für die Zahlungsdatei braucht es die IBAN des Vereinskontos, von dem bezahlt wird.</p><p>Bitte unter <b>Einstellungen → Verein & Ansätze</b> «IBAN Vereinskonto» eintragen.</p>', '<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="ok">Zu den Einstellungen</button>', rv => { if (rv === 'ok') { ui.view = 'einstellungen'; ui.einTab = 'verein'; render(); } });
+  const opt = ui.painOpt ||= {belege: true, spesen: true, nurOffen: true};
+  const zeile = z => `<tr${z.fehler ? ' class="muted"' : ''}><td>${z.art === 'spesen' ? `Teamspesen ${esc(tname(z.tid))}` : 'Beleg'}</td><td>${esc(z.p ? pname(z.p) : '–')}</td><td>${z.iban ? esc(z.iban.replace(/^(.{4}).*(.{3})$/, '$1 … $2')) : '–'}</td><td class="n">${chf(z.betrag)}</td><td>${z.fehler ? `<span class="tag red">${esc(z.fehler)}</span>` : '<span class="tag pau">ok</span>'}</td></tr>`;
+  const body = () => { const zs = painZeilen(s, hj, opt), ok = zs.filter(z => !z.fehler);
+    return `<div class="form" style="grid-template-columns:1fr 1fr">${ff('datum', 'Ausführungsdatum', ui.painDatum || painNaechsterTag(), 'date')}<label>Vereinskonto<input value="${esc(ibanFormat(iban))}" disabled></label></div>
+      <div class="toolbar" style="flex-wrap:wrap;margin:10px 0">
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-painopt="belege" ${opt.belege ? 'checked' : ''}> Entschädigungen (Belege, Netto)</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-painopt="spesen" ${opt.spesen ? 'checked' : ''}> Teamspesen (freigegeben)</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-painopt="nurOffen" ${opt.nurOffen ? 'checked' : ''}> nur noch nicht ausbezahlte Belege</label></div>
+      <p><b>${ok.length} Zahlungen, total ${chf(ok.reduce((a, z) => a + z.betrag, 0))}</b>${zs.length > ok.length ? ` · <span class="neg">${zs.length - ok.length} nicht in der Datei</span> (Grund in der Liste)` : ''}${ui.q.azTeam ? ` · nur ${esc(tname(ui.q.azTeam))}` : ''}${scAktiv() ? ` · nur ${scAktiv() === '-' ? 'ohne Sportchef' : 'Sportchef ' + esc(pname(idx.p[scAktiv()]))} (Filter oben)` : ''}</p>
+      <div class="tw" style="max-height:40vh"><table><thead><tr><th>Art</th><th>Empfänger</th><th>IBAN</th><th class="n">CHF</th><th></th></tr></thead><tbody>${zs.sort((a, b) => !!b.fehler - !!a.fehler).map(zeile).join('') || '<tr><td colspan="5" class="muted">Keine Zahlungen</td></tr>'}</tbody></table></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="markieren"> Danach alle Zahlungen der Datei als «ausbezahlt» markieren (Datum = Ausführungsdatum)</label>
+      <p class="hint">Format ISO 20022 pain.001.001.09 (Swiss Payment Standards), im TKB E-Banking unter Zahlungen → Datei hochladen / Dateiübermittlung. Die Datei enthält IBAN und Adressen: nach dem Upload löschen.</p>`; };
+  dialog(`Zahlungsdatei ${HJ[hj]} ${s.name}`, `<div id="painBox">${body()}</div>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">🏦 Datei erstellen</button>', (rv, f) => {
+    if (rv !== 'ok') return;
+    const datum = f.datum || painNaechsterTag(); ui.painDatum = datum;
+    const zs = painZeilen(s, hj, opt), ok = zs.filter(z => !z.fehler);
+    if (!ok.length) return toast('Keine gültigen Zahlungen');
+    download(`Zahlungen_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}_${datum}.xml`, painXml(zs, datum), 'application/xml');
+    if (f.markieren) { ok.forEach(z => { if (z.art === 'beleg') { const b = (s.belege[hj] ||= {})[z.id] ||= {}; b.status = 'ausbezahlt'; b.datum = datum; } else { const a = spAbr(s, z.tid, hj); if (a) { a.status = 'ausbezahlt'; a.ausbezahltAm = new Date(datum).toISOString(); } } }); persist(); render(); }
+    toast(`${ok.length} Zahlungen in der Datei${f.markieren ? ', als ausbezahlt markiert' : ''}`);
+  });
+  $('#painBox').addEventListener('change', e => { const k = e.target.dataset.painopt; if (!k) return; opt[k] = e.target.checked; ui.painDatum = $('#painBox [name=datum]').value; $('#painBox').innerHTML = body(); });
+}
 
 V.statistik = () => {
   const s = S(); const tabs = {teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', saisons: 'Saisonvergleich'};
@@ -3167,7 +3271,7 @@ V.einstellungen = () => {
   setTimeout(() => document.querySelectorAll('#main [data-etab]').forEach(el => el.style.display = el.dataset.etab === ui.einTab ? '' : 'none'), 0);
   return pageTop('Einstellungen & Daten', false) + `<div class="seg etabs" style="margin-bottom:14px">${tabs.map(([k, l]) => `<button class="${ui.einTab === k ? 'on' : ''}" data-act="einTab" data-id="${k}">${l}</button>`).join('')}</div>` +
     `<div class="grid2" data-etab="verein"><div class="card"><h2>Verein (für Belege)</h2><div class="form">
-      ${fi('v.name', 'Vereinsname', v.name)}${fi('v.kurz', 'Kürzel', v.kurz)}${fi('v.adresse', 'Adresse', v.adresse)}${fi('v.plz', 'PLZ', v.plz)}${fi('v.ort', 'Ort', v.ort)}${fi('v.email', 'E-Mail', v.email)}
+      ${fi('v.name', 'Vereinsname', v.name)}${fi('v.kurz', 'Kürzel', v.kurz)}${fi('v.adresse', 'Adresse', v.adresse)}${fi('v.plz', 'PLZ', v.plz)}${fi('v.ort', 'Ort', v.ort)}${fi('v.email', 'E-Mail', v.email)}${fi('v.iban', 'IBAN Vereinskonto (Zahlungsdatei)', v.iban ? ibanFormat(v.iban) : '')}
       ${fi('v.visum', 'Visum / Unterschrift Verein', v.visum)}<label class="full">Zahlungshinweis auf Beleg<textarea data-set="v.zahlungshinweis">${esc(v.zahlungshinweis)}</textarea></label></div></div>
     <div class="card"><h2>Sozialversicherung & Ansätze</h2><div class="form">
       ${fi('e.ahvSatz', 'AHV/IV/EO/ALV Abzug %', E.ahvSatz, 'number')}${fi('e.ahvFreigrenze', 'Freigrenze Jahres-Lohn CHF', E.ahvFreigrenze, 'number')}
@@ -4659,6 +4763,7 @@ document.addEventListener('click', e => {
       const art = g('art').value; (s.ausgaben ||= []).push({id: nid, teamId: tid, halbjahr: hj, datum: g('datum').value, art, positionId: SP_ART.find(x => x[0] === art)[2], text: g('text').value, betrag: num(g('betrag').value), beleg, erfasstVon: src?.user || ''});
       persist(); render(); },
     spImport: () => spImportStart(),
+    painDatei: () => painDialog(),
     spEinreichen: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); if (!a.empfaengerId) return toast('Bitte zuerst wählen, an wen ausbezahlt wird'); if (!isSet(a.spiele)) a.spiele = spCalc(s, ui.spTeam, ui.hj || 'H1').spieleVorschlag; a.status = 'eingereicht'; a.eingereichtAm = new Date().toISOString(); a.eingereichtVon = src?.user || ''; persist(); render(); toast('Zur Prüfung eingereicht'); },
     spFreigeben: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'geprueft'; a.geprueftAm = new Date().toISOString(); a.geprueftVon = src?.user || ''; persist(); render(); toast('Freigegeben'); if (D.einstellungen.mailSpesen !== false) mailNachher('spesen_status', {saisonId: s.id, teamId: ui.spTeam, halbjahr: ui.hj || 'H1', betrag: spCalc(s, ui.spTeam, ui.hj || 'H1').auszahlung}, 'Freigegeben, Trainer per Mail informiert'); },
     spZurueck: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'offen'; persist(); render(); },
@@ -4751,7 +4856,7 @@ document.addEventListener('change', e => {
   if (el.dataset.liste) { D.einstellungen[el.dataset.liste] = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; persist(); render(); return; }
   if (el.dataset.set) {
     const [o, k] = el.dataset.set.split('.'); const obj = o === 'v' ? D.verein : D.einstellungen;
-    obj[k] = el.type === 'number' ? num(el.value) : el.value; persist(); if (o === 'v') renderNav(); if (k.startsWith('js')) render(); return;
+    obj[k] = el.type === 'number' ? num(el.value) : el.value; if (o === 'v' && k === 'iban') { obj[k] = el.value.replace(/\s+/g, '').toUpperCase(); if (obj[k] && !ibanOk(obj[k])) toast('Diese IBAN stimmt nicht, bitte prüfen'); } persist(); if (o === 'v') renderNav(); if (k.startsWith('js')) render(); return;
   }
 });
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details[data-team]')) { ui.open ||= {}; ui.open[d.dataset.team] = d.open; saveUi(); } }, true);
