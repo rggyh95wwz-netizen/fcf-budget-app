@@ -358,6 +358,8 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .pbpdf tr.kopf td{background:#c8102e;color:#fff;font-weight:700;font-size:10pt;padding-top:5px}.pbpdf tr.kopf span{font-weight:400;opacity:.85;margin-left:6px}
 .pbpdf tr.sum td{font-weight:700;border-top:1px solid #999;border-bottom:none;padding-bottom:10px}.pbpdf tr.gt td{font-weight:800;font-size:10pt;background:#eee;border-top:2px solid #111}
 .pdfbox.quer,.pdfbox.quer .printlist{width:297mm}.pbpdf td{white-space:nowrap}
+.hilfepdf{padding:14mm 16mm 12mm;font:11pt/1.5 Inter,system-ui,sans-serif;color:#111;box-sizing:border-box}.hilfepdf .hpkopf{display:flex;gap:10px;align-items:center;border-bottom:2px solid #c8102e;padding-bottom:8px;margin-bottom:14px;font-size:10pt}.hilfepdf .hpkopf img{width:38px;height:auto}.hilfepdf .hpkopf span{color:#666}.hilfepdf .hplink{margin-left:auto;font-size:8pt;color:#666;text-align:right;word-break:break-all;max-width:60%}.hilfepdf h1{font-size:17pt;margin:0 0 2px}.hilfepdf .hpsub{color:#666;margin-bottom:10px}.hilfepdf .hpzweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid #c8102e;background:#f3f4f6;border-radius:6px}.hilfepdf ol{padding-left:20px;margin:0}.hilfepdf li{margin:0 0 6px;padding-bottom:2px}.hilfepdf figure{margin:6px 0 12px}.hilfepdf figure img{display:block;max-width:88%;max-height:140mm;border:1px solid #ddd;border-radius:8px}.hilfepdf figcaption{font-size:9pt;color:#666;margin-top:3px}.hilfepdf .hpfuss{margin-top:14px;font-size:8pt;color:#888;border-top:1px solid #ddd;padding-top:6px}
+.hblink{animation:hblink 1.1s ease 2}@keyframes hblink{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 0 3px var(--accent)}}
 .pdfbox{position:fixed;left:-10000px;top:0;width:210mm;background:#fff;color:#111;color-scheme:light}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
 @media print{
@@ -399,6 +401,9 @@ let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
 if (location.hash === '#teamseite') ui.view = 'teamseite';
 { const v = new URLSearchParams(location.search).get('v'); if (v && /^[a-z]+$/.test(v)) { ui.view = v; history.replaceState(null, '', location.pathname); } }
+/* Link zu einem Hilfe-Abschnitt: ?hilfe=<thema> (oder #hilfe-<thema>). Bleibt über die Anmeldung erhalten, danach wird zum Thema gescrollt. */
+{ const q = new URLSearchParams(location.search).get('hilfe') ?? (location.hash.match(/^#hilfe-([a-z0-9_]+)$/i) || [])[1];
+  if (q != null && /^[a-z0-9_]*$/i.test(q)) { ui.view = 'hilfe'; ui.hilfeZiel = q || '-'; history.replaceState(null, '', location.pathname); } }
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -1135,10 +1140,11 @@ async function openSource(s, quiet){
     src = prev; toast(s.kind === 'gh' ? `Im Repo ${s.repo} gibt es keinen Ordner daten/.` : 'Keine Daten gefunden. Bitte den Repo-Ordner "fcf-budget" wählen.'); render(); return;
   }
   D = d; noData = false; conflict = null; dirty = false; migrate();
-  if (s.kind === 'sb' && istTrainer() && (!quiet || !TRAINER_VIEWS.includes(ui.view))) ui.view = 'mein';
+  if (ui.hilfeZiel) ui.view = 'hilfe';
+  else if (s.kind === 'sb' && istTrainer() && (!quiet || !TRAINER_VIEWS.includes(ui.view))) ui.view = 'mein';
   if (!quiet) { hjNachDatum(); let gespeichert = null; try { gespeichert = localStorage.getItem('fcf_sc'); } catch(e){} if (gespeichert === null && src?.personId && scListe().includes(src.personId)) ui.sc = src.personId; }
-  if (s.kind === 'sb' && rolle() === 'shop') ui.view = 'einloesen';
-  if (s.kind === 'sb' && rolle() === 'geschaeftsstelle') ui.view = 'anmeldungen';
+  if (s.kind === 'sb' && rolle() === 'shop' && !ui.hilfeZiel) ui.view = 'einloesen';
+  if (s.kind === 'sb' && rolle() === 'geschaeftsstelle' && !ui.hilfeZiel) ui.view = 'anmeldungen';
   if (GS_URL && (s.kind !== 'sb' || ['shop', 'admin', 'sportchef'].includes(rolle()))) { ui.view = 'einloesen'; const c = GS_URL; GS_URL = ''; history.replaceState(null, '', location.pathname); setTimeout(() => gsPruefen(c), 0); }
   if (s.kind === 'fs') { try { await idb('readwrite', st => st.put(s.root, 'dir')); } catch(e){} }
   if (!quiet) toast(s.kind === 'sb' ? `Angemeldet als ${src.user} (${ROLLEN[src.rolle]})` : `${D.personen.length} Personen, ${D.saisons.length} Saisons geladen${readOnly() ? ' (nur lesen)' : ''}`);
@@ -2569,20 +2575,47 @@ const hilfeListe = schritte => { let h = '', offen = false;
     if (x.startsWith('img:')) { const [pf, cap = ''] = x.slice(4).split('|'); const fig = `<figure class="himg"><a href="${esc(pf)}" target="_blank" rel="noopener"><img src="${esc(pf)}" srcset="${esc(pf)} 2x" alt="${esc(cap)}" loading="lazy"></a>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`; h += offen ? fig : `<li style="list-style:none">${fig}`; offen = true; }
     else { h += (offen ? '</li>' : '') + `<li>${esc(x)}`; offen = true; } });
   return h + (offen ? '</li>' : ''); };
+/* Link teilen und PDF pro Hilfe-Thema */
+const hilfeTr = () => src?.kind === 'sb' && istTrainer();
+const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([, , , v]) => hilfeSichtbar(v)) : HILFE.filter(([id, , , v]) => hilfeSichtbar(v) && !(id === 'sportchef' && istVorstand()));
+const hilfeUrl = id => location.origin + location.pathname + '?hilfe=' + encodeURIComponent(id);
+const hilfeKnoepfe = id => `<button class="btn sm" data-act="hilfeLink" data-id="${id}" title="Link zu diesem Abschnitt kopieren, zum Senden">🔗 Link</button><button class="btn sm" data-act="hilfePdf" data-id="${id}" title="Diesen Abschnitt als PDF">📄 PDF</button>`;
+async function hilfeLink(id){
+  const t = hilfeThemen().find(x => x[0] === id), url = hilfeUrl(id);
+  try { await navigator.clipboard.writeText(url); toast('Link kopiert'); return; } catch(e){}
+  dialog('Link zum Abschnitt', `<p style="margin:0 0 8px">${esc(t ? t[1] + ' ' + t[2] : 'Hilfe')}</p><input readonly value="${esc(url)}" style="width:100%" onfocus="this.select()"><p class="hint">Der Link öffnet die Hilfe genau bei diesem Abschnitt (nach der Anmeldung).</p>`, '<button class="btn pri" value="cancel">Schliessen</button>');
+  setTimeout(() => $('#dlg input[readonly]')?.select(), 50);
+}
+function hilfePdfHTML(themen){
+  const tr = hilfeTr(), v = D.verein, abs = pf => new URL(pf, location.href).href;
+  return themen.map(([id, ic, t, , sub, schritte]) => { let li = '', offen = false;
+    schritte.forEach(x => { x = String(x);
+      if (x.startsWith('img:')) { const [pf, cap = ''] = x.slice(4).split('|'); const fig = `<figure class="pdfstelle"><img src="${esc(abs(pf))}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`; li += offen ? fig : `<li style="list-style:none">${fig}`; offen = true; }
+      else { li += (offen ? '</li>' : '') + `<li class="pdfstelle"><span class="pdfstelle" style="display:block">${esc(x)}</span>`; offen = true; } });
+    const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id];
+    return `<div class="hilfepdf"><div class="hpkopf"><img src="logo.png" alt=""><div><b>${esc(v.name || 'FCF Staff')}</b><br><span>Hilfe FCF Staff</span></div><div class="hplink">${esc(hilfeUrl(id))}</div></div>
+      <h1>${ic} ${esc(t)}</h1><div class="hpsub">${esc(sub)}</div>${z ? `<p class="hpzweck pdfstelle"><b>Wofür?</b> ${esc(z)}</p>` : ''}<ol>${li}${offen ? '</li>' : ''}</ol>
+      <div class="hpfuss">Stand ${esc(new Date().toLocaleDateString('de-CH'))}</div></div>`; }).join('');
+}
+function hilfePdf(id){
+  const l = hilfeThemen(), themen = id ? l.filter(x => x[0] === id) : l;
+  if (!themen.length) return toast('Thema nicht gefunden');
+  pdfZeigen(hilfePdfHTML(themen), id ? `Hilfe ${themen[0][2]}` : 'Hilfe FCF Staff');
+}
 const hilfeZweck = (id, tr) => { const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id]; return z ? `<p class="hilfezweck"><b>Wofür?</b> ${esc(z)}</p>` : ''; };
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
     const l = HILFE_TR.filter(([, , , v]) => hilfeSichtbar(v));
-    return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten.<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
-      l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
+    return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
+      l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
         ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
   }
   const l = HILFE.filter(([id, , , v]) => hilfeSichtbar(v) && !(id === 'sportchef' && istVorstand()));
   const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
-  const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
+  const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
     ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`).join('');
   return pageTop('Hilfe', false) + `<div style="display:grid;grid-template-columns:minmax(180px,230px) 1fr;gap:16px;align-items:start" class="hilfegrid">
-    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${menu}</nav><div>${teile}
+    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${menu}<div style="padding:8px 8px 2px;border-top:1px solid var(--line);margin-top:6px"><button class="btn sm" data-act="hilfePdf" style="width:100%">📄 Ganze Hilfe als PDF</button></div></nav><div>${teile}
     ${feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen oder Ideen? Melde dich beim Admin.</p>'}</div></div>
     <style>@media (max-width:760px){.hilfegrid{grid-template-columns:1fr!important}.hilfegrid nav{position:static!important}}</style>`;
 };
@@ -4729,7 +4762,7 @@ async function pdfAusHTML(html, quer = false){
       const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794});
       const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, rand = Math.round(seiteH * 10 / PH);
       // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
-      const stellen = [...el.querySelectorAll('tr')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
+      const stellen = [...el.querySelectorAll('tr, .pdfstelle')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
       let y = 0, folge = false;
       while (y < c.height - 4) {
         const platz = seiteH - (folge ? 2 * rand : 0); let h = Math.min(platz, c.height - y);
@@ -4826,6 +4859,8 @@ function render(){
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
   if (ui.view === 'bewertung' && bwDarf()) bwLaden(ui.bwVorher !== 'bewertung'); ui.bwVorher = ui.view;
+  if (ui.hilfeZiel && src && !ui.mfa && D && ui.view === 'hilfe') { const z = ui.hilfeZiel; ui.hilfeZiel = null; const el = z !== '-' && document.getElementById('h-' + z);
+    if (el) setTimeout(() => { el.scrollIntoView({block: 'start'}); el.classList.add('hblink'); setTimeout(() => el.classList.remove('hblink'), 2200); }, 60); }
 }
 document.addEventListener('click', e => { const d = document.querySelector('.tspick[open]'); if (d && !e.target.closest('.tspick')) { ui.tsPick = false; d.open = false; } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#mfaForm')) { e.preventDefault(); mfaVerify(); return; } if (e.key === 'Escape') { const d = document.querySelector('.tspick[open]'); if (d) { ui.tsPick = false; d.open = false; } } if (e.key === 'Enter' && e.target.dataset?.q === 'ts') { const a = document.querySelector('.tslist .tsitem'); if (a) a.click(); } });
@@ -4854,6 +4889,8 @@ document.addEventListener('click', e => {
       persist(); render(); },
     spImport: () => spImportStart(),
     painDatei: () => painDialog(),
+    hilfeLink: () => hilfeLink(id),
+    hilfePdf: () => hilfePdf(id),
     azSelCb: () => {},
     azSelLeer: () => { azSel().clear(); render(); },
     bxDatei: () => bxDialog(),
