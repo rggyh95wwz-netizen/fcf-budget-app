@@ -89,6 +89,7 @@ tfoot td{font-weight:700;background:var(--panel2);position:sticky;bottom:0}
 table.fix1 tbody td:first-child,table.fix1 tfoot td:first-child{position:sticky;left:0;background:var(--panel);z-index:1;box-shadow:1px 0 0 var(--line)}table.fix1 tfoot td:first-child{background:var(--panel2);z-index:2}table.fix1 thead th:first-child{left:0;z-index:3;box-shadow:1px 0 0 var(--line)}table.fix1 tr:hover td:first-child{background:color-mix(in srgb,var(--panel2) 60%,var(--panel))}
 td input[type=number]{width:80px;padding:3px 6px}
 td input[type=text]{width:150px;padding:3px 6px}
+.azcb{width:16px;height:16px;vertical-align:-3px;margin:0 4px 0 0;cursor:pointer}tr.azsel td,table.fix1 tr.azsel td:first-child{background:var(--accentSoft)}.azselinfo{display:inline-flex;gap:8px;align-items:center;font-size:13px}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
 .tag.ein{background:#e8efff;color:#2b55b8;border-color:#cdd9fb}.tag.pau{background:var(--okSoft);color:var(--ok);border-color:transparent}.tag.eins{background:var(--warnSoft);color:var(--warn);border-color:transparent}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
@@ -1185,7 +1186,7 @@ function table(id, cols, rows, opt = {}){
       rows = [...rows].sort((a, b) => { const x = val(a), y = val(b); const r = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x ?? '').localeCompare(String(y ?? ''), 'de', {numeric: true}); return st.dir === 'desc' ? -r : r; });
     }
   }
-  const head = cols.map(c => `<th class="${c.n ? 'n' : ''} ${c.ns ? 'ns' : ''}" ${c.ns ? '' : `data-act="sort" data-t="${id}" data-k="${c.key}"`}>${esc(c.label)}${st.key === c.key ? (st.dir === 'desc' ? ' ▼' : ' ▲') : ''}</th>`).join('');
+  const head = cols.map(c => `<th class="${c.n ? 'n' : ''} ${c.ns ? 'ns' : ''}" ${c.ns ? '' : `data-act="sort" data-t="${id}" data-k="${c.key}"`}>${c.lh ?? esc(c.label)}${st.key === c.key ? (st.dir === 'desc' ? ' ▼' : ' ▲') : ''}</th>`).join('');
   const body = rows.map(r => `<tr ${opt.rowAttr ? opt.rowAttr(r) : ''}>` + cols.map(c => `<td class="${c.n ? 'n' : ''}${c.kurz ? ' kurz' : ''}"${c.kurz ? ` title="${esc(c.v ? c.v(r) : r[c.key])}"` : ''}>${c.h ? c.h(r) : esc(c.v ? c.v(r) : r[c.key])}</td>`).join('') + '</tr>').join('');
   const foot = opt.foot ? `<tfoot><tr>${cols.map(c => `<td class="${c.n ? 'n' : ''}">${opt.foot[c.key] ?? ''}</td>`).join('')}</tr></tfoot>` : '';
   return `<div class="tw"><table class="fix1"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="empty">Keine Einträge</td></tr>`}</tbody>${foot}</table></div>`;
@@ -2398,6 +2399,7 @@ const HILFE = [
     'Pauschalen mit «Alle Pauschalen bestätigen» abhaken. «Betrag manuell» überschreibt die Berechnung, «Korrektur» wird dazugezählt.']],
   ['auszahlung', '₣', 'Auszahlung & Belege', 'auszahlung', 'Löhne und Belege pro Halbjahr', [
     'Pro Person der Betrag des Halbjahrs, aufgeteilt in Lohn und Spesen, mit AHV-Abzug, wenn die Freigrenze überschritten ist.',
+    'Auswahl: Mit den Häkchen vor den Namen wählst du einzelne Personen, das Häkchen im Spaltenkopf wählt alle angezeigten. Ist etwas ausgewählt, nehmen CSV, PDFs, Zahlungsdatei TKB und Buchungen Bexio nur diese Personen. Ohne Häkchen gelten alle. «Auswahl aufheben» setzt zurück.',
     '«Beleg» zeigt den Beleg einer Person. «📄 Alle Belege als PDF» und «Auszahlungsliste CSV» für die Buchhaltung. Mit ✉ bekommen die Personen eine Info-Mail zu ihrem Beleg.',
     '«🏦 Zahlungsdatei TKB» (Admin und Geschäftsstelle, nach 🔒 Freischalten): erstellt alle Zahlungen als eine Datei (ISO 20022 pain.001.001.09) für den Upload im TKB E-Banking. Wahlweise Entschädigungen (Netto) und freigegebene Teamspesen, Teamfilter gilt. Wer keine gültige IBAN oder keinen Ort hat, kommt nicht in die Datei und wird mit Grund angezeigt. Die IBAN des Vereinskontos steht unter Einstellungen.',
     '«📒 Buchungen Bexio»: Buchungsjournal als CSV (Datum, Beleg, Soll, Haben, Betrag, Text). Pro Beleg Lohnanteil, Spesenanteil und AHV-Abzug, dazu die Teamspesen. Standard nur ausbezahlte Positionen mit ihrem Auszahlungsdatum. Die Kontonummern passt du im Dialog an, sie werden gespeichert.',
@@ -2406,9 +2408,9 @@ const HILFE = [
     'Einmal einrichten: Unter Einstellungen → Verein & Ansätze die «IBAN Vereinskonto (Zahlungsdatei)» eintragen. Von diesem Konto wird bezahlt.',
     'img:hilfe/zahlung_1_vereinskonto.png|Einstellungen: IBAN des Vereinskontos',
     'Damit alle in die Datei kommen, braucht jede Person eine gültige IBAN und den Wohnort (Personen oder «Mein Profil»). Wer etwas nicht hat, wird im nächsten Schritt mit Grund angezeigt.',
-    'Unter «Auszahlung & Belege» Saison und Halbjahr wählen. Mit dem Teamfilter oder dem Sportchef-Filter kannst du die Auswahl eingrenzen, zum Beispiel für einen ersten Test mit einem Team. Falls 🔒 angezeigt wird, zuerst «Freischalten» (die Datei enthält IBAN und Adressen).',
+    'Unter «Auszahlung & Belege» Saison und Halbjahr wählen. Mit dem Teamfilter oder dem Sportchef-Filter kannst du eingrenzen, zum Beispiel für einen ersten Test mit einem Team. Oder du setzt Häkchen vor einzelne Personen (Häkchen im Spaltenkopf = alle). Ohne Häkchen kommen alle. Falls 🔒 angezeigt wird, zuerst «Freischalten» (die Datei enthält IBAN und Adressen).',
     'img:hilfe/zahlung_2_knoepfe.png|Die beiden Knöpfe oben in «Auszahlung & Belege»',
-    '«🏦 Zahlungsdatei TKB»: Ausführungsdatum prüfen und wählen, was hinein soll: Entschädigungen (Netto pro Beleg) und freigegebene Teamspesen. Die Liste zeigt jede Zahlung. Rot markierte Zeilen kommen nicht in die Datei, der Grund steht daneben (z. B. «IBAN fehlt»).',
+    '«🏦 Zahlungsdatei TKB»: Ausführungsdatum prüfen und wählen, was hinein soll: Entschädigungen (Netto pro Beleg) und freigegebene Teamspesen. Die Liste zeigt jede Zahlung mit einem Häkchen: Häkchen weg nimmt sie aus der Datei, «alle wählen» bzw. «alle abwählen» schaltet alle um. Rot markierte Zeilen kommen nicht in die Datei, der Grund steht daneben (z. B. «IBAN fehlt»).',
     'img:hilfe/zahlung_3_tkb.png|Prüfen und Datei erstellen',
     'Häkchen «Danach als ausbezahlt markieren» nur setzen, wenn du die Datei gleich bei der Bank hochlädst. Sonst den Status später setzen.',
     '«Datei erstellen» lädt eine XML-Datei herunter (Format ISO 20022 pain.001, gültig ab 14.11.2026). Im TKB E-Banking: Zahlungen → Datei hochladen bzw. Dateiübermittlung, Datei wählen. Die TKB zeigt alle Zahlungen und das Total zur Kontrolle, erst dann gibst du frei.',
@@ -2969,21 +2971,28 @@ V.erfassung = () => {
 
 /* Auszahlung: Suche und Teamfilter (Person erscheint, wenn sie eine Funktion im Team hat; Beträge bleiben pro Person über alle Funktionen) */
 const azListe = (s, hj, suche = true) => { const ft = ui.q.azTeam || ''; return personenMitBetrag(s, hj).filter(x => (!suche || match('az', pname(x.p), x.p.ort)) && (!ft || x.a.pos.some(y => y.z.teamId === ft))); };
+/* Auswahl per Häkchen (pro Saison und Halbjahr). Leer = alle. Exporte, PDFs, Zahlungsdatei und Bexio nehmen nur die Ausgewählten. */
+const azSel = (s = S(), hj = ui.hj) => (ui.azSel ||= {})[`${s.id}|${hj}`] ||= new Set();
+const azAus = (l, s = S(), hj = ui.hj) => { const sel = azSel(s, hj); return sel.size ? l.filter(x => sel.has(x.p.id)) : l; };
+const azExport = (s, hj, suche = false) => azAus(azListe(s, hj, suche), s, hj);
 V.auszahlung = () => {
   if (src?.kind === 'sb' && istTrainer()) return meineBelege();
   const s = S(), hj = ui.hj, ft = ui.q.azTeam || '';
   const alle = personenMitBetrag(s, hj), tids = new Set(alle.flatMap(x => x.a.pos.map(y => y.z.teamId)));
-  const list = azListe(s, hj);
+  const list = azListe(s, hj), sel = azSel(s, hj);
+  [...sel].forEach(id => { if (!alle.some(x => x.p.id === id)) sel.delete(id); });
+  const nSel = sel.size, sichtbarSel = list.filter(x => sel.has(x.p.id)).length, alleSel = list.length > 0 && sichtbarSel === list.length;
   const st = pid => s.belege[hj]?.[pid] || {};
   const tot = k => chf(list.reduce((a, x) => a + x.a[k], 0));
+  const totSel = k => chf(azAus(list).reduce((a, x) => a + x.a[k], 0));
   return pageTop('Auszahlung & Belege', true, true) +
     `<div class="card"><h2>${HJ[hj]} – ${esc(s.name)} <small>Ein Beleg pro Person und Halbjahr</small></h2>
-    <div class="toolbar">${searchBox('az')}<select data-qs="azTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select><span class="sp"></span>
-      <button class="btn" data-act="csvAuszahlung">Auszahlungsliste CSV</button>
-      <button class="btn" data-act="printListe">📄 Liste als PDF</button>
-      <button class="btn pri" data-act="printAlle">📄 Alle Belege als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
+    <div class="toolbar">${searchBox('az')}<select data-qs="azTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${nSel ? `<span class="azselinfo"><b>${nSel} ausgewählt</b> <button class="btn sm" data-act="azSelLeer">Auswahl aufheben</button></span>` : '<span class="hint">Häkchen setzen, um nur einzelne Personen zu exportieren</span>'}<span class="sp"></span>
+      <button class="btn" data-act="csvAuszahlung">Auszahlungsliste CSV${nSel ? ` (${nSel})` : ''}</button>
+      <button class="btn" data-act="printListe">📄 Liste als PDF${nSel ? ` (${nSel})` : ''}</button>
+      <button class="btn pri" data-act="printAlle">📄 ${nSel ? `Belege der Auswahl (${nSel})` : 'Alle Belege'} als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
     ${table('az', [
-      {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>`},
+      {key: 'person', label: 'Person', lh: `<input type="checkbox" class="azcb" data-act="azSelCb" data-azselalle aria-label="Alle auswählen" title="Alle angezeigten auswählen" ${alleSel ? 'checked' : ''}> Person`, v: r => pnameRev(r.p), h: r => `<input type="checkbox" class="azcb" data-act="azSelCb" data-azsel="${r.p.id}" aria-label="${esc(pname(r.p))} auswählen" ${sel.has(r.p.id) ? 'checked' : ''}> <a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>`},
       {key: 'fkt', label: 'Funktionen', kurz: 1, v: r => r.a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), h: r => `<span class="muted">${esc(r.a.pos.map(x => `${x.z.rolle || fname(x.z.funktionId)} (${idx.t[x.z.teamId]?.id || ''})`).join(', ').slice(0, 60))}</span>`},
       {key: 'brutto', label: 'Brutto', n: 1, v: r => r.a.brutto, h: r => chf(r.a.brutto)},
       {key: 'spesen', label: 'Spesenanteil', n: 1, v: r => r.a.spesen, h: r => chf(r.a.spesen)},
@@ -2993,8 +3002,8 @@ V.auszahlung = () => {
       {key: 'status', label: 'Status', v: r => st(r.p.id).status || 'offen', h: r => `<select data-beleg="${r.p.id}" data-f="status"><option value="offen">offen</option><option value="ausbezahlt" ${st(r.p.id).status === 'ausbezahlt' ? 'selected' : ''}>ausbezahlt</option></select>`},
       {key: 'datum', label: 'Datum', ns: 1, h: r => `<input type="date" data-beleg="${r.p.id}" data-f="datum" value="${esc(st(r.p.id).datum || '')}">`},
       {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="beleg" data-id="${r.p.id}">Beleg</button>${src?.kind === 'sb' && istAdmin() && !src.vorschau ? ` <button class="btn sm" data-act="belegInfo" data-id="${r.p.id}" title="Info-Mail an die Person">✉</button>` : ''}`},
-    ], list.map(x => ({p: x.p, a: x.a})), {foot: {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), netto: tot('netto')}})}
-    <p class="hint">AHV/IV/EO/ALV ${chf(D.einstellungen.ahvSatz, 1)} % auf ${D.einstellungen.ahvBasis === 'lohn' ? 'dem Lohnanteil' : 'dem Bruttobetrag'}, wenn der Jahres-Lohnanteil über CHF ${chf0(D.einstellungen.ahvFreigrenze)} liegt oder bei der Person "AHV-pflichtig: ja" gesetzt ist. Einstellbar unter Einstellungen.${ft ? ` Mit Teamfilter: Personen mit einer Funktion in ${esc(tname(ft))}, Beträge pro Person über alle ihre Funktionen. Exporte und PDFs nehmen den Filter mit.` : ''}</p></div>`;
+    ], list.map(x => ({p: x.p, a: x.a})), {rowAttr: r => sel.has(r.p.id) ? 'class="azsel"' : '', foot: nSel ? {person: `${nSel} ausgewählt${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: totSel('brutto'), spesen: totSel('spesen'), ahv: totSel('ahv'), netto: totSel('netto')} : {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), netto: tot('netto')}})}
+    <p class="hint">AHV/IV/EO/ALV ${chf(D.einstellungen.ahvSatz, 1)} % auf ${D.einstellungen.ahvBasis === 'lohn' ? 'dem Lohnanteil' : 'dem Bruttobetrag'}, wenn der Jahres-Lohnanteil über CHF ${chf0(D.einstellungen.ahvFreigrenze)} liegt oder bei der Person "AHV-pflichtig: ja" gesetzt ist. Einstellbar unter Einstellungen.${nSel ? ` <b>Auswahl aktiv:</b> CSV, PDFs, Zahlungsdatei TKB und Buchungen Bexio nehmen nur die ${nSel} ausgewählten Personen (Teamspesen in der Zahlungsdatei separat wählbar). Ohne Häkchen gelten alle.` : ''}${ft ? ` Mit Teamfilter: Personen mit einer Funktion in ${esc(tname(ft))}, Beträge pro Person über alle ihre Funktionen. Exporte und PDFs nehmen den Filter mit.` : ''}</p></div>`;
 };
 
 /* ---------- Zahlungsdatei pain.001 (ISO 20022, Swiss Payment Standards, Version pain.001.001.09) für den Upload im E-Banking (z. B. TKB) ----------
@@ -3019,7 +3028,7 @@ function painDbtrAgt(iban){
 /* Zahlungen eines Halbjahres: Personen-Belege (Netto) und freigegebene Teamspesen. Gibt gültige und ausgeschlossene Zeilen zurück. */
 function painZeilen(s, hj, opt){
   const out = [], hjT = `${HJ[hj].replace(/\s*\(.*\)/, '')} ${s.name}`;
-  if (opt.belege) azListe(s, hj, false).forEach(({p, a}) => {
+  if (opt.belege) azExport(s, hj).forEach(({p, a}) => {
     const st = s.belege[hj]?.[p.id]?.status || 'offen';
     if (opt.nurOffen && st === 'ausbezahlt') return;
     out.push({art: 'beleg', id: p.id, p, betrag: Math.round(a.netto * 100) / 100, ref: `${s.id}-${hj}-${p.id}`, text: `${D.verein.kurz || 'FCF'} Entschädigung ${hjT}, Beleg ${s.id}-${hj}-${p.id}`});
@@ -3076,28 +3085,34 @@ function painDialog(){
   if (src?.kind === 'sb' && src.mfaSperre) return toast('Zuerst mit 🔒 Freischalten entsperren (IBAN und Adressen)');
   const s = S(), hj = ui.hj, v = D.verein, iban = painIban(v.iban);
   if (!iban || !ibanOk(iban)) return dialog('Vereinskonto fehlt', '<p>Für die Zahlungsdatei braucht es die IBAN des Vereinskontos, von dem bezahlt wird.</p><p>Bitte unter <b>Einstellungen → Verein & Ansätze</b> «IBAN Vereinskonto» eintragen.</p>', '<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="ok">Zu den Einstellungen</button>', rv => { if (rv === 'ok') { ui.view = 'einstellungen'; ui.einTab = 'verein'; render(); } });
-  const opt = ui.painOpt ||= {belege: true, spesen: true, nurOffen: true};
-  const zeile = z => `<tr${z.fehler ? ' class="muted"' : ''}><td>${z.art === 'spesen' ? `Teamspesen ${esc(tname(z.tid))}` : 'Beleg'}</td><td>${esc(z.p ? pname(z.p) : '–')}</td><td>${z.iban ? esc(z.iban.replace(/^(.{4}).*(.{3})$/, '$1 … $2')) : '–'}</td><td class="n">${chf(z.betrag)}</td><td>${z.fehler ? `<span class="tag red">${esc(z.fehler)}</span>` : '<span class="tag pau">ok</span>'}</td></tr>`;
-  const body = () => { const zs = painZeilen(s, hj, opt), ok = zs.filter(z => !z.fehler);
+  const opt = ui.painOpt ||= {belege: true, spesen: true, nurOffen: true}, weg = ui.painWeg = new Set();
+  const zeilen = () => painZeilen(s, hj, opt).map(z => (!z.fehler && weg.has(z.ref) && (z.fehler = 'abgewählt', z.weg = true), z));
+  const zeile = z => `<tr${z.fehler ? ' class="muted"' : ''}><td>${z.weg || !z.fehler ? `<input type="checkbox" class="azcb" data-painweg="${esc(z.ref)}" ${z.weg ? '' : 'checked'} aria-label="in die Datei">` : ''}</td><td>${z.art === 'spesen' ? `Teamspesen ${esc(tname(z.tid))}` : 'Beleg'}</td><td>${esc(z.p ? pname(z.p) : '–')}</td><td>${z.iban ? esc(z.iban.replace(/^(.{4}).*(.{3})$/, '$1 … $2')) : '–'}</td><td class="n">${chf(z.betrag)}</td><td>${z.weg ? '<span class="tag">abgewählt</span>' : z.fehler ? `<span class="tag red">${esc(z.fehler)}</span>` : '<span class="tag pau">ok</span>'}</td></tr>`;
+  const body = () => { const zs = zeilen(), ok = zs.filter(z => !z.fehler), nOk = zs.filter(z => !z.fehler || z.weg).length;
     return `<div class="form" style="grid-template-columns:1fr 1fr">${ff('datum', 'Ausführungsdatum', ui.painDatum || painNaechsterTag(), 'date')}<label>Vereinskonto<input value="${esc(ibanFormat(iban))}" disabled></label></div>
       <div class="toolbar" style="flex-wrap:wrap;margin:10px 0">
         <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-painopt="belege" ${opt.belege ? 'checked' : ''}> Entschädigungen (Belege, Netto)</label>
         <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-painopt="spesen" ${opt.spesen ? 'checked' : ''}> Teamspesen (freigegeben)</label>
         <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-painopt="nurOffen" ${opt.nurOffen ? 'checked' : ''}> nur noch nicht ausbezahlte Belege</label></div>
-      <p><b>${ok.length} Zahlungen, total ${chf(ok.reduce((a, z) => a + z.betrag, 0))}</b>${zs.length > ok.length ? ` · <span class="neg">${zs.length - ok.length} nicht in der Datei</span> (Grund in der Liste)` : ''}${ui.q.azTeam ? ` · nur ${esc(tname(ui.q.azTeam))}` : ''}${scAktiv() ? ` · nur ${scAktiv() === '-' ? 'ohne Sportchef' : 'Sportchef ' + esc(pname(idx.p[scAktiv()]))} (Filter oben)` : ''}</p>
-      <div class="tw" style="max-height:40vh"><table><thead><tr><th>Art</th><th>Empfänger</th><th>IBAN</th><th class="n">CHF</th><th></th></tr></thead><tbody>${zs.sort((a, b) => !!b.fehler - !!a.fehler).map(zeile).join('') || '<tr><td colspan="5" class="muted">Keine Zahlungen</td></tr>'}</tbody></table></div>
+      <p><b>${ok.length} Zahlungen, total ${chf(ok.reduce((a, z) => a + z.betrag, 0))}</b>${nOk > ok.length ? ` · ${nOk - ok.length} abgewählt` : ''}${zs.length > nOk ? ` · <span class="neg">${zs.length - nOk} nicht möglich</span> (Grund in der Liste)` : ''}${nOk > 1 ? ` · <a data-painalle="${ok.length === nOk ? '0' : '1'}" style="cursor:pointer;text-decoration:underline">${ok.length === nOk ? 'alle abwählen' : 'alle wählen'}</a>` : ''}${azSel(s, hj).size ? ` · <b>nur Auswahl (${azSel(s, hj).size} Personen)</b>` : ''}${ui.q.azTeam ? ` · nur ${esc(tname(ui.q.azTeam))}` : ''}${scAktiv() ? ` · nur ${scAktiv() === '-' ? 'ohne Sportchef' : 'Sportchef ' + esc(pname(idx.p[scAktiv()]))} (Filter oben)` : ''}</p>
+      <div class="tw" style="max-height:40vh"><table><thead><tr><th></th><th>Art</th><th>Empfänger</th><th>IBAN</th><th class="n">CHF</th><th></th></tr></thead><tbody>${zs.sort((a, b) => (!!b.fehler && !b.weg) - (!!a.fehler && !a.weg)).map(zeile).join('') || '<tr><td colspan="6" class="muted">Keine Zahlungen</td></tr>'}</tbody></table></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="markieren"> Danach alle Zahlungen der Datei als «ausbezahlt» markieren (Datum = Ausführungsdatum)</label>
       <p class="hint">Format ISO 20022 pain.001.001.09 (Swiss Payment Standards), im TKB E-Banking unter Zahlungen → Datei hochladen / Dateiübermittlung. Die Datei enthält IBAN und Adressen: nach dem Upload löschen.</p>`; };
   dialog(`Zahlungsdatei ${HJ[hj]} ${s.name}`, `<div id="painBox">${body()}</div>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">🏦 Datei erstellen</button>', (rv, f) => {
     if (rv !== 'ok') return;
     const datum = f.datum || painNaechsterTag(); ui.painDatum = datum;
-    const zs = painZeilen(s, hj, opt), ok = zs.filter(z => !z.fehler);
+    const zs = zeilen(), ok = zs.filter(z => !z.fehler);
     if (!ok.length) return toast('Keine gültigen Zahlungen');
-    download(`Zahlungen_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}_${datum}.xml`, painXml(zs, datum), 'application/xml');
+    download(`Zahlungen_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}${azSel(s, hj).size ? '_auswahl' : ''}_${datum}.xml`, painXml(zs, datum), 'application/xml');
     if (f.markieren) { ok.forEach(z => { if (z.art === 'beleg') { const b = (s.belege[hj] ||= {})[z.id] ||= {}; b.status = 'ausbezahlt'; b.datum = datum; } else { const a = spAbr(s, z.tid, hj); if (a) { a.status = 'ausbezahlt'; a.ausbezahltAm = new Date(datum).toISOString(); } } }); persist(); render(); }
     toast(`${ok.length} Zahlungen in der Datei${f.markieren ? ', als ausbezahlt markiert' : ''}`);
   });
-  $('#painBox').addEventListener('change', e => { const k = e.target.dataset.painopt; if (!k) return; opt[k] = e.target.checked; ui.painDatum = $('#painBox [name=datum]').value; $('#painBox').innerHTML = body(); });
+  const neu = () => { ui.painDatum = $('#painBox [name=datum]').value; $('#painBox').innerHTML = body(); };
+  $('#painBox').addEventListener('change', e => { const t = e.target, k = t.dataset.painopt;
+    if (k) { opt[k] = t.checked; return neu(); }
+    if ('painweg' in t.dataset) { t.checked ? weg.delete(t.dataset.painweg) : weg.add(t.dataset.painweg); return neu(); } });
+  $('#painBox').addEventListener('click', e => { const a = e.target.closest('[data-painalle]'); if (!a) return; e.preventDefault();
+    if (a.dataset.painalle === '1') weg.clear(); else painZeilen(s, hj, opt).filter(z => !z.fehler).forEach(z => weg.add(z.ref)); neu(); });
 }
 
 /* ---------- Buchungsjournal für Bexio (CSV: Datum, Beleg, Soll, Haben, Betrag, Text), Import z. B. über eine Bexio-Import-App ----------
@@ -3108,7 +3123,7 @@ const bxDatum = iso => { const [y, m, d] = String(iso).slice(0, 10).split('-'); 
 function bxZeilen(s, hj, opt){
   const z = [], hjT = `${HJ[hj].replace(/\s*\(.*\)/, '')} ${s.name}`, heute = new Date().toISOString().slice(0, 10), K = bxKonto;
   const add = (art, datum, beleg, soll, haben, betrag, text, team) => { const b = Math.round(num(betrag) * 100) / 100; if (b > 0) z.push({art, datum, beleg, soll, haben, betrag: b, text, team}); };
-  if (opt.belege) azListe(s, hj, false).forEach(({p, a}) => {
+  if (opt.belege) azExport(s, hj).forEach(({p, a}) => {
     const st = s.belege[hj]?.[p.id] || {};
     if (opt.nurAusbezahlt && st.status !== 'ausbezahlt') return;
     const d = st.datum || opt.datum || heute, nr = `${s.id}-${hj}-${p.id}`, teams = [...new Set(a.pos.map(x => idx.t[x.z.teamId]?.id).filter(Boolean))].join(', ');
@@ -3135,13 +3150,13 @@ function bxDialog(){
         <label style="display:flex;gap:6px;align-items:center">Buchungsdatum, wo keins erfasst ist <input type="date" data-bxdatum value="${esc(opt.datum || '')}"></label></div>
       <p><b>${z.length} Buchungen</b> · Lohnanteil ${chf(tot('lohn'))} · Spesenanteil ${chf(tot('spesen'))} · AHV-Abzug ${chf(tot('ahv'))}${opt.spesen ? ` · Teamspesen ${chf(tot('teamspesen'))}` : ''} · <b>Bank total ${chf(bank)}</b></p>
       <div class="tw" style="max-height:38vh"><table><thead><tr><th>Datum</th><th>Beleg</th><th>Soll</th><th>Haben</th><th class="n">CHF</th><th>Text</th></tr></thead><tbody>${z.slice(0, 300).map(r => `<tr><td>${esc(bxDatum(r.datum))}</td><td class="muted">${esc(r.beleg)}</td><td>${esc(r.soll)}</td><td>${esc(r.haben)}</td><td class="n">${chf(r.betrag)}</td><td>${esc(r.text)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Keine Buchungen. Häkchen «nur ausbezahlte» entfernen oder zuerst Status setzen.</td></tr>'}</tbody></table></div>
-      <p class="hint">CSV mit Semikolon (Datum, Beleg, Soll, Haben, Betrag, Text, Team) für den Import in Bexio, z. B. über die Import-App aus dem Bexio-Marketplace. Kontonummern an euren Kontenplan anpassen, sie werden gespeichert. ${ui.q.azTeam ? 'Teamfilter aktiv: ' + esc(tname(ui.q.azTeam)) + '. ' : ''}${scAktiv() ? 'Sportchef-Filter aktiv. ' : ''}</p>`; };
+      <p class="hint">CSV mit Semikolon (Datum, Beleg, Soll, Haben, Betrag, Text, Team) für den Import in Bexio, z. B. über die Import-App aus dem Bexio-Marketplace. Kontonummern an euren Kontenplan anpassen, sie werden gespeichert. ${azSel(s, hj).size ? `<b>Nur Auswahl: ${azSel(s, hj).size} Personen.</b> ` : ''}${ui.q.azTeam ? 'Teamfilter aktiv: ' + esc(tname(ui.q.azTeam)) + '. ' : ''}${scAktiv() ? 'Sportchef-Filter aktiv. ' : ''}</p>`; };
   dialog(`Buchungen für Bexio ${HJ[hj]} ${s.name}`, `<div id="bxBox">${body()}</div>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">📒 CSV erstellen</button>', rv => {
     if (rv !== 'ok') return;
     const z = bxZeilen(s, hj, opt); if (!z.length) return toast('Keine Buchungen');
     const q = v => { const t = String(v ?? ''); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const csvT = '﻿' + [['Datum', 'Beleg', 'Soll', 'Haben', 'Betrag', 'Text', 'Team']].concat(z.map(r => [bxDatum(r.datum), r.beleg, r.soll, r.haben, r.betrag.toFixed(2), r.text, r.team])).map(r => r.map(q).join(';')).join('\r\n') + '\r\n';
-    download(`Bexio_Buchungen_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}.csv`, csvT, 'text/csv');
+    download(`Bexio_Buchungen_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}${azSel(s, hj).size ? '_auswahl' : ''}.csv`, csvT, 'text/csv');
     toast(`${z.length} Buchungen exportiert`);
   });
   const box = $('#bxBox'), neu = () => { box.innerHTML = body(); };
@@ -4756,7 +4771,7 @@ const EXP = {
   csvPersonen: () => download('Personen.csv', csv([['ID', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'E-Mail', 'Telefon', 'IBAN', 'AHV-Nr', 'AHV', 'Eintritt', 'Aktiv', 'Notiz']].concat(D.personen.map(p => [p.id, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.email, p.telefon, p.iban, p.ahvNr, p.ahvPflicht, p.eintritt, p.aktiv !== false ? 'ja' : 'nein', p.notiz]))), 'text/csv'),
   csvZuordnungen: () => { const s = S(); download(`Budget_Personen_${s.id}.csv`, csv([['Person', 'Team', 'Funktion', 'Abrechnung', 'Einheiten Budget', 'Grund', 'J+S', 'Treue', 'Faktor', 'Ansatz', 'Pauschale 1. HJ', 'Pauschale 2. HJ', 'Budget', 'Ist 1. HJ', 'Ist 2. HJ', 'Notiz']].concat(s.zuordnungen.map(z => [pname(idx.p[z.personId]), tname(z.teamId), z.rolle || fname(z.funktionId), ART[art(z)], z.einheitenBudget, z.grund, z.js, z.treue, z.faktor, f2(ansatzEff(z)), z.pauschaleH1, z.pauschaleH2, f2(budget(z)), f2(ist(s, z, 'H1')), f2(ist(s, z, 'H2')), z.notiz]))), 'text/csv'); },
   csvTeams: () => { const s = S(); download(`Budget_Teams_${s.id}.csv`, csv([['Team', 'Kategorie'].concat(D.budgetPositionen.map(p => `${p.gruppe}: ${p.name}`), ['Aufwand', 'Ertrag', 'DB'])].concat(D.teams.map(t => [t.name, t.kategorie].concat(D.budgetPositionen.map(p => num((s.teamBudget[t.id] || {})[p.id])), [teamAufwand(s, t.id), teamErtrag(s, t.id), teamErtrag(s, t.id) - teamAufwand(s, t.id)])))), 'text/csv'); },
-  csvAuszahlung: () => { const s = S(); download(`Auszahlung_${s.id}_${ui.hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}.csv`, csv([['Beleg-Nr', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'IBAN', 'Funktionen', 'Brutto', 'Spesenanteil', 'Lohnanteil', 'AHV-Abzug', 'Netto', 'Status', 'Datum']].concat(azListe(s, ui.hj, false).map(({p, a}) => [`${s.id}-${ui.hj}-${p.id}`, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.iban, a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), f2(a.brutto), f2(a.spesen), f2(a.lohn), f2(a.ahv), f2(a.netto), s.belege[ui.hj]?.[p.id]?.status || 'offen', s.belege[ui.hj]?.[p.id]?.datum || '']))), 'text/csv'); },
+  csvAuszahlung: () => { const s = S(); download(`Auszahlung_${s.id}_${ui.hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}.csv`, csv([['Beleg-Nr', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'IBAN', 'Funktionen', 'Brutto', 'Spesenanteil', 'Lohnanteil', 'AHV-Abzug', 'Netto', 'Status', 'Datum']].concat(azExport(s, ui.hj).map(({p, a}) => [`${s.id}-${ui.hj}-${p.id}`, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.iban, a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), f2(a.brutto), f2(a.spesen), f2(a.lohn), f2(a.ahv), f2(a.netto), s.belege[ui.hj]?.[p.id]?.status || 'offen', s.belege[ui.hj]?.[p.id]?.datum || '']))), 'text/csv'); },
   exportJson: () => download(`fcf_daten_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(D, null, 1), 'application/json'),
 };
 function markdown(s){
@@ -4839,6 +4854,8 @@ document.addEventListener('click', e => {
       persist(); render(); },
     spImport: () => spImportStart(),
     painDatei: () => painDialog(),
+    azSelCb: () => {},
+    azSelLeer: () => { azSel().clear(); render(); },
     bxDatei: () => bxDialog(),
     spEinreichen: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); if (!a.empfaengerId) return toast('Bitte zuerst wählen, an wen ausbezahlt wird'); if (!isSet(a.spiele)) a.spiele = spCalc(s, ui.spTeam, ui.hj || 'H1').spieleVorschlag; a.status = 'eingereicht'; a.eingereichtAm = new Date().toISOString(); a.eingereichtVon = src?.user || ''; persist(); render(); toast('Zur Prüfung eingereicht'); },
     spFreigeben: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'geprueft'; a.geprueftAm = new Date().toISOString(); a.geprueftVon = src?.user || ''; persist(); render(); toast('Freigegeben'); if (D.einstellungen.mailSpesen !== false) mailNachher('spesen_status', {saisonId: s.id, teamId: ui.spTeam, halbjahr: ui.hj || 'H1', betrag: spCalc(s, ui.spTeam, ui.hj || 'H1').auszahlung}, 'Freigegeben, Trainer per Mail informiert'); },
@@ -4856,7 +4873,7 @@ document.addEventListener('click', e => {
     sucheDialog, spesenErinnerung, pbExcel, pbPdf,
     feedback: () => feedbackDialog(el.dataset.art || 'vorschlag'),
     belegInfo: async () => { if (await frage(`Info-Mail an ${pname(idx.p[id])} schicken (Beleg ${HJ[ui.hj]})?`, 'Senden')) belegInfo([id], true); },
-    belegInfoAlle: async () => { const s = S(), l = azListe(s, ui.hj, false).filter(x => s.belege[ui.hj]?.[x.p.id]?.status === 'ausbezahlt').map(x => x.p.id); if (!l.length) return toast('Noch niemand mit Status «ausbezahlt»'); if (await frage(`Info-Mail an ${l.length} Personen mit Status «ausbezahlt»? Wer die Info schon bekommen hat, wird übersprungen.`, 'Senden')) belegInfo(l); },
+    belegInfoAlle: async () => { const s = S(), l = azExport(s, ui.hj).filter(x => s.belege[ui.hj]?.[x.p.id]?.status === 'ausbezahlt').map(x => x.p.id); if (!l.length) return toast('Noch niemand mit Status «ausbezahlt»'); if (await frage(`Info-Mail an ${l.length} Personen mit Status «ausbezahlt»? Wer die Info schon bekommen hat, wird übersprungen.`, 'Senden')) belegInfo(l); },
     mailSpesenSet: () => { D.einstellungen.mailSpesen = el.checked; persist(); toast('Gespeichert'); },
     go: () => { ui.view = el.dataset.v; if (el.dataset.hj) ui.hj = el.dataset.hj; if (el.dataset.v === 'spesen') ui.spTeam = ''; render(); window.scrollTo(0, 0); },
     goIban: () => { ui.view = 'personen'; ui.q.peIban = true; render(); window.scrollTo(0, 0); },
@@ -4868,8 +4885,8 @@ document.addEventListener('click', e => {
     teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => teamDetail(id), fktEdit: () => fktEdit(id),
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
     beleg: () => { if (el.closest('dialog')) { $('#dlg').close('cancel'); } setTimeout(() => showBeleg(id, el.dataset.s, el.dataset.hj), 0); },
-    printAlle: () => { const s = S(); const l = azListe(s, ui.hj); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
-    printListe: () => { const s = S(), ft = ui.q.azTeam || ''; const l = azListe(s, ui.hj, false); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}${ft ? ' – ' + esc(tname(ft)) : ''}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}${ft ? ' ' + tname(ft) : ''}`); },
+    printAlle: () => { const s = S(); const l = azSel(s).size ? azExport(s, ui.hj) : azListe(s, ui.hj); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
+    printListe: () => { const s = S(), ft = ui.q.azTeam || ''; const l = azExport(s, ui.hj); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}${ft ? ' – ' + esc(tname(ft)) : ''}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}${ft ? ' ' + tname(ft) : ''}`); },
     pauschOk: () => { const s = S(); let c = 0; s.zuordnungen.filter(z => art(z) === 'pauschal' && num(z['pauschale' + ui.hj])).forEach(z => { const e = s.erfassung[ui.hj][z.id] ||= {}; if (!e.ok) { e.ok = true; c++; } }); persist(); render(); toast(`${c} Pauschalen bestätigt`); },
     sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
@@ -4882,6 +4899,10 @@ document.addEventListener('input', e => { if (e.target.closest?.('#matAus .matze
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.closest('dialog')) return;
+  if ('azsel' in el.dataset || 'azselalle' in el.dataset) { const s = S(), sel = azSel(s);
+    if ('azselalle' in el.dataset) azListe(s, ui.hj).forEach(x => el.checked ? sel.add(x.p.id) : sel.delete(x.p.id));
+    else el.checked ? sel.add(el.dataset.azsel) : sel.delete(el.dataset.azsel);
+    render(); return; }
   if (el.dataset.auszart) { (D.einstellungen.auszahlungArt ||= {})[el.dataset.auszart] = el.value; persist(); render(); toast('Gilt für alle Teams'); return; }
   if ('matf' in el.dataset) { ui.matF = el.value; render(); return; }
   if ('shopmail' in el.dataset) { D.einstellungen.shopEmail = el.value.trim(); persist(); toast('Shop-E-Mail gespeichert'); return; }
