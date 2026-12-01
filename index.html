@@ -182,6 +182,7 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .bwticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);padding:0 5px}.bwkom summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}.bwkom textarea{margin-top:4px;min-height:44px}
 .bwtot{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:8px}.bwtot b{font-size:22px;text-align:right}.bwtot b small{display:block;font-size:12px}
 .bwsvg{width:100%;height:auto;display:block}.bwsvg text{font-size:10px;fill:var(--muted)}.bwsvg text.b{font-size:11px;font-weight:700;fill:var(--text)}.bwsvg .g{stroke:var(--line)}.bwsvg .avg{stroke:var(--muted);stroke-dasharray:3 3}
+.mq .mqfoto{display:block;max-width:100%;max-height:340px;margin-top:10px;border-radius:8px;border:1px solid var(--line)}
 .bwsvg .jgb.b1{fill:var(--line);opacity:.35}.bwsvg .jgb.b2{fill:var(--line);opacity:.7}.bwsvg .jgb.on{fill:var(--accent);opacity:.16}
 .bwsvg .pt{fill:var(--muted);opacity:.7}.bwsvg .me{fill:var(--accent)}.bwsvg .gut{fill:var(--ok)}.bwsvg .ln{fill:none;stroke:var(--accent);stroke-width:2.5}
 .bwz{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:4px 8px;padding:9px 0;border-top:1px solid var(--line)}.bwbox .bwhd+.bwz{margin-top:8px}.bwzl b{display:block;font-size:13px;line-height:1.25}.bwzl small{display:block;color:var(--muted);font-size:11px}
@@ -1813,7 +1814,7 @@ V.material = () => {
       {key: 'b', label: 'CHF', n: 1, v: r => num(r.betrag), h: r => r.gratis ? (r.typ === 'ein' ? '<span class="muted">gratis</span>' : `<span class="muted" title="Warenwert, belastet das Team nicht">(${chf(r.betrag)})</span>`) : chf(r.betrag)},
       {key: 'x', label: 'Text', v: r => r.text || ''},
       {key: 'f', label: 'Beleg', v: r => r.beleg ? 1 : 0, h: r => r.beleg ? `<a data-act="spBeleg" data-id="${esc(r.beleg)}" style="cursor:pointer">📎 öffnen</a>` : '<span class="muted">–</span>'},
-      {key: 'del', label: '', v: () => '', h: r => `<button class="btn sm" data-act="matDel" data-id="${r.id}" aria-label="Buchung löschen">✕</button>`}], rows.slice(0, 300))}</div>`;
+      {key: 'del', label: '', v: () => '', h: r => `<span style="white-space:nowrap">${r.typ === 'aus' && r.gruppe ? `<button class="btn sm" data-act="matQuit" data-id="${esc(r.gruppe)}" title="Quittung ansehen, als PDF oder an die Trainer senden">🧾 Quittung</button> ` : ''}<button class="btn sm" data-act="matDel" data-id="${r.id}" aria-label="Buchung löschen">✕</button></span>`}], rows.slice(0, 300))}</div>`;
   return pageTop('Materiallager', true) + kpis + dl + `<div class="grid2">${ein}${aus}</div>` + lager + liste;
 };
 async function matUpload(form, pfad){
@@ -1849,7 +1850,8 @@ const MAT_ACTS = {
     const [saison, halbjahr] = matSaisonHJ(datum), gid = uid('m');
     let beleg = ''; try { beleg = await matUpload(f, `${saison}/${g('teamId')}/mat_${gid}`); } catch(e){ return toast('Upload fehlgeschlagen: ' + e.message); }
     rows.forEach((x, i) => (D.matBuchungen ||= []).push({id: `${gid}_${i}`, datum, typ: 'aus', artikelId: x.a.id, menge: x.menge, betrag: Math.round(x.menge * (best[x.a.id]?.preis || 0) * 20) / 20, teamId: g('teamId'), positionId: g('positionId') || 'material', saison, halbjahr, text: g('text'), beleg, gruppe: gid, erfasstVon: src?.user || '', gratis}));
-    persist(); render(); toast(gratis ? `Umlagerung an ${tname(g('teamId'))} dokumentiert` : `An ${tname(g('teamId'))} abgegeben`); },
+    persist(); render(); toast(gratis ? `Umlagerung an ${tname(g('teamId'))} dokumentiert` : `An ${tname(g('teamId'))} abgegeben`); setTimeout(() => matQuittung(gid), 150); },
+  matQuit: id => matQuittung(id),
   matDel: id => { D.matBuchungen = (D.matBuchungen || []).filter(x => x.id !== id); persist(); render(); },
   matInv: id => { const a = matArt(id), r = matBestand()[id] || {menge: 0, preis: 0};
     dialog(`Inventur: ${a.name}`, `<div class="form">${ff('ist', 'Gezählter Bestand', r.menge, 'number')}${ff('einheit', 'Einheit (z. B. Stk, Paar)', a.einheit)}${ff('datum', 'Datum', new Date().toISOString().slice(0, 10), 'date')}</div><p class="hint">Aktuell im System: ${r.menge}. Die Differenz wird als Inventur zum Durchschnittspreis ${chf(r.preis)} gebucht.</p>`, null, (rv, v) => {
@@ -1857,6 +1859,60 @@ const MAT_ACTS = {
       if (isSet(v.ist) && Math.abs(d) > 1e-9) { const [saison, halbjahr] = matSaisonHJ(v.datum); D.matBuchungen.push({id: uid('m'), datum: v.datum, typ: 'korr', artikelId: id, menge: d, betrag: Math.round(d * r.preis * 20) / 20, teamId: '', positionId: '', saison, halbjahr, text: 'Inventur', beleg: '', gruppe: '', erfasstVon: src?.user || ''}); }
       persist(); render(); }); },
 };
+/* ---------- Quittung Materialabgabe: Ansicht, PDF und Mail an die Personen des Teams ---------- */
+const matGruppe = gid => (D.matBuchungen || []).filter(x => x.gruppe === gid && x.typ === 'aus');
+const matDarfMail = () => src?.kind === 'sb' && !src.vorschau && !istVorstand() && (['admin', 'sportchef'].includes(rolle()) || matChef());
+async function matFotoUrl(path){
+  if (!path || src?.kind !== 'sb' || !/\.(jpe?g|png|webp|gif)$/i.test(path)) return '';
+  try { const j = await sbStorage('POST', `object/sign/belege/${path}`, JSON.stringify({expiresIn: 900}), {'Content-Type': 'application/json'}); return sbCfg().url + '/storage/v1' + j.signedURL; } catch(e){ return ''; }
+}
+function matTeamStaff(saisonId, tid){
+  const s = D.saisons.find(x => x.id === saisonId), ids = new Set((s?.zuordnungen || []).filter(z => z.teamId === tid && z.personId).map(z => z.personId));
+  const namen = [...ids].map(id => idx.p[id]).filter(Boolean).map(pname);
+  return namen.length ? namen : [...new Set((src?.besetzung || []).filter(b => b.saisonId === saisonId && b.teamId === tid && b.personId).map(b => `${b.vorname || ''} ${b.nachname || ''}`.trim()))];
+}
+const matVonName = mail => { const m = String(mail || '').toLowerCase(), p = D.personen.find(x => String(x.email || '').toLowerCase() === m); return p ? pname(p) : String(mail || '').split('@')[0]; };
+function matQuittungDaten(gid){
+  const bs = matGruppe(gid); if (!bs.length) return null;
+  const b0 = bs[0], t = idx.t[b0.teamId], pos = D.budgetPositionen.find(p => p.id === b0.positionId), sname = D.saisons.find(x => x.id === b0.saison)?.name || b0.saison;
+  const zeilen = bs.map(x => { const a = matArt(x.artikelId); return {name: a?.name || x.artikelId, einheit: a?.einheit || '', menge: num(x.menge), preis: num(x.menge) ? num(x.betrag) / num(x.menge) : 0, betrag: num(x.betrag)}; });
+  return {gid, b0, t, team: t?.name || b0.teamId, pos: pos?.name || b0.positionId || 'Material', sname, zeilen, total: zeilen.reduce((a, z) => a + z.betrag, 0), gratis: bs.some(x => x.gratis), datum: b0.datum ? new Date(b0.datum).toLocaleDateString('de-CH') : '', von: matVonName(b0.erfasstVon), staff: matTeamStaff(b0.saison, b0.teamId)};
+}
+function matQuittungHTML(q, foto){
+  const v = D.verein;
+  return `<div class="beleg">
+    <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
+      <div class="meta">Quittung <b>${esc(q.gid)}</b><br>Datum ${esc(q.datum)}</div></div>
+    <h2>Quittung Materialabgabe</h2><div class="sub">an ${esc(q.team)} · ${esc(q.sname)} · ${esc(HJ[q.b0.halbjahr] || '')}</div>
+    <table><thead><tr><th>Artikel</th><th style="text-align:right">Menge</th><th style="text-align:right">Ø Preis</th><th style="text-align:right">CHF</th></tr></thead><tbody>
+      ${q.zeilen.map(z => `<tr><td>${esc(z.name)}</td><td style="text-align:right">${z.menge}${z.einheit ? ' ' + esc(z.einheit) : ''}</td><td style="text-align:right">${chf(z.preis)}</td><td style="text-align:right">${chf(z.betrag)}</td></tr>`).join('')}</tbody></table>
+    <table class="tot" style="width:70%;margin-left:auto"><tbody><tr class="net"><td>Total Warenwert</td><td style="text-align:right">${chf(q.total)}</td></tr>
+      <tr><td colspan="2" style="text-align:right;color:#555">${q.gratis ? 'Umlagerung / Schenkung: belastet das Teambudget nicht' : `belastet das Teambudget «${esc(q.pos)}»`}</td></tr></tbody></table>
+    <p>${q.b0.text ? `Bemerkung: <b>${esc(q.b0.text)}</b><br>` : ''}Abgegeben von: <b>${esc(q.von)}</b>${q.staff.length ? `<br>Team-Staff: ${esc(q.staff.join(', '))}` : ''}</p>
+    ${foto ? `<div style="margin-top:12px"><div style="font-size:9pt;color:#555;margin-bottom:4px">Foto der Abgabe</div><img src="${esc(foto)}" alt="" style="max-width:100%;max-height:120mm;border:1px solid #ccc;border-radius:4px"></div>` : ''}
+    <p style="margin-top:22px;color:#555">Material erhalten (Team): ______________________________</p></div>`;
+}
+async function matQuittung(gid){
+  const q = matQuittungDaten(gid); if (!q) return toast('Abgabe nicht gefunden');
+  const foto = await matFotoUrl(q.b0.beleg), html = matQuittungHTML(q, foto), mail = matDarfMail();
+  dialog('Quittung Materialabgabe', `<div class="mq"><p style="margin:0 0 8px"><b>${esc(q.team)}</b> · ${esc(q.datum)}${q.gratis ? ' · <span class="tag">Umlagerung / Schenkung</span>' : ''}</p>
+    <div class="tw"><table><thead><tr><th class="ns">Artikel</th><th class="ns n">Menge</th><th class="ns n">CHF</th></tr></thead><tbody>${q.zeilen.map(z => `<tr><td>${esc(z.name)}</td><td class="n">${z.menge}${z.einheit ? ' ' + esc(z.einheit) : ''}</td><td class="n">${chf(z.betrag)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td class="n"><b>${chf(q.total)}</b></td></tr></tbody></table></div>
+    <p class="hint" style="margin:8px 0 0">${q.gratis ? 'Belastet das Teambudget nicht.' : `Belastet das Teambudget «${esc(q.pos)}».`}${q.b0.text ? ` Bemerkung: ${esc(q.b0.text)}.` : ''} Abgegeben von ${esc(q.von)}.</p>
+    ${foto ? `<img src="${esc(foto)}" alt="Foto der Abgabe" class="mqfoto">` : q.b0.beleg ? `<p class="hint">📎 <a data-act="spBeleg" data-id="${esc(q.b0.beleg)}" style="cursor:pointer">Beleg öffnen</a></p>` : '<p class="hint">Kein Foto erfasst.</p>'}
+    ${mail ? `<p class="hint" style="margin-top:10px">«✉ An Trainer senden» schickt die Quittung als PDF mit allen Angaben an alle Personen von ${esc(q.team)} mit App-Zugang${q.staff.length ? ` (${esc(q.staff.join(', '))})` : ''}. Du bekommst eine Kopie.</p>` : ''}</div>`,
+    `<button class="btn" value="cancel">Schliessen</button><button class="btn" value="pdf">📄 PDF</button>${mail ? '<button class="btn pri" value="mail">✉ An Trainer senden</button>' : ''}`,
+    rv => { if (rv === 'pdf') pdfZeigen(html, `Quittung_Material_${q.b0.datum}_${q.team}`); if (rv === 'mail') matQuittungSenden(q, html); });
+}
+async function matQuittungSenden(q, html){
+  if (!matDarfMail()) return toast('Senden ist hier nicht möglich');
+  toast('Quittung wird erstellt …');
+  let pdf = ''; try { const b = await pdfAusHTML(html); pdf = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(b); }); } catch(e){ return toast('PDF nicht möglich: ' + e.message); }
+  for (let i = 0; i < 40 && (saving || dirty); i++) await new Promise(ok => setTimeout(ok, 250));
+  toast('Mail wird verschickt …');
+  let j = await mailSenden('material_abgabe', {gruppe: q.gid, pdf, absender: pname(idx.p[src.personId]) || src.user});
+  if (j.status === 404) { await new Promise(ok => setTimeout(ok, 1500)); j = await mailSenden('material_abgabe', {gruppe: q.gid, pdf, absender: pname(idx.p[src.personId]) || src.user}); }
+  toast(j.ok ? `Quittung an ${j.anzahl || 'die'} Person${j.anzahl === 1 ? '' : 'en'} von ${q.team} gesendet` : 'Nicht gesendet: ' + (j.error || 'Fehler'));
+}
 /* ---------- Trainer-Ausstattung: Sets und Gutscheine mit Einmalcode ----------
    Sportchef weist ein Set einem Trainer und Team zu → Gutschein (Code FCF-<CC-ID>-<JJMMTT>-<4 Zufallszeichen>), Belastung Position «ausstattung» des Teams.
    Mail an Trainer + Shop über das Mailprogramm (mailto). Shop prüft und löst per QR-Link (?gs=CODE) nach Anmeldung ein (Rolle 'shop', Funktionen gutschein_pruefen/gutschein_einloesen). */
@@ -2156,6 +2212,7 @@ const HILFE = [
     'Eingang: Einkauf mit Quittungsfoto einbuchen. Häkchen «Schenkung» für Gratismaterial: Es zählt zum Bestand, beeinflusst aber den Preis nicht.',
     'Abgabe: Material an ein Team abgeben. Die Kosten gehen ins Teambudget (z. B. Position Material), es gibt keine Auszahlung. Ist das Budget schon aufgebraucht, musst du das bestätigen.',
     'Häkchen «Umlagerung / Schenkung» bei der Abgabe: Die Abgabe wird dokumentiert, kostet das Team aber nichts.',
+    'Nach jeder Abgabe öffnet sich die Quittung mit Team, Artikeln, Mengen, Betrag, Bemerkung und Foto. «📄 PDF» erstellt sie als PDF, «✉ An Trainer senden» schickt sie mit allen Angaben und dem PDF an alle Personen des Teams mit App-Zugang, du bekommst eine Kopie. Später findest du jede Quittung in den Buchungen unter «🧾 Quittung».',
     'Inventur: Bestand zählen und Differenzen korrigieren.']],
   ['ausstattung', '🎽', 'Trainer-Ausstattung', 'ausstattung', 'Gutscheine für den Trainer-Shop', [
     'Zuerst unter «Sets» ein Set anlegen: Name, Inhalt, Betrag und Link zum Shop.',
@@ -2271,7 +2328,8 @@ const HILFE_TR = [
     'Zeig den Gutschein mit dem QR-Code. Der Shop erledigt den Rest.',
     'Der Gutschein gilt nur einmal und bis Ende Saison.']],
   ['material', '📦', 'Materiallager', 'material', 'Nur für den Materialchef', [
-    'Material einbuchen, an Teams abgeben, Bestand zählen.']],
+    'Material einbuchen, an Teams abgeben, Bestand zählen.',
+    'Nach der Abgabe die Quittung als PDF öffnen oder mit «✉ An Trainer senden» direkt dem Team schicken. Alte Quittungen findest du in den Buchungen unter «🧾 Quittung».']],
   ['personenbudget', '👤', 'Mein Budget', 'personenbudget', 'Was du verdienen kannst', [
     'Hier siehst du dein Budget für die Saison und wie es berechnet ist.']],
   ['erfassung', '✎', 'Meine Einsätze', 'erfassung', 'Trainings und Spiele', [

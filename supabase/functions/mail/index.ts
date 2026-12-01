@@ -1,5 +1,5 @@
 // Allgemeiner Mailversand der App FCF Staff.
-// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'anmeldung', ...}
+// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'material_abgabe' | 'anmeldung', ...}
 // Jeder Typ prüft selbst, wer senden darf, und sucht die Empfänger serverseitig (keine freien Adressen vom Browser).
 // Neue Mailarten: unten in TYPEN einen Eintrag ergänzen.
 // Secrets: SMTP_PASS (Pflicht, Gmail-App-Passwort), optional SMTP_USER, SMTP_HOST, SMTP_PORT, SMTP_NAME.
@@ -178,6 +178,42 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       text: [...zeilen, "", text, "", "Antworten geht direkt an die Person."].join("\n"),
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:620px"><p style="color:#555">${zeilen.map(esc).join("<br>")}</p><div style="border-left:3px solid #d61f2c;padding:6px 12px;white-space:pre-wrap">${esc(text)}</div><p style="color:#555;font-size:12px">Mit «Antworten» geht die Mail direkt an ${esc(info.email)}.</p></div>` };
   } },
+  // Quittung Materialabgabe an alle Personen des Teams mit App-Zugang, PDF im Anhang, Absender in Kopie. Sportleitung und Materialchef.
+  material_abgabe: { rollen: ["admin", "sportchef", "trainer", "funktionaer"], bauen: async ({ db, info, body, verein, origin }) => {
+    if (!LEITUNG.includes(info.rolle)) {
+      const { data: mz } = await db.from("zuordnungen").select("personId").eq("teamId", "MATERIAL").eq("personId", info.personId || "-").limit(1);
+      if (!mz?.length) throw new Fehler(403, "Nur Sportleitung und Materialchef");
+    }
+    const gruppe = String(body.gruppe || ""); if (!gruppe) throw new Fehler(400, "Abgabe fehlt");
+    const pdf = String(body.pdf || ""); if (pdf.length > 8_000_000) throw new Fehler(413, "PDF zu gross");
+    const { data: bs, error } = await db.from("material_buchungen").select("*").eq("gruppe", gruppe).eq("typ", "aus");
+    if (error) throw new Fehler(500, "Datenbank: " + error.message);
+    if (!bs?.length) throw new Fehler(404, "Abgabe nicht gefunden");
+    const b0 = bs[0];
+    const { data: zs } = await db.from("zuordnungen").select("personId").eq("saisonId", b0.saison).eq("teamId", b0.teamId);
+    const ids = [...new Set((zs || []).map((z: any) => z.personId).filter(Boolean))];
+    const { data: be } = ids.length ? await db.from("benutzer").select("email").in("personId", ids).eq("aktiv", true) : { data: [] };
+    const an = [...new Set((be || []).map((b: any) => String(b.email).toLowerCase()))];
+    if (!an.length) throw new Fehler(422, "Im Team hat niemand einen App-Zugang mit E-Mail");
+    const [{ data: arts }, { data: team }, { data: pos }, sn] = await Promise.all([
+      db.from("material_artikel").select("id,name,einheit").in("id", bs.map((b: any) => b.artikelId)),
+      db.from("teams").select("name").eq("id", b0.teamId).maybeSingle(),
+      db.from("budgetpositionen").select("name").eq("id", b0.positionId || "material").maybeSingle(), saisonName(db, b0.saison)]);
+    const art = (id: string) => (arts || []).find((a: any) => a.id === id);
+    const zeilen = bs.map((b: any) => ({ name: art(b.artikelId)?.name || b.artikelId, einheit: art(b.artikelId)?.einheit || "", menge: Number(b.menge || 0), betrag: Number(b.betrag || 0) }));
+    const total = zeilen.reduce((a: number, z: any) => a + z.betrag, 0), gratis = bs.some((b: any) => b.gratis), tn = team?.name || b0.teamId;
+    const ab = String(body.absender || info.email).slice(0, 120);
+    const kosten = gratis ? "Umlagerung / Schenkung: belastet das Teambudget nicht." : `Belastet das Teambudget «${pos?.name || "Material"}».`;
+    const satz = `${tn} hat am ${datum(b0.datum)} Material aus dem Vereinslager bekommen (${sn}).`;
+    return { an: an.join(", "), cc: info.email, ref: gruppe, betreff: `Quittung Materialabgabe ${tn} ${datum(b0.datum)}`,
+      text: ["Hallo zusammen", "", satz, "", ...zeilen.map((z: any) => `- ${z.menge}${z.einheit ? " " + z.einheit : ""} × ${z.name}: CHF ${chf(z.betrag)}`), `Total Warenwert: CHF ${chf(total)}`, kosten, b0.text ? `Bemerkung: ${b0.text}` : "", "", "Die Quittung mit Foto ist als PDF angehängt.", `Teambudget in der App: ${appLink(origin)}`, "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo zusammen</p><p>${esc(satz)}</p>
+        <table style="border-collapse:collapse;font-size:14px;min-width:320px"><tr><th style="text-align:left;padding:4px 10px 4px 0;border-bottom:1px solid #ccc">Artikel</th><th style="text-align:right;padding:4px 10px;border-bottom:1px solid #ccc">Menge</th><th style="text-align:right;padding:4px 0 4px 10px;border-bottom:1px solid #ccc">CHF</th></tr>
+        ${zeilen.map((z: any) => `<tr><td style="padding:3px 10px 3px 0">${esc(z.name)}</td><td style="text-align:right;padding:3px 10px">${z.menge}${z.einheit ? " " + esc(z.einheit) : ""}</td><td style="text-align:right;padding:3px 0 3px 10px">${chf(z.betrag)}</td></tr>`).join("")}
+        <tr><td style="padding:6px 10px 3px 0;border-top:2px solid #111"><b>Total Warenwert</b></td><td style="border-top:2px solid #111"></td><td style="text-align:right;padding:6px 0 3px 10px;border-top:2px solid #111"><b>${chf(total)}</b></td></tr></table>
+        <p>${esc(kosten)}${b0.text ? `<br>Bemerkung: ${esc(b0.text)}` : ""}</p><p>Die Quittung mit Foto ist als PDF angehängt.</p>${knopf(appLink(origin), "Teambudget ansehen")}`, ab),
+      anhaenge: pdf ? [{ filename: `Quittung_Material_${String(b0.datum || "").slice(0, 10)}_${String(tn).replace(/[^A-Za-z0-9]+/g, "_")}.pdf`, content: pdf, encoding: "base64", contentType: "application/pdf" }] : [] };
+  } },
   // Mitglieder-Anmeldung: Rückfrage oder Begrüssung an die angemeldete Person (und Kontaktperson bei unter 18). Admin und Geschäftsstelle, Text von ihnen.
   anmeldung: { rollen: ["admin", "geschaeftsstelle"], bauen: async ({ db, body, info, verein }) => {
     const id = String(body.id || ""), art = body.art === "willkommen" ? "willkommen" : "rueckfrage";
@@ -218,7 +254,8 @@ Deno.serve(async (req) => {
     catch (err) { const m = String((err as Error)?.message || err); throw new Fehler(502, /534|535|Invalid login|Username and Password/i.test(m) ? "Gmail lehnt die Anmeldung ab: Im Secret SMTP_PASS muss ein Gmail-App-Passwort stehen (nicht das normale Passwort)." : "Mailserver: " + m); }
     await mail.nachher?.();
     await db.from("mail_log").insert({ typ, an: mail.an, cc: mail.cc || null, personId: mail.personId || null, betreff: mail.betreff, von: info.email, ok: true, ref: mail.ref || null });
-    return antwort(200, { ok: true, an: mail.personId || typ === "feedback" ? undefined : mail.an, cc: typ === "feedback" ? "" : mail.cc || "" });
+    const still = ["feedback", "material_abgabe"].includes(typ);
+    return antwort(200, { ok: true, an: mail.personId || still ? undefined : mail.an, cc: still ? "" : mail.cc || "", anzahl: mail.an.split(",").filter(Boolean).length });
   } catch (err) {
     const f = err instanceof Fehler ? err : new Fehler(500, String((err as Error)?.message || err));
     if (info?.rolle) await db.from("mail_log").insert({ typ, an: mail?.an || null, cc: mail?.cc || null, personId: mail?.personId || null, betreff: mail?.betreff || null, von: info.email, ok: false, fehler: f.message, ref: mail?.ref || null });
