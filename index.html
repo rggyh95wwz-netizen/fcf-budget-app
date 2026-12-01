@@ -117,6 +117,7 @@ tr.zwd td{border-top:0}tr.zwd td:first-child{font-size:12px}
 .legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
 dialog{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--panel);color:var(--text);width:min(760px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog:has(.tw){width:min(920px,96vw)}
+dialog:has(.spimp){width:min(900px,96vw)}.spimp-b{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.spimp-k{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.spimp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.spimp-g label{display:flex;flex-direction:column;gap:4px;font-size:13px}.spimp-t{width:100%;margin-top:6px;font-size:13px}.spimp-t td,.spimp-t th{padding:3px 6px}@media (max-width:640px){.spimp-g{grid-template-columns:1fr}}
 /* Mitglieder-Anmeldung: öffentliches Formular und interne Ansicht */
 html.public #app{display:block}html.public nav#nav,html.public #apptop,html.public #apptabs,html.public #appsheet,html.public #navtip{display:none!important}
 html.public main{padding:16px 14px 60px}
@@ -1705,7 +1706,7 @@ V.spesen = () => {
     const rows = teams.map(t => ({t, a: spAbr(s, t.id, hj) || {}, c: spCalc(s, t.id, hj)}));
     const n = st => rows.filter(r => (r.a.status || 'offen') === st).length;
     return head + `<div class="kpis"><div class="kpi"><div class="l">Eingereicht, zu prüfen</div><div class="v">${n('eingereicht')}</div></div><div class="kpi"><div class="l">Freigegeben, auszuzahlen</div><div class="v">${n('geprueft')}</div><div class="s">${chf0(rows.filter(r => r.a.status === 'geprueft').reduce((x, r) => x + r.c.auszahlung, 0))}</div></div><div class="kpi"><div class="l">Ausbezahlt</div><div class="v">${n('ausbezahlt')}</div></div><div class="kpi"><div class="l">Noch offen</div><div class="v">${n('offen')}</div><div class="s">von ${rows.length} Teams</div></div></div>` +
-      `<div class="toolbar" style="margin:0 0 10px">${src?.kind === 'sb' && !src.vorschau ? '<button class="btn" data-act="spesenErinnerung">✉ Erinnerung an offene Teams</button>' : ''}</div>` +
+      `<div class="toolbar" style="margin:0 0 10px">${src?.kind === 'sb' && !src.vorschau ? '<button class="btn" data-act="spesenErinnerung">✉ Erinnerung an offene Teams</button>' : ''}${readOnly() ? '' : '<button class="btn" data-act="spImport" title="Excel-Spesenblätter «Abrechnung Teamspesen» einlesen und mit den Stammdaten abgleichen">📥 Spesenblätter importieren</button>'}</div>` +
       `<div class="card">${table('sp', [
         {key: 't', label: 'Team', v: r => r.t.name, h: r => `<a data-act="spOpen" data-id="${r.t.id}" style="cursor:pointer"><b>${esc(r.t.name)}</b></a>`},
         {key: 'sf', label: 'Spielform', v: r => bmSpielform(s.teamEckdaten[r.t.id] || {})},
@@ -1745,6 +1746,143 @@ V.spesen = () => {
       <div class="toolbar" style="margin-top:12px;flex-wrap:wrap">${akt}</div>${verlauf ? `<p class="hint">${verlauf}</p>` : ''}
       <p class="hint">${st === 'offen' ? 'Spesen laufend erfassen. Am Ende des Halbjahres «Zur Prüfung einreichen», danach ist die Abrechnung gesperrt.' : ''}</p></div></div>`;
 };
+
+/* ---------- Import Spesenblatt (Excel «Abrechnung Teamspesen» der Geschäftsstelle) mit Stammdaten-Abgleich ----------
+   Liest Team, Kategorie, Spiele, Verantwortliche/n, IBAN, Spesen mit Belegen, Vorschuss und Datum. Zeilen werden über den Text in Spalte A gefunden. */
+const SPI_ARTEN = [['schiri', 'Schiedsrichterspesen'], ['turnier', 'Turnierteilnahmegebühren'], ['diverses', 'Diverses (Weiterbildung etc.)']];
+let spImp = [];
+const spiKey = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/promotion/g, 'prom').replace(/[^a-z0-9]+/g, ' ').trim();
+const spiSf = k => { const m = String(k || '').match(/(\d+)\s*n?er/i); return m && [5, 7, 9, 11].includes(+m[1]) ? +m[1] : 0; };
+const spiIbanKurz = i => { const x = String(i || '').replace(/\s+/g, '').toUpperCase(); return x ? x.replace(/^(.{4}).*(.{3})$/, '$1 … $2') : ''; };
+const spiTitel = t => String(t || '').trim().toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+function spiLesen(rows, file){
+  const lab = r => String(r?.[0] ?? '').trim(), txt = r => (r || []).map(v => String(v ?? '')).join(' ');
+  const find = re => rows.find(r => re.test(lab(r).toLowerCase()));
+  const wert = re => { const r = find(re); return r ? r.slice(1).find(v => v !== '' && String(v).trim().toUpperCase() !== 'CHF') ?? '' : ''; };
+  const zahl = re => { const v = wert(re); return v === '' ? null : num(v); };
+  if (!rows.slice(0, 4).some(r => /teamspesen/i.test(txt(r)))) throw new Error('kein Spesenblatt «Abrechnung Teamspesen»');
+  const per = (txt(find(/^für die dauer/)) .match(/\d{1,2}\.\d{1,2}\.\d{4}/g) || []).map(xlDate);
+  const ort = find(/^ort\s*\/\s*datum/), datum = ort ? xlDate((txt(ort).match(/\d{1,2}\.\d{1,2}\.\d{4}/) || [''])[0]) : '';
+  const vi = rows.findIndex(r => /^team-?verant/i.test(lab(r))), ab = vi >= 0 ? rows.slice(vi) : rows;
+  const w2 = re => { const r = ab.find(r => re.test(lab(r).toLowerCase())); return r ? String(r.slice(1).find(v => v !== '') ?? '').trim() : ''; };
+  /* Ansätze aus der Tabelle «Kategorien + Ansätze» im Blatt */
+  const ki = rows.findIndex(r => /^kategorien\s*\+/i.test(lab(r))), raten = {};
+  if (ki >= 0) for (let i = ki + 1; i < rows.length && lab(rows[i]); i++) { const sf = spiSf(lab(rows[i])); if (sf) raten[sf] = [num(rows[i][1]), num(rows[i][2])]; }
+  const kat = String(wert(/^kategorie/)).trim(), sf = spiSf(kat), spiele = zahl(/^anzahl spiele/);
+  const r = {file, team: String(wert(/^team:/)).trim(), kat, sf, spiele, nachname: w2(/^name:/), vorname: w2(/^vorname:/), bank: w2(/^bank:/), iban: w2(/^iban/).replace(/\s+/g, '').toUpperCase(),
+    schiri: zahl(/^schiedsrichter/) || 0, turnier: zahl(/^turnier/) || 0, diverses: zahl(/^diverses/) || 0, vorschuss: zahl(/^abzüglich/) || 0, admin: zahl(/^administration/), von: per[0] || '', bis: per[1] || per[0] || '', datum};
+  const [rw, ra] = raten[sf] || [0, 0];
+  r.xl = {waesche: rw * num(spiele), admin: r.admin ?? 0, abschluss: ra};
+  r.xl.total = r.schiri + r.turnier + r.diverses + r.xl.waesche + r.xl.admin + r.xl.abschluss;
+  [r.saisonId, r.hj] = r.von ? matSaisonHJ(r.von) : ['', ''];
+  return r;
+}
+function spiAbgleich(r){
+  const s = D.saisons.find(x => x.id === r.saisonId), k = norm(`${r.vorname} ${r.nachname}`);
+  let pc = D.personen.filter(p => norm(`${p.vorname} ${p.nachname}`) === k);
+  if (!pc.length) pc = D.personen.filter(p => norm(p.nachname) === norm(r.nachname) && norm(p.vorname).charAt(0) === norm(r.vorname).charAt(0));
+  const inS = p => s?.zuordnungen.some(z => z.personId === p.id);
+  pc.sort((a, b) => inS(b) - inS(a) || (b.aktiv !== false) - (a.aktiv !== false));
+  r.pid = pc[0]?.id || ''; r.pVia = pc.length ? (norm(`${pc[0].vorname} ${pc[0].nachname}`) === k ? 'Name' : 'Nachname') : '';
+  r.tid = ''; r.tVia = '';
+  if (s) {
+    const tsf = tid => num((s.teamEckdaten[tid] || {}).spielform), map = D.einstellungen.spesenTeamMap?.[spiKey(r.team)];
+    const ptids = r.pid ? [...new Set(s.zuordnungen.filter(z => z.personId === r.pid).map(z => z.teamId))].filter(tsf) : [];
+    const pt = ptids.length > 1 && r.sf ? ptids.filter(t => tsf(t) === r.sf) : ptids;
+    if (map && idx.t[map]) [r.tid, r.tVia] = [map, 'gespeicherte Zuordnung'];
+    else if (pt.length === 1) [r.tid, r.tVia] = [pt[0], 'Team der Person'];
+    else { const w = spiKey(r.team).split(' ').filter(x => x.length > 0);
+      const sc = D.teams.filter(t => t.aktiv !== false && tsf(t.id)).map(t => { const n = spiKey(t.name + ' ' + t.id); return [t.id, w.filter(x => n.split(' ').includes(x)).length + (r.sf && tsf(t.id) === r.sf ? .5 : 0)]; }).sort((a, b) => b[1] - a[1]);
+      if (sc[0] && sc[0][1] >= 2 && !(sc[1] && sc[1][1] === sc[0][1])) [r.tid, r.tVia] = [sc[0][0], 'Teamname']; }
+  }
+  r.imp = !!(s && r.pid && r.tid);
+  return r;
+}
+function spiApp(r){
+  const s = D.saisons.find(x => x.id === r.saisonId); if (!s || !r.tid) return null;
+  bmS = s; const e = s.teamEckdaten[r.tid] || {}, sf = num(e.spielform), pausch = !!num(e.waeschePauschale);
+  const o = {sf, pausch, waesche: pausch ? 0 : num(r.spiele) * (sf ? bmPar('waesche' + sf) : 0), admin: bmPar('spAdmin'), abschluss: sf ? bmPar('abschluss' + sf) : 0}; bmS = null;
+  o.total = r.schiri + r.turnier + r.diverses + o.waesche + o.admin + o.abschluss; return o;
+}
+function spiBlock(i){
+  const r = spImp[i], s = D.saisons.find(x => x.id === r.saisonId);
+  if (r.fehler) return `<div class="spimp-b"><b>${esc(r.file)}</b><p class="neg">Nicht lesbar: ${esc(r.fehler)}</p></div>`;
+  const p = idx.p[r.pid], a = s && r.tid ? spAbr(s, r.tid, r.hj) : null, ein = s && r.tid ? spEintraege(s, r.tid, r.hj) : [], app = spiApp(r);
+  const darfIban = src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src.mfaSperre), ibanSt = p ? String(p.iban || '').replace(/\s+/g, '').toUpperCase() : '';
+  const warn = [];
+  if (!s) warn.push(`Die Saison zum Zeitraum ${esc(r.von)} bis ${esc(r.bis)} gibt es in der App nicht.`);
+  if (!r.pid) warn.push(`«${esc(spiTitel(r.vorname))} ${esc(spiTitel(r.nachname))}» ist nicht in den Personen. Bitte die Person wählen.`);
+  if (!r.tid) warn.push(`Team «${esc(r.team)}» nicht eindeutig zugeordnet. Bitte das Team wählen.`);
+  if (app && r.sf && app.sf && r.sf !== app.sf) warn.push(`Kategorie im Blatt: <b>${esc(r.kat)}</b>, in der App hat ${esc(tname(r.tid))} <b>${esc(bmSpielform({spielform: app.sf}))}</b>. Wäsche und Abschluss werden mit der App-Spielform gerechnet.`);
+  if (app?.pausch) warn.push('Dieses Team hat die Wäsche als Pauschale, sie wird nicht über die Spesen bezahlt.');
+  if (a && ['geprueft', 'ausbezahlt'].includes(a.status)) warn.push(`Die Abrechnung ist bereits <b>${esc(SP_STATUS[a.status][0])}</b>. Ein Import überschreibt sie.`);
+  if (r.iban && !ibanOk(r.iban)) warn.push('Die IBAN im Blatt ist ungültig.');
+  const nurImp = ein.length && ein.every(x => /^Spesenblatt/.test(x.text || ''));
+  const persOpts = [...D.personen].filter(x => x.aktiv !== false || x.id === r.pid).sort((x, y) => pnameRev(x).localeCompare(pnameRev(y), 'de')).map(x => `<option value="${x.id}" ${x.id === r.pid ? 'selected' : ''}>${esc(pnameRev(x))}</option>`).join('');
+  const teamOpts = s ? D.teams.filter(t => t.aktiv !== false && num((s.teamEckdaten[t.id] || {}).spielform)).sort((x, y) => num(x.pos) - num(y.pos)).map(t => `<option value="${t.id}" ${t.id === r.tid ? 'selected' : ''}>${esc(t.name)}</option>`).join('') : '';
+  const zl = (l, x, y, fett) => { const d = y == null ? 0 : Math.round((num(y) - num(x)) * 100) / 100; return `<tr${fett ? ' class="grp"' : ''}><td>${l}</td><td class="n">${x == null ? '–' : chf(x)}</td><td class="n">${y == null ? '–' : chf(y)}</td><td class="n ${d ? 'neg' : 'muted'}">${y == null ? '' : d ? (d > 0 ? '+' : '') + chf(d) : '='}</td></tr>`; };
+  const ibanZeile = !r.iban ? '<span class="muted">keine IBAN im Blatt</span>' : !p ? spiIbanKurz(r.iban) : !darfIban ? `${spiIbanKurz(r.iban)} <span class="muted">(${src?.mfaSperre ? 'Stammdaten erst nach 🔒 Freischalten' : 'Stammdaten-Abgleich nur für Admin und Geschäftsstelle'})</span>`
+    : ibanSt === r.iban ? `${spiIbanKurz(r.iban)} <span class="tag pau">gleich wie Stammdaten</span>`
+    : `${spiIbanKurz(r.iban)} · Stammdaten: ${ibanSt ? spiIbanKurz(ibanSt) : '<span class="tag red">fehlt</span>'}${ibanOk(r.iban) ? ` <label style="display:inline-flex;gap:6px;align-items:center;margin-left:8px"><input type="checkbox" name="iban${i}" ${ibanSt ? '' : 'checked'}> in Stammdaten übernehmen</label>` : ''}`;
+  return `<div class="spimp-b" data-i="${i}">
+    <div class="spimp-k"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="imp${i}" ${r.imp ? 'checked' : ''}> <b>${esc(r.file)}</b></label><span class="muted">${esc(r.von ? new Date(r.von).toLocaleDateString('de-CH') : '?')} – ${esc(r.bis ? new Date(r.bis).toLocaleDateString('de-CH') : '?')} · ${s ? esc(s.name) + ' · ' + esc(HJ[r.hj]) : 'Saison fehlt'}${r.datum ? ' · abgegeben ' + esc(new Date(r.datum).toLocaleDateString('de-CH')) : ''}</span></div>
+    <div class="spimp-g">
+      <label><span>Person im Blatt: <b>${esc(spiTitel(r.vorname))} ${esc(spiTitel(r.nachname))}</b>${r.pVia ? ` <span class="tag pau">gefunden über ${r.pVia}</span>` : ' <span class="tag red">nicht gefunden</span>'}</span><select name="p${i}" onchange="spiUpd(${i})"><option value="">– Person wählen –</option>${persOpts}</select></label>
+      <label><span>Team im Blatt: <b>${esc(r.team || '–')}</b> · ${esc(r.kat || '–')}${r.tVia ? ` <span class="tag pau">${esc(r.tVia)}</span>` : ' <span class="tag red">bitte wählen</span>'}</span><select name="t${i}" onchange="spiUpd(${i})"><option value="">– Team wählen –</option>${teamOpts}</select></label>
+    </div>
+    <p style="margin:6px 0">IBAN: ${ibanZeile}${r.bank ? ` <span class="muted">· ${esc(r.bank)}</span>` : ''}</p>
+    <table class="spimp-t"><thead><tr><th></th><th class="n">Spesenblatt</th><th class="n">App</th><th class="n">Differenz</th></tr></thead><tbody>
+      ${SPI_ARTEN.map(([k, l]) => zl(esc(l), r[k], r[k])).join('')}
+      ${zl(`Wäsche (${num(r.spiele)} Spiele)`, r.xl.waesche, app?.waesche)}${zl('Administration', r.xl.admin, app?.admin)}${zl('Halbjahres-Abschluss', r.xl.abschluss, app?.abschluss)}
+      ${zl('<b>Total Teamspesen</b>', r.xl.total, app?.total, 1)}${zl('abzüglich Vorschuss', r.vorschuss, r.vorschuss)}${zl('<b>Total Auszahlung</b>', r.xl.total - r.vorschuss, app ? app.total - r.vorschuss : null, 1)}
+    </tbody></table>
+    ${ein.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" name="ers${i}" ${nurImp ? 'checked' : ''}> Bestehende ${ein.length} Spesen-Einträge (${chf(ein.reduce((x, y) => x + num(y.betrag), 0))}) durch das Spesenblatt ersetzen</label>${nurImp ? '' : '<p class="hint" style="margin:2px 0 0">Ohne Häkchen kommen die Beträge aus dem Blatt zu den bestehenden Einträgen dazu.</p>'}` : ''}
+    ${app && r.sf && app.sf && r.sf !== app.sf ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" name="sf${i}"> Spielform von ${esc(tname(r.tid))} auf ${esc(bmSpielform({spielform: r.sf}))} ändern (gilt auch für die Budget-Matrix)</label>` : ''}
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px">Status nach dem Import <select name="st${i}"><option value="eingereicht" selected>eingereicht (noch freigeben)</option><option value="geprueft">freigegeben</option><option value="offen">offen (Trainer kann noch ändern)</option></select></label>
+    ${warn.length ? `<div class="notice" style="margin-top:8px">${warn.map(w => `<div>⚠ ${w}</div>`).join('')}</div>` : ''}</div>`;
+}
+function spiUpd(i){
+  const b = $(`#dlgBody .spimp-b[data-i="${i}"]`); if (!b) return; const r = spImp[i];
+  const imp = b.querySelector(`[name=imp${i}]`)?.checked;
+  r.pid = b.querySelector(`[name=p${i}]`).value; r.tid = b.querySelector(`[name=t${i}]`).value;
+  r.pVia = r.pid ? r.pVia || 'Auswahl' : ''; r.tVia = r.tid ? 'Auswahl' : ''; r.imp = imp || !!(r.pid && r.tid);
+  b.outerHTML = spiBlock(i);
+}
+async function spImportDateien(files){
+  spImp = [];
+  for (const f of files) { try { spImp.push(spiAbgleich(spiLesen(await readXlsx(f), f.name))); } catch(e){ spImp.push({file: f.name, fehler: e.message}); } }
+  const ok = spImp.filter(r => !r.fehler).length;
+  dialog(`Spesenblätter prüfen (${ok} von ${spImp.length})`, `<div class="spimp"><p class="hint" style="margin-top:0">Pro Blatt: Person und Team abgleichen, Beträge mit der App-Berechnung vergleichen, dann importieren. Spesen mit Belegen werden als Einträge gespeichert, Spiele, Vorschuss und Empfänger in der Abrechnung.</p>${spImp.map((r, i) => spiBlock(i)).join('')}</div>`,
+    `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Importieren</button>`, (rv, v) => { if (rv === 'ok') spImportAnwenden(v); });
+}
+function spImportAnwenden(v){
+  const darfIban = src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src.mfaSperre), map = {}, log = []; let n = 0, ib = 0;
+  spImp.forEach((r, i) => {
+    if (r.fehler || !v['imp' + i]) return;
+    const pid = v['p' + i], tid = v['t' + i], s = D.saisons.find(x => x.id === r.saisonId), hj = r.hj;
+    if (!s || !pid || !tid) { log.push(`${r.file}: Person oder Team fehlt, nicht importiert`); return; }
+    if (v['ers' + i]) s.ausgaben = (s.ausgaben || []).filter(x => !(x.teamId === tid && x.halbjahr === hj));
+    const datum = r.datum || r.bis;
+    SPI_ARTEN.forEach(([art, l]) => { if (num(r[art])) (s.ausgaben ||= []).push({id: uid('a'), teamId: tid, halbjahr: hj, datum, art, positionId: SP_ART.find(x => x[0] === art)[2], text: `Spesenblatt: ${l}`, betrag: num(r[art]), beleg: '', erfasstVon: src?.user || ''}); });
+    const a = spAbrSet(s, tid, hj), st = v['st' + i] || 'eingereicht', jetzt = new Date().toISOString();
+    Object.assign(a, {spiele: num(r.spiele), vorschuss: num(r.vorschuss), empfaengerId: pid, status: st, notiz: `Import Spesenblatt «${r.file}» am ${new Date().toLocaleDateString('de-CH')}`});
+    if (st !== 'offen') { a.eingereichtAm = datum ? new Date(datum).toISOString() : jetzt; a.eingereichtVon = `Spesenblatt ${spiTitel(r.vorname)} ${spiTitel(r.nachname)}`.trim(); } else { a.eingereichtAm = ''; a.eingereichtVon = ''; }
+    if (st === 'geprueft') { a.geprueftAm = jetzt; a.geprueftVon = src?.user || ''; } else { a.geprueftAm = ''; a.geprueftVon = ''; }
+    a.ausbezahltAm = '';
+    if (v['sf' + i] && r.sf) (s.teamEckdaten[tid] ||= {}).spielform = r.sf;
+    if (v['iban' + i] && darfIban && ibanOk(r.iban) && idx.p[pid]) { idx.p[pid].iban = r.iban; ib++; }
+    if (r.team) map[spiKey(r.team)] = tid;
+    n++;
+  });
+  if (Object.keys(map).length && (src?.kind !== 'sb' || istAdmin() || istGS())) D.einstellungen.spesenTeamMap = {...(D.einstellungen.spesenTeamMap || {}), ...map};
+  if (!n) return toast(log[0] || 'Nichts importiert');
+  persist(); render(); toast(`${n} Spesenblatt${n === 1 ? '' : 'blätter'} importiert${ib ? `, ${ib} IBAN aktualisiert` : ''}${log.length ? ` · ${log.length} übersprungen` : ''}`);
+}
+function spImportStart(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx'; inp.multiple = true;
+  inp.onchange = () => { if (inp.files.length) spImportDateien([...inp.files]).catch(e => toast('Import fehlgeschlagen: ' + e.message)); };
+  inp.click();
+}
 
 /* ---------- Materiallager: Einkauf ins Depot (mit Quittung), Abgabe an Teams = Belastung Teambudget (ohne Auszahlung), Inventur ----------
    Materialchef = Person mit Zuordnung im Team MATERIAL. Bestand und Wert über alle Saisons. */
@@ -2219,7 +2357,8 @@ const HILFE = [
     'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
     'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen.',
-    '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.']],
+    '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.',
+    'Excel-Spesenblätter («Abrechnung Teamspesen»): In der Übersicht «📥 Spesenblätter importieren» und eine oder mehrere Dateien wählen. Die App findet Person und Team (über den Namen, das Team der Person oder eine früher gewählte Zuordnung), vergleicht Wäsche, Administration und Abschluss mit den App-Ansätzen und zeigt Abweichungen. Admin und Geschäftsstelle können eine neue IBAN aus dem Blatt in die Stammdaten übernehmen. Danach steht die Abrechnung auf «eingereicht» und wird wie gewohnt freigegeben.']],
   ['material', '📦', 'Materiallager', 'material', 'Mini-Lager für Bälle, Leibchen usw.', [
     'Eingang: Einkauf mit Quittungsfoto einbuchen. Häkchen «Schenkung» für Gratismaterial: Es zählt zum Bestand, beeinflusst aber den Preis nicht.',
     'Abgabe: Material an ein Team abgeben. Die Kosten gehen ins Teambudget (z. B. Position Material), es gibt keine Auszahlung. Ist das Budget schon aufgebraucht, musst du das bestätigen.',
@@ -4514,6 +4653,7 @@ document.addEventListener('click', e => {
         try { toast('Beleg wird hochgeladen …'); await spUpload(beleg, file); } catch(e){ return toast('Upload fehlgeschlagen: ' + e.message); } }
       const art = g('art').value; (s.ausgaben ||= []).push({id: nid, teamId: tid, halbjahr: hj, datum: g('datum').value, art, positionId: SP_ART.find(x => x[0] === art)[2], text: g('text').value, betrag: num(g('betrag').value), beleg, erfasstVon: src?.user || ''});
       persist(); render(); },
+    spImport: () => spImportStart(),
     spEinreichen: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); if (!a.empfaengerId) return toast('Bitte zuerst wählen, an wen ausbezahlt wird'); if (!isSet(a.spiele)) a.spiele = spCalc(s, ui.spTeam, ui.hj || 'H1').spieleVorschlag; a.status = 'eingereicht'; a.eingereichtAm = new Date().toISOString(); a.eingereichtVon = src?.user || ''; persist(); render(); toast('Zur Prüfung eingereicht'); },
     spFreigeben: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'geprueft'; a.geprueftAm = new Date().toISOString(); a.geprueftVon = src?.user || ''; persist(); render(); toast('Freigegeben'); if (D.einstellungen.mailSpesen !== false) mailNachher('spesen_status', {saisonId: s.id, teamId: ui.spTeam, halbjahr: ui.hj || 'H1', betrag: spCalc(s, ui.spTeam, ui.hj || 'H1').auszahlung}, 'Freigegeben, Trainer per Mail informiert'); },
     spZurueck: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'offen'; persist(); render(); },
