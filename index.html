@@ -3698,7 +3698,7 @@ function bwStreifen(p, tid){
   return `<div class="bwbox"><div class="bwhd"><b>Alter im Team</b><span class="muted">${bwA(me)} J · Team-Ø ${bwA(avg)} J</span></div>
     <svg class="bwsvg" viewBox="0 0 ${W} ${H}"><line x1="14" x2="${W - 14}" y1="24" y2="24" class="g" stroke-width="2"/><line x1="${x(avg)}" x2="${x(avg)}" y1="10" y2="38" class="avg"/><text x="${x(avg)}" y="8" text-anchor="middle">Ø</text>
     ${as.filter(z => z[0] !== p.id).map(z => `<circle cx="${x(z[1])}" cy="24" r="5" class="pt"/>`).join('')}<circle cx="${x(me)}" cy="24" r="7" class="me"/>${ticks.map(t => `<text x="${x(t)}" y="52" text-anchor="middle">${t} J</text>`).join('')}</svg>
-    <p class="hint" style="margin:2px 0 0">Jahrgang ${esc(String(p.geb).slice(0, 4))}, geboren im ${BW_MONATE[m - 1] || '?'} (${bwQ(p.geb)}). Im Team ${jung === 1 ? 'die jüngste Person' : jung === as.length ? 'die älteste Person' : `Platz ${jung} von ${as.length} von jung nach alt`}.</p></div>`;
+    <p class="hint" style="margin:2px 0 0">Jahrgang ${esc(String(p.geb).slice(0, 4))}, geboren im ${BW_MONATE[m - 1] || '?'} (${bwQ(p.geb)}). Im Team ${jung === 1 ? 'die jüngste Person' : jung === as.length ? 'die älteste Person' : `Platz ${as.length - jung + 1} von ${as.length} von alt nach jung`}.</p></div>`;
 }
 function bwLinie(pts){
   if (!pts.length) return '';
