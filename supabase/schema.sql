@@ -715,3 +715,20 @@ create policy trainer_neu on bewertungen for insert to authenticated
 create policy trainer_aendern on bewertungen for update to authenticated
   using ((select app_rolle()) = 'trainer' and "spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())))
   with check ((select app_rolle()) = 'trainer' and "spielerId" in (select team_spieler()) and "teamId" in (select app_teams()) and lower(von) = lower((select app_email())));
+
+-- Teamspesen: Administration und Halbjahres-Abschluss pro Abrechnung kürzen (2026-12-01). Im Supabase SQL Editor einmal ausführen.
+-- Leer = volle Pauschale. Nur Sportleitung/Admin/Geschäftsstelle dürfen den Wert setzen, die App begrenzt ihn auf die Pauschale.
+alter table spesen_abr add column if not exists "adminBetrag" numeric check ("adminBetrag" >= 0);
+alter table spesen_abr add column if not exists "abschlussBetrag" numeric check ("abschlussBetrag" >= 0);
+
+create or replace function spesen_abr_kuerzung_schutz() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(auth.jwt() ->> 'role', '') = 'authenticated' and not (select ist_leitung()) then
+    if tg_op = 'INSERT' then new."adminBetrag" := null; new."abschlussBetrag" := null;
+    else new."adminBetrag" := old."adminBetrag"; new."abschlussBetrag" := old."abschlussBetrag"; end if;
+  end if;
+  return new;
+end $$;
+revoke all on function spesen_abr_kuerzung_schutz() from public, anon;
+drop trigger if exists spesen_abr_kuerzung on spesen_abr;
+create trigger spesen_abr_kuerzung before insert or update on spesen_abr for each row execute function spesen_abr_kuerzung_schutz();
