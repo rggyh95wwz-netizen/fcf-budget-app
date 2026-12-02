@@ -360,6 +360,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .pdfbox.quer,.pdfbox.quer .printlist{width:297mm}.pbpdf td{white-space:nowrap}
 .hilfepdf{padding:14mm 16mm 12mm;font:11pt/1.5 Inter,system-ui,sans-serif;color:#111;box-sizing:border-box}.hilfepdf .hpkopf{display:flex;gap:10px;align-items:center;border-bottom:2px solid #c8102e;padding-bottom:8px;margin-bottom:14px;font-size:10pt}.hilfepdf .hpkopf img{width:38px;height:auto}.hilfepdf .hpkopf span{color:#666}.hilfepdf .hplink{margin-left:auto;font-size:8pt;color:#666;text-align:right;word-break:break-all;max-width:60%}.hilfepdf h1{font-size:17pt;margin:0 0 2px}.hilfepdf .hpsub{color:#666;margin-bottom:10px}.hilfepdf .hpzweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid #c8102e;background:#f3f4f6;border-radius:6px}.hilfepdf ol{padding-left:20px;margin:0}.hilfepdf li{margin:0 0 6px;padding-bottom:2px}.hilfepdf figure{margin:6px 0 12px}.hilfepdf figure img{display:block;max-width:88%;max-height:140mm;border:1px solid #ddd;border-radius:8px}.hilfepdf figcaption{font-size:9pt;color:#666;margin-top:3px}.hilfepdf .hpfuss{margin-top:14px;font-size:8pt;color:#888;border-top:1px solid #ddd;padding-top:6px}
 .hblink{animation:hblink 1.1s ease 2}@keyframes hblink{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 0 3px var(--accent)}}
+.lw{width:210mm;min-height:296mm;box-sizing:border-box;padding:14mm 15mm 12mm;background:#fff;color:#111;font:9.5pt/1.4 Inter,system-ui,sans-serif;position:relative}.lw .lwkopf{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:6px;font-size:12pt}.lw .lwform{font-size:8pt;color:#666}.lw .lwoben{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin:10px 0}.lw .lwfelder>div{padding:4px 0;border-bottom:1px solid #ddd}.lw .lwbu{display:inline-block;width:16px;font-weight:700}.lw .lwkb{display:inline-block;width:11px;height:11px;border:1px solid #111;text-align:center;line-height:11px;font-size:9px;margin-right:4px;vertical-align:-1px}.lw .lwadr{display:flex;gap:4px;border:1px solid #111;padding:8px 10px;min-height:28mm;font-size:10.5pt}.lw table.lwt{width:100%;border-collapse:collapse;margin:6px 0;table-layout:fixed}.lw .lwt td,.lw .lwt th{white-space:normal}.lw .lwt td{border-bottom:1px solid #ddd;padding:3px 6px;vertical-align:top}.lw .lwt th{font-size:8pt;color:#666;text-align:left;padding:2px 6px}.lw .lwnr{width:46px;font-weight:700}.lw .lwbt{width:32mm;text-align:right!important;border-left:1px solid #bbb;font-variant-numeric:tabular-nums}.lw .lwsum td{background:#f1f2f4;border-bottom:1px solid #999}.lw .lwgr td{border-bottom:none;font-weight:600}.lw .lwbem{display:flex;gap:6px;border:1px solid #bbb;padding:6px 8px;min-height:18mm;margin-top:8px}.lw .lwunten{display:grid;grid-template-columns:1fr 2fr;gap:14px;margin-top:12px;border-top:1px solid #111;padding-top:8px}.lw .lwunten{margin-bottom:8mm}.lw .lwsig{margin-top:14mm;border-top:1px solid #111;width:70%;padding-top:2px;font-size:8pt;color:#555}.lw .lwfuss{position:absolute;left:15mm;right:15mm;bottom:8mm;font-size:7.5pt;color:#888}.lw .lwentwurf{position:absolute;top:96mm;left:0;right:0;text-align:center;font-size:30pt;font-weight:800;color:rgba(200,16,46,.16);transform:rotate(-18deg);pointer-events:none}
 .pdfbox{position:fixed;left:-10000px;top:0;width:210mm;background:#fff;color:#111;color-scheme:light}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
 @media print{
@@ -2409,6 +2410,11 @@ const HILFE = [
     '«Beleg» zeigt den Beleg einer Person. «📄 Alle Belege als PDF» und «Auszahlungsliste CSV» für die Buchhaltung. Mit ✉ bekommen die Personen eine Info-Mail zu ihrem Beleg.',
     '«🏦 Zahlungsdatei TKB» (Admin und Geschäftsstelle, nach 🔒 Freischalten): erstellt alle Zahlungen als eine Datei (ISO 20022 pain.001.001.09) für den Upload im TKB E-Banking. Wahlweise Entschädigungen (Netto) und freigegebene Teamspesen, Teamfilter gilt. Wer keine gültige IBAN oder keinen Ort hat, kommt nicht in die Datei und wird mit Grund angezeigt. Die IBAN des Vereinskontos steht unter Einstellungen.',
     '«📒 Buchungen Bexio»: Buchungsjournal als CSV (Datum, Beleg, Soll, Haben, Betrag, Text). Pro Beleg Lohnanteil, Spesenanteil und AHV-Abzug, dazu die Teamspesen. Standard nur ausbezahlte Positionen mit ihrem Auszahlungsdatum. Die Kontonummern passt du im Dialog an, sie werden gespeichert.',
+    '«🧾 Lohnausweise» (Admin und Geschäftsstelle, nach 🔒 Freischalten): pro Person und Kalenderjahr ein Lohnausweis im Aufbau von Formular 11 für die Steuererklärung. Das Kalenderjahr besteht aus dem 2. Halbjahr der Vorsaison und dem 1. Halbjahr der laufenden Saison, massgebend ist das Auszahlungsdatum. Ziffer 1/8 Lohnanteil, 9 AHV-Abzug, 11 Nettolohn, 13.2.3 Spesenanteil. Teamspesen gehören nicht hinein.',
+    'img:hilfe/lohnausweis_1_dialog.png|Lohnausweise: Jahr wählen, Personen an- oder abwählen',
+    'Die Liste zeigt pro Person Lohn, AHV, Netto und Spesen und warnt, wenn AHV-Nr., Adresse oder Geburtsdatum fehlen. Ist noch nicht alles ausbezahlt, steht «Entwurf» auf dem Lohnausweis. Häkchen in der Auszahlungsliste werden übernommen. «📄 PDF erstellen» macht ein PDF mit einer Seite pro Person, «Liste CSV» eine Übersicht für die Buchhaltung.',
+    'img:hilfe/lohnausweis_2_pdf.png|So sieht ein Lohnausweis aus (Beispiel)',
+    'Gibt es ein vom Kanton genehmigtes Spesenreglement, trägst du das unter Einstellungen → Verein bei «Lohnausweis Ziffer 15» ein. Es erscheint dann auf jedem Lohnausweis. Lohnausweise enthalten AHV-Nr. und Adresse: nicht per Mail verschicken. Trainer finden ihren eigenen Lohnausweis unter «Meine Belege».',
     'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
   ['zahlungen', '🏦', 'Zahlungsdatei TKB und Buchungen Bexio', 'auszahlung', 'Alle Auszahlungen auf einmal bezahlen und verbuchen', [
     'Einmal einrichten: Unter Einstellungen → Verein & Ansätze die «IBAN Vereinskonto (Zahlungsdatei)» eintragen. Von diesem Konto wird bezahlt.',
@@ -2520,7 +2526,8 @@ const HILFE_TR = [
   ['auszahlung', '₣', 'Meine Belege', 'auszahlung', 'Dein Geld pro Halbjahr', [
     'Hier siehst du alle deine Auszahlungen, pro Halbjahr eine Zeile.',
     '«Beleg / PDF» zeigt den Beleg. Mit «📄 PDF» öffnest oder speicherst du ihn als PDF.',
-    'Ist das Geld ausbezahlt, steht «ausbezahlt». Oft bekommst du dazu eine Mail.']],
+    'Ist das Geld ausbezahlt, steht «ausbezahlt». Oft bekommst du dazu eine Mail.',
+    'Für die Steuererklärung: Unten bei «Lohnausweis» gibt es pro Kalenderjahr einen Lohnausweis über alle deine Entschädigungen. Den Nettolohn (Ziffer 11) überträgst du in die Steuererklärung. Solange noch nicht alles ausbezahlt ist, steht «Entwurf» darauf.']],
   ['personen', '☺', 'Mein Profil', 'personen', 'Deine Daten', [
     'Adresse, E-Mail, Telefon, IBAN und AHV-Nummer selbst eintragen und «Speichern».',
     'Die App prüft die IBAN. Stimmt sie nicht, siehst du eine Meldung.',
@@ -2703,7 +2710,8 @@ function meineBelege(){
       <div class="hint">Brutto ${chf(r.a.brutto)}${r.a.ahv ? ` · AHV/ALV −${chf(r.a.ahv)}` : ''} · ${r.b.status === 'ausbezahlt' ? `<span class="tag pau">ausbezahlt${r.b.datum ? ' ' + esc(new Date(r.b.datum).toLocaleDateString('de-CH')) : ''}</span>` : '<span class="tag">offen</span>'}</div></div>
       <div class="kl-betrag">CHF ${chf(r.a.netto)}</div><button class="btn" data-act="beleg" data-id="${pid}" data-s="${r.s.id}" data-hj="${r.hj}">Beleg / PDF</button></div>`).join('')}</div>`
       : '<p class="muted">Noch keine Auszahlungen. Sobald deine Einsätze erfasst sind, erscheint hier dein Beleg.</p>'}
-    <p class="hint">Der Betrag ist voraussichtlich, bis der Verein ausbezahlt hat. Fragen? Melde dich beim Sportchef.</p></div>`;
+    <p class="hint">Der Betrag ist voraussichtlich, bis der Verein ausbezahlt hat. Fragen? Melde dich beim Sportchef.</p></div>${(() => { const js = lwJahre().filter(j => lwDaten(pid, j).teile.length);
+      return js.length ? `<div class="card"><h2>Lohnausweis <small>für die Steuererklärung</small></h2><p class="hint" style="margin-top:0">Pro Kalenderjahr ein Lohnausweis über alle deine Entschädigungen. Solange nicht alles ausbezahlt ist, steht «Entwurf» darauf.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${js.map(j => `<button class="btn" data-act="lwMein" data-jahr="${j}">🧾 Lohnausweis ${j}</button>`).join('')}</div></div>` : ''; })()}`;
 }
 V.dashboard = () => {
   const s = S(); const zs = s.zuordnungen;
@@ -3023,7 +3031,7 @@ V.auszahlung = () => {
     <div class="toolbar">${searchBox('az')}<select data-qs="azTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${nSel ? `<span class="azselinfo"><b>${nSel} ausgewählt</b> <button class="btn sm" data-act="azSelLeer">Auswahl aufheben</button></span>` : '<span class="hint">Häkchen setzen, um nur einzelne Personen zu exportieren</span>'}<span class="sp"></span>
       <button class="btn" data-act="csvAuszahlung">Auszahlungsliste CSV${nSel ? ` (${nSel})` : ''}</button>
       <button class="btn" data-act="printListe">📄 Liste als PDF${nSel ? ` (${nSel})` : ''}</button>
-      <button class="btn pri" data-act="printAlle">📄 ${nSel ? `Belege der Auswahl (${nSel})` : 'Alle Belege'} als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
+      <button class="btn pri" data-act="printAlle">📄 ${nSel ? `Belege der Auswahl (${nSel})` : 'Alle Belege'} als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button><button class="btn" data-act="lwDatei" title="Lohnausweis pro Person und Kalenderjahr (Aufbau Formular 11) für die Steuererklärung">🧾 Lohnausweise</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
     ${table('az', [
       {key: 'person', label: 'Person', lh: `<input type="checkbox" class="azcb" data-act="azSelCb" data-azselalle aria-label="Alle auswählen" title="Alle angezeigten auswählen" ${alleSel ? 'checked' : ''}> Person`, v: r => pnameRev(r.p), h: r => `<input type="checkbox" class="azcb" data-act="azSelCb" data-azsel="${r.p.id}" aria-label="${esc(pname(r.p))} auswählen" ${sel.has(r.p.id) ? 'checked' : ''}> <a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>`},
       {key: 'fkt', label: 'Funktionen', kurz: 1, v: r => r.a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), h: r => `<span class="muted">${esc(r.a.pos.map(x => `${x.z.rolle || fname(x.z.funktionId)} (${idx.t[x.z.teamId]?.id || ''})`).join(', ').slice(0, 60))}</span>`},
@@ -3038,6 +3046,94 @@ V.auszahlung = () => {
     ], list.map(x => ({p: x.p, a: x.a})), {rowAttr: r => sel.has(r.p.id) ? 'class="azsel"' : '', foot: nSel ? {person: `${nSel} ausgewählt${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: totSel('brutto'), spesen: totSel('spesen'), ahv: totSel('ahv'), netto: totSel('netto')} : {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), netto: tot('netto')}})}
     <p class="hint">AHV/IV/EO/ALV ${chf(D.einstellungen.ahvSatz, 1)} % auf ${D.einstellungen.ahvBasis === 'lohn' ? 'dem Lohnanteil' : 'dem Bruttobetrag'}, wenn der Jahres-Lohnanteil über CHF ${chf0(D.einstellungen.ahvFreigrenze)} liegt oder bei der Person "AHV-pflichtig: ja" gesetzt ist. Einstellbar unter Einstellungen.${nSel ? ` <b>Auswahl aktiv:</b> CSV, PDFs, Zahlungsdatei TKB und Buchungen Bexio nehmen nur die ${nSel} ausgewählten Personen (Teamspesen in der Zahlungsdatei separat wählbar). Ohne Häkchen gelten alle.` : ''}${ft ? ` Mit Teamfilter: Personen mit einer Funktion in ${esc(tname(ft))}, Beträge pro Person über alle ihre Funktionen. Exporte und PDFs nehmen den Filter mit.` : ''}</p></div>`;
 };
+
+/* ---------- Lohnausweis (Aufbau Formular 11) pro Person und Kalenderjahr ----------
+   Kalenderjahr = 2. HJ der Vorsaison (Jan–Jun) + 1. HJ der laufenden Saison (Jul–Dez). Massgebend ist das Auszahlungsdatum, sonst das Halbjahr.
+   Ziffer 1/8 Lohnanteil, 9 AHV/ALV-Abzug, 11 Nettolohn, 13.2.3 Spesenanteil (Pauschalspesen). Teamspesen gehören nicht hinein. Beträge in ganzen Franken. */
+const lwNatJahr = (s, hj) => +String(s.id).slice(0, 4) + (hj === 'H2' ? 1 : 0);
+const lwJahr = (s, hj, pid) => { const b = s.belege?.[hj]?.[pid]; return b?.status === 'ausbezahlt' && b.datum ? +String(b.datum).slice(0, 4) : lwNatJahr(s, hj); };
+const lwJahre = () => [...new Set((D.saisons || []).flatMap(s => [lwNatJahr(s, 'H1'), lwNatJahr(s, 'H2')]))].filter(Boolean).sort((a, b) => b - a);
+const lwStdJahr = () => { const d = new Date(); return d.getMonth() < 3 ? d.getFullYear() - 1 : d.getFullYear(); };
+function lwDaten(pid, jahr){
+  const teile = [];
+  (D.saisons || []).forEach(s => ['H2', 'H1'].forEach(hj => { if (Math.abs(lwNatJahr(s, hj) - jahr) > 1 || lwJahr(s, hj, pid) !== jahr) return;
+    const a = abrechnung(s, pid, hj); if (a.brutto) teile.push({s, hj, a, aus: s.belege?.[hj]?.[pid]?.status === 'ausbezahlt'}); }));
+  const sum = k => Math.round(teile.reduce((x, t) => x + t.a[k], 0));
+  const lohn = sum('lohn'), spesen = sum('spesen'), ahv = sum('ahv');
+  return {teile, lohn, spesen, ahv, netto: lohn - ahv, offen: teile.filter(t => !t.aus).length,
+    von: teile.some(t => lwNatJahr(t.s, t.hj) === jahr && t.hj === 'H2') || !teile.some(t => t.hj === 'H1') ? `01.01.${jahr}` : `01.07.${jahr}`,
+    bis: teile.some(t => lwNatJahr(t.s, t.hj) === jahr && t.hj === 'H1') || !teile.some(t => t.hj === 'H2') ? `31.12.${jahr}` : `30.06.${jahr}`};
+}
+function lwPersonen(jahr){
+  const ids = new Set(); (D.saisons || []).forEach(s => { if (Math.abs(+String(s.id).slice(0, 4) - jahr) <= 1) s.zuordnungen.forEach(z => z.personId && ids.add(z.personId)); });
+  return [...ids].map(id => idx.p[id]).filter(Boolean).map(p => ({p, d: lwDaten(p.id, jahr)})).filter(x => x.d.teile.length).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
+}
+const lwMaengel = (p, d) => [!p.ahvNr && 'AHV-Nr. fehlt', !(p.adresse && p.ort) && 'Adresse fehlt', !p.geburtsdatum && 'Geburtsdatum fehlt', d.offen && 'nicht alles ausbezahlt'].filter(Boolean);
+function lwHTML(p, d, jahr){
+  const v = D.verein, E = D.einstellungen, entwurf = d.offen > 0, b = x => x ? chf0(x) : '';
+  const gd = p.geburtsdatum ? new Date(p.geburtsdatum).toLocaleDateString('de-CH') : '';
+  const fkt = [...new Set(d.teile.flatMap(t => t.a.pos.map(x => x.z.rolle || fname(x.z.funktionId))))].filter(Boolean).join(', ');
+  const herkunft = d.teile.map(t => `${t.s.name} ${HJk[t.hj]}`).join(' und ');
+  const bem = [`Entschädigung für nebenamtliche Tätigkeit im Verein${fkt ? ` (${fkt})` : ''}.`, d.spesen ? 'Ziffer 13.2.3: pauschaler Spesenanteil der Entschädigung.' : '', E.lwBemerkung || ''].filter(Boolean).join(' ');
+  const z = (nr, txt, wert, cls = '') => `<tr class="${cls}"><td class="lwnr">${nr}</td><td>${txt}</td><td class="lwbt">${wert}</td></tr>`;
+  const kb = x => `<span class="lwkb">${x ? '✕' : ''}</span>`;
+  return `<div class="lw">${entwurf ? '<div class="lwentwurf">Entwurf, noch nicht alles ausbezahlt</div>' : ''}
+    <div class="lwkopf"><div><b>Lohnausweis</b> – Certificat de salaire – Certificato di salario</div><div class="lwform">Aufbau Formular 11</div></div>
+    <div class="lwoben"><div class="lwfelder">
+      <div><span class="lwbu">A</span>${kb(1)} Lohnausweis &nbsp; <span class="lwbu">B</span>${kb(0)} Rentenbescheinigung</div>
+      <div><span class="lwbu">C</span>AHV-Nr. <b>${esc(p.ahvNr || '–')}</b> &nbsp; Geburtsdatum <b>${esc(gd || '–')}</b></div>
+      <div><span class="lwbu">D</span>Jahr <b>${jahr}</b> &nbsp; <span class="lwbu">E</span>von – bis <b>${d.von} – ${d.bis}</b></div>
+      <div><span class="lwbu">F</span>${kb(0)} Unentgeltliche Beförderung zwischen Wohn- und Arbeitsort</div>
+      <div><span class="lwbu">G</span>${kb(0)} Kantinenverpflegung / Lunch-Checks</div></div>
+      <div class="lwadr"><span class="lwbu">H</span><div>${esc(p.anrede || '')}<br><b>${esc(pname(p))}</b><br>${esc(p.adresse || '')}<br>${esc(`${p.plz || ''} ${p.ort || ''}`.trim())}</div></div></div>
+    <table class="lwt"><colgroup><col style="width:15mm"><col><col style="width:30mm"></colgroup><thead><tr><th></th><th></th><th class="lwbt">CHF</th></tr></thead><tbody>
+      ${z('1.', 'Lohn soweit nicht unter Ziffer 2–7 aufzuführen', b(d.lohn))}
+      ${z('2.', 'Gehaltsnebenleistungen &nbsp; 2.1 Verpflegung, Unterkunft · 2.2 Privatanteil Geschäftsfahrzeug · 2.3 Andere', '')}
+      ${z('3.', 'Unregelmässige Leistungen', '')}${z('4.', 'Kapitalleistungen', '')}${z('5.', 'Beteiligungsrechte gemäss Beiblatt', '')}${z('6.', 'Verwaltungsratsentschädigungen', '')}${z('7.', 'Andere Leistungen', '')}
+      ${z('8.', '<b>Bruttolohn total</b>', `<b>${chf0(d.lohn)}</b>`, 'lwsum')}
+      ${z('9.', 'Beiträge AHV/IV/EO/ALV/NBUV', d.ahv ? '– ' + chf0(d.ahv) : '')}
+      ${z('10.', 'Berufliche Vorsorge 2. Säule &nbsp; 10.1 Ordentliche Beiträge · 10.2 Beiträge für den Einkauf', '')}
+      ${z('11.', '<b>Nettolohn</b> (in die Steuererklärung übertragen)', `<b>${chf0(d.netto)}</b>`, 'lwsum')}
+      ${z('12.', 'Quellensteuerabzug', '')}
+      ${z('13.', 'Spesenvergütungen (nicht enthalten in Ziffer 1–7)', '', 'lwgr')}
+      ${z('13.1', 'Effektive Spesen &nbsp; 13.1.1 Reise, Verpflegung, Übernachtung · 13.1.2 Übrige', '')}
+      ${z('13.2', 'Pauschalspesen &nbsp; 13.2.1 Repräsentation · 13.2.2 Auto', '')}
+      ${z('13.2.3', 'Pauschalspesen: Übrige', b(d.spesen))}
+      ${z('13.3', 'Beiträge an die Weiterbildung', '')}
+      ${z('14.', 'Weitere Gehaltsnebenleistungen', '')}
+    </tbody></table>
+    <div class="lwbem"><span class="lwnr">15.</span><div><b>Bemerkungen</b><br>${esc(bem)}</div></div>
+    <div class="lwunten"><div><span class="lwbu">I</span>Ort und Datum<br><b>${esc(v.ort || '')}, ${esc(new Date().toLocaleDateString('de-CH'))}</b></div>
+      <div>Die Richtigkeit und Vollständigkeit bestätigt, inkl. genauer Anschrift und Telefonnummer des Arbeitgebers:<br><b>${esc(v.name || '')}</b>, ${esc([v.adresse, `${v.plz || ''} ${v.ort || ''}`.trim(), v.email].filter(Boolean).join(', '))}<div class="lwsig">Unterschrift${v.visum ? ': ' + esc(v.visum) : ''}</div></div></div>
+    <div class="lwfuss">Grundlage: Belege ${esc(herkunft)} · Beträge in Franken ohne Rappen · erstellt mit FCF Staff</div></div>`;
+}
+function lwPdf(liste, jahr, name){ if (!liste.length) return toast('Keine Lohnausweise'); pdfZeigen(liste.map(x => lwHTML(x.p, x.d, jahr)).join(''), name); }
+function lwDialog(){
+  if (src?.kind === 'sb' && src.mfaSperre) return toast('Zuerst mit 🔒 Freischalten entsperren (AHV-Nr. und Adressen)');
+  const jahre = lwJahre(); if (!jahre.length) return toast('Keine Saisons');
+  let jahr = jahre.includes(ui.lwJahr) ? ui.lwJahr : jahre.includes(lwStdJahr()) ? lwStdJahr() : jahre[0];
+  const sel = azSel(), weg = new Set(); let init = false;
+  const liste = () => { const l = lwPersonen(jahr); if (!init) { init = true; if (sel.size) l.forEach(x => !sel.has(x.p.id) && weg.add(x.p.id)); } return l; };
+  const body = () => { const l = liste(), ok = l.filter(x => !weg.has(x.p.id)), sum = k => chf0(ok.reduce((a, x) => a + x.d[k], 0)), mng = ok.filter(x => lwMaengel(x.p, x.d).length).length;
+    return `<div class="toolbar" style="flex-wrap:wrap;margin-bottom:8px"><label style="display:flex;gap:6px;align-items:center">Kalenderjahr <select data-lwjahr>${jahre.map(j => `<option ${j === jahr ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
+      <span class="hint">= 2. Halbjahr ${jahr - 1}/${String(jahr).slice(2)} + 1. Halbjahr ${jahr}/${String(jahr + 1).slice(2)}, nach Auszahlungsdatum</span></div>
+      <p><b>${ok.length} Lohnausweise</b> · Lohn ${sum('lohn')} · AHV ${sum('ahv')} · Netto ${sum('netto')} · Spesen ${sum('spesen')}${mng ? ` · <span class="neg">${mng} mit Hinweis</span>` : ''}${l.length > 1 ? ` · <a data-lwalle="${ok.length === l.length ? '0' : '1'}" style="cursor:pointer;text-decoration:underline">${ok.length === l.length ? 'alle abwählen' : 'alle wählen'}</a>` : ''}${sel.size ? ` · <b>vorgewählt: Auswahl aus der Liste</b>` : ''}</p>
+      <div class="tw" style="max-height:46vh"><table><thead><tr><th></th><th>Person</th><th>Zeitraum</th><th class="n">1. Lohn</th><th class="n">9. AHV</th><th class="n">11. Netto</th><th class="n">13.2.3 Spesen</th><th>Hinweis</th></tr></thead><tbody>
+      ${l.map(x => `<tr${weg.has(x.p.id) ? ' class="muted"' : ''}><td><input type="checkbox" class="azcb" data-lwweg="${x.p.id}" ${weg.has(x.p.id) ? '' : 'checked'}></td><td>${esc(pname(x.p))}</td><td>${x.d.von.slice(0, 6)}–${x.d.bis.slice(0, 6)}</td><td class="n">${chf0(x.d.lohn)}</td><td class="n">${x.d.ahv ? chf0(x.d.ahv) : '–'}</td><td class="n"><b>${chf0(x.d.netto)}</b></td><td class="n">${chf0(x.d.spesen)}</td><td>${lwMaengel(x.p, x.d).map(m => `<span class="tag ${m.startsWith('nicht') ? 'eins' : 'red'}">${m}</span>`).join(' ')}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Keine Auszahlungen in diesem Jahr</td></tr>'}</tbody></table></div>
+      <p class="hint">Ein Lohnausweis pro Person im Aufbau von Formular 11. Wer noch nicht alles ausbezahlt hat, bekommt den Vermerk «Entwurf». Bemerkung unter Ziffer 15 (z. B. genehmigtes Spesenreglement) unter Einstellungen → Verein. Die Datei enthält AHV-Nr. und Adressen: nicht per Mail verschicken.</p>`; };
+  dialog('Lohnausweise', `<div id="lwBox">${body()}</div>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn" value="csv">Liste CSV</button><button class="btn pri" value="pdf">📄 PDF erstellen</button>', rv => {
+    const ok = lwPersonen(jahr).filter(x => !weg.has(x.p.id)); ui.lwJahr = jahr;
+    if (rv === 'csv') download(`Lohnausweise_${jahr}.csv`, csv([['Jahr', 'Nachname', 'Vorname', 'AHV-Nr', 'Geburtsdatum', 'Adresse', 'PLZ', 'Ort', 'von', 'bis', 'Z1 Lohn', 'Z8 Bruttolohn', 'Z9 AHV/ALV', 'Z11 Nettolohn', 'Z13.2.3 Pauschalspesen', 'Hinweis']].concat(ok.map(({p, d}) => [jahr, p.nachname, p.vorname, p.ahvNr, p.geburtsdatum, p.adresse, p.plz, p.ort, d.von, d.bis, d.lohn, d.lohn, d.ahv, d.netto, d.spesen, lwMaengel(p, d).join(', ')]))), 'text/csv');
+    if (rv === 'pdf') setTimeout(() => lwPdf(ok, jahr, `Lohnausweise ${jahr}${ok.length === 1 ? ' ' + pname(ok[0].p) : ''}`), 0);
+  });
+  $('#dlg').style.width = 'min(980px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
+  const neu = () => { $('#lwBox').innerHTML = body(); };
+  $('#lwBox').addEventListener('change', e => { const t = e.target;
+    if ('lwjahr' in t.dataset) { jahr = +t.value; weg.clear(); init = false; return neu(); }
+    if ('lwweg' in t.dataset) { t.checked ? weg.delete(t.dataset.lwweg) : weg.add(t.dataset.lwweg); neu(); } });
+  $('#lwBox').addEventListener('click', e => { const a = e.target.closest('[data-lwalle]'); if (!a) return; e.preventDefault();
+    if (a.dataset.lwalle === '1') weg.clear(); else lwPersonen(jahr).forEach(x => weg.add(x.p.id)); neu(); });
+}
 
 /* ---------- Zahlungsdatei pain.001 (ISO 20022, Swiss Payment Standards, Version pain.001.001.09) für den Upload im E-Banking (z. B. TKB) ----------
    Ab 14.11.2026 nur noch v09 und strukturierte Adressen (mindestens Ort und Land). IBAN und Adressen sind privat: nur Admin/Geschäftsstelle nach 🔒 Freischalten. */
@@ -3395,7 +3491,7 @@ V.einstellungen = () => {
   return pageTop('Einstellungen & Daten', false) + `<div class="seg etabs" style="margin-bottom:14px">${tabs.map(([k, l]) => `<button class="${ui.einTab === k ? 'on' : ''}" data-act="einTab" data-id="${k}">${l}</button>`).join('')}</div>` +
     `<div class="grid2" data-etab="verein"><div class="card"><h2>Verein (für Belege)</h2><div class="form">
       ${fi('v.name', 'Vereinsname', v.name)}${fi('v.kurz', 'Kürzel', v.kurz)}${fi('v.adresse', 'Adresse', v.adresse)}${fi('v.plz', 'PLZ', v.plz)}${fi('v.ort', 'Ort', v.ort)}${fi('v.email', 'E-Mail', v.email)}${fi('v.iban', 'IBAN Vereinskonto (Zahlungsdatei)', v.iban ? ibanFormat(v.iban) : '')}
-      ${fi('v.visum', 'Visum / Unterschrift Verein', v.visum)}<label class="full">Zahlungshinweis auf Beleg<textarea data-set="v.zahlungshinweis">${esc(v.zahlungshinweis)}</textarea></label></div></div>
+      ${fi('v.visum', 'Visum / Unterschrift Verein', v.visum)}<label class="full">Zahlungshinweis auf Beleg<textarea data-set="v.zahlungshinweis">${esc(v.zahlungshinweis)}</textarea></label><label class="full">Lohnausweis Ziffer 15, Bemerkung (z. B. «Spesenreglement vom Kanton TG genehmigt am …»)<textarea data-set="e.lwBemerkung">${esc(E.lwBemerkung || '')}</textarea></label></div></div>
     <div class="card"><h2>Sozialversicherung & Ansätze</h2><div class="form">
       ${fi('e.ahvSatz', 'AHV/IV/EO/ALV Abzug %', E.ahvSatz, 'number')}${fi('e.ahvFreigrenze', 'Freigrenze Jahres-Lohn CHF', E.ahvFreigrenze, 'number')}
       <label>Basis AHV-Abzug<select data-set="e.ahvBasis"><option value="total" ${E.ahvBasis === 'total' ? 'selected' : ''}>Bruttobetrag (wie Excel)</option><option value="lohn" ${E.ahvBasis === 'lohn' ? 'selected' : ''}>nur Lohnanteil (ohne Spesen)</option></select></label>
@@ -4889,6 +4985,8 @@ document.addEventListener('click', e => {
       persist(); render(); },
     spImport: () => spImportStart(),
     painDatei: () => painDialog(),
+    lwDatei: () => lwDialog(),
+    lwMein: () => { const p = idx.p[src?.personId], j = +el.dataset.jahr; if (p) lwPdf([{p, d: lwDaten(p.id, j)}], j, `Lohnausweis ${j} ${pname(p)}`); },
     hilfeLink: () => hilfeLink(id),
     hilfePdf: () => hilfePdf(id),
     azSelCb: () => {},
