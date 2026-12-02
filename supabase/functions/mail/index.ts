@@ -1,5 +1,5 @@
 // Allgemeiner Mailversand der App FCF Staff.
-// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'material_abgabe' | 'anmeldung', ...}
+// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'material_abgabe' | 'anmeldung' | 'defekt', ...}
 // Jeder Typ prüft selbst, wer senden darf, und sucht die Empfänger serverseitig (keine freien Adressen vom Browser).
 // Neue Mailarten: unten in TYPEN einen Eintrag ergänzen.
 // Secrets: SMTP_PASS (Pflicht, Gmail-App-Passwort), optional SMTP_USER, SMTP_HOST, SMTP_PORT, SMTP_NAME.
@@ -151,8 +151,8 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const satz = aus ? `Deine Entschädigung für das ${HJT[halbjahr]} ${sn} wurde ausbezahlt${netto ? `: CHF ${chf(netto)} netto` : ""}${b?.datum ? ` am ${datum(b.datum)}` : ""}.`
       : `Dein Beleg für das ${HJT[halbjahr]} ${sn} ist bereit${netto ? ` (CHF ${chf(netto)} netto)` : ""}.`;
     return { an: t.an, personId, ref, betreff: `Dein Beleg ${HJT[halbjahr]} ${sn}`,
-      text: [`Hallo ${t.vorname}`, "", satz, "Den Beleg findest du in der App unter «Meine Belege» (als PDF speicherbar).", "", appLink(origin), "", "Sportliche Grüsse", ab].join("\n"),
-      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>Den Beleg findest du in der App unter «Meine Belege» (als PDF speicherbar).</p>${knopf(appLink(origin), "Meine Belege")}`, ab) };
+      text: [`Hallo ${t.vorname}`, "", satz, "Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).", "", appLink(origin), "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).</p>${knopf(appLink(origin), "Meine Dokumente")}`, ab) };
   } },
 
   // Rückmeldung aus der App (Fehler, Vorschlag, Frage) an alle aktiven Admins. Jede Rolle darf senden, max. 10 pro Stunde.
@@ -214,6 +214,32 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
         <p>${esc(kosten)}${b0.text ? `<br>Bemerkung: ${esc(b0.text)}` : ""}</p><p>Die Quittung mit Foto ist als PDF angehängt.</p>${knopf(appLink(origin), "Teambudget ansehen")}`, ab),
       anhaenge: pdf ? [{ filename: `Quittung_Material_${String(b0.datum || "").slice(0, 10)}_${String(tn).replace(/[^A-Za-z0-9]+/g, "_")}.pdf`, content: pdf, encoding: "base64", contentType: "application/pdf" }] : [] };
   } },
+  // Defekt melden: an «Betreiber der Anlage» oder «Materialwart». Empfänger nur aus einstellungen.data.einstellungen.defekt (Admin pflegt sie), Foto im Anhang, Absender in Kopie. Max. 20 pro Stunde.
+  defekt: { rollen: ["admin", "sportchef", "trainer", "funktionaer", "geschaeftsstelle"], bauen: async ({ db, body, info, verein, ein }) => {
+    const ziel = body.ziel === "anlage" || body.ziel === "material" ? body.ziel as "anlage" | "material" : "";
+    if (!ziel) throw new Fehler(400, "Bitte wählen, an wen die Meldung geht");
+    const g = ein.einstellungen?.defekt?.[ziel] || {}, gname = String(g.name || (ziel === "anlage" ? "Betreiber der Anlage" : "Materialwart FC Frauenfeld"));
+    const an = [...new Set((Array.isArray(g.an) ? g.an : []).map((x: any) => String(x?.email || "").trim().toLowerCase()).filter((m: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)))];
+    if (!an.length) throw new Fehler(422, `Für «${gname}» ist noch niemand eingetragen (Admin: Einstellungen › Mailversand)`);
+    const seit = new Date(Date.now() - 3600_000).toISOString();
+    const { count } = await db.from("mail_log").select("zeit", { count: "exact", head: true }).eq("typ", "defekt").eq("von", info.email).gte("zeit", seit);
+    if ((count || 0) >= 20) throw new Fehler(429, "Zu viele Meldungen in kurzer Zeit. Bitte später nochmals.");
+    const kurz = (v: unknown, n = 200) => String(v ?? "").trim().slice(0, n);
+    const material = kurz(body.material, 80) || "Material", ort = kurz(body.ort, 120), text = kurz(body.text, 3000), ab = kurz(body.absender, 80) || info.email;
+    let team = ""; if (body.teamId) { const { data: t } = await db.from("teams").select("name").eq("id", kurz(body.teamId, 40)).maybeSingle(); team = t?.name || ""; }
+    const anhaenge: Mail["anhaenge"] = [];
+    const bild = String(body.bild || ""), m = bild.match(/^data:(image\/(png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (bild && !m) throw new Fehler(400, "Foto nicht lesbar");
+    if (m) { if (m[3].length > 6_000_000) throw new Fehler(413, "Foto ist zu gross"); anhaenge.push({ filename: `defekt_${new Date().toISOString().slice(0, 10)}.${m[2] === "jpeg" ? "jpg" : m[2]}`, content: m[3], encoding: "base64", contentType: m[1] }); }
+    const jetzt = new Date().toLocaleString("de-CH", { timeZone: "Europe/Zurich", dateStyle: "medium", timeStyle: "short" });
+    const zeilen: [string, string][] = [["Was", material], ["Wo", ort || "–"], ["Team", team || "–"], ["Gemeldet", `${jetzt} von ${ab}`]];
+    return { an: an.join(", "), cc: info.email, ref: ziel, anhaenge, betreff: `Defekt gemeldet: ${material}${ort ? " · " + ort : ""}`,
+      text: ["Guten Tag", "", `${ab} hat in der App FCF Staff einen Defekt gemeldet.`, "", ...zeilen.map(([k, v]) => `${k}: ${v}`), text ? `Beschreibung: ${text}` : "", m ? "Das Foto ist angehängt." : "Kein Foto.", "", `Rückfragen bitte direkt an ${ab} (Antworten geht an ${info.email}).`, "", "Sportliche Grüsse", `${ab}, ${verein}`].join("\n"),
+      html: rahmen(`<p>Guten Tag</p><p>${esc(ab)} hat in der App FCF Staff einen Defekt gemeldet.</p>
+        <table style="border-collapse:collapse;font-size:14px">${zeilen.map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#555">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
+        ${text ? `<div style="border-left:3px solid #d61f2c;padding:6px 12px;margin:12px 0;white-space:pre-wrap">${esc(text)}</div>` : ""}<p>${m ? "Das Foto ist angehängt." : "Es wurde kein Foto mitgeschickt."}</p>
+        <p style="color:#555">Rückfragen bitte direkt an ${esc(ab)}: «Antworten» geht an ${esc(info.email)}.</p>`, `${ab}, ${verein}`) };
+  } },
   // Mitglieder-Anmeldung: Rückfrage oder Begrüssung an die angemeldete Person (und Kontaktperson bei unter 18). Admin und Geschäftsstelle, Text von ihnen.
   anmeldung: { rollen: ["admin", "geschaeftsstelle"], bauen: async ({ db, body, info, verein }) => {
     const id = String(body.id || ""), art = body.art === "willkommen" ? "willkommen" : "rueckfrage";
@@ -254,7 +280,7 @@ Deno.serve(async (req) => {
     catch (err) { const m = String((err as Error)?.message || err); throw new Fehler(502, /534|535|Invalid login|Username and Password/i.test(m) ? "Gmail lehnt die Anmeldung ab: Im Secret SMTP_PASS muss ein Gmail-App-Passwort stehen (nicht das normale Passwort)." : "Mailserver: " + m); }
     await mail.nachher?.();
     await db.from("mail_log").insert({ typ, an: mail.an, cc: mail.cc || null, personId: mail.personId || null, betreff: mail.betreff, von: info.email, ok: true, ref: mail.ref || null });
-    const still = ["feedback", "material_abgabe"].includes(typ);
+    const still = ["feedback", "material_abgabe", "defekt"].includes(typ);
     return antwort(200, { ok: true, an: mail.personId || still ? undefined : mail.an, cc: still ? "" : mail.cc || "", anzahl: mail.an.split(",").filter(Boolean).length });
   } catch (err) {
     const f = err instanceof Fehler ? err : new Fehler(500, String((err as Error)?.message || err));
