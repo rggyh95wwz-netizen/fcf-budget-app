@@ -1228,7 +1228,7 @@ const NAV = [
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand (nur lesen)'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
 const TRAINER_VIEWS = ['mein', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
-const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Belege', personen: 'Mein Profil'};
+const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['mein', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
@@ -1263,7 +1263,7 @@ function navListeRoh(){
   return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
-const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Belege']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen'], ['spesen', 'Spesen'], ['auszahlung', 'Auszahlung']]};
+const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Dokumente']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen'], ['spesen', 'Spesen'], ['auszahlung', 'Auszahlung']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
@@ -2443,7 +2443,7 @@ const HILFE = [
     '«📄 PDF erstellen» macht ein PDF mit einer Seite pro Person im Aufbau von Formular 11. «Liste CSV» ist die Übersicht für den Treuhänder.',
     'img:hilfe/lohnausweis_2_pdf.png|So sieht ein Lohnausweis aus (Beispiel mit erfundenen Daten)',
     'Ist bei einer Person noch nicht alles ausbezahlt, steht «Entwurf» darauf. Erst verteilen, wenn alles ausbezahlt ist (in der Regel im Januar für das Vorjahr).',
-    'Teamspesen gehören nicht in den Lohnausweis, sie sind Vereinsaufwand. Lohnausweise enthalten AHV-Nr. und Adresse: nicht per Mail verschicken. Trainer holen ihren eigenen Lohnausweis unter «Meine Belege».']],
+    'Teamspesen gehören nicht in den Lohnausweis, sie sind Vereinsaufwand. Lohnausweise enthalten AHV-Nr. und Adresse: nicht per Mail verschicken. Trainer holen ihren eigenen Lohnausweis selbst unter «Meine Dokumente».']],
   ['belegezip', '🗜', 'Belege als ZIP', 'auszahlung', 'Alle Belege eines Halbjahres in einer Datei', [
     'Unter «Auszahlung & Belege» Saison und Halbjahr wählen. Mit Teamfilter, Sportchef-Filter oder Häkchen bei den Personen kannst du eingrenzen. Ohne Filter kommt alles.',
     'Auf «🗜 Belege als ZIP» tippen (Admin und Geschäftsstelle, nach 🔒 Freischalten).',
@@ -2560,13 +2560,17 @@ const HILFE_TR = [
   ['erfassung', '✎', 'Meine Einsätze', 'erfassung', 'Trainings und Spiele', [
     'Die Trainings und Spiele kommen meistens aus der NDS (J+S).',
     'Prüfe, ob die Zahl stimmt. Stimmt etwas nicht? Melde dich beim Sportchef.']],
-  ['auszahlung', '₣', 'Meine Belege', 'auszahlung', 'Dein Geld pro Halbjahr', [
-    'Hier siehst du alle deine Auszahlungen, pro Halbjahr eine Zeile.',
-    '«Beleg / PDF» zeigt den Beleg. Mit «📄 PDF» öffnest oder speicherst du ihn als PDF.',
-    'Ist das Geld ausbezahlt, steht «ausbezahlt». Oft bekommst du dazu eine Mail.',
-    'Für die Steuererklärung: Unten bei «Lohnausweis» gibt es pro Kalenderjahr einen Lohnausweis über alle deine Entschädigungen. Den Nettolohn (Ziffer 11) überträgst du in die Steuererklärung. Solange noch nicht alles ausbezahlt ist, steht «Entwurf» darauf.']],
+  ['auszahlung', '📥', 'Meine Dokumente', 'auszahlung', 'Belege, Lohnausweis und Quittungen herunterladen', [
+    'Menü «Meine Dokumente» (am Handy unten «Dokumente»). Hier liegen alle PDFs, die dich betreffen.',
+    'Oben das Jahr wählen. Darunter siehst du nur die Dokumente dieses Jahres, getrennt nach Art.',
+    '₣ Auszahlungen: pro Halbjahr ein Beleg mit Brutto, AHV/ALV-Abzug und Nettobetrag. «Ansehen» zeigt ihn in der App, «📄 PDF» öffnet oder speichert ihn.',
+    '🧾 Lohnausweis: pro Kalenderjahr einer über alle deine Entschädigungen. Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt.',
+    '🧾 Teamspesen: die eingereichten Spesenabrechnungen deiner Teams, mit Status (eingereicht, freigegeben, ausbezahlt).',
+    '📦 Materialquittungen: was der Materialchef deinen Teams abgegeben hat.',
+    '«🗜 … als ZIP» lädt alle Dokumente des gewählten Jahres auf einmal herunter. Die Dateien heissen Datum_Art_Name.pdf, z. B. 20260131_Entschaedigung_Muster_Anna.pdf. Am iPhone landet das ZIP in der App «Dateien», ein Tipp darauf entpackt es.',
+    'Belege und Lohnausweis enthalten deine IBAN und AHV-Nummer. Gut aufbewahren und nur an die Steuerverwaltung weitergeben.']],
   ['lohnausweis', '🧾', 'Mein Lohnausweis', 'auszahlung', 'Für die Steuererklärung', [
-    'Unter «Belege» ganz unten bei «Lohnausweis» auf das Jahr tippen, z. B. «🧾 Lohnausweis 2026». Es öffnet sich ein PDF zum Speichern oder Drucken.',
+    'In «Meine Dokumente» oben das Jahr wählen, dann beim Lohnausweis auf «📄 PDF» tippen. Es öffnet sich ein PDF zum Speichern oder Drucken.',
     'Der Lohnausweis fasst alle Entschädigungen eines Kalenderjahres zusammen (Januar bis Juni und Juli bis Dezember).',
     'In der Steuererklärung trägst du den Nettolohn aus Ziffer 11 ein. Ziffer 13.2.3 zeigt den pauschalen Spesenanteil.',
     'Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt. Warte dann, bis alles ausbezahlt ist (meist im Januar).',
@@ -2618,11 +2622,15 @@ const HILFE_ZWECK_TR = {
 "material": "Hält fest, welches Material der Verein hat und welches Team was bekommt.",
 "personenbudget": "Zeigt, wie viel du in der Saison voraussichtlich bekommst und wie das berechnet wird.",
 "erfassung": "Deine Trainings und Spiele bestimmen, wie viel du bekommst. Hier kannst du sie kontrollieren.",
-"auszahlung": "Hier findest du deine Abrechnungen. Den Beleg brauchst du zum Beispiel für die Steuererklärung.",
+"auszahlung": "Alle Dokumente, die dich betreffen, an einem Ort: Auszahlungsbelege, Lohnausweis, Teamspesen und Materialquittungen. Einzeln als PDF oder ein ganzes Jahr als ZIP, zum Beispiel für die Steuererklärung.",
 "personen": "Deine Kontakt- und Bankdaten. Ohne IBAN kann dir der Verein nichts auszahlen."
 };
 // Hilfe zeigt nur Themen, deren Menüpunkt die Person auch hat
 const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => id === v));
+// Themen zu Knöpfen, die nur Admin und Geschäftsstelle haben (Zahlungsdatei, Nachtrag, Lohnausweise, ZIP)
+const HILFE_NUR_FINANZ = ['zahlungen', 'nachtrag', 'lohnausweis', 'belegezip'];
+const hilfeFinanz = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src?.vorschau);
+const hilfeOk = (id, v) => hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
 /* Schritt «img:pfad|Bildtext» zeigt ein Bild (antippen = gross) unter dem vorherigen Schritt, ohne eigene Nummer */
 const hilfeListe = schritte => { let h = '', offen = false;
   schritte.forEach(x => { x = String(x);
@@ -2631,7 +2639,7 @@ const hilfeListe = schritte => { let h = '', offen = false;
   return h + (offen ? '</li>' : ''); };
 /* Link teilen und PDF pro Hilfe-Thema */
 const hilfeTr = () => src?.kind === 'sb' && istTrainer();
-const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([, , , v]) => hilfeSichtbar(v)) : HILFE.filter(([id, , , v]) => hilfeSichtbar(v) && !(id === 'sportchef' && istVorstand()));
+const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v)) : HILFE.filter(([id, , , v]) => hilfeOk(id, v));
 const hilfeUrl = id => location.origin + location.pathname + '?hilfe=' + encodeURIComponent(id);
 const hilfeKnoepfe = id => `<button class="btn sm" data-act="hilfeLink" data-id="${id}" title="Link zu diesem Abschnitt kopieren, zum Senden">🔗 Link</button><button class="btn sm" data-act="hilfePdf" data-id="${id}" title="Diesen Abschnitt als PDF">📄 PDF</button>`;
 async function hilfeLink(id){
@@ -2659,12 +2667,12 @@ function hilfePdf(id){
 const hilfeZweck = (id, tr) => { const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id]; return z ? `<p class="hilfezweck"><b>Wofür?</b> ${esc(z)}</p>` : ''; };
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
-    const l = HILFE_TR.filter(([, , , v]) => hilfeSichtbar(v));
+    const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v));
     return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
       l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
         ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
   }
-  const l = HILFE.filter(([id, , , v]) => hilfeSichtbar(v) && !(id === 'sportchef' && istVorstand()));
+  const l = HILFE.filter(([id, , , v]) => hilfeOk(id, v));
   const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
   const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
     ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`).join('');
@@ -2713,7 +2721,7 @@ V.mein = () => {
       ${offen ? `<button class="btn pri gross" data-act="meinSpesen" data-id="${t.id}">📷 Spesen erfassen</button>` : `<button class="btn" data-act="meinSpesen" data-id="${t.id}">Ansehen</button>`}</div>`; }).join('') || '<p class="muted">Du bist keinem Team zugeordnet.</p>';
   const geld = `<div class="mein-zahl">CHF ${chf(a.netto)}</div><div class="hint">${esc(HJ[hj])} · ${a.brutto ? (bst === 'ausbezahlt' ? '<span class="tag pau">ausbezahlt</span>' : 'voraussichtlich, noch nicht ausbezahlt') : 'noch keine Einsätze erfasst'}</div>
     <div class="hint" style="margin-top:6px">Budget Saison ${esc(s.name)}: CHF ${chf0(bud)}</div>
-    <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="auszahlung">Alle Belege</button><button class="btn" data-act="nav" data-v="personenbudget">Mein Budget</button></div>`;
+    <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="auszahlung">📥 Meine Dokumente</button><button class="btn" data-act="nav" data-v="personenbudget">Mein Budget</button></div>`;
   const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
   return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${profil}${gsMeinKompakt(s)}
     <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('₣ Mein Geld', geld)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
@@ -2748,17 +2756,54 @@ function profSave(){
   v.iban = v.iban.replace(/\s+/g, '').toUpperCase();
   Object.assign(p, v); persist(); render(); toast('Profil gespeichert');
 }
+/* Trainer: «Meine Dokumente». Alle eigenen PDFs an einem Ort, einzeln oder pro Kalenderjahr als ZIP.
+   Entschädigung und Lohnausweis: nur die eigene Person. Teamspesen und Materialquittungen: die eigenen Teams der jeweiligen Saison. */
+function dokListe(pid){
+  const p = idx.p[pid], out = [], nm = zipPName(p);
+  const teamsVon = s => [...new Set((s.zuordnungen || []).filter(z => z.personId === pid).map(z => z.teamId))].filter(Boolean);
+  (D.saisons || []).forEach(s => ['H1', 'H2'].forEach(hj => { const a = abrechnung(s, pid, hj); if (!a.brutto) return; const b = s.belege?.[hj]?.[pid] || {}, aus = b.status === 'ausbezahlt';
+    out.push({k: `E|${s.id}|${hj}`, gruppe: 'ents', art: 'Entschaedigung', titel: `${s.name} · ${HJk[hj]}`, jahr: lwJahr(s, hj, pid), datum: b.datum || ntStdDatum(s, hj), person: nm, team: '', betrag: a.netto, status: aus ? 'ausbezahlt' : 'offen',
+      info: `Brutto ${chf(a.brutto)}${a.ahv ? ` · AHV/ALV −${chf(a.ahv)}` : ''}`, beleg: [pid, s.id, hj], pdf: () => belegHTML(s, pid, hj)}); }));
+  if (p) lwJahre().forEach(j => { const d = lwDaten(pid, j); if (!d.teile.length) return;
+    out.push({k: `L|${j}`, gruppe: 'lw', art: 'Lohnausweis', titel: `Lohnausweis ${j}`, jahr: j, datum: `${j}-12-31`, person: nm, team: '', betrag: d.netto, status: d.offen ? 'Entwurf' : 'definitiv', info: `Nettolohn ${chf0(d.netto)}`, pdf: () => lwHTML(p, d, j)}); });
+  (D.saisons || []).forEach(s => teamsVon(s).forEach(tid => ['H1', 'H2'].forEach(hj => { const a = spAbr(s, tid, hj); if (!a?.status || a.status === 'offen') return; const c = spCalc(s, tid, hj);
+    out.push({k: `T|${s.id}|${tid}|${hj}`, gruppe: 'spesen', art: 'Teamspesen', titel: `${tname(tid)} · ${s.name} · ${HJk[hj]}`, jahr: lwNatJahr(s, hj), datum: a.ausbezahltAm || a.eingereichtAm || ntStdDatum(s, hj), person: tname(tid), team: idx.t[tid]?.id || tid, betrag: c.auszahlung, status: SP_STATUS[a.status]?.[0] || a.status,
+      info: `${c.ein.length} ${c.ein.length === 1 ? 'Quittung' : 'Quittungen'}`, pdf: () => spesenHTML(s, tid, hj)}); })));
+  const meine = new Set((D.saisons || []).flatMap(s => teamsVon(s).map(t => s.id + '|' + t))), ges = new Set();
+  (D.matBuchungen || []).filter(b => b.typ === 'aus' && b.gruppe && meine.has(b.saison + '|' + b.teamId)).forEach(b => { if (ges.has(b.gruppe)) return; ges.add(b.gruppe);
+    const q = matQuittungDaten(b.gruppe); if (!q) return;
+    out.push({k: `M|${b.gruppe}`, gruppe: 'mat', art: 'Material', titel: `${q.team} · ${q.datum}`, jahr: +String(b.datum || '').slice(0, 4) || lwNatJahr({id: b.saison}, b.halbjahr), datum: b.datum, person: q.team, team: b.teamId, betrag: q.total, status: q.gratis ? 'Umlagerung' : 'Abgabe',
+      info: q.zeilen.slice(0, 3).map(z => `${z.menge} × ${z.name}`).join(', ') + (q.zeilen.length > 3 ? ' …' : ''), pdf: async () => matQuittungHTML(q, await matFotoUrl(q.b0.beleg))}); });
+  const namen = new Map();
+  out.sort((a, b) => zipDatum(b.datum).localeCompare(zipDatum(a.datum))).slice().reverse().forEach(e => {
+    const basis = `${zipDatum(e.datum)}_${e.art}_${zipTeil(e.person)}`, n = (namen.get(basis) || 0) + 1; namen.set(basis, n); e.name = `${basis}${n > 1 ? '_' + n : ''}.pdf`; });
+  return out;
+}
 function meineBelege(){
-  const pid = src?.personId;
-  const rows = D.saisons.flatMap(s => ['H1', 'H2'].map(hj => ({s, hj, a: abrechnung(s, pid, hj), b: s.belege?.[hj]?.[pid] || {}}))).filter(x => x.a.brutto)
-    .sort((x, y) => (y.s.id + y.hj).localeCompare(x.s.id + x.hj));
-  return pageTop('Meine Belege', false) + `<div class="card"><h2>Deine Auszahlungen <small>ein Beleg pro Halbjahr</small></h2>
-    ${rows.length ? `<div class="kartenliste">${rows.map(r => `<div class="kl-zeile"><div class="kl-haupt"><b>${esc(r.s.name)} · ${HJk[r.hj]}</b>
-      <div class="hint">Brutto ${chf(r.a.brutto)}${r.a.ahv ? ` · AHV/ALV −${chf(r.a.ahv)}` : ''} · ${r.b.status === 'ausbezahlt' ? `<span class="tag pau">ausbezahlt${r.b.datum ? ' ' + esc(new Date(r.b.datum).toLocaleDateString('de-CH')) : ''}</span>` : '<span class="tag">offen</span>'}</div></div>
-      <div class="kl-betrag">CHF ${chf(r.a.netto)}</div><button class="btn" data-act="beleg" data-id="${pid}" data-s="${r.s.id}" data-hj="${r.hj}">Beleg / PDF</button></div>`).join('')}</div>`
-      : '<p class="muted">Noch keine Auszahlungen. Sobald deine Einsätze erfasst sind, erscheint hier dein Beleg.</p>'}
-    <p class="hint">Der Betrag ist voraussichtlich, bis der Verein ausbezahlt hat. Fragen? Melde dich beim Sportchef.</p></div>${(() => { const js = lwJahre().filter(j => lwDaten(pid, j).teile.length);
-      return js.length ? `<div class="card"><h2>Lohnausweis <small>für die Steuererklärung</small></h2><p class="hint" style="margin-top:0">Pro Kalenderjahr ein Lohnausweis über alle deine Entschädigungen. Solange nicht alles ausbezahlt ist, steht «Entwurf» darauf.</p><div style="display:flex;gap:8px;flex-wrap:wrap">${js.map(j => `<button class="btn" data-act="lwMein" data-jahr="${j}">🧾 Lohnausweis ${j}</button>`).join('')}</div></div>` : ''; })()}`;
+  const pid = src?.personId, alle = dokListe(pid), jahre = [...new Set(alle.map(e => e.jahr))].filter(Boolean).sort((a, b) => b - a);
+  if (ui.dokJahr && ui.dokJahr !== 'alle' && !jahre.includes(+ui.dokJahr)) ui.dokJahr = '';
+  const jahr = ui.dokJahr || String(jahre[0] || 'alle'), l = alle.filter(e => jahr === 'alle' || e.jahr === +jahr);
+  const zeile = e => `<div class="kl-zeile"><div class="kl-haupt"><b>${esc(e.titel)}</b><div class="hint">${esc(e.info)} · <span class="tag ${['ausbezahlt', 'definitiv', 'freigegeben'].includes(e.status) ? 'pau' : ''}">${esc(e.status)}</span></div></div>
+    <div class="kl-betrag">CHF ${chf(e.betrag)}</div><div style="display:flex;gap:6px">${e.beleg ? `<button class="btn" data-act="beleg" data-id="${e.beleg[0]}" data-s="${e.beleg[1]}" data-hj="${e.beleg[2]}">Ansehen</button>` : ''}<button class="btn" data-act="dokPdf" data-k="${esc(e.k)}">📄 PDF</button></div></div>`;
+  const teil = (g, titel, sub, leer) => { const x = l.filter(e => e.gruppe === g); return x.length || leer ? `<div class="card"><h2>${titel} <small>${sub}</small></h2>${x.length ? `<div class="kartenliste">${x.map(zeile).join('')}</div>` : `<p class="muted">${leer}</p>`}</div>` : ''; };
+  return pageTop('Meine Dokumente', false) + `<div class="card dokkopf"><h2>⬇ Herunterladen <small>alle deine PDFs an einem Ort</small></h2>
+    <div class="toolbar" style="align-items:center"><label class="hint" style="display:flex;gap:6px;align-items:center">Jahr <select data-dokjahr>${jahre.map(j => `<option value="${j}" ${String(j) === jahr ? 'selected' : ''}>${j}</option>`).join('')}<option value="alle" ${jahr === 'alle' ? 'selected' : ''}>Alle Jahre</option></select></label>
+      <button class="btn pri" data-act="dokZip" ${l.length ? '' : 'disabled'}>🗜 ${l.length} ${l.length === 1 ? 'Dokument' : 'Dokumente'} als ZIP</button></div>
+    <p class="hint" style="margin-bottom:0">Das ZIP enthält alle Dokumente des Jahres als PDF: Auszahlungsbelege, Lohnausweis, Teamspesen-Abrechnungen und Materialquittungen deiner Teams. Belege und Lohnausweis enthalten deine IBAN und AHV-Nummer: gut aufbewahren und nur an die Steuerverwaltung weitergeben.</p></div>
+    ${teil('ents', '₣ Auszahlungen', 'ein Beleg pro Halbjahr', jahre.length ? 'Keine Auszahlung in diesem Jahr.' : 'Noch keine Auszahlungen. Sobald deine Einsätze erfasst sind, erscheint hier dein Beleg.')}
+    ${teil('lw', '🧾 Lohnausweis', 'für die Steuererklärung, pro Kalenderjahr', '')}
+    ${teil('spesen', '🧾 Teamspesen', 'eingereichte Abrechnungen deiner Teams', '')}
+    ${teil('mat', '📦 Materialquittungen', 'Material, das deine Teams bekommen haben', '')}
+    <p class="hint">Beträge sind voraussichtlich, bis der Verein ausbezahlt hat. Steht «Entwurf» auf dem Lohnausweis, ist noch nicht alles ausbezahlt. Fragen? Melde dich beim Sportchef.</p>`;
+}
+async function dokPdf(k){
+  const e = dokListe(src?.personId).find(x => x.k === k); if (!e) return toast('Dokument nicht gefunden');
+  try { pdfZeigen(await e.pdf(), e.name); } catch(err){ toast('PDF nicht möglich: ' + err.message); }
+}
+function dokZip(){
+  const pid = src?.personId, alle = dokListe(pid), jahre = [...new Set(alle.map(e => e.jahr))].sort((a, b) => b - a), jahr = ui.dokJahr || String(jahre[0] || 'alle');
+  const l = alle.filter(e => jahr === 'alle' || e.jahr === +jahr).sort((a, b) => a.name.localeCompare(b.name));
+  zipErstellen(null, '', l, `Dokumente_${zipTeil(zipPName(idx.p[pid]))}_${jahr === 'alle' ? 'alle' : jahr}`);
 }
 V.dashboard = () => {
   const s = S(); const zs = s.zuordnungen;
@@ -3275,19 +3320,19 @@ function zipDialog(){
   $('#dlg').style.width = 'min(820px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
   $('#zipBox').addEventListener('change', e => { const k = e.target.dataset.zipopt; if (!k) return; opt[k] = e.target.checked; $('#zipBox').innerHTML = body(); });
 }
-async function zipErstellen(s, hj, l){
+async function zipErstellen(s, hj, l, basis){
   if (!l.length) return toast('Keine Belege');
   const files = [], fehler = [], jetzt = new Date();
   for (let i = 0; i < l.length; i++) { const e = l[i]; toast(`ZIP: ${i + 1} von ${l.length} · ${e.name}`);
-    try { const data = e.pdf ? new Uint8Array(await (await pdfAusHTML(e.pdf())).arrayBuffer()) : await sbDatei(e.pfad);
+    try { const data = e.pdf ? new Uint8Array(await (await pdfAusHTML(await e.pdf())).arrayBuffer()) : await sbDatei(e.pfad);
       files.push({name: e.name, data, date: /^\d{4}-\d{2}-\d{2}/.test(String(e.datum || '')) ? new Date(String(e.datum).slice(0, 10) + 'T12:00:00') : jetzt}); }
     catch(err){ fehler.push(`${e.name}: ${err.message}`); } }
   const inhalt = csv([['Datei', 'Art', 'Person', 'Team', 'Datum', 'Betrag CHF', 'Status/Text']].concat(l.filter(e => !fehler.some(f => f.startsWith(e.name + ':'))).map(e => [e.name, e.art, e.person, e.team, String(e.datum || '').slice(0, 10), f2(e.betrag), e.status])));
   files.push({name: 'Inhalt.csv', data: new TextEncoder().encode(inhalt), date: jetzt});
   if (fehler.length) files.push({name: 'Fehler.txt', data: new TextEncoder().encode('Diese Belege konnten nicht geladen werden:\r\n' + fehler.join('\r\n')), date: jetzt});
   const blob = zipBlob(files), url = URL.createObjectURL(blob), stamp = jetzt.toISOString().slice(0, 16).replace(/\D/g, '').replace(/^(\d{8})/, '$1-');
-  const datei = `Belege_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}_${stamp}.zip`;
-  dialog('ZIP bereit', `<p style="font-size:15px;margin:0 0 6px"><b>${esc(datei)}</b></p><p class="hint" style="margin:0">${files.length - 1 - (fehler.length ? 1 : 0)} Belege, ${(blob.size / 1048576).toFixed(1)} MB.${fehler.length ? ` <span class="neg">${fehler.length} Belege konnten nicht geladen werden (siehe Fehler.txt).</span>` : ''}</p>`,
+  const datei = basis ? `${basis}_${stamp}.zip` : `Belege_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}_${stamp}.zip`;
+  dialog('ZIP bereit', `<p style="font-size:15px;margin:0 0 6px"><b>${esc(datei)}</b></p><p class="hint" style="margin:0">${files.length - 1 - (fehler.length ? 1 : 0)} ${basis ? (files.length - 1 - (fehler.length ? 1 : 0) === 1 ? 'Dokument' : 'Dokumente') : 'Belege'}, ${(blob.size / 1048576).toFixed(1)} MB.${fehler.length ? ` <span class="neg">${fehler.length} Belege konnten nicht geladen werden (siehe Fehler.txt).</span>` : ''}</p>`,
     `<button class="btn" value="cancel">Schliessen</button><a class="btn pri" href="${url}" download="${esc(datei)}" style="text-decoration:none">⬇ ZIP herunterladen</a>`);
   const dlg = $('#dlg'), alt = dlg.onclose; dlg.onclose = () => { alt?.(); setTimeout(() => URL.revokeObjectURL(url), 300000); };
 }
@@ -5246,6 +5291,8 @@ document.addEventListener('click', e => {
       if (!l.length) return toast('Keine offenen Personen mit geplantem Betrag');
       if (!await frage(`${l.length} offene Personen${ft ? ' in ' + tname(ft) : ''} mit dem geplanten Betrag übernehmen (total ${chf(l.reduce((a, x) => a + x.plan, 0))})? Einzelne kannst du danach noch ändern.`, 'Übernehmen')) return;
       l.forEach(x => ntSetzen(s, hj, x.p.id, {brutto: x.plan})); persist(); render(); toast(`${l.length} übernommen`); },
+    dokPdf: () => dokPdf(el.dataset.k),
+    dokZip: () => dokZip(),
     lwMein: () => { const p = idx.p[src?.personId], j = +el.dataset.jahr; if (p) lwPdf([{p, d: lwDaten(p.id, j)}], j, `Lohnausweis ${j} ${pname(p)}`); },
     hilfeLink: () => hilfeLink(id),
     hilfePdf: () => hilfePdf(id),
@@ -5345,6 +5392,7 @@ document.addEventListener('change', e => {
   }
   if (el.dataset.nt) { const s = S(), f = el.dataset.f; ntSetzen(s, ui.hj, el.dataset.nt, {[f]: f === 'datum' ? el.value : (el.value === '' ? '' : num(el.value))}); persist(); render(); return; }
   if ('ntdatum' in el.dataset) { ui.ntDatum = el.value; render(); return; }
+  if ('dokjahr' in el.dataset) { ui.dokJahr = el.value; render(); return; }
   if ('ntanteil' in el.dataset) { D.einstellungen.ntSpesenAnteil = el.value === '' ? '' : Math.max(0, Math.min(100, num(el.value))); persist(); render(); toast(el.value === '' ? 'Spesenanteil nach Funktion' : `Spesenanteil Nachtrag ${D.einstellungen.ntSpesenAnteil} %`); return; }
   if (el.dataset.beleg) { const s = S(); const b = (s.belege[ui.hj] ||= {})[el.dataset.beleg] ||= {}; b[el.dataset.f] = el.value; if (el.dataset.f === 'status' && el.value === 'ausbezahlt' && !b.datum) b.datum = new Date().toISOString().slice(0, 10); persist(); render(); return; }
   if (el.id === 'ccFiles') { if (el.files.length) ccLaden([...el.files]).catch(e => toast('Import fehlgeschlagen: ' + e.message)); return; }
