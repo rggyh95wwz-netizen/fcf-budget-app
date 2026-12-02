@@ -1259,11 +1259,11 @@ function navListe(){
   return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]) : nav;
 }
 function navListeRoh(){
-  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen']]]];
+  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['auszahlung', '₣', 'Auszahlung & Belege']]], ['System', [['hilfe', '?', 'Hilfe']]]];
   return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
-const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Belege']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen']]};
+const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Belege']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen'], ['spesen', 'Spesen'], ['auszahlung', 'Auszahlung']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
@@ -1661,7 +1661,7 @@ BM_PARAMS.push(...SP_PARAMS);
 const spAbr = (s, tid, hj) => (s.spesenAbr ||= []).find(a => a.teamId === tid && a.halbjahr === hj);
 const spAbrSet = (s, tid, hj) => spAbr(s, tid, hj) || (s.spesenAbr.push({teamId: tid, halbjahr: hj, status: 'offen'}), spAbr(s, tid, hj));
 const spStatus = (s, tid, hj) => spAbr(s, tid, hj)?.status || 'offen';
-const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef', 'vorstand'].includes(rolle());
+const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef', 'vorstand', 'geschaeftsstelle'].includes(rolle());
 const spMeineTeams = s => spLeitung() ? bmTeams(s).filter(t => scOk(t.id)) : [...new Set(s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean);
 const spEintraege = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && a.halbjahr === hj).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
 function spCalc(s, tid, hj){
