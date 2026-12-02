@@ -2035,7 +2035,7 @@ function matTeamStaff(saisonId, tid){
   const namen = [...ids].map(id => idx.p[id]).filter(Boolean).map(pname);
   return namen.length ? namen : [...new Set((src?.besetzung || []).filter(b => b.saisonId === saisonId && b.teamId === tid && b.personId).map(b => `${b.vorname || ''} ${b.nachname || ''}`.trim()))];
 }
-const matVonName = mail => { const m = String(mail || '').toLowerCase(), p = D.personen.find(x => String(x.email || '').toLowerCase() === m); return p ? pname(p) : String(mail || '').split('@')[0]; };
+const matVonName = mail => { const m = String(mail || '').toLowerCase().trim(); if (!m) return ''; const p = D.personen.find(x => String(x.email || '').toLowerCase() === m); return p ? pname(p) : String(mail || '').split('@')[0]; };
 function matQuittungDaten(gid){
   const bs = matGruppe(gid); if (!bs.length) return null;
   const b0 = bs[0], t = idx.t[b0.teamId], pos = D.budgetPositionen.find(p => p.id === b0.positionId), sname = D.saisons.find(x => x.id === b0.saison)?.name || b0.saison;
@@ -2415,6 +2415,7 @@ const HILFE = [
     'Die Liste zeigt pro Person Lohn, AHV, Netto und Spesen und warnt, wenn AHV-Nr., Adresse oder Geburtsdatum fehlen. Ist noch nicht alles ausbezahlt, steht «Entwurf» auf dem Lohnausweis. Häkchen in der Auszahlungsliste werden übernommen. «📄 PDF erstellen» macht ein PDF mit einer Seite pro Person, «Liste CSV» eine Übersicht für die Buchhaltung.',
     'img:hilfe/lohnausweis_2_pdf.png|So sieht ein Lohnausweis aus (Beispiel)',
     'Gibt es ein vom Kanton genehmigtes Spesenreglement, trägst du das unter Einstellungen → Verein bei «Lohnausweis Ziffer 15» ein. Es erscheint dann auf jedem Lohnausweis. Lohnausweise enthalten AHV-Nr. und Adresse: nicht per Mail verschicken. Trainer finden ihren eigenen Lohnausweis unter «Meine Belege».',
+    '«🗜 Belege als ZIP» (Admin und Geschäftsstelle, nach 🔒 Freischalten): alle Belege des gewählten Halbjahres in einer ZIP-Datei zum Archivieren oder für die Buchhaltung. Drin sind die Entschädigungen (PDF pro Person), die Teamspesen-Abrechnungen (PDF pro Team), die hochgeladenen Quittungen der Teamspesen und die Belege aus dem Materiallager. Dateiname: Datum_Art_Name, z. B. 20261210_Entschaedigung_Muster_Anna.pdf. Dazu kommt Inhalt.csv mit allen Beträgen. Teamfilter, Sportchef-Filter und Häkchen gelten.',
     'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
   ['zahlungen', '🏦', 'Zahlungsdatei TKB und Buchungen Bexio', 'auszahlung', 'Alle Auszahlungen auf einmal bezahlen und verbuchen', [
     'Einmal einrichten: Unter Einstellungen → Verein & Ansätze die «IBAN Vereinskonto (Zahlungsdatei)» eintragen. Von diesem Konto wird bezahlt.',
@@ -3031,7 +3032,7 @@ V.auszahlung = () => {
     <div class="toolbar">${searchBox('az')}<select data-qs="azTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${nSel ? `<span class="azselinfo"><b>${nSel} ausgewählt</b> <button class="btn sm" data-act="azSelLeer">Auswahl aufheben</button></span>` : '<span class="hint">Häkchen setzen, um nur einzelne Personen zu exportieren</span>'}<span class="sp"></span>
       <button class="btn" data-act="csvAuszahlung">Auszahlungsliste CSV${nSel ? ` (${nSel})` : ''}</button>
       <button class="btn" data-act="printListe">📄 Liste als PDF${nSel ? ` (${nSel})` : ''}</button>
-      <button class="btn pri" data-act="printAlle">📄 ${nSel ? `Belege der Auswahl (${nSel})` : 'Alle Belege'} als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button><button class="btn" data-act="lwDatei" title="Lohnausweis pro Person und Kalenderjahr (Aufbau Formular 11) für die Steuererklärung">🧾 Lohnausweise</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
+      <button class="btn pri" data-act="printAlle">📄 ${nSel ? `Belege der Auswahl (${nSel})` : 'Alle Belege'} als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button><button class="btn" data-act="zipDatei" title="Alle Belege dieses Halbjahres als ZIP (Datum_Art_Name)">🗜 Belege als ZIP</button><button class="btn" data-act="lwDatei" title="Lohnausweis pro Person und Kalenderjahr (Aufbau Formular 11) für die Steuererklärung">🧾 Lohnausweise</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
     ${table('az', [
       {key: 'person', label: 'Person', lh: `<input type="checkbox" class="azcb" data-act="azSelCb" data-azselalle aria-label="Alle auswählen" title="Alle angezeigten auswählen" ${alleSel ? 'checked' : ''}> Person`, v: r => pnameRev(r.p), h: r => `<input type="checkbox" class="azcb" data-act="azSelCb" data-azsel="${r.p.id}" aria-label="${esc(pname(r.p))} auswählen" ${sel.has(r.p.id) ? 'checked' : ''}> <a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>`},
       {key: 'fkt', label: 'Funktionen', kurz: 1, v: r => r.a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), h: r => `<span class="muted">${esc(r.a.pos.map(x => `${x.z.rolle || fname(x.z.funktionId)} (${idx.t[x.z.teamId]?.id || ''})`).join(', ').slice(0, 60))}</span>`},
@@ -3046,6 +3047,81 @@ V.auszahlung = () => {
     ], list.map(x => ({p: x.p, a: x.a})), {rowAttr: r => sel.has(r.p.id) ? 'class="azsel"' : '', foot: nSel ? {person: `${nSel} ausgewählt${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: totSel('brutto'), spesen: totSel('spesen'), ahv: totSel('ahv'), netto: totSel('netto')} : {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), netto: tot('netto')}})}
     <p class="hint">AHV/IV/EO/ALV ${chf(D.einstellungen.ahvSatz, 1)} % auf ${D.einstellungen.ahvBasis === 'lohn' ? 'dem Lohnanteil' : 'dem Bruttobetrag'}, wenn der Jahres-Lohnanteil über CHF ${chf0(D.einstellungen.ahvFreigrenze)} liegt oder bei der Person "AHV-pflichtig: ja" gesetzt ist. Einstellbar unter Einstellungen.${nSel ? ` <b>Auswahl aktiv:</b> CSV, PDFs, Zahlungsdatei TKB und Buchungen Bexio nehmen nur die ${nSel} ausgewählten Personen (Teamspesen in der Zahlungsdatei separat wählbar). Ohne Häkchen gelten alle.` : ''}${ft ? ` Mit Teamfilter: Personen mit einer Funktion in ${esc(tname(ft))}, Beträge pro Person über alle ihre Funktionen. Exporte und PDFs nehmen den Filter mit.` : ''}</p></div>`;
 };
+
+/* ---------- Alle Belege eines Halbjahres als ZIP (Dateiname Datum_ART_Name) ----------
+   Entschädigungen (PDF), Teamspesen-Abrechnungen (PDF), hochgeladene Quittungen der Teamspesen und Material-Belege (Originaldatei).
+   ZIP ohne Kompression (PDFs und Fotos sind schon komprimiert). */
+const ZIP_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const zipCrc = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = ZIP_CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipBlob(files){
+  const enc = new TextEncoder(), teile = [], zentral = []; let off = 0;
+  files.forEach(f => { const n = enc.encode(f.name), d = f.data, c = zipCrc(d), dt = f.date instanceof Date && !isNaN(f.date) ? f.date : new Date();
+    const zeit = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1), dat = ((Math.max(1980, dt.getFullYear()) - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+    const l = new DataView(new ArrayBuffer(30)); l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(6, 0x0800, true); l.setUint16(10, zeit, true); l.setUint16(12, dat, true); l.setUint32(14, c, true); l.setUint32(18, d.length, true); l.setUint32(22, d.length, true); l.setUint16(26, n.length, true);
+    const z = new DataView(new ArrayBuffer(46)); z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); z.setUint16(6, 20, true); z.setUint16(8, 0x0800, true); z.setUint16(12, zeit, true); z.setUint16(14, dat, true); z.setUint32(16, c, true); z.setUint32(20, d.length, true); z.setUint32(24, d.length, true); z.setUint16(28, n.length, true); z.setUint32(42, off, true);
+    teile.push(l, n, d); zentral.push(z, n); off += 30 + n.length + d.length; });
+  const gr = zentral.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, gr, true); e.setUint32(16, off, true);
+  return new Blob([...teile, ...zentral, e], {type: 'application/zip'});
+}
+const zipTeil = x => dateiTeil(String(x || '').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss')) || 'unbekannt';
+const zipDatum = x => { const d = String(x || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.replace(/-/g, '') : new Date().toISOString().slice(0, 10).replace(/-/g, ''); };
+const zipPName = p => p ? `${p.nachname || ''} ${p.vorname || ''}` : '';
+async function sbDatei(path){
+  const c = sbCfg(), t = await sbToken();
+  const r = await fetch(`${c.url}/storage/v1/object/authenticated/belege/${String(path).split('/').map(encodeURIComponent).join('/')}`, {headers: {apikey: c.key, Authorization: `Bearer ${t}`}});
+  if (!r.ok) throw new Error(r.status + ' ' + r.statusText); return new Uint8Array(await r.arrayBuffer());
+}
+/* Liste der Dateien (noch ohne Inhalt) */
+function zipEintraege(s, hj, opt){
+  const out = [], ft = ui.q.azTeam || '', teamOk = tid => (!ft || tid === ft) && scOk(tid), nm = pid => zipPName(idx.p[pid]);
+  if (opt.ents) azExport(s, hj).forEach(({p, a}) => { const b = s.belege[hj]?.[p.id] || {};
+    if (opt.nurAus && b.status !== 'ausbezahlt') return;
+    out.push({art: 'Entschaedigung', datum: b.datum, person: zipPName(p), team: [...new Set(a.pos.map(x => idx.t[x.z.teamId]?.id).filter(Boolean))].join(' '), betrag: a.netto, status: b.status || 'offen', pdf: () => belegHTML(s, p.id, hj)}); });
+  if (opt.spesen) (s.spesenAbr || []).filter(a => a.halbjahr === hj && a.status && a.status !== 'offen' && teamOk(a.teamId)).forEach(a => {
+    if (opt.nurAus && a.status !== 'ausbezahlt') return;
+    const c = spCalc(s, a.teamId, hj); out.push({art: 'Teamspesen', datum: a.ausbezahltAm || a.eingereichtAm, person: nm(a.empfaengerId) || tname(a.teamId), team: idx.t[a.teamId]?.id || a.teamId, betrag: c.auszahlung, status: a.status, pdf: () => spesenHTML(s, a.teamId, hj)}); });
+  if (opt.quitt && src?.kind === 'sb') (s.ausgaben || []).filter(a => a.halbjahr === hj && a.beleg && teamOk(a.teamId)).forEach(a =>
+    out.push({art: 'Quittung', datum: a.datum, person: matVonName(a.erfasstVon) || tname(a.teamId), team: idx.t[a.teamId]?.id || a.teamId, betrag: num(a.betrag), status: a.text || '', pfad: a.beleg}));
+  if (opt.mat && src?.kind === 'sb') { const ges = new Set(); (D.matBuchungen || []).filter(b => b.saison === s.id && b.halbjahr === hj && b.beleg && (!ft || !b.teamId || b.teamId === ft)).forEach(b => {
+    if (ges.has(b.beleg)) return; ges.add(b.beleg); const grp = b.gruppe ? (D.matBuchungen || []).filter(x => x.gruppe === b.gruppe) : [b];
+    out.push({art: 'Material', datum: b.datum, person: matVonName(b.erfasstVon) || 'Materiallager', team: b.teamId ? idx.t[b.teamId]?.id || b.teamId : '', betrag: grp.reduce((x, y) => x + num(y.betrag), 0), status: b.typ === 'ein' ? 'Einkauf' : b.typ === 'aus' ? 'Abgabe' : b.typ, pfad: b.beleg}); }); }
+  const namen = new Map();
+  out.sort((a, b) => zipDatum(a.datum).localeCompare(zipDatum(b.datum)) || a.art.localeCompare(b.art) || a.person.localeCompare(b.person, 'de')).forEach(e => {
+    const ext = e.pdf ? 'pdf' : (String(e.pfad).match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'bin').toLowerCase();
+    const basis = `${zipDatum(e.datum)}_${e.art}_${zipTeil(e.person)}`, n = (namen.get(basis) || 0) + 1; namen.set(basis, n);
+    e.name = `${basis}${n > 1 ? '_' + n : ''}.${ext}`; });
+  return out;
+}
+function zipDialog(){
+  if (src?.kind === 'sb' && src.mfaSperre) return toast('Zuerst mit 🔒 Freischalten entsperren (Belege enthalten IBAN und Adressen)');
+  const s = S(), hj = ui.hj, opt = ui.zipOpt ||= {ents: true, spesen: true, quitt: true, mat: true, nurAus: false};
+  const body = () => { const l = zipEintraege(s, hj, opt), n = k => l.filter(e => e.art === k).length;
+    const cb = (k, t) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-zipopt="${k}" ${opt[k] ? 'checked' : ''}> ${t}</label>`;
+    return `<div style="display:grid;gap:6px;margin-bottom:10px">${cb('ents', `Entschädigungen, ein PDF pro Person (${n('Entschaedigung')})`)}${cb('spesen', `Teamspesen-Abrechnungen, PDF pro Team (${n('Teamspesen')})`)}${src?.kind === 'sb' ? cb('quitt', `Quittungen zu den Teamspesen, Originaldatei (${n('Quittung')})`) + cb('mat', `Belege Materiallager (${n('Material')})`) : ''}${cb('nurAus', 'nur als «ausbezahlt» markierte Entschädigungen und Teamspesen')}</div>
+      <p><b>${l.length} Dateien</b>${azSel(s, hj).size ? ` · Entschädigungen nur Auswahl (${azSel(s, hj).size})` : ''}${ui.q.azTeam ? ` · nur ${esc(tname(ui.q.azTeam))}` : ''}${scAktiv() ? ' · Sportchef-Filter aktiv' : ''}</p>
+      <div class="tw" style="max-height:34vh"><table><thead><tr><th>Dateiname</th><th class="n">CHF</th></tr></thead><tbody>${l.slice(0, 300).map(e => `<tr><td style="font-family:ui-monospace,monospace;font-size:12px">${esc(e.name)}</td><td class="n">${chf(e.betrag)}</td></tr>`).join('') || '<tr><td colspan="2" class="muted">Keine Belege</td></tr>'}</tbody></table></div>
+      <p class="hint">Dateiname: Datum (JJJJMMTT, Auszahlungs- bzw. Belegdatum, sonst heute)_Art_Name. Dazu eine Datei Inhalt.csv mit allen Beträgen. PDFs werden in der App erstellt, das dauert etwa eine Sekunde pro Beleg. Die ZIP-Datei enthält IBAN und Adressen: nicht per Mail verschicken.</p>`; };
+  dialog(`Belege als ZIP · ${HJ[hj]} ${s.name}`, `<div id="zipBox">${body()}</div>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">🗜 ZIP erstellen</button>', rv => { if (rv === 'ok') setTimeout(() => zipErstellen(s, hj, zipEintraege(s, hj, opt)), 0); });
+  $('#dlg').style.width = 'min(820px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
+  $('#zipBox').addEventListener('change', e => { const k = e.target.dataset.zipopt; if (!k) return; opt[k] = e.target.checked; $('#zipBox').innerHTML = body(); });
+}
+async function zipErstellen(s, hj, l){
+  if (!l.length) return toast('Keine Belege');
+  const files = [], fehler = [], jetzt = new Date();
+  for (let i = 0; i < l.length; i++) { const e = l[i]; toast(`ZIP: ${i + 1} von ${l.length} · ${e.name}`);
+    try { const data = e.pdf ? new Uint8Array(await (await pdfAusHTML(e.pdf())).arrayBuffer()) : await sbDatei(e.pfad);
+      files.push({name: e.name, data, date: /^\d{4}-\d{2}-\d{2}/.test(String(e.datum || '')) ? new Date(String(e.datum).slice(0, 10) + 'T12:00:00') : jetzt}); }
+    catch(err){ fehler.push(`${e.name}: ${err.message}`); } }
+  const inhalt = csv([['Datei', 'Art', 'Person', 'Team', 'Datum', 'Betrag CHF', 'Status/Text']].concat(l.filter(e => !fehler.some(f => f.startsWith(e.name + ':'))).map(e => [e.name, e.art, e.person, e.team, String(e.datum || '').slice(0, 10), f2(e.betrag), e.status])));
+  files.push({name: 'Inhalt.csv', data: new TextEncoder().encode(inhalt), date: jetzt});
+  if (fehler.length) files.push({name: 'Fehler.txt', data: new TextEncoder().encode('Diese Belege konnten nicht geladen werden:\r\n' + fehler.join('\r\n')), date: jetzt});
+  const blob = zipBlob(files), url = URL.createObjectURL(blob), stamp = jetzt.toISOString().slice(0, 16).replace(/\D/g, '').replace(/^(\d{8})/, '$1-');
+  const datei = `Belege_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}_${stamp}.zip`;
+  dialog('ZIP bereit', `<p style="font-size:15px;margin:0 0 6px"><b>${esc(datei)}</b></p><p class="hint" style="margin:0">${files.length - 1 - (fehler.length ? 1 : 0)} Belege, ${(blob.size / 1048576).toFixed(1)} MB.${fehler.length ? ` <span class="neg">${fehler.length} Belege konnten nicht geladen werden (siehe Fehler.txt).</span>` : ''}</p>`,
+    `<button class="btn" value="cancel">Schliessen</button><a class="btn pri" href="${url}" download="${esc(datei)}" style="text-decoration:none">⬇ ZIP herunterladen</a>`);
+  const dlg = $('#dlg'), alt = dlg.onclose; dlg.onclose = () => { alt?.(); setTimeout(() => URL.revokeObjectURL(url), 300000); };
+}
 
 /* ---------- Lohnausweis (Aufbau Formular 11) pro Person und Kalenderjahr ----------
    Kalenderjahr = 2. HJ der Vorsaison (Jan–Jun) + 1. HJ der laufenden Saison (Jul–Dez). Massgebend ist das Auszahlungsdatum, sonst das Halbjahr.
@@ -4986,6 +5062,7 @@ document.addEventListener('click', e => {
     spImport: () => spImportStart(),
     painDatei: () => painDialog(),
     lwDatei: () => lwDialog(),
+    zipDatei: () => zipDialog(),
     lwMein: () => { const p = idx.p[src?.personId], j = +el.dataset.jahr; if (p) lwPdf([{p, d: lwDaten(p.id, j)}], j, `Lohnausweis ${j} ${pname(p)}`); },
     hilfeLink: () => hilfeLink(id),
     hilfePdf: () => hilfePdf(id),
