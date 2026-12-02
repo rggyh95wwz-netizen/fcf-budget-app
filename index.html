@@ -2375,7 +2375,7 @@ const CC_IMPORT_MAX_STD = 168;
 /* Pro Club-Corner-Export: Schlüssel, Name, was er liefert, Pflicht. Schiedsrichter ist optional (Qualifikation steht auch im Mitgliederverzeichnis). */
 const CC_DATEIEN = [['mv', 'Mitgliederverzeichnis', 'Club-Corner-ID, wer aktiv ist (Trainer, Funktionär, Schiri, Mini-Schiri), Adressen und Kontakte', true],
   ['tr', 'Trainer', 'AHV-Nr., IBAN, J+S-Diplom (Ansatz +10 pro Einheit), Team und Liga', true],
-  ['fk', 'Funktionäre', 'AHV-Nr. und IBAN der Funktionäre, alle Funktionen', true],
+  ['fk', 'Funktionäre', 'IBAN der Funktionäre, alle Funktionen (AHV-Nr. wird hier nicht übernommen)', true],
   ['sr', 'Schiedsrichter', 'nur Qualifikation mit Datum, steht schon im Mitgliederverzeichnis', false]];
 const ccStd = z => z ? Math.max(0, Math.floor((Date.now() - new Date(z).getTime()) / 36e5)) : null;
 /* Letzter Import einer Datei: gespeicherter Stand, sonst aus dem Verlauf (ältere Einträge kennen nur die Texte in arten) */
@@ -5127,7 +5127,7 @@ async function ccLaden(files){
       objs.forEach(({o}) => { const p = person(o); p.staff = true; p.hatT = true; p.ahvNr ||= get(o, 'AHV-Nummer'); p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.jsDiplom ||= get(o, 'Diplom'); const jd = jsDatum(get(o, 'J+S Diplom Datum')); if (jd && /J\+S/.test(get(o, 'Diplom'))) { const bis = `31.12.${jd.getFullYear() + 2}`; if (!p.jsBis || jsDatum(bis) > jsDatum(p.jsBis)) p.jsBis = bis; } p.rollen.add(`${get(o, 'Trainerfunktion')} ${get(o, 'Liga')} (${get(o, 'Teamname').replace('FC Frauenfeld', '').trim() || '–'})`); });
     } else if (h.includes('Funktionsbezeichnung')) {
       arten.push(`Funktionäre (${rows.length})`); typen.fk = rows.length;
-      objs.forEach(({o}) => { const p = person(o); p.staff = true; p.ahvNr ||= get(o, 'AHV-Nummer'); p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.rollen.add(get(o, 'Funktionsbezeichnung').replace(' - (clubcorner.ch)', '')); });
+      objs.forEach(({o}) => { const p = person(o); p.staff = true; p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.rollen.add(get(o, 'Funktionsbezeichnung').replace(' - (clubcorner.ch)', '')); });
     } else if (h.includes('(Einsatz-) Qualifikation')) {
       arten.push(`Schiedsrichter (${rows.length})`); typen.sr = rows.length;
       objs.forEach(({o}) => { const p = person(o); p.staff = true; p.hatS = true; p.rollen.add(`${get(o, '(Einsatz-) Qualifikation')} ab ${get(o, 'Gültig von')}`); });
