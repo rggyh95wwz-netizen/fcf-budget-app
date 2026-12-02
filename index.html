@@ -246,6 +246,13 @@ html.rail nav .brand div,html.rail nav .grp,html.rail nav .save{display:none}
 html.rail nav .brand .navtog{margin:0}
 html.rail nav a{justify-content:center;font-size:0;padding:10px 0;margin-bottom:2px}
 html.rail nav a span{font-size:18px}
+/* Symbole (Stil «Linie»): feine Linien, aktiv in Vereinsrot mit zarter Füllung */
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.ico.inl{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em}
+nav a>span:first-child{display:inline-flex;align-items:center;justify-content:center;width:22px;flex:none;color:var(--muted)}
+nav a.on>span:first-child,#apptabs a.on .ico,#appsheet .gr a.on .ico{color:var(--accent)}
+nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-opacity:.14}
+#apptabs a .ico,#appsheet .gr a .ico{width:24px;height:24px}
 #navtip{position:fixed;left:74px;background:#111;color:#fff;font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:60;pointer-events:none;display:none}
 #apptop,#apptabs,#appsheet{display:none}
 @media (max-width:800px),(display-mode:standalone) and (max-width:1100px){
@@ -1223,7 +1230,52 @@ function bars(items, legend){
     `<div class="bars">` + items.map(i => `<div class="row"><div class="lbl" title="${esc(i.l)}">${esc(i.l)}</div><div class="track"><div class="b b1" style="width:${i.a / max * 100}%"></div>${i.b !== undefined ? `<div class="b b2" style="width:${i.b / max * 100}%"></div>` : ''}</div><div class="val">${i.t ?? chf0(i.a)}</div></div>`).join('') + `</div>`;
 }
 
-/* ---------- Navigation ---------- */
+/* ---------- Symbole: eigene Linien-Icons (24×24), Schlüssel = Ansicht bzw. Hilfe-Thema ---------- */
+const ICONS = {
+  mein: 'M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5M10 20v-6h4v6',
+  dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  statistik: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
+  teamseite: 'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM5.3 11h13.4',
+  bewertung: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z',
+  teambudget: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8l3.3 2.4-1.3 3.9h-4l-1.3-3.9zM12 3v5M15.3 10.4l4.5-1.6M14 14.3l2.8 3.8M10 14.3l-2.8 3.8M8.7 10.4 4.2 8.8',
+  budgetmatrix: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
+  personenbudget: 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7zM3 20c0-3.3 2.7-6 6-6M17 13a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM17 15.5v3',
+  erfassung: 'M8 3.5h8v3H8zM6.5 5H5v15.5h14V5h-1.5M8.5 13l2.5 2.5 4.5-5',
+  spesen: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
+  auszahlung: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM6 10v4M18 10v4',
+  material: 'M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9',
+  ausstattung: 'M8 3 4 5.5 2.5 10l3 1.2V21h13V11.2l3-1.2L20 5.5 16 3c-.5 1.7-2 2.8-4 2.8S8.5 4.7 8 3z',
+  einloesen: 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2',
+  defekt: 'M14.5 4a4.5 4.5 0 0 0-4.2 6.1L4 16.4 7.6 20l6.3-6.3A4.5 4.5 0 0 0 20 9.5l-2.8 2.8-3-.5-.5-3L16.5 6A4.5 4.5 0 0 0 14.5 4z',
+  defekte: 'M8 3.5h8v3H8zM6.5 5H5v15.5h14V5h-1.5M9 11h6M9 15h6',
+  abmelden: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M10 13l4 4M14 13l-4 4',
+  personen: 'M12 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5',
+  teams: 'M6 21V3M6 4h12l-3 4.5 3 4.5H6',
+  funktionen: 'M4 9h9.5a5.5 5.5 0 1 1-5.5 5.5V12H4zM13.5 9 20 6v3',
+  anmeldungen: 'M10 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM3 21c0-3.9 3.1-7 7-7 1.4 0 2.6.4 3.7 1M18 14v6M15 17h6',
+  benutzer: 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7zM2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 13.8c2 .9 3.5 3 3.5 5.7',
+  einstellungen: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  hilfe: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
+  start: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM10 8.5v7l5.5-3.5z',
+  menue: 'M4 7h16M4 12h16M4 17h16',
+  sportchef: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM12 11.5v1',
+  zahlungen: 'M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18',
+  nachtrag: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM12 8v6M9 11h6',
+  lohnausweis: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
+  belegezip: 'M4 4h16v5H4zM5 9v11h14V9M10 13h4',
+  rueckmeldung: 'M4 5h16v11H9l-5 4z',
+  app: 'M7 3h10v18H7zM11 18h2',
+  mehr: 'M4 7h16M4 12h16M4 17h16',
+  reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5',
+  hell: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
+  dunkel: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
+  ueberblick: 'M5 4h14v16H5zM8.5 8h7M8.5 12h7M8.5 16h4',
+  vorschau: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z'
+};
+ICONS.gutschein = ICONS.einloesen;
+/* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
+const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken'], ['teamseite', '▣', 'Team-Seite'], ['bewertung', '⭐', 'Spielerbewertung']]],
   ['Budget planen', [['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen']]],
@@ -1276,7 +1328,7 @@ function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
     (src && spLeitung() ? `<div class="navsuche"><input type="search" id="sucheNav" list="sucheListe" placeholder="🔍 Person oder Team" aria-label="Suchen">${sucheDatalist()}</div>` : '') +
-    nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${l}</a>`).join('')).join('') +
+    nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${ui.view === id ? 'on' : ''}"><span>${ico(id, ic)}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}</div>`;
   const na = $('#nav a[data-v=anmeldungen]'); if (na && src?.anmOffen) na.insertAdjacentHTML('beforeend', `<span class="navcnt">${src.anmOffen}</span>`);
   renderAppNav(nav);
@@ -1290,13 +1342,13 @@ function renderAppNav(nav = navListe()){
   const besetzt = dirty || saving || conflict;
   top.innerHTML = `<img src="logo.png" alt=""><b>${esc(titel)}</b>${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
   const tabIds = tabs.map(t => t[0]);
-  $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id && !ui.sheet ? 'on' : ''}"><span>${ic}</span>${esc(l)}</a>`).join('') +
-    `<a data-act="appMehr" class="${ui.sheet || (!tabIds.includes(ui.view)) ? 'on' : ''}"><span>☰</span>Mehr</a>`;
+  $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id && !ui.sheet ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('') +
+    `<a data-act="appMehr" class="${ui.sheet || (!tabIds.includes(ui.view)) ? 'on' : ''}"><span>${ico('mehr', '☰')}</span>Mehr</a>`;
   const sh = $('#appsheet'); sh.classList.toggle('on', !!ui.sheet && !!src);
   if (!ui.sheet || !src) { sh.innerHTML = ''; return; }
   const dunkel = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-  const konto = [src.vorschau ? ['ansichtEnde', '👁', 'Vorschau beenden'] : null, feedbackMoeglich() ? ['feedback', '💬', 'Rückmeldung'] : null, ['reloadData', '↻', 'Neu laden'], ['theme', dunkel ? '☀' : '🌙', dunkel ? 'Hell' : 'Dunkel'], src.kind === 'sb' ? ['sbLogout', '⎋', 'Abmelden'] : src.kind === 'gh' ? ['ghLogout', '⎋', 'Abmelden'] : null].filter(Boolean);
-  sh.innerHTML = `<div><div class="h"></div>${nav.map(([g, its]) => `<div class="g">${esc(g)}</div><div class="gr">${its.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ic}</span>${esc(l)}</a>`).join('')}</div>`).join('')}
+  const konto = [src.vorschau ? ['ansichtEnde', ico('vorschau', '👁'), 'Vorschau beenden'] : null, feedbackMoeglich() ? ['feedback', ico('rueckmeldung', '💬'), 'Rückmeldung'] : null, ['reloadData', ico('reload', '↻'), 'Neu laden'], ['theme', dunkel ? ico('hell', '☀') : ico('dunkel', '🌙'), dunkel ? 'Hell' : 'Dunkel'], src.kind === 'sb' ? ['sbLogout', ico('logout', '⎋'), 'Abmelden'] : src.kind === 'gh' ? ['ghLogout', ico('logout', '⎋'), 'Abmelden'] : null].filter(Boolean);
+  sh.innerHTML = `<div><div class="h"></div>${nav.map(([g, its]) => `<div class="g">${esc(g)}</div><div class="gr">${its.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('')}</div>`).join('')}
     <div class="g">Konto</div><div class="gr">${konto.map(([a, ic, l]) => `<a data-act="${a}"><span>${ic}</span>${l}</a>`).join('')}</div>
     <div class="st">${esc(src.user || '')}${src.rolle ? ' · ' + (ROLLEN[src.rolle] || '') : ''}</div></div>`;
 }
@@ -2970,7 +3022,7 @@ function ueberblickZeigen(){
   $('#dlg').style.width = 'min(900px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
 }
 const ueberblickPdf = () => pdfZeigen(ueberblickHTML(), `FCF Staff Ueberblick ${new Date().toISOString().slice(0, 10)}`);
-const ueberblickKarte = () => ueberblickDarf() ? `<div class="card" id="h-ueberblick" style="scroll-margin-top:16px;border:2px solid var(--accent)"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">📋 FCF Staff auf einen Blick <small>Management Summary für den Vorstand</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="ueberblick">🔗 Link</button><button class="btn sm" data-act="ueberblickPdf">📄 PDF</button><button class="btn pri sm" data-act="ueberblick">Ansehen</button></div>
+const ueberblickKarte = () => ueberblickDarf() ? `<div class="card" id="h-ueberblick" style="scroll-margin-top:16px;border:2px solid var(--accent)"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico('ueberblick', '📋', true)} FCF Staff auf einen Blick <small>Management Summary für den Vorstand</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="ueberblick">🔗 Link</button><button class="btn sm" data-act="ueberblickPdf">📄 PDF</button><button class="btn pri sm" data-act="ueberblick">Ansehen</button></div>
   <p style="margin:0">Zwei Seiten zum Weitergeben: was die App dem Verein bringt, alle Funktionen, wer was sieht, Ablauf im Jahr und Datenschutz. Ideal für neue Vorstandsmitglieder oder als Beilage. «📄 PDF» erstellt die Datei zum Versenden.</p></div>` : '';
 /* Technische Dokumentation (docs/technik.html) für Entwickler: nur Admin. Eine Quelle für Webseite und PDF, jede section.tdoc = neue PDF-Seite */
 const technikDarf = () => src?.kind !== 'sb' || (istAdmin() && !src?.vorschau);
@@ -2986,16 +3038,16 @@ const technikKarte = () => technikDarf() ? `<div class="card" id="h-technik" sty
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
     const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v));
-    return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ic} ${esc(t)}</button>`).join('')}</div></div>` +
-      l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
+    return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ico(id, ic, true)} ${esc(t)}</button>`).join('')}</div></div>` +
+      l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
         ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
   }
   const l = HILFE.filter(([id, , , v]) => hilfeOk(id, v));
-  const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">${ic}</span>${esc(t)}</a>`).join('');
-  const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
+  const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center;color:var(--muted)">${ico(id, ic, true)}</span>${esc(t)}</a>`).join('');
+  const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
     ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`).join('');
   return pageTop('Hilfe', false) + `<div style="display:grid;grid-template-columns:minmax(180px,230px) 1fr;gap:16px;align-items:start" class="hilfegrid">
-    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${ueberblickDarf() ? `<a href="#h-ueberblick" onclick="event.preventDefault();document.getElementById('h-ueberblick').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:600"><span style="width:20px;text-align:center">📋</span>Auf einen Blick</a>` : ''}${menu}${technikDarf() ? `<a href="#h-technik" onclick="event.preventDefault();document.getElementById('h-technik').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">🛠</span>Technik (Entwickler)</a>` : ''}<div style="padding:8px 8px 2px;border-top:1px solid var(--line);margin-top:6px"><button class="btn sm" data-act="hilfePdf" style="width:100%">📄 Ganze Hilfe als PDF</button></div></nav><div>${ueberblickKarte()}${teile}${technikKarte()}
+    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${ueberblickDarf() ? `<a href="#h-ueberblick" onclick="event.preventDefault();document.getElementById('h-ueberblick').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:600"><span style="width:20px;text-align:center;color:var(--muted)">${ico('ueberblick', '📋', true)}</span>Auf einen Blick</a>` : ''}${menu}${technikDarf() ? `<a href="#h-technik" onclick="event.preventDefault();document.getElementById('h-technik').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">🛠</span>Technik (Entwickler)</a>` : ''}<div style="padding:8px 8px 2px;border-top:1px solid var(--line);margin-top:6px"><button class="btn sm" data-act="hilfePdf" style="width:100%">📄 Ganze Hilfe als PDF</button></div></nav><div>${ueberblickKarte()}${teile}${technikKarte()}
     ${feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen oder Ideen? Melde dich beim Admin.</p>'}</div></div>
     <style>@media (max-width:760px){.hilfegrid{grid-template-columns:1fr!important}.hilfegrid nav{position:static!important}}</style>`;
 };
