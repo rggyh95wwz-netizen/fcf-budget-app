@@ -5140,6 +5140,7 @@ function ccCard(){
     <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${li?.zeit ? `<b>Letzter Import:</b> ${esc(new Date(li.zeit).toLocaleString('de-CH', {dateStyle: 'medium', timeStyle: 'short'}))}, vor ${ccStdText(lstd)}${li.von ? ` von ${esc(li.von)}` : ''} · ${esc((li.arten || []).join(', '))} · ${li.neu || 0} neu, ${li.aktualisiert || 0} aktualisiert.` : '<b>Noch kein Import erfasst.</b>'} Empfohlen: mindestens einmal pro Woche. Ist der letzte Import älter als 7 Tage, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>${ccVerlaufHTML()}
     <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter; mehrere gleichzeitig möglich). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst (ein neueres J+S-Datum ist vorausgewählt). J+S gültig bis = Ende des zweiten Jahres nach der letzten Aus- oder Weiterbildung. Es wird nie etwas gelöscht.</p>
     <div class="toolbar"><input type="file" id="ccFiles" accept=".csv,text/csv" multiple>${x ? '<button class="btn" data-act="ccReset">Zurücksetzen</button>' : ''}</div>`;
+  if (src?.kind === 'sb' && src.mfaSperre) return head.replace(/<div class="toolbar"><input type="file" id="ccFiles"[^]*?<\/div>$/, '') + mfaSchloss('Der Import schreibt Adressen, IBAN und AHV-Nummern, darum ist er gesperrt.');
   if (!x) return head;
   const gef = x.res.map((r, i) => ({...r, i})).filter(r => r.p), neu = x.res.map((r, i) => ({...r, i})).filter(r => !r.p);
   const mitDiff = gef.filter(r => ccDiffs(r.p, r.c).length);
@@ -5158,6 +5159,7 @@ function ccCard(){
 }
 function ccApply(){
   const x = ui.cc; if (!x) return;
+  if (src?.kind === 'sb' && src.mfaSperre) return toast('Zuerst mit 🔒 Freischalten entsperren (Adressen, IBAN und AHV-Nummern)');
   const card = $('#ccCard'); let neuN = 0, upd = 0;
   const setze = (p, c, felder) => { felder.forEach(k => { p[k] = c[k]; }); if (c.ccId) p.ccId = c.ccId; p.ccRollen = c.rollen; };
   x.res.forEach((r, i) => {
