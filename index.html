@@ -2373,9 +2373,9 @@ function feedbackDialog(art = 'vorschlag'){
    Der Server (Funktion anmeldung, täglicher Lauf) mailt den Admins dann höchstens einmal pro Woche eine Erinnerung. */
 const CC_IMPORT_MAX_STD = 168;
 /* Pro Club-Corner-Export: Schlüssel, Name, was er liefert, Pflicht. Schiedsrichter ist optional (Qualifikation steht auch im Mitgliederverzeichnis). */
-const CC_DATEIEN = [['mv', 'Mitgliederverzeichnis', 'Club-Corner-ID, wer aktiv ist (Trainer, Funktionär, Schiri, Mini-Schiri), Adressen und Kontakte', true],
-  ['tr', 'Trainer', 'AHV-Nr., IBAN, J+S-Diplom (Ansatz +10 pro Einheit), Team und Liga', true],
-  ['fk', 'Funktionäre', 'IBAN der Funktionäre, alle Funktionen (AHV-Nr. wird hier nicht übernommen)', true],
+const CC_DATEIEN = [['mv', 'Mitgliederverzeichnis', 'Club-Corner-ID, wer aktiv ist (Trainer, Funktionär, Schiri, Mini-Schiri), Adressen und Kontakte', true, 'https://www.clubcorner.ch/vereine/1784/mitgliederverzeichnis'],
+  ['tr', 'Trainer', 'AHV-Nr., IBAN, J+S-Diplom (Ansatz +10 pro Einheit), Team und Liga', true, 'https://www.clubcorner.ch/vereine/1784/trainer'],
+  ['fk', 'Funktionäre', 'IBAN der Funktionäre, alle Funktionen (AHV-Nr. wird hier nicht übernommen)', true, 'https://www.clubcorner.ch/vereine/1784/funktionaere'],
   ['sr', 'Schiedsrichter', 'nur Qualifikation mit Datum, steht schon im Mitgliederverzeichnis', false]];
 const ccStd = z => z ? Math.max(0, Math.floor((Date.now() - new Date(z).getTime()) / 36e5)) : null;
 /* Letzter Import einer Datei: gespeicherter Stand, sonst aus dem Verlauf (ältere Einträge kennen nur die Texte in arten) */
@@ -2392,9 +2392,9 @@ const ccFehlend = () => CC_DATEIEN.filter(d => d[3] && !ccDateiStand(d[0])).map(
 function ccStatusHTML(){
   const zt = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
   return `<div class="tw" style="margin-bottom:12px"><table><thead><tr><th class="ns">Export aus Club Corner</th><th class="ns">Liefert</th><th class="ns">Letzter Import</th><th class="ns n">Zeilen</th><th class="ns">Status</th></tr></thead><tbody>
-    ${CC_DATEIEN.map(([k, name, liefert, pf]) => { const st = ccDateiStand(k), h = ccStd(st?.zeit);
+    ${CC_DATEIEN.map(([k, name, liefert, pf, url]) => { const st = ccDateiStand(k), h = ccStd(st?.zeit);
       const tag = !pf ? '<span class="tag">optional, nicht nötig</span>' : h === null ? '<span class="tag red">fehlt</span>' : h > CC_IMPORT_MAX_STD ? `<span class="tag red">⚠ ${ccStdText(h)}</span>` : `<span class="tag pau">✓ vor ${ccStdText(h)}</span>`;
-      return `<tr${pf ? '' : ' class="muted"'}><td><b>${name}</b></td><td style="white-space:normal">${liefert}</td><td>${st?.zeit ? esc(zt(st.zeit)) + (st.von ? ` <span class="muted">${esc(st.von)}</span>` : '') : '–'}</td><td class="n">${st?.n ?? ''}</td><td>${tag}</td></tr>`; }).join('')}
+      return `<tr${pf ? '' : ' class="muted"'}><td><b>${url ? `<a href="${url}" target="_blank" rel="noopener" title="In Club Corner öffnen">${name} ↗</a>` : name}</b></td><td style="white-space:normal">${liefert}</td><td>${st?.zeit ? esc(zt(st.zeit)) + (st.von ? ` <span class="muted">${esc(st.von)}</span>` : '') : '–'}</td><td class="n">${st?.n ?? ''}</td><td>${tag}</td></tr>`; }).join('')}
     </tbody></table></div>`;
 }
 const ccStdText = h => h === null ? '' : `${h} Std.${h >= 48 ? ` (${Math.floor(h / 24)} Tage)` : ''}`;
@@ -2731,7 +2731,7 @@ const HILFE = [
   ['einstellungen', '⚒', 'Einstellungen & Mailversand', 'einstellungen', 'Verein, Ansätze, Listen, Import, Mail, Daten', [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Club Corner Import, Mailversand, Daten.',
     'Club Corner Import, nötig sind drei Exporte (CSV): Mitgliederverzeichnis (Club-Corner-ID, wer aktiv ist, Adressen und Kontakte), Trainer (AHV-Nr., IBAN und J+S-Diplom der Trainer) und Funktionäre (IBAN und alle Funktionen, die AHV-Nr. der Funktionäre wird nicht übernommen). Der Export Schiedsrichter ist nicht nötig, die Qualifikation steht schon im Mitgliederverzeichnis.',
-    'So importierst du: Zuerst mit 🔒 «Freischalten» den Code aus der Authenticator-App eingeben, denn der Import schreibt Adressen, IBAN und AHV-Nummern. Dann alle drei Dateien zusammen wählen, die angehakten Änderungen prüfen und «Übernehmen» drücken. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst. Es wird nie etwas gelöscht.',
+    'So importierst du: Zuerst mit 🔒 «Freischalten» den Code aus der Authenticator-App eingeben, denn der Import schreibt Adressen, IBAN und AHV-Nummern. Die Namen in der Tabelle (z. B. «Trainer ↗») öffnen die Seite direkt in Club Corner, dort exportieren. Dann alle drei Dateien zusammen wählen, die angehakten Änderungen prüfen und «Übernehmen» drücken. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst. Es wird nie etwas gelöscht.',
     'Stand pro Export: Die Tabelle oben im Import-Tab zeigt pro Datei den letzten Import, wer ihn gemacht hat, die Anzahl Zeilen und den Status (grün mit Alter, rot ab 7 Tagen, «fehlt»). Darunter steht der Verlauf aller Imports mit Zeitpunkt und Abstand zum vorherigen Import.',
     'Wochenregel: Oben in jeder Ansicht steht klein, welcher der drei Exporte der älteste ist und wie viele Stunden er her ist (Worst Case). Ist einer älter als 7 Tage oder fehlt, wird der Balken rot mit «Jetzt importieren», und alle Admins und die Geschäftsstelle bekommen höchstens einmal pro Woche eine Erinnerung per Mail mit Link direkt zum Import. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
     'Listen & Saisons: unter «Zuständigkeit Sportchef» legst du pro Team fest, welcher Sportchef zuständig ist. Das steuert den Sportchef-Filter.',
