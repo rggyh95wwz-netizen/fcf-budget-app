@@ -2429,7 +2429,7 @@ const HILFE = [
     'Schnellster Weg: «📥 Auszahlungsliste importieren» und die damalige Liste als Excel oder CSV wählen. Die App findet die Kopfzeile und die Spalten (Name, Vorname, Brutto, Spesen, AHV, Netto, Datum) selbst. Stimmt eine Zuordnung nicht, oben die richtige Spalte wählen.',
     'img:hilfe/nachtrag_2_import.png|Import: Spalten prüfen, nicht gefundene Namen von Hand zuordnen',
     'Rot markiert: Betrag weicht vom Plan ab (zur Kontrolle) oder Name nicht gefunden. Nicht gefundene Namen in der Liste einer Person zuordnen oder auf «nicht übernehmen» lassen. Optional alle, die nicht in der Datei stehen, als «nicht aktiv» markieren.',
-    'Ohne Datei: In der Liste pro Person «✓ wie geplant» (Budgetbetrag), «nicht aktiv» (kein Geld in diesem Halbjahr) oder Brutto eintragen. Spesenanteil und AHV-Abzug werden vorgeschlagen und lassen sich überschreiben. «✓ Alle offenen wie geplant» erledigt alle angezeigten offenen Personen auf einmal, mit dem Teamfilter auch teamweise.',
+    'Ohne Datei: In der Liste pro Person «✓ wie geplant» (Budgetbetrag), «nicht aktiv» (kein Geld in diesem Halbjahr) oder Brutto eintragen. Spesenanteil (fest 25 % vom Brutto, oben in der Liste änderbar, leer = Anteil der Funktion) und AHV-Abzug werden vorgeschlagen und lassen sich pro Person überschreiben. «✓ Alle offenen wie geplant» erledigt alle angezeigten offenen Personen auf einmal, mit dem Teamfilter auch teamweise.',
     'img:hilfe/nachtrag_1_liste.png|Die Liste: grün erfasst, «nicht aktiv» grau, Fortschritt oben',
     'Wichtig: Den AHV-Abzug so eintragen, wie er damals wirklich abgezogen wurde. ↺ setzt eine Person zurück auf offen. «＋ Person» für jemanden, der Geld bekam, aber keine Funktion in der Saison hat.',
     'Nachträge erscheinen unter «Auszahlung & Belege» als ausbezahlt, im Beleg-PDF, im ZIP und im Lohnausweis. Sie kommen nicht in die Zahlungsdatei TKB und nicht in die Bexio-Buchungen, weil sie schon bezahlt und verbucht sind.']],
@@ -3100,12 +3100,14 @@ V.auszahlung = () => {
 const ntDarf = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src.vorschau);
 const ntSpalten = () => src?.kind !== 'sb' || !!src.bnOk;
 const ntStdDatum = (s, hj) => hjRange(s, hj)[1];
+/* Spesenanteil im Nachtrag: fest für alle (Standard 25 %), leer = Anteil der Funktion */
+const ntFixAnteil = () => { const v = D.einstellungen.ntSpesenAnteil; return v === undefined ? 0.25 : isSet(v) ? num(v) / 100 : null; };
 function ntPersonen(s, hj){
   const ids = new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId)); Object.keys(s.belege[hj] || {}).forEach(id => { const b = s.belege[hj][id]; if (isSet(b.brutto) || b.status === 'inaktiv') ids.add(id); });
   return [...ids].map(id => idx.p[id]).filter(Boolean).map(p => { const zs = s.zuordnungen.filter(z => z.personId === p.id), plan = zs.reduce((a, z) => a + budgetHJ(z, hj), 0);
     const anteil = plan > 0 ? zs.reduce((a, z) => a + budgetHJ(z, hj) * spesenAnteil(z) / 100, 0) / plan : (zs.length ? zs.reduce((a, z) => a + spesenAnteil(z), 0) / zs.length / 100 : 0);
-    const b = s.belege[hj]?.[p.id] || {}, st = b.status === 'inaktiv' ? 'inaktiv' : isSet(b.brutto) ? 'erfasst' : 'offen';
-    return {p, zs, plan: Math.round(plan * 20) / 20, anteil, b, st}; }).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
+    const b = s.belege[hj]?.[p.id] || {}, st = b.status === 'inaktiv' ? 'inaktiv' : isSet(b.brutto) ? 'erfasst' : 'offen', fix = ntFixAnteil();
+    return {p, zs, plan: Math.round(plan * 20) / 20, anteil: fix ?? anteil, b, st}; }).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
 }
 function ntAhv(s, pid, brutto, spesen){ const E = D.einstellungen; if (!ahvPflichtig(s, pid)) return 0; return r05((E.ahvBasis === 'lohn' ? brutto - spesen : brutto) * num(E.ahvSatz) / 100); }
 /* Werte setzen: brutto (Spesen und AHV werden vorgeschlagen), oder einzelne Felder */
@@ -3132,7 +3134,8 @@ V.nachtrag = () => {
     <p class="hint" style="margin-top:0">Für Halbjahre, die noch ausserhalb der App abgerechnet wurden. Pro Person: «✓ wie geplant» übernimmt den Betrag aus dem Budget, «nicht aktiv» heisst kein Geld in diesem Halbjahr, sonst Brutto eintragen (Spesenanteil und AHV werden vorgeschlagen und sind änderbar). Nachträge zählen für Belege und Lohnausweis, kommen aber nicht in die TKB-Datei und nicht in die Bexio-Buchungen, weil sie schon bezahlt und verbucht sind.</p>
     <div class="toolbar" style="flex-wrap:wrap">${searchBox('nt')}<select data-qs="ntTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
       <select data-qs="ntStatus" aria-label="Status"><option value="">Alle (${alle.length})</option><option value="offen" ${fs === 'offen' ? 'selected' : ''}>offen (${n('offen')})</option><option value="erfasst" ${fs === 'erfasst' ? 'selected' : ''}>erfasst (${n('erfasst')})</option><option value="inaktiv" ${fs === 'inaktiv' ? 'selected' : ''}>nicht aktiv (${n('inaktiv')})</option></select>
-      <label style="display:flex;gap:6px;align-items:center">Auszahlungsdatum <input type="date" data-ntdatum value="${esc(datum)}"></label><span class="sp"></span>
+      <label style="display:flex;gap:6px;align-items:center">Auszahlungsdatum <input type="date" data-ntdatum value="${esc(datum)}"></label>
+      <label style="display:flex;gap:6px;align-items:center" title="Fester Spesenanteil für alle Nachträge. Leer = Anteil der Funktion (Stammdaten → Funktionen)">Spesenanteil <input type="number" min="0" max="100" step="1" data-ntanteil value="${esc(ntFixAnteil() === null ? '' : Math.round(ntFixAnteil() * 100))}" placeholder="Funktion" style="width:76px"> %</label>${ok && alle.some(x => x.st === 'erfasst') ? '<button class="btn sm" data-act="ntAnteilAlle" title="Spesenanteil bei allen bereits erfassten Personen neu berechnen">auf alle Erfassten anwenden</button>' : ''}<span class="sp"></span>
       <button class="btn" data-act="ntImport" ${ok ? '' : 'disabled'}>📥 Auszahlungsliste importieren</button><button class="btn" data-act="ntAlleGeplant" ${ok ? '' : 'disabled'} title="Alle angezeigten offenen Personen mit dem geplanten Betrag übernehmen">✓ Alle offenen wie geplant</button><button class="btn" data-act="ntPerson" ${ok ? '' : 'disabled'}>＋ Person</button></div>
     <div class="ntfort"><div style="width:${alle.length ? Math.round(fertig / alle.length * 100) : 0}%"></div></div><p class="hint" style="margin:4px 0 10px"><b>${fertig} von ${alle.length} erledigt</b> · ${n('erfasst')} erfasst, ${n('inaktiv')} nicht aktiv, ${n('offen')} offen</p>
     ${table('nt', [
@@ -3192,7 +3195,7 @@ function ntImportDialog(datei, rows){
       ${ohne.filter(e => !manuell[e.zeile]).map(e => `<tr><td>${e.zeile}</td><td>${esc(e.nm)}</td><td><select data-ntpers="${e.zeile}"><option value="">– nicht übernehmen –</option>${pers.map(x => `<option value="${x.p.id}">${esc(pnameRev(x.p))}</option>`).join('')}</select></td><td class="n">${chf(e.brutto)}</td><td></td><td class="n">${isSet(e.ahv) ? chf(e.ahv) : ''}</td><td>${esc(e.datum)}</td></tr>`).join('')}
       ${alle.map(e => `<tr><td>${e.zeile}</td><td>${esc(e.nm)}</td><td>${esc(pname(idx.p[e.pid]))}</td><td class="n"><b>${chf(e.brutto)}</b></td><td class="n ${e.plan !== null && Math.abs(e.brutto - e.plan) > 0.5 ? 'neg' : 'muted'}">${e.plan === null ? '–' : chf(e.plan)}</td><td class="n">${isSet(e.ahv) ? chf(e.ahv) : '<span class="muted">Regel</span>'}</td><td>${esc(e.datum || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Keine Beträge erkannt. Spalten oben zuordnen.</td></tr>'}</tbody></table></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-ntinaktiv ${opt.inaktiv ? 'checked' : ''}> Wer noch offen ist und nicht in der Datei steht, als «nicht aktiv» markieren (${nichtDrin} Personen)</label>
-      <p class="hint">Fehlt in der Datei der AHV-Abzug, rechnet die App ihn nach der heutigen Regel. Fehlt der Spesenanteil, nimmt sie den Anteil der Funktion. Ohne Datum gilt das Auszahlungsdatum oben in der Liste. Alles bleibt danach in der Liste änderbar.</p>`; };
+      <p class="hint">Fehlt in der Datei der AHV-Abzug, rechnet die App ihn nach der heutigen Regel. Fehlt der Spesenanteil, nimmt sie den Anteil oben in der Liste (Standard 25 %). Ohne Datum gilt das Auszahlungsdatum oben in der Liste. Alles bleibt danach in der Liste änderbar.</p>`; };
   dialog(`Auszahlungsliste importieren · ${HJ[hj]} ${s.name}`, `<div id="ntBox">${body()}</div>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Übernehmen</button>', rv => {
     if (rv !== 'ok') return;
     const {treffer, ohne} = ntZuordnen(s, hj, rows, kopf, map); ohne.forEach(e => { if (manuell[e.zeile]) e.pid = manuell[e.zeile]; });
@@ -5232,6 +5235,9 @@ document.addEventListener('click', e => {
     lwDatei: () => lwDialog(),
     zipDatei: () => zipDialog(),
     ntImport: () => ntImport(),
+    ntAnteilAlle: async () => { const s = S(), hj = ui.hj, l = ntPersonen(s, hj).filter(x => x.st === 'erfasst'); if (!l.length) return;
+      const f = ntFixAnteil(); if (!await frage(`Spesenanteil bei ${l.length} erfassten Personen neu berechnen (${f === null ? 'nach Funktion' : Math.round(f * 100) + ' % vom Brutto'})? Der AHV-Abzug bleibt wie eingetragen.`, 'Neu berechnen')) return;
+      l.forEach(x => { x.b.spesen = r05(num(x.b.brutto) * x.anteil); }); persist(); render(); toast('Spesenanteil neu berechnet'); },
     ntPerson: () => ntPersonDialog(),
     ntGeplant: () => { const s = S(), r = ntPersonen(s, ui.hj).find(x => x.p.id === id); if (r?.plan) { ntSetzen(s, ui.hj, id, {brutto: r.plan}); persist(); render(); } },
     ntInaktiv: () => { ntSetzen(S(), ui.hj, id, {inaktiv: 1}); persist(); render(); },
@@ -5339,6 +5345,7 @@ document.addEventListener('change', e => {
   }
   if (el.dataset.nt) { const s = S(), f = el.dataset.f; ntSetzen(s, ui.hj, el.dataset.nt, {[f]: f === 'datum' ? el.value : (el.value === '' ? '' : num(el.value))}); persist(); render(); return; }
   if ('ntdatum' in el.dataset) { ui.ntDatum = el.value; render(); return; }
+  if ('ntanteil' in el.dataset) { D.einstellungen.ntSpesenAnteil = el.value === '' ? '' : Math.max(0, Math.min(100, num(el.value))); persist(); render(); toast(el.value === '' ? 'Spesenanteil nach Funktion' : `Spesenanteil Nachtrag ${D.einstellungen.ntSpesenAnteil} %`); return; }
   if (el.dataset.beleg) { const s = S(); const b = (s.belege[ui.hj] ||= {})[el.dataset.beleg] ||= {}; b[el.dataset.f] = el.value; if (el.dataset.f === 'status' && el.value === 'ausbezahlt' && !b.datum) b.datum = new Date().toISOString().slice(0, 10); persist(); render(); return; }
   if (el.id === 'ccFiles') { if (el.files.length) ccLaden([...el.files]).catch(e => toast('Import fehlgeschlagen: ' + e.message)); return; }
   if (el.dataset.liste) { D.einstellungen[el.dataset.liste] = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; persist(); render(); return; }
