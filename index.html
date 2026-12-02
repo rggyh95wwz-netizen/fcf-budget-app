@@ -361,6 +361,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .hilfepdf{padding:14mm 16mm 12mm;font:11pt/1.5 Inter,system-ui,sans-serif;color:#111;box-sizing:border-box}.hilfepdf .hpkopf{display:flex;gap:10px;align-items:center;border-bottom:2px solid #c8102e;padding-bottom:8px;margin-bottom:14px;font-size:10pt}.hilfepdf .hpkopf img{width:38px;height:auto}.hilfepdf .hpkopf span{color:#666}.hilfepdf .hplink{margin-left:auto;font-size:8pt;color:#666;text-align:right;word-break:break-all;max-width:60%}.hilfepdf h1{font-size:17pt;margin:0 0 2px}.hilfepdf .hpsub{color:#666;margin-bottom:10px}.hilfepdf .hpzweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid #c8102e;background:#f3f4f6;border-radius:6px}.hilfepdf ol{padding-left:20px;margin:0}.hilfepdf li{margin:0 0 6px;padding-bottom:2px}.hilfepdf figure{margin:6px 0 12px}.hilfepdf figure img{display:block;max-width:88%;max-height:140mm;border:1px solid #ddd;border-radius:8px}.hilfepdf figcaption{font-size:9pt;color:#666;margin-top:3px}.hilfepdf .hpfuss{margin-top:14px;font-size:8pt;color:#888;border-top:1px solid #ddd;padding-top:6px}
 .hblink{animation:hblink 1.1s ease 2}@keyframes hblink{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 0 3px var(--accent)}}
 .lw{width:210mm;min-height:296mm;box-sizing:border-box;padding:14mm 15mm 12mm;background:#fff;color:#111;font:9.5pt/1.4 Inter,system-ui,sans-serif;position:relative}.lw .lwkopf{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:6px;font-size:12pt}.lw .lwform{font-size:8pt;color:#666}.lw .lwoben{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin:10px 0}.lw .lwfelder>div{padding:4px 0;border-bottom:1px solid #ddd}.lw .lwbu{display:inline-block;width:16px;font-weight:700}.lw .lwkb{display:inline-block;width:11px;height:11px;border:1px solid #111;text-align:center;line-height:11px;font-size:9px;margin-right:4px;vertical-align:-1px}.lw .lwadr{display:flex;gap:4px;border:1px solid #111;padding:8px 10px;min-height:28mm;font-size:10.5pt}.lw table.lwt{width:100%;border-collapse:collapse;margin:6px 0;table-layout:fixed}.lw .lwt td,.lw .lwt th{white-space:normal}.lw .lwt td{border-bottom:1px solid #ddd;padding:3px 6px;vertical-align:top}.lw .lwt th{font-size:8pt;color:#666;text-align:left;padding:2px 6px}.lw .lwnr{width:46px;font-weight:700}.lw .lwbt{width:32mm;text-align:right!important;border-left:1px solid #bbb;font-variant-numeric:tabular-nums}.lw .lwsum td{background:#f1f2f4;border-bottom:1px solid #999}.lw .lwgr td{border-bottom:none;font-weight:600}.lw .lwbem{display:flex;gap:6px;border:1px solid #bbb;padding:6px 8px;min-height:18mm;margin-top:8px}.lw .lwunten{display:grid;grid-template-columns:1fr 2fr;gap:14px;margin-top:12px;border-top:1px solid #111;padding-top:8px}.lw .lwunten{margin-bottom:8mm}.lw .lwsig{margin-top:14mm;border-top:1px solid #111;width:70%;padding-top:2px;font-size:8pt;color:#555}.lw .lwfuss{position:absolute;left:15mm;right:15mm;bottom:8mm;font-size:7.5pt;color:#888}.lw .lwentwurf{position:absolute;top:96mm;left:0;right:0;text-align:center;font-size:30pt;font-weight:800;color:rgba(200,16,46,.16);transform:rotate(-18deg);pointer-events:none}
+.ntfort{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:10px}.ntfort>div{height:100%;background:var(--ok)}tr.nt-erfasst td,table.fix1 tr.nt-erfasst td:first-child{background:var(--okSoft)}tr.nt-inaktiv td{color:var(--muted)}
 .pdfbox{position:fixed;left:-10000px;top:0;width:210mm;background:#fff;color:#111;color-scheme:light}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
 @media print{
@@ -521,6 +522,14 @@ function abrechnung(s, pid, hj){
     const sp = r05(b * spesenAnteil(z) / 100);
     pos.push({z, betrag: b, spesen: sp, detail: detailText(z, hj, e)});
   });
+  const bo = s.belege?.[hj]?.[pid];
+  if (bo && isSet(bo.brutto)) {   // Nachtrag: Beträge wie damals ausbezahlt, auf die Funktionen verteilt
+    const brutto = num(bo.brutto), spesen = Math.min(num(bo.spesen), brutto), zs = s.zuordnungen.filter(z => z.personId === pid);
+    const w = zs.map(z => budgetHJ(z, hj)), tw = w.reduce((a, x) => a + x, 0), ant = i => zs.length ? (tw > 0 ? w[i] / tw : 1 / zs.length) : 1;
+    let rb = brutto, rs = spesen; const np = (zs.length ? zs : [{rolle: 'Nachtrag', funktionId: '', teamId: ''}]).map((z, i, arr) => { const last = i === arr.length - 1, b = last ? rb : Math.round(brutto * ant(i) * 20) / 20, sp = last ? rs : Math.round(spesen * ant(i) * 20) / 20; rb -= b; rs -= sp; return {z, betrag: b, spesen: sp, detail: 'Nachtrag, Betrag gemäss damaliger Auszahlung'}; }).filter((x, i, arr) => x.betrag || arr.length === 1);
+    const ahv = isSet(bo.ahv) ? num(bo.ahv) : 0;
+    return {pos: np, brutto, spesen, lohn: brutto - spesen, pflicht: ahv > 0, ahv, netto: brutto - ahv, nachtrag: true};
+  }
   const brutto = pos.reduce((a, x) => a + x.betrag, 0);
   const spesen = pos.reduce((a, x) => a + x.spesen, 0);
   const lohn = brutto - spesen;
@@ -531,7 +540,7 @@ function abrechnung(s, pid, hj){
   return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv};
 }
 function personenMitBetrag(s, hj){
-  const ids = [...new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId))];
+  const ids = [...new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId).concat(Object.keys(s.belege?.[hj] || {}).filter(id => isSet(s.belege[hj][id]?.brutto))))];
   return ids.map(pid => ({p: idx.p[pid], a: abrechnung(s, pid, hj)})).filter(x => x.p && x.a.brutto && scPersonOk(s, x.p.id))
     .sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
 }
@@ -557,7 +566,7 @@ const SCHEMA = {
   teambudget: {cols: ['teamId','positionId','betrag'], num: ['betrag']},
   team_eckdaten: {cols: ['teamId','feld','wert'], num: ['wert']},
   erfassung: {cols: ['halbjahr','zuordnungId','einheiten','einsaetze','ok','manuell','korrektur','bemerkung'], num: ['einheiten','einsaetze','manuell','korrektur'], bool: ['ok']},
-  belege: {cols: ['halbjahr','personId','status','datum']},
+  belege: {cols: ['halbjahr','personId','status','datum','brutto','spesen','ahv','nachtrag','notiz'], num: ['brutto','spesen','ahv'], bool: ['nachtrag']},
   ausgaben: {cols: ['id','teamId','halbjahr','datum','art','positionId','text','betrag','beleg','erfasstVon'], num: ['betrag']},
   material_artikel: {cols: ['id','name','einheit','notiz','aktiv'], bool: ['aktiv']},
   material_buchungen: {cols: ['id','datum','typ','artikelId','menge','betrag','teamId','positionId','saison','halbjahr','text','beleg','gruppe','erfasstVon','gratis'], num: ['menge','betrag'], bool: ['gratis'], sort: 'id'},
@@ -582,7 +591,7 @@ function fromCSV(name, text){
   const head = rows[0].map(h => h.trim());
   return rows.slice(1).map(r => {
     const o = {}; head.forEach((h, i) => { o[h] = r[i] ?? ''; });
-    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' || k === 'betragEff' || k === 'adminBetrag' || k === 'abschlussBetrag' ? '' : 0) : num(o[k]); });
+    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' || k === 'betragEff' || k === 'adminBetrag' || k === 'abschlussBetrag' || (name === 'belege' && ['brutto', 'spesen', 'ahv'].includes(k)) ? '' : 0) : num(o[k]); });
     (sc.bool || []).forEach(k => { o[k] = ['ja', 'true', '1', 'x'].includes(String(o[k]).toLowerCase()); });
     return o;
   });
@@ -669,7 +678,8 @@ async function sbLoad(){
   const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
   src.bwOk = await sb('spieler?select=id&limit=1').then(() => true, () => false);   // Spielerbewertung eingerichtet?
-  src.spKuerzOk = await sb('spesen_abr?select=adminBetrag&limit=1').then(() => true, () => false);   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
+  src.spKuerzOk = await sb('spesen_abr?select=adminBetrag&limit=1').then(() => true, () => false);
+  src.bnOk = await sb('belege?select=brutto,nachtrag&limit=1').then(() => true, () => false);   // Felder für Nachtrag (belege_nachtrag.sql) vorhanden?   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
   src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -715,7 +725,7 @@ async function sbSave(changes, deletedSaisons){
     const ordered = ['teams', 'funktionen', 'budgetpositionen', 'material_artikel', 'ausstattung_sets'].includes(table);
     const withP = (r, i) => ordered ? {...r, pos: i} : r;
     const oldRows = fromCSV(name, lastText[path] || '').map(withS).map(withP), newRows = fromCSV(name, text).map(withS).map(withP);
-    const cols = SCHEMA[name].cols.concat(sid ? ['saisonId'] : [], ordered ? ['pos'] : []).filter(c => table !== 'spesen_abr' || src.spKuerzOk || !['adminBetrag', 'abschlussBetrag'].includes(c));
+    const cols = SCHEMA[name].cols.concat(sid ? ['saisonId'] : [], ordered ? ['pos'] : []).filter(c => table !== 'spesen_abr' || src.spKuerzOk || !['adminBetrag', 'abschlussBetrag'].includes(c)).filter(c => table !== 'belege' || src.bnOk || !['brutto', 'spesen', 'ahv', 'nachtrag', 'notiz'].includes(c));
     const oldM = new Map(oldRows.map(r => [sbKey(r, keys), r]));
     const newM = new Map(newRows.map(r => [sbKey(r, keys), r]));
     if (table === 'personen') {
@@ -2412,6 +2422,17 @@ const HILFE = [
     '«📒 Buchungen Bexio»: Buchungsjournal als CSV (Datum, Beleg, Soll, Haben, Betrag, Text). Pro Beleg Lohnanteil, Spesenanteil und AHV-Abzug, dazu die Teamspesen. Standard nur ausbezahlte Positionen mit ihrem Auszahlungsdatum. Die Kontonummern passt du im Dialog an, sie werden gespeichert.',
     'Lohnausweise für die Steuererklärung und alle Belege als ZIP: siehe die eigenen Themen «Lohnausweis» und «Belege als ZIP».',
     'Belege freigeben und als ausbezahlt markieren darf nur der Admin.']],
+  ['nachtrag', '📝', 'Nachtrag früherer Auszahlungen', 'auszahlung', 'Halbjahre aus der Excel-Zeit nachtragen, z. B. Rückrunde 25/26', [
+    'Wofür: Der Lohnausweis 2026 braucht auch die Rückrunde 25/26 (Januar bis Juni 2026), die noch mit Excel abgerechnet wurde. Mit dem Nachtrag kommen diese Beträge in die App.',
+    'Unter «Auszahlung & Belege» oben Saison 2025/26 und «2. Halbjahr» wählen, dann «📝 Nachtrag» (Admin und Geschäftsstelle).',
+    'Oben einmal das Auszahlungsdatum setzen (z. B. 30.06.2026). Es gilt für alle, die du ohne eigenes Datum erfasst.',
+    'Schnellster Weg: «📥 Auszahlungsliste importieren» und die damalige Liste als Excel oder CSV wählen. Die App findet die Kopfzeile und die Spalten (Name, Vorname, Brutto, Spesen, AHV, Netto, Datum) selbst. Stimmt eine Zuordnung nicht, oben die richtige Spalte wählen.',
+    'img:hilfe/nachtrag_2_import.png|Import: Spalten prüfen, nicht gefundene Namen von Hand zuordnen',
+    'Rot markiert: Betrag weicht vom Plan ab (zur Kontrolle) oder Name nicht gefunden. Nicht gefundene Namen in der Liste einer Person zuordnen oder auf «nicht übernehmen» lassen. Optional alle, die nicht in der Datei stehen, als «nicht aktiv» markieren.',
+    'Ohne Datei: In der Liste pro Person «✓ wie geplant» (Budgetbetrag), «nicht aktiv» (kein Geld in diesem Halbjahr) oder Brutto eintragen. Spesenanteil und AHV-Abzug werden vorgeschlagen und lassen sich überschreiben. «✓ Alle offenen wie geplant» erledigt alle angezeigten offenen Personen auf einmal, mit dem Teamfilter auch teamweise.',
+    'img:hilfe/nachtrag_1_liste.png|Die Liste: grün erfasst, «nicht aktiv» grau, Fortschritt oben',
+    'Wichtig: Den AHV-Abzug so eintragen, wie er damals wirklich abgezogen wurde. ↺ setzt eine Person zurück auf offen. «＋ Person» für jemanden, der Geld bekam, aber keine Funktion in der Saison hat.',
+    'Nachträge erscheinen unter «Auszahlung & Belege» als ausbezahlt, im Beleg-PDF, im ZIP und im Lohnausweis. Sie kommen nicht in die Zahlungsdatei TKB und nicht in die Bexio-Buchungen, weil sie schon bezahlt und verbucht sind.']],
   ['lohnausweis', '🧾', 'Lohnausweis', 'auszahlung', 'Pro Person und Jahr für die Steuererklärung', [
     'Einmal einrichten: Gibt es ein vom Kanton genehmigtes Spesenreglement, unter Einstellungen → Verein bei «Lohnausweis Ziffer 15» eintragen (z. B. «Spesenreglement genehmigt durch die Steuerverwaltung TG am …»). Der Text steht dann auf jedem Lohnausweis.',
     'Damit der Lohnausweis vollständig ist, braucht jede Person AHV-Nr., Geburtsdatum und Adresse (Personen oder «Mein Profil»).',
@@ -2569,6 +2590,7 @@ const HILFE_ZWECK = {
 "budgetmatrix": "Plant die Budgets aller Teams nach einheitlichen Regeln statt von Hand. Änderst du einen Ansatz, rechnen alle Teams automatisch neu.",
 "personenbudget": "Legt fest, wer in welchem Team welche Funktion hat und was das kostet. Das ist die Grundlage für alle späteren Auszahlungen.",
 "erfassung": "Hier steht, wie viele Trainings und Spiele effektiv stattgefunden haben. Daraus berechnet die App, was jede Person im Halbjahr bekommt.",
+"nachtrag": "Damit der Lohnausweis das ganze Jahr enthält, auch die Monate vor der App. Die Geschäftsstelle trägt die damaligen Auszahlungen einmal nach, am schnellsten per Import der alten Liste.",
 "lohnausweis": "Jede Person, die vom Verein eine Entschädigung bekommt, braucht für die Steuererklärung einen Lohnausweis. Die App macht ihn aus den Belegen des Jahres, ohne Abtippen.",
 "belegezip": "Zum Archivieren oder für den Treuhänder: alle Belege eines Halbjahres in einer Datei, sauber benannt und mit einer Übersicht der Beträge.",
 "zahlungen": "Statt jede Auszahlung einzeln im E-Banking zu erfassen, lädst du eine Datei mit allen Zahlungen hoch. Und die Buchhaltung bekommt die passenden Buchungen für Bexio, ohne Abtippen.",
@@ -3056,7 +3078,7 @@ V.auszahlung = () => {
     <div class="toolbar">${searchBox('az')}<select data-qs="azTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${nSel ? `<span class="azselinfo"><b>${nSel} ausgewählt</b> <button class="btn sm" data-act="azSelLeer">Auswahl aufheben</button></span>` : '<span class="hint">Häkchen setzen, um nur einzelne Personen zu exportieren</span>'}<span class="sp"></span>
       <button class="btn" data-act="csvAuszahlung">Auszahlungsliste CSV${nSel ? ` (${nSel})` : ''}</button>
       <button class="btn" data-act="printListe">📄 Liste als PDF${nSel ? ` (${nSel})` : ''}</button>
-      <button class="btn pri" data-act="printAlle">📄 ${nSel ? `Belege der Auswahl (${nSel})` : 'Alle Belege'} als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button><button class="btn" data-act="zipDatei" title="Alle Belege dieses Halbjahres als ZIP (Datum_Art_Name)">🗜 Belege als ZIP</button><button class="btn" data-act="lwDatei" title="Lohnausweis pro Person und Kalenderjahr (Aufbau Formular 11) für die Steuererklärung">🧾 Lohnausweise</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
+      <button class="btn pri" data-act="printAlle">📄 ${nSel ? `Belege der Auswahl (${nSel})` : 'Alle Belege'} als PDF</button>${(src?.kind !== 'sb' || istAdmin() || istGS()) && !src?.vorschau ? '<button class="btn" data-act="painDatei" title="Alle Zahlungen als Datei (ISO 20022 pain.001) für den Upload im TKB E-Banking">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei" title="Buchungsjournal (Soll/Haben) als CSV für den Import in Bexio">📒 Buchungen Bexio</button><button class="btn" data-act="nav" data-v="nachtrag" title="Bereits bezahlte Entschädigungen früherer Halbjahre nachtragen (für Belege und Lohnausweis)">📝 Nachtrag</button><button class="btn" data-act="zipDatei" title="Alle Belege dieses Halbjahres als ZIP (Datum_Art_Name)">🗜 Belege als ZIP</button><button class="btn" data-act="lwDatei" title="Lohnausweis pro Person und Kalenderjahr (Aufbau Formular 11) für die Steuererklärung">🧾 Lohnausweise</button>' : ''}${src?.kind === 'sb' && istAdmin() && !src.vorschau ? '<button class="btn" data-act="belegInfoAlle" title="Mail an alle mit Status ausbezahlt, die noch keine Info haben">✉ Ausbezahlte informieren</button>' : ''}</div>
     ${table('az', [
       {key: 'person', label: 'Person', lh: `<input type="checkbox" class="azcb" data-act="azSelCb" data-azselalle aria-label="Alle auswählen" title="Alle angezeigten auswählen" ${alleSel ? 'checked' : ''}> Person`, v: r => pnameRev(r.p), h: r => `<input type="checkbox" class="azcb" data-act="azSelCb" data-azsel="${r.p.id}" aria-label="${esc(pname(r.p))} auswählen" ${sel.has(r.p.id) ? 'checked' : ''}> <a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>`},
       {key: 'fkt', label: 'Funktionen', kurz: 1, v: r => r.a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), h: r => `<span class="muted">${esc(r.a.pos.map(x => `${x.z.rolle || fname(x.z.funktionId)} (${idx.t[x.z.teamId]?.id || ''})`).join(', ').slice(0, 60))}</span>`},
@@ -3071,6 +3093,126 @@ V.auszahlung = () => {
     ], list.map(x => ({p: x.p, a: x.a})), {rowAttr: r => sel.has(r.p.id) ? 'class="azsel"' : '', foot: nSel ? {person: `${nSel} ausgewählt${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: totSel('brutto'), spesen: totSel('spesen'), ahv: totSel('ahv'), netto: totSel('netto')} : {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), netto: tot('netto')}})}
     <p class="hint">AHV/IV/EO/ALV ${chf(D.einstellungen.ahvSatz, 1)} % auf ${D.einstellungen.ahvBasis === 'lohn' ? 'dem Lohnanteil' : 'dem Bruttobetrag'}, wenn der Jahres-Lohnanteil über CHF ${chf0(D.einstellungen.ahvFreigrenze)} liegt oder bei der Person "AHV-pflichtig: ja" gesetzt ist. Einstellbar unter Einstellungen.${nSel ? ` <b>Auswahl aktiv:</b> CSV, PDFs, Zahlungsdatei TKB und Buchungen Bexio nehmen nur die ${nSel} ausgewählten Personen (Teamspesen in der Zahlungsdatei separat wählbar). Ohne Häkchen gelten alle.` : ''}${ft ? ` Mit Teamfilter: Personen mit einer Funktion in ${esc(tname(ft))}, Beträge pro Person über alle ihre Funktionen. Exporte und PDFs nehmen den Filter mit.` : ''}</p></div>`;
 };
+
+/* ---------- Nachtrag früherer Auszahlungen (z. B. Rückrunde 25/26 aus der Excel-Zeit) ----------
+   Pro Person und Halbjahr direkt beim Beleg: brutto, spesen, ahv, nachtrag. Zählt für Belege und Lohnausweis, nicht für TKB-Datei und Bexio (schon bezahlt und verbucht).
+   «nicht aktiv» = Status inaktiv, kein Betrag. */
+const ntDarf = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src.vorschau);
+const ntSpalten = () => src?.kind !== 'sb' || !!src.bnOk;
+const ntStdDatum = (s, hj) => hjRange(s, hj)[1];
+function ntPersonen(s, hj){
+  const ids = new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId)); Object.keys(s.belege[hj] || {}).forEach(id => { const b = s.belege[hj][id]; if (isSet(b.brutto) || b.status === 'inaktiv') ids.add(id); });
+  return [...ids].map(id => idx.p[id]).filter(Boolean).map(p => { const zs = s.zuordnungen.filter(z => z.personId === p.id), plan = zs.reduce((a, z) => a + budgetHJ(z, hj), 0);
+    const anteil = plan > 0 ? zs.reduce((a, z) => a + budgetHJ(z, hj) * spesenAnteil(z) / 100, 0) / plan : (zs.length ? zs.reduce((a, z) => a + spesenAnteil(z), 0) / zs.length / 100 : 0);
+    const b = s.belege[hj]?.[p.id] || {}, st = b.status === 'inaktiv' ? 'inaktiv' : isSet(b.brutto) ? 'erfasst' : 'offen';
+    return {p, zs, plan: Math.round(plan * 20) / 20, anteil, b, st}; }).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
+}
+function ntAhv(s, pid, brutto, spesen){ const E = D.einstellungen; if (!ahvPflichtig(s, pid)) return 0; return r05((E.ahvBasis === 'lohn' ? brutto - spesen : brutto) * num(E.ahvSatz) / 100); }
+/* Werte setzen: brutto (Spesen und AHV werden vorgeschlagen), oder einzelne Felder */
+function ntSetzen(s, hj, pid, werte){
+  const b = (s.belege[hj] ||= {})[pid] ||= {}, r = ntPersonen(s, hj).find(x => x.p.id === pid) || {anteil: 0};
+  if ('inaktiv' in werte) { Object.assign(b, {status: 'inaktiv', brutto: '', spesen: '', ahv: '', nachtrag: true, datum: ''}); return; }
+  if ('reset' in werte) { Object.assign(b, {status: '', brutto: '', spesen: '', ahv: '', nachtrag: false, datum: ''}); return; }
+  if ('brutto' in werte) { const v = werte.brutto; if (!isSet(v)) return ntSetzen(s, hj, pid, {reset: 1});
+    b.brutto = r05(num(v)); b.spesen = isSet(werte.spesen) ? num(werte.spesen) : r05(b.brutto * r.anteil); b.ahv = isSet(werte.ahv) ? num(werte.ahv) : ntAhv(s, pid, b.brutto, b.spesen); }
+  else { if ('spesen' in werte) b.spesen = isSet(werte.spesen) ? Math.min(num(werte.spesen), num(b.brutto)) : ''; if ('ahv' in werte) b.ahv = isSet(werte.ahv) ? num(werte.ahv) : ''; }
+  if ('datum' in werte) b.datum = werte.datum;
+  b.nachtrag = true; b.status = 'ausbezahlt'; if (!b.datum) b.datum = ui.ntDatum || ntStdDatum(s, hj);
+}
+V.nachtrag = () => {
+  if (!ntDarf()) return pageTop('Nachtrag Auszahlungen', true, true) + '<div class="card"><p class="muted">Nur für Admin und Geschäftsstelle.</p></div>';
+  const s = S(), hj = ui.hj, alle = ntPersonen(s, hj), ft = ui.q.ntTeam || '', fs = ui.q.ntStatus || '', ok = ntSpalten(), datum = ui.ntDatum ||= ntStdDatum(s, hj);
+  const list = alle.filter(x => match('nt', pname(x.p)) && (!ft || x.zs.some(z => z.teamId === ft)) && (!fs || x.st === fs));
+  const n = k => alle.filter(x => x.st === k).length, fertig = n('erfasst') + n('inaktiv');
+  const tids = new Set(alle.flatMap(x => x.zs.map(z => z.teamId))), sum = k => list.reduce((a, x) => a + (x.st === 'erfasst' ? num(x.b[k]) : 0), 0);
+  const inp = (x, f, w = 82, t = 'number') => `<input type="${t}" ${t === 'number' ? 'step="0.05" min="0"' : ''} data-nt="${x.p.id}" data-f="${f}" value="${esc(x.b[f] ?? '')}" style="width:${w}px" ${ok ? '' : 'disabled'}>`;
+  const tag = {offen: '<span class="tag">offen</span>', erfasst: '<span class="tag pau">erfasst</span>', inaktiv: '<span class="tag eins">nicht aktiv</span>'};
+  return pageTop('Nachtrag Auszahlungen', true, true) + (ok ? '' : `<div class="notice">Für den Nachtrag fehlen in der Datenbank noch die Felder beim Beleg. Bitte einmal das SQL «belege_nachtrag.sql» im Supabase SQL Editor ausführen, dann die App neu laden.</div>`) +
+    `<div class="card"><h2>${HJ[hj]} – ${esc(s.name)} <small>bereits bezahlte Entschädigungen nachtragen</small></h2>
+    <p class="hint" style="margin-top:0">Für Halbjahre, die noch ausserhalb der App abgerechnet wurden. Pro Person: «✓ wie geplant» übernimmt den Betrag aus dem Budget, «nicht aktiv» heisst kein Geld in diesem Halbjahr, sonst Brutto eintragen (Spesenanteil und AHV werden vorgeschlagen und sind änderbar). Nachträge zählen für Belege und Lohnausweis, kommen aber nicht in die TKB-Datei und nicht in die Bexio-Buchungen, weil sie schon bezahlt und verbucht sind.</p>
+    <div class="toolbar" style="flex-wrap:wrap">${searchBox('nt')}<select data-qs="ntTeam" aria-label="Team"><option value="">Alle Teams</option>${D.teams.filter(t => tids.has(t.id)).sort((a, b) => num(a.pos) - num(b.pos)).map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+      <select data-qs="ntStatus" aria-label="Status"><option value="">Alle (${alle.length})</option><option value="offen" ${fs === 'offen' ? 'selected' : ''}>offen (${n('offen')})</option><option value="erfasst" ${fs === 'erfasst' ? 'selected' : ''}>erfasst (${n('erfasst')})</option><option value="inaktiv" ${fs === 'inaktiv' ? 'selected' : ''}>nicht aktiv (${n('inaktiv')})</option></select>
+      <label style="display:flex;gap:6px;align-items:center">Auszahlungsdatum <input type="date" data-ntdatum value="${esc(datum)}"></label><span class="sp"></span>
+      <button class="btn" data-act="ntImport" ${ok ? '' : 'disabled'}>📥 Auszahlungsliste importieren</button><button class="btn" data-act="ntAlleGeplant" ${ok ? '' : 'disabled'} title="Alle angezeigten offenen Personen mit dem geplanten Betrag übernehmen">✓ Alle offenen wie geplant</button><button class="btn" data-act="ntPerson" ${ok ? '' : 'disabled'}>＋ Person</button></div>
+    <div class="ntfort"><div style="width:${alle.length ? Math.round(fertig / alle.length * 100) : 0}%"></div></div><p class="hint" style="margin:4px 0 10px"><b>${fertig} von ${alle.length} erledigt</b> · ${n('erfasst')} erfasst, ${n('inaktiv')} nicht aktiv, ${n('offen')} offen</p>
+    ${table('nt', [
+      {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => `<b>${esc(pname(r.p))}</b><div class="hint" style="font-size:11px">${esc(r.zs.map(z => `${z.rolle || fname(z.funktionId)} (${idx.t[z.teamId]?.id || ''})`).join(', ').slice(0, 70) || 'ohne Funktion in dieser Saison')}</div>`},
+      {key: 'plan', label: 'Geplant', n: 1, v: r => r.plan, h: r => `<span class="muted">${chf(r.plan)}</span>`},
+      {key: 'st', label: 'Status', v: r => r.st, h: r => tag[r.st]},
+      {key: 'x', label: '', ns: 1, h: r => ok ? `<span style="display:inline-flex;gap:4px">${r.st !== 'erfasst' || num(r.b.brutto) !== r.plan ? `<button class="btn sm" data-act="ntGeplant" data-id="${r.p.id}" ${r.plan ? '' : 'disabled'} title="Geplanten Betrag übernehmen">✓ wie geplant</button>` : ''}${r.st !== 'inaktiv' ? `<button class="btn sm" data-act="ntInaktiv" data-id="${r.p.id}">nicht aktiv</button>` : ''}${r.st !== 'offen' ? `<button class="btn sm" data-act="ntReset" data-id="${r.p.id}" title="Zurück auf offen">↺</button>` : ''}</span>` : ''},
+      {key: 'brutto', label: 'Brutto', ns: 1, h: r => r.st === 'inaktiv' ? '' : inp(r, 'brutto', 92)},
+      {key: 'spesen', label: 'Spesenanteil', ns: 1, h: r => r.st === 'erfasst' ? inp(r, 'spesen', 92) : ''},
+      {key: 'ahv', label: 'AHV-Abzug', ns: 1, h: r => r.st === 'erfasst' ? inp(r, 'ahv', 70) : ''},
+      {key: 'netto', label: 'Netto', n: 1, v: r => r.st === 'erfasst' ? num(r.b.brutto) - num(r.b.ahv) : 0, h: r => r.st === 'erfasst' ? `<b>${chf(num(r.b.brutto) - num(r.b.ahv))}</b>` : ''},
+      {key: 'datum', label: 'Datum', ns: 1, h: r => r.st === 'erfasst' ? inp(r, 'datum', 130, 'date') : ''},
+    ], list, {rowAttr: r => r.st === 'offen' ? '' : `class="nt-${r.st}"`, foot: {person: `${list.length} Personen`, plan: chf(list.reduce((a, x) => a + x.plan, 0)), brutto: `<b>${chf(sum('brutto'))}</b>`, spesen: chf(sum('spesen')), ahv: chf(sum('ahv')), netto: `<b>${chf(sum('brutto') - sum('ahv'))}</b>`}})}
+    <p class="hint">Geplant = Budget der Funktionen für dieses Halbjahr. Den AHV-Abzug so eintragen, wie er damals wirklich abgezogen wurde. Danach sind die Personen unter «Auszahlung & Belege» als «ausbezahlt» sichtbar und erscheinen im Lohnausweis.</p></div>`;
+};
+/* Import der damaligen Auszahlungsliste (Excel oder CSV): Spalten erkennen, Namen abgleichen, Abweichungen zeigen */
+const NT_FELDER = [['name', 'Name / Nachname', /^(name|nachname|familienname|person|empf(ä|a)nger|mitarbeiter|trainer|funktion(ä|a)r)\b/], ['vorname', 'Vorname', /vorname/], ['brutto', 'Brutto', /brutto|entsch(ä|a)digung|total|betrag|lohn/], ['spesen', 'Spesen', /spesen/], ['ahv', 'AHV-Abzug', /ahv|alv|abzug/], ['netto', 'Netto / ausbezahlt', /netto|auszahl|ausbezahlt|zahlung/], ['datum', 'Datum', /datum|valuta/]];
+function ntKopf(rows){
+  let best = {i: 0, n: -1, map: {}};
+  rows.slice(0, 20).forEach((r, i) => { const map = {}; (r || []).forEach((c, ci) => { const t = String(c ?? '').toLowerCase().trim(); if (!t) return;
+    NT_FELDER.forEach(([k, , re]) => { if (map[k] === undefined && re.test(t) && !(k === 'name' && /vorname/.test(t)) && !(k === 'brutto' && /netto|spesen|ahv/.test(t))) map[k] = ci; }); });
+    const n = Object.keys(map).length; if (n > best.n) best = {i, n, map}; });
+  return best;
+}
+function ntZuordnen(s, hj, rows, kopf, map){
+  const pers = ntPersonen(s, hj), alleP = D.personen, byNorm = new Map(); alleP.forEach(p => { byNorm.set(norm(`${p.vorname} ${p.nachname}`), p); });
+  const zahl = v => typeof v === 'number' ? v : num(String(v ?? '').replace(/['’\s]/g, '').replace(/CHF/i, '').replace(',', '.'));
+  const out = new Map(), ohne = [];
+  rows.slice(kopf + 1).forEach((r, i) => { if (!r || !r.some(c => String(c ?? '').trim())) return;
+    const g = k => map[k] !== undefined && map[k] !== '' ? r[map[k]] : '';
+    const nm = `${g('vorname')} ${g('name')}`.trim(); if (!nm) return;
+    let brutto = zahl(g('brutto')), ahv = zahl(g('ahv')), netto = zahl(g('netto')), spesen = isSet(g('spesen')) ? zahl(g('spesen')) : '';
+    if (!brutto && netto) brutto = netto + ahv; if (!brutto) return;
+    const p = byNorm.get(norm(nm)) || alleP.find(x => norm(`${x.nachname} ${x.vorname}`) === norm(nm));
+    const e = {zeile: kopf + i + 2, nm, pid: p?.id || '', brutto, ahv: isSet(g('ahv')) ? ahv : '', spesen, datum: map.datum !== undefined && map.datum !== '' ? xlDate(g('datum')) : ''};
+    if (!p) return ohne.push(e);
+    const x = out.get(p.id); if (x) { x.brutto += e.brutto; if (isSet(e.ahv)) x.ahv = num(x.ahv) + num(e.ahv); if (isSet(e.spesen)) x.spesen = num(x.spesen) + num(e.spesen); x.zeile += ', ' + e.zeile; } else out.set(p.id, e); });
+  return {treffer: [...out.values()].map(e => ({...e, plan: pers.find(x => x.p.id === e.pid)?.plan ?? null})), ohne};
+}
+function ntImport(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.csv,.txt';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return;
+    try { const rows = /\.xlsx$/i.test(f.name) ? await readXlsx(f) : parseCSV(await f.text()); ntImportDialog(f.name, rows); } catch(e){ toast('Datei nicht lesbar: ' + e.message); } };
+  inp.click();
+}
+function ntImportDialog(datei, rows){
+  const s = S(), hj = ui.hj, k = ntKopf(rows), map = {...k.map}, kopf = k.i, head = rows[kopf] || [], manuell = {};
+  const opt = {inaktiv: false};
+  const body = () => { const {treffer, ohne} = ntZuordnen(s, hj, rows, kopf, map); ohne.forEach(e => { if (manuell[e.zeile]) e.pid = manuell[e.zeile]; });
+    const alle = treffer.concat(ohne.filter(e => e.pid)), dif = alle.filter(e => e.plan !== null && Math.abs(e.brutto - e.plan) > 0.5).length, pers = ntPersonen(s, hj);
+    const nichtDrin = pers.filter(x => x.st === 'offen' && !alle.some(e => e.pid === x.p.id)).length;
+    const sel = kk => `<label>${esc(NT_FELDER.find(x => x[0] === kk)[1])}<select data-ntmap="${kk}"><option value="">–</option>${head.map((h, i) => `<option value="${i}" ${String(map[kk]) === String(i) ? 'selected' : ''}>${esc(String(h || `Spalte ${i + 1}`))}</option>`).join('')}</select></label>`;
+    return `<p style="margin-top:0"><b>${esc(datei)}</b> · Kopfzeile ${kopf + 1} · ${rows.length - kopf - 1} Zeilen</p>
+      <div class="form" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${NT_FELDER.map(x => sel(x[0])).join('')}</div>
+      <p><b>${alle.length} Personen erkannt</b>${dif ? ` · <span class="neg">${dif} weichen vom Plan ab</span>` : ''}${ohne.filter(e => !e.pid).length ? ` · <span class="neg">${ohne.filter(e => !e.pid).length} Namen nicht gefunden</span> (unten zuordnen)` : ''}</p>
+      <div class="tw" style="max-height:38vh"><table><thead><tr><th>Zeile</th><th>Name in der Datei</th><th>Person in der App</th><th class="n">Brutto</th><th class="n">Geplant</th><th class="n">AHV</th><th>Datum</th></tr></thead><tbody>
+      ${ohne.filter(e => !manuell[e.zeile]).map(e => `<tr><td>${e.zeile}</td><td>${esc(e.nm)}</td><td><select data-ntpers="${e.zeile}"><option value="">– nicht übernehmen –</option>${pers.map(x => `<option value="${x.p.id}">${esc(pnameRev(x.p))}</option>`).join('')}</select></td><td class="n">${chf(e.brutto)}</td><td></td><td class="n">${isSet(e.ahv) ? chf(e.ahv) : ''}</td><td>${esc(e.datum)}</td></tr>`).join('')}
+      ${alle.map(e => `<tr><td>${e.zeile}</td><td>${esc(e.nm)}</td><td>${esc(pname(idx.p[e.pid]))}</td><td class="n"><b>${chf(e.brutto)}</b></td><td class="n ${e.plan !== null && Math.abs(e.brutto - e.plan) > 0.5 ? 'neg' : 'muted'}">${e.plan === null ? '–' : chf(e.plan)}</td><td class="n">${isSet(e.ahv) ? chf(e.ahv) : '<span class="muted">Regel</span>'}</td><td>${esc(e.datum || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Keine Beträge erkannt. Spalten oben zuordnen.</td></tr>'}</tbody></table></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" data-ntinaktiv ${opt.inaktiv ? 'checked' : ''}> Wer noch offen ist und nicht in der Datei steht, als «nicht aktiv» markieren (${nichtDrin} Personen)</label>
+      <p class="hint">Fehlt in der Datei der AHV-Abzug, rechnet die App ihn nach der heutigen Regel. Fehlt der Spesenanteil, nimmt sie den Anteil der Funktion. Ohne Datum gilt das Auszahlungsdatum oben in der Liste. Alles bleibt danach in der Liste änderbar.</p>`; };
+  dialog(`Auszahlungsliste importieren · ${HJ[hj]} ${s.name}`, `<div id="ntBox">${body()}</div>`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Übernehmen</button>', rv => {
+    if (rv !== 'ok') return;
+    const {treffer, ohne} = ntZuordnen(s, hj, rows, kopf, map); ohne.forEach(e => { if (manuell[e.zeile]) e.pid = manuell[e.zeile]; });
+    const alle = treffer.concat(ohne.filter(e => e.pid)); let ina = 0;
+    alle.forEach(e => ntSetzen(s, hj, e.pid, {brutto: e.brutto, spesen: e.spesen, ahv: e.ahv, ...(e.datum ? {datum: e.datum} : {})}));
+    if (opt.inaktiv) ntPersonen(s, hj).filter(x => x.st === 'offen').forEach(x => { ntSetzen(s, hj, x.p.id, {inaktiv: 1}); ina++; });
+    persist(); render(); toast(`${alle.length} Personen übernommen${ina ? `, ${ina} als nicht aktiv` : ''}`);
+  });
+  $('#dlg').style.width = 'min(1000px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
+  $('#ntBox').addEventListener('change', e => { const t = e.target;
+    if ('ntmap' in t.dataset) map[t.dataset.ntmap] = t.value === '' ? '' : +t.value;
+    else if ('ntpers' in t.dataset) manuell[t.dataset.ntpers] = t.value;
+    else if ('ntinaktiv' in t.dataset) opt.inaktiv = t.checked;
+    $('#ntBox').innerHTML = body(); });
+}
+function ntPersonDialog(){
+  const s = S(), hj = ui.hj, drin = new Set(ntPersonen(s, hj).map(x => x.p.id)), l = D.personen.filter(p => !drin.has(p.id)).sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de'));
+  dialog('Person nachtragen', `<p class="hint" style="margin-top:0">Für Personen, die in diesem Halbjahr Geld bekommen haben, aber keine Funktion in der Saison haben.</p><div class="form"><label class="full">Person<select name="pid">${l.map(p => `<option value="${p.id}">${esc(pnameRev(p))}</option>`).join('')}</select></label>${ff('brutto', 'Brutto CHF', '', 'number')}${ff('spesen', 'davon Spesenanteil CHF', '', 'number')}${ff('ahv', 'AHV-Abzug CHF (leer = nach Regel)', '', 'number')}</div>`,
+    '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Nachtragen</button>', (rv, v) => { if (rv !== 'ok' || !v.pid || !num(v.brutto)) return; ntSetzen(s, hj, v.pid, {brutto: num(v.brutto), spesen: isSet(v.spesen) ? num(v.spesen) : 0, ahv: v.ahv}); persist(); render(); });
+}
 
 /* ---------- Alle Belege eines Halbjahres als ZIP (Dateiname Datum_ART_Name) ----------
    Entschädigungen (PDF), Teamspesen-Abrechnungen (PDF), hochgeladene Quittungen der Teamspesen und Material-Belege (Originaldatei).
@@ -3258,6 +3400,7 @@ function painDbtrAgt(iban){
 function painZeilen(s, hj, opt){
   const out = [], hjT = `${HJ[hj].replace(/\s*\(.*\)/, '')} ${s.name}`;
   if (opt.belege) azExport(s, hj).forEach(({p, a}) => {
+    if (s.belege[hj]?.[p.id]?.nachtrag) return;   // Nachtrag: schon bezahlt
     const st = s.belege[hj]?.[p.id]?.status || 'offen';
     if (opt.nurOffen && st === 'ausbezahlt') return;
     out.push({art: 'beleg', id: p.id, p, betrag: Math.round(a.netto * 100) / 100, ref: `${s.id}-${hj}-${p.id}`, text: `${D.verein.kurz || 'FCF'} Entschädigung ${hjT}, Beleg ${s.id}-${hj}-${p.id}`});
@@ -3354,6 +3497,7 @@ function bxZeilen(s, hj, opt){
   const add = (art, datum, beleg, soll, haben, betrag, text, team) => { const b = Math.round(num(betrag) * 100) / 100; if (b > 0) z.push({art, datum, beleg, soll, haben, betrag: b, text, team}); };
   if (opt.belege) azExport(s, hj).forEach(({p, a}) => {
     const st = s.belege[hj]?.[p.id] || {};
+    if (st.nachtrag) return;   // Nachtrag: schon verbucht
     if (opt.nurAusbezahlt && st.status !== 'ausbezahlt') return;
     const d = st.datum || opt.datum || heute, nr = `${s.id}-${hj}-${p.id}`, teams = [...new Set(a.pos.map(x => idx.t[x.z.teamId]?.id).filter(Boolean))].join(', ');
     add('lohn', d, nr, K('lohn'), K('bank'), a.lohn, `Entschädigung Lohnanteil ${pname(p)} ${hjT}`, teams);
@@ -5087,6 +5231,15 @@ document.addEventListener('click', e => {
     painDatei: () => painDialog(),
     lwDatei: () => lwDialog(),
     zipDatei: () => zipDialog(),
+    ntImport: () => ntImport(),
+    ntPerson: () => ntPersonDialog(),
+    ntGeplant: () => { const s = S(), r = ntPersonen(s, ui.hj).find(x => x.p.id === id); if (r?.plan) { ntSetzen(s, ui.hj, id, {brutto: r.plan}); persist(); render(); } },
+    ntInaktiv: () => { ntSetzen(S(), ui.hj, id, {inaktiv: 1}); persist(); render(); },
+    ntReset: () => { ntSetzen(S(), ui.hj, id, {reset: 1}); persist(); render(); },
+    ntAlleGeplant: async () => { const s = S(), hj = ui.hj, ft = ui.q.ntTeam || ''; const l = ntPersonen(s, hj).filter(x => x.st === 'offen' && x.plan > 0 && match('nt', pname(x.p)) && (!ft || x.zs.some(z => z.teamId === ft)));
+      if (!l.length) return toast('Keine offenen Personen mit geplantem Betrag');
+      if (!await frage(`${l.length} offene Personen${ft ? ' in ' + tname(ft) : ''} mit dem geplanten Betrag übernehmen (total ${chf(l.reduce((a, x) => a + x.plan, 0))})? Einzelne kannst du danach noch ändern.`, 'Übernehmen')) return;
+      l.forEach(x => ntSetzen(s, hj, x.p.id, {brutto: x.plan})); persist(); render(); toast(`${l.length} übernommen`); },
     lwMein: () => { const p = idx.p[src?.personId], j = +el.dataset.jahr; if (p) lwPdf([{p, d: lwDaten(p.id, j)}], j, `Lohnausweis ${j} ${pname(p)}`); },
     hilfeLink: () => hilfeLink(id),
     hilfePdf: () => hilfePdf(id),
@@ -5184,6 +5337,8 @@ document.addEventListener('change', e => {
     const t = $('#erTotal'); if (t) t.textContent = chf(s.zuordnungen.reduce((a, z) => a + ist(s, z, ui.hj), 0));
     return;
   }
+  if (el.dataset.nt) { const s = S(), f = el.dataset.f; ntSetzen(s, ui.hj, el.dataset.nt, {[f]: f === 'datum' ? el.value : (el.value === '' ? '' : num(el.value))}); persist(); render(); return; }
+  if ('ntdatum' in el.dataset) { ui.ntDatum = el.value; render(); return; }
   if (el.dataset.beleg) { const s = S(); const b = (s.belege[ui.hj] ||= {})[el.dataset.beleg] ||= {}; b[el.dataset.f] = el.value; if (el.dataset.f === 'status' && el.value === 'ausbezahlt' && !b.datum) b.datum = new Date().toISOString().slice(0, 10); persist(); render(); return; }
   if (el.id === 'ccFiles') { if (el.files.length) ccLaden([...el.files]).catch(e => toast('Import fehlgeschlagen: ' + e.message)); return; }
   if (el.dataset.liste) { D.einstellungen[el.dataset.liste] = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; persist(); render(); return; }

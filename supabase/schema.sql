@@ -732,3 +732,13 @@ end $$;
 revoke all on function spesen_abr_kuerzung_schutz() from public, anon;
 drop trigger if exists spesen_abr_kuerzung on spesen_abr;
 create trigger spesen_abr_kuerzung before insert or update on spesen_abr for each row execute function spesen_abr_kuerzung_schutz();
+-- Nachtrag früherer Auszahlungen (z. B. Rückrunde 25/26) direkt beim Beleg.
+-- Leer = App rechnet wie bisher aus den Einsätzen. Gesetzt = diese Werte gelten (Brutto, Spesenanteil, AHV-Abzug).
+-- nachtrag = true: bereits bezahlt und verbucht, kommt in den Lohnausweis, aber nicht in TKB-Datei und Bexio-Buchungen.
+alter table belege add column if not exists brutto numeric check (brutto is null or brutto >= 0);
+alter table belege add column if not exists spesen numeric check (spesen is null or spesen >= 0);
+alter table belege add column if not exists ahv numeric check (ahv is null or ahv >= 0);
+alter table belege add column if not exists nachtrag boolean not null default false;
+alter table belege add column if not exists notiz text;
+-- Kontrolle: sollte 5 Zeilen zeigen
+select column_name, data_type from information_schema.columns where table_schema = 'public' and table_name = 'belege' and column_name in ('brutto','spesen','ahv','nachtrag','notiz');
