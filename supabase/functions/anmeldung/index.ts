@@ -188,7 +188,13 @@ async function aufraeumen(db: SupabaseClient, token: string) {
 // Ist der letzte Import älter als 7 Tage (oder fehlt), bekommen alle aktiven Admins und die Geschäftsstelle eine Mail, höchstens einmal pro Woche.
 const CC_TAGE = 7;
 async function importErinnerung(db: SupabaseClient) {
-  const ein = await einstellungen(db), z = ein.einstellungen?.ccImport?.zeit as string | undefined;
+  const ein = await einstellungen(db), e = ein.einstellungen || {};
+  // Pflicht-Exporte: Mitgliederverzeichnis, Trainer, Funktionäre. Massgebend ist der älteste (fehlt einer = null).
+  const PFLICHT: [string, string][] = [["mv", "Mitgliederverzeichnis"], ["tr", "Trainer"], ["fk", "Funktionäre"]];
+  const verlauf: any[] = e.ccImporte || (e.ccImport ? [e.ccImport] : []);
+  const stand = ([k, name]: [string, string]): string | undefined => e.ccDateien?.[k]?.zeit || verlauf.find((x) => (x.arten || []).some((t: string) => t.startsWith(name + " (")))?.zeit;
+  const fehlt = PFLICHT.filter((d) => !stand(d)).map((d) => d[1]);
+  const z = fehlt.length ? undefined : PFLICHT.map(stand).sort()[0];
   const alterStd = z ? Math.floor((Date.now() - new Date(z).getTime()) / 36e5) : null;
   if (alterStd !== null && alterStd <= CC_TAGE * 24) return "aktuell";
   const seit = new Date(Date.now() - (CC_TAGE * 24 - 2) * 36e5).toISOString();
@@ -201,13 +207,13 @@ async function importErinnerung(db: SupabaseClient) {
   const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +(Deno.env.get("SMTP_PORT") || 465), secure: (Deno.env.get("SMTP_PORT") || "465") === "465", auth: { user, pass } });
   const link = (Deno.env.get("APP_URL") || "https://rggyh95wwz-netizen.github.io/fcf-budget-app/") + "?v=einstellungen&tab=import";
   const wann = z ? new Date(z).toLocaleString("de-CH", { timeZone: "Europe/Zurich", dateStyle: "medium", timeStyle: "short" }) : "";
-  const satz = alterStd === null ? "In FCF Staff ist noch kein Club Corner Import erfasst." : `Der letzte Club Corner Import in FCF Staff ist ${Math.floor(alterStd / 24)} Tage her (${wann}).`;
-  const schritte = ["In Club Corner die Exporte herunterladen: Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter (CSV).", "In FCF Staff unter Einstellungen › Club Corner Import alle Dateien zusammen wählen.", "Änderungen prüfen und «Übernehmen» drücken."];
+  const satz = alterStd === null ? `In FCF Staff fehlt noch ein Club Corner Import: ${fehlt.join(", ")}.` : `Der älteste Club Corner Export in FCF Staff ist ${Math.floor(alterStd / 24)} Tage alt (${wann}).`;
+  const schritte = ["In Club Corner die drei Exporte herunterladen: Mitgliederverzeichnis, Trainer, Funktionäre (CSV).", "In FCF Staff unter Einstellungen › Club Corner Import alle Dateien zusammen wählen.", "Änderungen prüfen und «Übernehmen» drücken."];
   const betreff = "Erinnerung: Stammdaten aus Club Corner importieren";
   try {
     await tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || verein}" <${user}>`, to: admins.join(", "), subject: betreff,
-      text: ["Hallo zusammen", "", satz, "Damit Adressen, IBAN, AHV-Nummern und J+S-Daten aktuell bleiben, bitte die Stammdaten neu importieren:", "", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", `Direkt zum Import: ${link}`, "", "Diese Erinnerung kommt höchstens einmal pro Woche, solange der Import älter als 7 Tage ist."].join("\n"),
-      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p>Hallo zusammen</p><p>${esc(satz)} Damit Adressen, IBAN, AHV-Nummern und J+S-Daten aktuell bleiben, bitte die Stammdaten neu importieren:</p><ol>${schritte.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Zum Import</a></p><p style="font-size:12px;color:#666">Diese Erinnerung kommt höchstens einmal pro Woche, solange der Import älter als 7 Tage ist.</p></div>` });
+      text: ["Hallo zusammen", "", satz, "Damit Adressen, IBAN, AHV-Nummern und J+S-Daten aktuell bleiben, bitte die Stammdaten neu importieren:", "", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", `Direkt zum Import: ${link}`, "", "Diese Erinnerung kommt höchstens einmal pro Woche, solange ein Export fehlt oder älter als 7 Tage ist."].join("\n"),
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p>Hallo zusammen</p><p>${esc(satz)} Damit Adressen, IBAN, AHV-Nummern und J+S-Daten aktuell bleiben, bitte die Stammdaten neu importieren:</p><ol>${schritte.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Zum Import</a></p><p style="font-size:12px;color:#666">Diese Erinnerung kommt höchstens einmal pro Woche, solange ein Export fehlt oder älter als 7 Tage ist.</p></div>` });
     await db.from("mail_log").insert({ typ: "import_erinnerung", an: admins.join(", "), betreff, von: "automatisch", ok: true });
     return "gesendet";
   } catch (e) {

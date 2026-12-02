@@ -2372,7 +2372,30 @@ function feedbackDialog(art = 'vorschlag'){
 /* Admin: Balken oben mit dem Alter des letzten Club Corner Imports (Stammdaten). Älter als 7 Tage = rot.
    Der Server (Funktion anmeldung, täglicher Lauf) mailt den Admins dann höchstens einmal pro Woche eine Erinnerung. */
 const CC_IMPORT_MAX_STD = 168;
-const ccImportStd = () => { const z = D?.einstellungen?.ccImport?.zeit; return z ? Math.max(0, Math.floor((Date.now() - new Date(z).getTime()) / 36e5)) : null; };
+/* Pro Club-Corner-Export: Schlüssel, Name, was er liefert, Pflicht. Schiedsrichter ist optional (Qualifikation steht auch im Mitgliederverzeichnis). */
+const CC_DATEIEN = [['mv', 'Mitgliederverzeichnis', 'Club-Corner-ID, wer aktiv ist (Trainer, Funktionär, Schiri, Mini-Schiri), Adressen und Kontakte', true],
+  ['tr', 'Trainer', 'AHV-Nr., IBAN, J+S-Diplom (Ansatz +10 pro Einheit), Team und Liga', true],
+  ['fk', 'Funktionäre', 'AHV-Nr. und IBAN der Funktionäre, alle Funktionen', true],
+  ['sr', 'Schiedsrichter', 'nur Qualifikation mit Datum, steht schon im Mitgliederverzeichnis', false]];
+const ccStd = z => z ? Math.max(0, Math.floor((Date.now() - new Date(z).getTime()) / 36e5)) : null;
+/* Letzter Import einer Datei: gespeicherter Stand, sonst aus dem Verlauf (ältere Einträge kennen nur die Texte in arten) */
+function ccDateiStand(k){
+  const e = D?.einstellungen || {}, st = e.ccDateien?.[k]; if (st?.zeit) return st;
+  const name = CC_DATEIEN.find(d => d[0] === k)[1], l = e.ccImporte || (e.ccImport ? [e.ccImport] : []);
+  for (const x of l) { const a = (x.arten || []).find(t => t.startsWith(name + ' (')); if (a) return {zeit: x.zeit, n: +(a.match(/\((\d+)\)/)?.[1] || 0), von: x.von}; }
+  return null;
+}
+/* Alter in Stunden der ältesten Pflicht-Datei, null wenn eine Pflicht-Datei noch nie importiert wurde */
+const ccImportStd = () => { let max = 0; for (const [k, , , pf] of CC_DATEIEN) { if (!pf) continue; const h = ccStd(ccDateiStand(k)?.zeit); if (h === null) return null; max = Math.max(max, h); } return max; };
+const ccFehlend = () => CC_DATEIEN.filter(d => d[3] && !ccDateiStand(d[0])).map(d => d[1]);
+function ccStatusHTML(){
+  const zt = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
+  return `<div class="tw" style="margin-bottom:12px"><table><thead><tr><th class="ns">Export aus Club Corner</th><th class="ns">Liefert</th><th class="ns">Letzter Import</th><th class="ns n">Zeilen</th><th class="ns">Status</th></tr></thead><tbody>
+    ${CC_DATEIEN.map(([k, name, liefert, pf]) => { const st = ccDateiStand(k), h = ccStd(st?.zeit);
+      const tag = !pf ? '<span class="tag">optional, nicht nötig</span>' : h === null ? '<span class="tag red">fehlt</span>' : h > CC_IMPORT_MAX_STD ? `<span class="tag red">⚠ ${ccStdText(h)}</span>` : `<span class="tag pau">✓ vor ${ccStdText(h)}</span>`;
+      return `<tr${pf ? '' : ' class="muted"'}><td><b>${name}</b></td><td style="white-space:normal">${liefert}</td><td>${st?.zeit ? esc(zt(st.zeit)) + (st.von ? ` <span class="muted">${esc(st.von)}</span>` : '') : '–'}</td><td class="n">${st?.n ?? ''}</td><td>${tag}</td></tr>`; }).join('')}
+    </tbody></table></div>`;
+}
 const ccStdText = h => h === null ? '' : `${h} Std.${h >= 48 ? ` (${Math.floor(h / 24)} Tage)` : ''}`;
 /* Verlauf der Imports als Tabelle: Zeitpunkt, Abstand zum vorherigen Import, wer, welche Dateien, Ergebnis */
 function ccVerlaufHTML(){
@@ -2388,7 +2411,7 @@ function ccStandBalken(){
   if (src?.kind !== 'sb' || src.vorschau || !istAdmin() || ui.mfa || !D) return;
   const m = $('#main'); $('#ccStand')?.remove(); if (!m) return;
   const h = ccImportStd(), alt = h === null || h > CC_IMPORT_MAX_STD;
-  m.insertAdjacentHTML('afterbegin', `<div id="ccStand" class="ccstand ${alt ? 'alt' : ''}"><span>${alt ? '⚠ ' : ''}Club Corner Import: ${h === null ? 'noch keiner erfasst' : `vor <b>${ccStdText(h)}</b>`}</span>${alt || ui.view !== 'einstellungen' ? `<button class="btn" data-act="ccStandGehe">${alt ? 'Jetzt importieren' : 'Import'}</button>` : ''}</div>`);
+  m.insertAdjacentHTML('afterbegin', `<div id="ccStand" class="ccstand ${alt ? 'alt' : ''}"><span>${alt ? '⚠ ' : ''}Club Corner Import: ${h === null ? `fehlt noch: <b>${esc(ccFehlend().join(', '))}</b>` : `ältester Export vor <b>${ccStdText(h)}</b>`}</span>${alt || ui.view !== 'einstellungen' ? `<button class="btn" data-act="ccStandGehe">${alt ? 'Jetzt importieren' : 'Import'}</button>` : ''}</div>`);
 }
 /* Admin: roter Hinweis oben, wenn in den letzten 24 Stunden eine Mail nicht verschickt werden konnte (z. B. Gmail-Tageslimit).
    Alle 5 Minuten neu geprüft. «Gesehen» blendet die bisherigen Fehler aus, neue erscheinen wieder. */
@@ -2705,7 +2728,7 @@ const HILFE = [
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
   ['einstellungen', '⚒', 'Einstellungen & Mailversand', 'einstellungen', 'Verein, Ansätze, Listen, Import, Mail, Daten', [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Club Corner Import, Mailversand, Daten.',
-    'Club Corner Import: oben in jeder Ansicht steht klein, wie viele Stunden der letzte Import her ist. Ist er älter als 7 Tage (oder noch keiner erfasst), wird der Balken rot mit «Jetzt importieren», und alle Admins bekommen höchstens einmal pro Woche eine Erinnerung per Mail. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
+    'Club Corner Import: nötig sind drei Exporte, Mitgliederverzeichnis, Trainer und Funktionäre (Schiedsrichter ist nicht nötig). Der Import-Tab zeigt pro Export Stand und Alter. Oben in jeder Ansicht steht klein, wie viele Stunden der älteste davon her ist. Ist einer älter als 7 Tage oder fehlt, wird der Balken rot mit «Jetzt importieren», und alle Admins bekommen höchstens einmal pro Woche eine Erinnerung per Mail. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
     'Listen & Saisons: unter «Zuständigkeit Sportchef» legst du pro Team fest, welcher Sportchef zuständig ist. Das steuert den Sportchef-Filter.',
     'Mailversand: Testmail, Protokoll aller Mails und ob Trainer bei Freigabe und Auszahlung der Teamspesen automatisch eine Mail bekommen.',
     'Weitere Mails: Erinnerung «Spesen einreichen» in der Teamspesen-Übersicht, Beleg-Info unter Auszahlung (✉). Gleiche Infos werden nicht doppelt verschickt.']],
@@ -5073,7 +5096,7 @@ async function ccRead(file){
 }
 const ccTel = s => { s = ccClean(s); if (!s) return ''; const m = s.match(/^\+41\s*\((\d+)\)\s*(\d{3})(\d{2})(\d{2})$/); return m ? `0${m[1]} ${m[2]} ${m[3]} ${m[4]}` : s.replace(/[()]/g, ''); };
 async function ccLaden(files){
-  const P = new Map(), arten = [];
+  const P = new Map(), arten = [], typen = {};
   const get = (o, k) => ccClean(o[k]);
   const person = o => {
     const key = ccNorm(get(o, 'Name')) + '|' + ccNorm(get(o, 'Vorname')) + '|' + get(o, 'Geburtsdatum');
@@ -5086,7 +5109,7 @@ async function ccLaden(files){
     const {h, rows} = ccParse(await ccRead(file));
     const objs = rows.map(r => { const o = {}; h.forEach((k, i) => { if (!(k in o) || !ccClean(o[k])) o[k] = r[i]; }); return {o, r}; });
     if (h.includes('PersonID')) {
-      arten.push(`Mitgliederverzeichnis (${rows.length})`);
+      arten.push(`Mitgliederverzeichnis (${rows.length})`); typen.mv = rows.length;
       const ix = n => h.indexOf(n), ixs = n => h.map((x, i) => x === n ? i : -1).filter(i => i >= 0);
       const [tTeam] = ixs('Teamzugehörigkeit').slice(1), [fFkt] = ixs('Funktion'), [srQ, miniQ] = ixs('Qualifikation');
       objs.forEach(({o, r}) => {
@@ -5100,13 +5123,13 @@ async function ccLaden(files){
         if (st('SR-Mini aktiv')) p.rollen.add('Mini-Schiri');
       });
     } else if (h.includes('Trainerfunktion')) {
-      arten.push(`Trainer (${rows.length})`);
+      arten.push(`Trainer (${rows.length})`); typen.tr = rows.length;
       objs.forEach(({o}) => { const p = person(o); p.staff = true; p.hatT = true; p.ahvNr ||= get(o, 'AHV-Nummer'); p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.jsDiplom ||= get(o, 'Diplom'); const jd = jsDatum(get(o, 'J+S Diplom Datum')); if (jd && /J\+S/.test(get(o, 'Diplom'))) { const bis = `31.12.${jd.getFullYear() + 2}`; if (!p.jsBis || jsDatum(bis) > jsDatum(p.jsBis)) p.jsBis = bis; } p.rollen.add(`${get(o, 'Trainerfunktion')} ${get(o, 'Liga')} (${get(o, 'Teamname').replace('FC Frauenfeld', '').trim() || '–'})`); });
     } else if (h.includes('Funktionsbezeichnung')) {
-      arten.push(`Funktionäre (${rows.length})`);
+      arten.push(`Funktionäre (${rows.length})`); typen.fk = rows.length;
       objs.forEach(({o}) => { const p = person(o); p.staff = true; p.ahvNr ||= get(o, 'AHV-Nummer'); p.iban ||= get(o, 'Bankkonto (IBAN)').replace(/\s/g, ''); p.rollen.add(get(o, 'Funktionsbezeichnung').replace(' - (clubcorner.ch)', '')); });
     } else if (h.includes('(Einsatz-) Qualifikation')) {
-      arten.push(`Schiedsrichter (${rows.length})`);
+      arten.push(`Schiedsrichter (${rows.length})`); typen.sr = rows.length;
       objs.forEach(({o}) => { const p = person(o); p.staff = true; p.hatS = true; p.rollen.add(`${get(o, '(Einsatz-) Qualifikation')} ab ${get(o, 'Gültig von')}`); });
     } else arten.push(`${file.name}: unbekanntes Format`);
   }
@@ -5126,7 +5149,7 @@ async function ccLaden(files){
     const p = hit.length === 1 ? hit[0] : null; if (p) used.add(p.id);
     return {c, p, kand: hit.length > 1 ? hit : kand};
   });
-  ui.cc = {arten, res, ohne: app.filter(p => !used.has(p.id) && !p.ccId).map(p => p.id)};
+  ui.cc = {arten, typen, res, ohne: app.filter(p => !used.has(p.id) && !p.ccId).map(p => p.id)};
   render();
 }
 const ccMask = (k, v) => !v ? '–' : ['iban', 'ahvNr'].includes(k) ? '…' + String(v).slice(-4) : v;
@@ -5135,10 +5158,10 @@ const ccGleich = (k, a, b) => k === 'telefon' ? String(a).replace(/\D/g, '').sli
 const ccDiffs = (p, c) => CC_FELDER.filter(([k]) => c[k] && !ccGleich(k, p[k] || '', c[k])).map(([k, l]) => ({k, l, alt: p[k] || '', neu: c[k], leer: !p[k]}));
 function ccCard(){
   const x = ui.cc;
-  const li = D.einstellungen.ccImport, lstd = ccImportStd();
+  const lstd = ccImportStd();
   const head = `<h2>Club Corner Import <small>Personen abgleichen, Teams und Funktionen weiterhin hier zuteilen</small></h2>
-    <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${li?.zeit ? `<b>Letzter Import:</b> ${esc(new Date(li.zeit).toLocaleString('de-CH', {dateStyle: 'medium', timeStyle: 'short'}))}, vor ${ccStdText(lstd)}${li.von ? ` von ${esc(li.von)}` : ''} · ${esc((li.arten || []).join(', '))} · ${li.neu || 0} neu, ${li.aktualisiert || 0} aktualisiert.` : '<b>Noch kein Import erfasst.</b>'} Empfohlen: mindestens einmal pro Woche. Ist der letzte Import älter als 7 Tage, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>${ccVerlaufHTML()}
-    <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter; mehrere gleichzeitig möglich). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst (ein neueres J+S-Datum ist vorausgewählt). J+S gültig bis = Ende des zweiten Jahres nach der letzten Aus- oder Weiterbildung. Es wird nie etwas gelöscht.</p>
+    <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${lstd === null ? `<b>Noch nicht vollständig:</b> ${esc(ccFehlend().join(', '))} ${ccFehlend().length > 1 ? 'fehlen' : 'fehlt'}.` : `<b>Ältester Pflicht-Export:</b> vor ${ccStdText(lstd)}.`} Nötig sind 3 Exporte: Mitgliederverzeichnis, Trainer und Funktionäre, am besten jede Woche alle zusammen. Ist einer älter als 7 Tage oder fehlt, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>${ccStatusHTML()}${ccVerlaufHTML()}
+    <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre; mehrere gleichzeitig möglich, Schiedsrichter ist nicht nötig). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst (ein neueres J+S-Datum ist vorausgewählt). J+S gültig bis = Ende des zweiten Jahres nach der letzten Aus- oder Weiterbildung. Es wird nie etwas gelöscht.</p>
     <div class="toolbar"><input type="file" id="ccFiles" accept=".csv,text/csv" multiple>${x ? '<button class="btn" data-act="ccReset">Zurücksetzen</button>' : ''}</div>`;
   if (src?.kind === 'sb' && src.mfaSperre) return head.replace(/<div class="toolbar"><input type="file" id="ccFiles"[^]*?<\/div>$/, '') + mfaSchloss('Der Import schreibt Adressen, IBAN und AHV-Nummern, darum ist er gesperrt.');
   if (!x) return head;
@@ -5169,6 +5192,7 @@ function ccApply(){
     else if (v) { const p = idx.p[v]; setze(p, r.c, ccDiffs(p, r.c).filter(d => d.leer).map(d => d.k)); upd++; }
   });
   D.einstellungen.ccImport = {zeit: new Date().toISOString(), von: pname(idx.p[src?.personId]) || src?.user || '', arten: x.arten.slice(0, 6), neu: neuN, aktualisiert: upd};
+  D.einstellungen.ccDateien = {...(D.einstellungen.ccDateien || {}), ...Object.fromEntries(Object.entries(x.typen || {}).map(([k, n]) => [k, {zeit: D.einstellungen.ccImport.zeit, n, von: D.einstellungen.ccImport.von}]))};
   D.einstellungen.ccImporte = [D.einstellungen.ccImport, ...(D.einstellungen.ccImporte || [])].slice(0, 50);   // Verlauf, neuester zuerst
   ui.cc = null; reindex(); persist(); render();
   toast(`${neuN} Personen neu, ${upd} aktualisiert`);
