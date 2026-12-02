@@ -3,7 +3,7 @@
 // POST {aktion: 'senden', daten, dateien, hp, ms} → speichert die Anmeldung (Tabelle anmeldungen, Bilder im privaten Bucket «anmeldungen»),
 //                                                  Bestätigung an die angegebene E-Mail, Info an alle aktiven Admins und die Geschäftsstelle.
 // POST {aktion: 'aufraeumen', token}              → täglicher Datenschutz-Lauf (nur mit Schlüssel aus dem Vault, siehe schema.sql),
-//                                                  danach Erinnerung an die Admins, wenn der letzte Club Corner Import älter als 7 Tage ist.
+//                                                  danach Erinnerung an die Admins, wenn ein Club Corner Pflicht-Export fehlt oder älter als 7 Tage ist.
 // Schutz: Honeypot-Feld, Mindest-Ausfüllzeit, max. 5 Anmeldungen pro Stunde und Anschluss, 60 pro Stunde gesamt, Grössen- und Typprüfung.
 // Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt nie Daten zurück.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -184,8 +184,8 @@ async function aufraeumen(db: SupabaseClient, token: string) {
   return { ok: true, dateienGeloescht: n, erinnerung, ...(db2 || {}) };
 }
 
-// Stammdaten aus Club Corner: Die App speichert bei jedem Import einstellungen.data.einstellungen.ccImport.zeit.
-// Ist der letzte Import älter als 7 Tage (oder fehlt), bekommen alle aktiven Admins und die Geschäftsstelle eine Mail, höchstens einmal pro Woche.
+// Stammdaten aus Club Corner: Die App speichert pro Export den Stand in einstellungen.data.einstellungen.ccDateien (mv, tr, fk, sr).
+// Fehlt ein Pflicht-Export oder ist der älteste älter als 7 Tage, bekommen alle aktiven Admins und die Geschäftsstelle eine Mail, höchstens einmal pro Woche.
 const CC_TAGE = 7;
 async function importErinnerung(db: SupabaseClient) {
   const ein = await einstellungen(db), e = ein.einstellungen || {};
