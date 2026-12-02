@@ -742,3 +742,37 @@ alter table belege add column if not exists nachtrag boolean not null default fa
 alter table belege add column if not exists notiz text;
 -- Kontrolle: sollte 5 Zeilen zeigen
 select column_name, data_type from information_schema.columns where table_schema = 'public' and table_name = 'belege' and column_name in ('brutto','spesen','ahv','nachtrag','notiz');
+
+-- Defekte: Liste aller Meldungen aus «Defekt melden» mit Status (2026-12-02)
+-- Die Mail-Funktion trägt jede Meldung ein (service_role). Leitung und Materialchef ändern den Status, Vorstand liest, Trainer sehen ihre eigenen Meldungen.
+create table if not exists defekte (
+  id text primary key,
+  erstellt timestamptz not null default now(),
+  von text not null,
+  "vonName" text,
+  "personId" text,
+  material text not null,
+  "teamId" text,
+  ort text,
+  text text,
+  ziel text not null check (ziel in ('anlage', 'material')),
+  foto text,
+  status text not null default 'offen' check (status in ('offen', 'in_arbeit', 'erledigt', 'verworfen')),
+  notiz text,
+  "geaendertAm" timestamptz,
+  "geaendertVon" text,
+  "infoGesendet" timestamptz
+);
+alter table defekte enable row level security;
+drop policy if exists lesen on defekte;
+create policy lesen on defekte for select to authenticated using ((select ist_leitung()) or (select ist_material()) or (select ist_vorstand()) or lower(von) = lower((select app_email())));
+drop policy if exists bearbeiten on defekte;
+create policy bearbeiten on defekte for update to authenticated using ((select ist_leitung()) or (select ist_material())) with check ((select ist_leitung()) or (select ist_material()));
+grant select, update on defekte to authenticated;
+grant select, insert, update on defekte to service_role;
+-- Fotos liegen im Bucket belege unter DEFEKT/<team>/dk_<id>.jpg (Leitung und Team lesen über die bestehenden Regeln)
+drop policy if exists belege_defekt_lesen on storage.objects;
+create policy belege_defekt_lesen on storage.objects for select to authenticated using (bucket_id = 'belege' and storage.filename(name) like 'dk\_%' and ((select public.ist_material()) or (select public.ist_vorstand())));
+-- Kontrolle: sollte 1 Tabelle und 2 Regeln zeigen
+select (select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'defekte') as tabelle,
+       (select count(*) from pg_policies where tablename = 'defekte') as regeln;

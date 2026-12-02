@@ -1,5 +1,5 @@
 // Allgemeiner Mailversand der App FCF Staff.
-// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'material_abgabe' | 'anmeldung' | 'defekt', ...}
+// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'material_abgabe' | 'anmeldung' | 'defekt' | 'defekt_erledigt' | 'training_abmeldung', ...}
 // Jeder Typ prüft selbst, wer senden darf, und sucht die Empfänger serverseitig (keine freien Adressen vom Browser).
 // Neue Mailarten: unten in TYPEN einen Eintrag ergänzen.
 // Secrets: SMTP_PASS (Pflicht, Gmail-App-Passwort), optional SMTP_USER, SMTP_HOST, SMTP_PORT, SMTP_NAME.
@@ -226,18 +226,73 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     if ((count || 0) >= 20) throw new Fehler(429, "Zu viele Meldungen in kurzer Zeit. Bitte später nochmals.");
     const kurz = (v: unknown, n = 200) => String(v ?? "").trim().slice(0, n);
     const material = kurz(body.material, 80) || "Material", ort = kurz(body.ort, 120), text = kurz(body.text, 3000), ab = kurz(body.absender, 80) || info.email;
-    let team = ""; if (body.teamId) { const { data: t } = await db.from("teams").select("name").eq("id", kurz(body.teamId, 40)).maybeSingle(); team = t?.name || ""; }
+    let team = "", teamId = ""; if (body.teamId) { const { data: t } = await db.from("teams").select("id,name").eq("id", kurz(body.teamId, 40)).maybeSingle(); team = t?.name || ""; teamId = t?.id || ""; }
+    const id = "dk" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const anhaenge: Mail["anhaenge"] = [];
     const bild = String(body.bild || ""), m = bild.match(/^data:(image\/(png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
     if (bild && !m) throw new Fehler(400, "Foto nicht lesbar");
     if (m) { if (m[3].length > 6_000_000) throw new Fehler(413, "Foto ist zu gross"); anhaenge.push({ filename: `defekt_${new Date().toISOString().slice(0, 10)}.${m[2] === "jpeg" ? "jpg" : m[2]}`, content: m[3], encoding: "base64", contentType: m[1] }); }
     const jetzt = new Date().toLocaleString("de-CH", { timeZone: "Europe/Zurich", dateStyle: "medium", timeStyle: "short" });
     const zeilen: [string, string][] = [["Was", material], ["Wo", ort || "–"], ["Team", team || "–"], ["Gemeldet", `${jetzt} von ${ab}`]];
-    return { an: an.join(", "), cc: info.email, ref: ziel, anhaenge, betreff: `Defekt gemeldet: ${material}${ort ? " · " + ort : ""}`,
+    // Nach dem Versand in die Liste «Defekte» eintragen, Foto in den Bucket belege. Fehlt die Tabelle noch, geht die Mail trotzdem.
+    const nachher = async () => { try {
+      let foto: string | null = null;
+      if (m) { const pfad = `DEFEKT/${teamId || "ALLG"}/dk_${id}.${m[2] === "jpeg" ? "jpg" : m[2]}`, bytes = Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0));
+        const { error } = await db.storage.from("belege").upload(pfad, bytes, { contentType: m[1] }); if (!error) foto = pfad; }
+      const { error } = await db.from("defekte").insert({ id, von: info.email, vonName: ab, personId: info.personId || null, material, teamId: teamId || null, ort: ort || null, text: text || null, ziel, foto });
+      if (error) console.error("defekte:", error.message);
+    } catch (e) { console.error("defekte:", (e as Error).message); } };
+    return { an: an.join(", "), cc: info.email, ref: id, anhaenge, nachher, betreff: `Defekt gemeldet: ${material}${ort ? " · " + ort : ""}`,
       text: ["Guten Tag", "", `${ab} hat in der App FCF Staff einen Defekt gemeldet.`, "", ...zeilen.map(([k, v]) => `${k}: ${v}`), text ? `Beschreibung: ${text}` : "", m ? "Das Foto ist angehängt." : "Kein Foto.", "", `Rückfragen bitte direkt an ${ab} (Antworten geht an ${info.email}).`, "", "Sportliche Grüsse", `${ab}, ${verein}`].join("\n"),
       html: rahmen(`<p>Guten Tag</p><p>${esc(ab)} hat in der App FCF Staff einen Defekt gemeldet.</p>
         <table style="border-collapse:collapse;font-size:14px">${zeilen.map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#555">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
         ${text ? `<div style="border-left:3px solid #d61f2c;padding:6px 12px;margin:12px 0;white-space:pre-wrap">${esc(text)}</div>` : ""}<p>${m ? "Das Foto ist angehängt." : "Es wurde kein Foto mitgeschickt."}</p>
+        <p style="color:#555">Rückfragen bitte direkt an ${esc(ab)}: «Antworten» geht an ${esc(info.email)}.</p>`, `${ab}, ${verein}`) };
+  } },
+  // Defekt erledigt oder verworfen: Info an die Person, die ihn gemeldet hat. Leitung und Materialchef, Text von ihnen.
+  defekt_erledigt: { rollen: ["admin", "sportchef", "trainer", "funktionaer", "geschaeftsstelle"], bauen: async ({ db, body, info, verein }) => {
+    if (!LEITUNG.includes(info.rolle) && info.rolle !== "geschaeftsstelle") {
+      const { data: mz } = await db.from("zuordnungen").select("personId").eq("teamId", "MATERIAL").eq("personId", info.personId || "-").limit(1);
+      if (!mz?.length) throw new Fehler(403, "Nur Sportleitung und Materialchef");
+    }
+    const id = String(body.id || ""); const { data: d, error } = await db.from("defekte").select("*").eq("id", id).maybeSingle();
+    if (error) throw new Fehler(500, "Datenbank: " + error.message);
+    if (!d) throw new Fehler(404, "Meldung nicht gefunden");
+    if (!["erledigt", "verworfen"].includes(d.status)) throw new Fehler(409, "Meldung ist noch nicht abgeschlossen");
+    const an = String(d.von || "").trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(an)) throw new Fehler(422, "Keine E-Mail der meldenden Person");
+    const nachricht = String(body.text || "").trim().slice(0, 3000), ab = String(body.absender || info.email).slice(0, 120);
+    const vorname = String(d.vonName || "").split(" ")[0], erl = d.status === "erledigt";
+    const wo = [d.ort, d.teamId ? (await db.from("teams").select("name").eq("id", d.teamId).maybeSingle()).data?.name : ""].filter(Boolean).join(", ");
+    const satz = `Deine Meldung vom ${new Date(d.erstellt).toLocaleDateString("de-CH", { timeZone: "Europe/Zurich" })}: «${d.material}»${wo ? ` (${wo})` : ""} ${erl ? "ist erledigt" : "wurde abgeschlossen, ohne dass etwas zu reparieren war"}.`;
+    return { an, ref: id, betreff: `${erl ? "Erledigt" : "Abgeschlossen"}: ${d.material}${d.ort ? " · " + d.ort : ""}`,
+      text: [`Hallo ${vorname}`.trim(), "", satz, nachricht ? "" : null, nachricht || null, "", "Danke fürs Melden!", "", "Sportliche Grüsse", ab].filter((x) => x !== null).join("\n"),
+      html: rahmen(`<p>Hallo ${esc(vorname)}</p><p>${esc(satz)}</p>${nachricht ? `<div style="border-left:3px solid #d61f2c;padding:6px 12px;white-space:pre-wrap">${esc(nachricht)}</div>` : ""}<p>Danke fürs Melden!</p>`, ab),
+      nachher: async () => { await db.from("defekte").update({ infoGesendet: new Date().toISOString() }).eq("id", id); } };
+  } },
+  // Training abmelden: an die Gruppe «Anlage» aus einstellungen.data.einstellungen.defekt.anlage (dieselbe Liste wie bei Defekten), Absender in Kopie. Max. 30 pro Stunde.
+  training_abmeldung: { rollen: ["admin", "sportchef", "trainer", "funktionaer", "geschaeftsstelle"], bauen: async ({ db, body, info, verein, ein }) => {
+    const g = ein.einstellungen?.defekt?.anlage || {}, gname = String(g.name || "Betreiber der Anlage");
+    const an = [...new Set((Array.isArray(g.an) ? g.an : []).map((x: any) => String(x?.email || "").trim().toLowerCase()).filter((m: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)))];
+    if (!an.length) throw new Fehler(422, `Für «${gname}» ist noch niemand eingetragen (Admin: Einstellungen › Mailversand)`);
+    const kurz = (v: unknown, n = 200) => String(v ?? "").trim().slice(0, n);
+    const tid = kurz(body.teamId, 40), tag = kurz(body.datum, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tag) || isNaN(Date.parse(tag + "T12:00:00Z"))) throw new Fehler(400, "Datum fehlt");
+    const { data: t } = await db.from("teams").select("id,name").eq("id", tid).maybeSingle(); if (!t) throw new Fehler(400, "Team fehlt");
+    if (!LEITUNG.includes(info.rolle) && info.rolle !== "geschaeftsstelle") {
+      const { data: z } = await db.from("zuordnungen").select("personId").eq("teamId", t.id).eq("personId", info.personId || "-").limit(1);
+      if (!z?.length) throw new Fehler(403, "Du kannst nur Trainings deiner Teams abmelden");
+    }
+    const seit = new Date(Date.now() - 3600_000).toISOString();
+    const { count } = await db.from("mail_log").select("zeit", { count: "exact", head: true }).eq("typ", "training_abmeldung").eq("von", info.email).gte("zeit", seit);
+    if ((count || 0) >= 30) throw new Fehler(429, "Zu viele Abmeldungen in kurzer Zeit. Bitte später nochmals.");
+    const datumLang = new Date(tag + "T12:00:00Z").toLocaleDateString("de-CH", { timeZone: "Europe/Zurich", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const zeit = kurz(body.zeit, 60), platz = kurz(body.platz, 100), grund = kurz(body.grund, 80), text = kurz(body.text, 1000), ab = kurz(body.absender, 80) || info.email;
+    const zeilen: [string, string][] = [["Team", t.name], ["Datum", datumLang], ["Zeit", zeit || "–"], ["Platz", platz || "–"], ["Grund", grund || "–"], ["Abgemeldet von", ab]];
+    return { an: an.join(", "), cc: info.email, ref: `${t.id}-${tag}`, betreff: `Training abgemeldet: ${t.name} am ${datum(tag)}${zeit ? " " + zeit : ""}`,
+      text: ["Guten Tag", "", `Das Training von ${t.name} am ${datumLang} fällt aus.`, "", ...zeilen.map(([k, v]) => `${k}: ${v}`), text ? `Bemerkung: ${text}` : "", "", `Rückfragen bitte direkt an ${ab} (Antworten geht an ${info.email}).`, "", "Sportliche Grüsse", `${ab}, ${verein}`].join("\n"),
+      html: rahmen(`<p>Guten Tag</p><p>Das Training von <b>${esc(t.name)}</b> am <b>${esc(datumLang)}</b> fällt aus.</p>
+        <table style="border-collapse:collapse;font-size:14px">${zeilen.map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#555">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
+        ${text ? `<div style="border-left:3px solid #d61f2c;padding:6px 12px;margin:12px 0;white-space:pre-wrap">${esc(text)}</div>` : ""}
         <p style="color:#555">Rückfragen bitte direkt an ${esc(ab)}: «Antworten» geht an ${esc(info.email)}.</p>`, `${ab}, ${verein}`) };
   } },
   // Mitglieder-Anmeldung: Rückfrage oder Begrüssung an die angemeldete Person (und Kontaktperson bei unter 18). Admin und Geschäftsstelle, Text von ihnen.
@@ -280,7 +335,7 @@ Deno.serve(async (req) => {
     catch (err) { const m = String((err as Error)?.message || err); throw new Fehler(502, /534|535|Invalid login|Username and Password/i.test(m) ? "Gmail lehnt die Anmeldung ab: Im Secret SMTP_PASS muss ein Gmail-App-Passwort stehen (nicht das normale Passwort)." : "Mailserver: " + m); }
     await mail.nachher?.();
     await db.from("mail_log").insert({ typ, an: mail.an, cc: mail.cc || null, personId: mail.personId || null, betreff: mail.betreff, von: info.email, ok: true, ref: mail.ref || null });
-    const still = ["feedback", "material_abgabe", "defekt"].includes(typ);
+    const still = ["feedback", "material_abgabe", "defekt", "defekt_erledigt", "training_abmeldung"].includes(typ);
     return antwort(200, { ok: true, an: mail.personId || still ? undefined : mail.an, cc: still ? "" : mail.cc || "", anzahl: mail.an.split(",").filter(Boolean).length });
   } catch (err) {
     const f = err instanceof Fehler ? err : new Fehler(500, String((err as Error)?.message || err));
