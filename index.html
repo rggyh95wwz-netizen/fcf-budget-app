@@ -272,6 +272,9 @@ html.rail nav a span{font-size:18px}
 @media print{#apptop,#apptabs,#appsheet,#navtip{display:none!important}}
 
 /* ---------- Trainer: Mein Bereich ---------- */
+.ccstand{display:flex;align-items:center;gap:10px;justify-content:flex-end;font-size:12.5px;color:var(--muted);margin:-6px 0 10px}
+.ccstand .btn{padding:3px 10px;font-size:12px}
+.ccstand.alt{justify-content:space-between;background:var(--accentSoft);color:var(--text);border:2px solid var(--accent);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}
 .notice.warn{background:var(--warnSoft);color:var(--text);border-color:transparent}
 .mein-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .mein-grid .card{margin:0}
@@ -406,7 +409,7 @@ let noData = false;      // keine Daten gefunden
 let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'teams'};
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
 if (location.hash === '#teamseite') ui.view = 'teamseite';
-{ const v = new URLSearchParams(location.search).get('v'); if (v && /^[a-z]+$/.test(v)) { ui.view = v; history.replaceState(null, '', location.pathname); } }
+{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.view = v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t; history.replaceState(null, '', location.pathname); } }
 /* Link zu einem Hilfe-Abschnitt: ?hilfe=<thema> (oder #hilfe-<thema>). Bleibt über die Anmeldung erhalten, danach wird zum Thema gescrollt. */
 { const q = new URLSearchParams(location.search).get('hilfe') ?? (location.hash.match(/^#hilfe-([a-z0-9_]+)$/i) || [])[1];
   if (q != null && /^[a-z0-9_]*$/i.test(q)) { ui.view = 'hilfe'; ui.hilfeZiel = q || '-'; history.replaceState(null, '', location.pathname); } }
@@ -2366,6 +2369,17 @@ function feedbackDialog(art = 'vorschlag'){
   };
   setTimeout(() => $('#fbText').focus(), 50);
 }
+/* Admin: Balken oben mit dem Alter des letzten Club Corner Imports (Stammdaten). Älter als 7 Tage = rot.
+   Der Server (Funktion anmeldung, täglicher Lauf) mailt den Admins dann höchstens einmal pro Woche eine Erinnerung. */
+const CC_IMPORT_MAX_STD = 168;
+const ccImportStd = () => { const z = D?.einstellungen?.ccImport?.zeit; return z ? Math.max(0, Math.floor((Date.now() - new Date(z).getTime()) / 36e5)) : null; };
+const ccStdText = h => h === null ? '' : `${h} Std.${h >= 48 ? ` (${Math.floor(h / 24)} Tage)` : ''}`;
+function ccStandBalken(){
+  if (src?.kind !== 'sb' || src.vorschau || !istAdmin() || ui.mfa || !D) return;
+  const m = $('#main'); $('#ccStand')?.remove(); if (!m) return;
+  const h = ccImportStd(), alt = h === null || h > CC_IMPORT_MAX_STD;
+  m.insertAdjacentHTML('afterbegin', `<div id="ccStand" class="ccstand ${alt ? 'alt' : ''}"><span>${alt ? '⚠ ' : ''}Club Corner Import: ${h === null ? 'noch keiner erfasst' : `vor <b>${ccStdText(h)}</b>`}</span>${alt || ui.view !== 'einstellungen' ? `<button class="btn" data-act="ccStandGehe">${alt ? 'Jetzt importieren' : 'Import'}</button>` : ''}</div>`);
+}
 /* Admin: roter Hinweis oben, wenn in den letzten 24 Stunden eine Mail nicht verschickt werden konnte (z. B. Gmail-Tageslimit).
    Alle 5 Minuten neu geprüft. «Gesehen» blendet die bisherigen Fehler aus, neue erscheinen wieder. */
 const MW_KEY = 'fcf_mailwarn_gesehen';
@@ -2681,6 +2695,7 @@ const HILFE = [
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
   ['einstellungen', '⚒', 'Einstellungen & Mailversand', 'einstellungen', 'Verein, Ansätze, Listen, Import, Mail, Daten', [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Club Corner Import, Mailversand, Daten.',
+    'Club Corner Import: oben in jeder Ansicht steht klein, wie viele Stunden der letzte Import her ist. Ist er älter als 7 Tage (oder noch keiner erfasst), wird der Balken rot mit «Jetzt importieren», und alle Admins bekommen höchstens einmal pro Woche eine Erinnerung per Mail. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
     'Listen & Saisons: unter «Zuständigkeit Sportchef» legst du pro Team fest, welcher Sportchef zuständig ist. Das steuert den Sportchef-Filter.',
     'Mailversand: Testmail, Protokoll aller Mails und ob Trainer bei Freigabe und Auszahlung der Teamspesen automatisch eine Mail bekommen.',
     'Weitere Mails: Erinnerung «Spesen einreichen» in der Teamspesen-Übersicht, Beleg-Info unter Auszahlung (✉). Gleiche Infos werden nicht doppelt verschickt.']],
@@ -5110,7 +5125,9 @@ const ccGleich = (k, a, b) => k === 'telefon' ? String(a).replace(/\D/g, '').sli
 const ccDiffs = (p, c) => CC_FELDER.filter(([k]) => c[k] && !ccGleich(k, p[k] || '', c[k])).map(([k, l]) => ({k, l, alt: p[k] || '', neu: c[k], leer: !p[k]}));
 function ccCard(){
   const x = ui.cc;
+  const li = D.einstellungen.ccImport, lstd = ccImportStd();
   const head = `<h2>Club Corner Import <small>Personen abgleichen, Teams und Funktionen weiterhin hier zuteilen</small></h2>
+    <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${li?.zeit ? `<b>Letzter Import:</b> ${esc(new Date(li.zeit).toLocaleString('de-CH', {dateStyle: 'medium', timeStyle: 'short'}))}, vor ${ccStdText(lstd)}${li.von ? ` von ${esc(li.von)}` : ''} · ${esc((li.arten || []).join(', '))} · ${li.neu || 0} neu, ${li.aktualisiert || 0} aktualisiert` : '<b>Noch kein Import erfasst.</b>'} Empfohlen: mindestens einmal pro Woche. Ist der letzte Import älter als 7 Tage, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>
     <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter; mehrere gleichzeitig möglich). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst (ein neueres J+S-Datum ist vorausgewählt). J+S gültig bis = Ende des zweiten Jahres nach der letzten Aus- oder Weiterbildung. Es wird nie etwas gelöscht.</p>
     <div class="toolbar"><input type="file" id="ccFiles" accept=".csv,text/csv" multiple>${x ? '<button class="btn" data-act="ccReset">Zurücksetzen</button>' : ''}</div>`;
   if (!x) return head;
@@ -5139,6 +5156,7 @@ function ccApply(){
     if (v === 'neu') { const c = r.c; D.personen.push({id: uid('p'), anrede: c.anrede, vorname: c.vorname, nachname: c.nachname, adresse: c.adresse, plz: c.plz, ort: c.ort, email: c.email, telefon: c.telefon, geburtsdatum: c.geburtsdatum, ahvNr: c.ahvNr, iban: c.iban, jsDiplom: c.jsDiplom, jsBis: c.jsBis, ccId: c.ccId, ccRollen: c.rollen, ahvPflicht: 'auto', eintritt: '', notiz: '', aktiv: true}); neuN++; }
     else if (v) { const p = idx.p[v]; setze(p, r.c, ccDiffs(p, r.c).filter(d => d.leer).map(d => d.k)); upd++; }
   });
+  D.einstellungen.ccImport = {zeit: new Date().toISOString(), von: pname(idx.p[src?.personId]) || src?.user || '', arten: x.arten.slice(0, 6), neu: neuN, aktualisiert: upd};
   ui.cc = null; reindex(); persist(); render();
   toast(`${neuN} Personen neu, ${upd} aktualisiert`);
 }
@@ -5507,7 +5525,7 @@ function render(){
   $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : istVorstand() ? '<div class="notice">Vorstand: Du siehst alles, kannst aber nichts ändern.</div>' : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
-  mailWarnung();
+  ccStandBalken(); mailWarnung();
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
   if (ui.view === 'bewertung' && bwDarf()) bwLaden(ui.bwVorher !== 'bewertung'); ui.bwVorher = ui.view;
   if (ui.hilfeZiel && src && !ui.mfa && D && ui.view === 'hilfe') { const z = ui.hilfeZiel; ui.hilfeZiel = null; const el = z !== '-' && document.getElementById('h-' + z);
@@ -5592,6 +5610,7 @@ document.addEventListener('click', e => {
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
     einTab: () => { ui.einTab = id; render(); },
+    ccStandGehe: () => { ui.view = 'einstellungen'; ui.einTab = 'import'; render(); window.scrollTo(0, 0); },
     mwZeigen: () => { ui.view = 'einstellungen'; ui.einTab = 'mail'; render(); window.scrollTo(0, 0); },
     mwGesehen: () => { try { localStorage.setItem(MW_KEY, (ui.mw?.l || [])[0]?.zeit || new Date().toISOString()); } catch(e){} $('#mailWarn')?.remove(); },
     sucheDialog, spesenErinnerung, pbExcel, pbPdf,

@@ -2,7 +2,8 @@
 // POST {aktion: 'info'}                       → Vereinsname, aktive Teams, Datenschutz-Text, Formular offen?
 // POST {aktion: 'senden', daten, dateien, hp, ms} → speichert die Anmeldung (Tabelle anmeldungen, Bilder im privaten Bucket «anmeldungen»),
 //                                                  Bestätigung an die angegebene E-Mail, Info an alle aktiven Admins und die Geschäftsstelle.
-// POST {aktion: 'aufraeumen', token}              → täglicher Datenschutz-Lauf (nur mit Schlüssel aus dem Vault, siehe schema.sql).
+// POST {aktion: 'aufraeumen', token}              → täglicher Datenschutz-Lauf (nur mit Schlüssel aus dem Vault, siehe schema.sql),
+//                                                  danach Erinnerung an die Admins, wenn der letzte Club Corner Import älter als 7 Tage ist.
 // Schutz: Honeypot-Feld, Mindest-Ausfüllzeit, max. 5 Anmeldungen pro Stunde und Anschluss, 60 pro Stunde gesamt, Grössen- und Typprüfung.
 // Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt nie Daten zurück.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -179,7 +180,40 @@ async function aufraeumen(db: SupabaseClient, token: string) {
     n++;
   }
   const { data: db2 } = await db.rpc("datenschutz_aufraeumen").then((r) => r, () => ({ data: null }));
-  return { ok: true, dateienGeloescht: n, ...(db2 || {}) };
+  const erinnerung = await importErinnerung(db).catch((e) => "Fehler: " + (e as Error).message);
+  return { ok: true, dateienGeloescht: n, erinnerung, ...(db2 || {}) };
+}
+
+// Stammdaten aus Club Corner: Die App speichert bei jedem Import einstellungen.data.einstellungen.ccImport.zeit.
+// Ist der letzte Import älter als 7 Tage (oder fehlt), bekommen alle aktiven Admins und die Geschäftsstelle eine Mail, höchstens einmal pro Woche.
+const CC_TAGE = 7;
+async function importErinnerung(db: SupabaseClient) {
+  const ein = await einstellungen(db), z = ein.einstellungen?.ccImport?.zeit as string | undefined;
+  const alterStd = z ? Math.floor((Date.now() - new Date(z).getTime()) / 36e5) : null;
+  if (alterStd !== null && alterStd <= CC_TAGE * 24) return "aktuell";
+  const seit = new Date(Date.now() - (CC_TAGE * 24 - 2) * 36e5).toISOString();
+  const { data: frueher } = await db.from("mail_log").select("zeit").eq("typ", "import_erinnerung").eq("ok", true).gte("zeit", seit).limit(1);
+  if (frueher?.length) return "schon erinnert";
+  const pass = Deno.env.get("SMTP_PASS"); if (!pass) return "kein Mailversand";
+  const { data: ad } = await db.from("benutzer").select("email").in("rolle", ["admin", "geschaeftsstelle"]).eq("aktiv", true);
+  const admins = [...new Set((ad || []).map((b: any) => String(b.email).toLowerCase()))]; if (!admins.length) return "kein Admin";
+  const user = Deno.env.get("SMTP_USER") || "appfcfrauenfeld@gmail.com", verein = ein.verein?.name || "FC Frauenfeld";
+  const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +(Deno.env.get("SMTP_PORT") || 465), secure: (Deno.env.get("SMTP_PORT") || "465") === "465", auth: { user, pass } });
+  const link = (Deno.env.get("APP_URL") || "https://rggyh95wwz-netizen.github.io/fcf-budget-app/") + "?v=einstellungen&tab=import";
+  const wann = z ? new Date(z).toLocaleString("de-CH", { timeZone: "Europe/Zurich", dateStyle: "medium", timeStyle: "short" }) : "";
+  const satz = alterStd === null ? "In FCF Staff ist noch kein Club Corner Import erfasst." : `Der letzte Club Corner Import in FCF Staff ist ${Math.floor(alterStd / 24)} Tage her (${wann}).`;
+  const schritte = ["In Club Corner die Exporte herunterladen: Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter (CSV).", "In FCF Staff unter Einstellungen › Club Corner Import alle Dateien zusammen wählen.", "Änderungen prüfen und «Übernehmen» drücken."];
+  const betreff = "Erinnerung: Stammdaten aus Club Corner importieren";
+  try {
+    await tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || verein}" <${user}>`, to: admins.join(", "), subject: betreff,
+      text: ["Hallo zusammen", "", satz, "Damit Adressen, IBAN, AHV-Nummern und J+S-Daten aktuell bleiben, bitte die Stammdaten neu importieren:", "", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", `Direkt zum Import: ${link}`, "", "Diese Erinnerung kommt höchstens einmal pro Woche, solange der Import älter als 7 Tage ist."].join("\n"),
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p>Hallo zusammen</p><p>${esc(satz)} Damit Adressen, IBAN, AHV-Nummern und J+S-Daten aktuell bleiben, bitte die Stammdaten neu importieren:</p><ol>${schritte.map((x) => `<li>${esc(x)}</li>`).join("")}</ol><p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Zum Import</a></p><p style="font-size:12px;color:#666">Diese Erinnerung kommt höchstens einmal pro Woche, solange der Import älter als 7 Tage ist.</p></div>` });
+    await db.from("mail_log").insert({ typ: "import_erinnerung", an: admins.join(", "), betreff, von: "automatisch", ok: true });
+    return "gesendet";
+  } catch (e) {
+    await db.from("mail_log").insert({ typ: "import_erinnerung", an: admins.join(", "), betreff, von: "automatisch", ok: false, fehler: String((e as Error).message).slice(0, 300) });
+    return "Mailfehler";
+  }
 }
 
 Deno.serve(async (req) => {
