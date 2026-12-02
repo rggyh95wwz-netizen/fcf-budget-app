@@ -2603,7 +2603,8 @@ const HILFE = [
     'Wer die Mails bekommt, legst du als Admin fest: Einstellungen & Daten › Reiter «Mailversand» › Karte «📮 Empfänger für Meldungen» (dieselbe Liste gilt auch für «Training abmelden»). Pro Gruppe beliebig viele Personen mit Name und E-Mail («＋ Person»). Alle Personen der gewählten Gruppe bekommen die Mail.',
     'Dort kannst du auch die Bezeichnung der Gruppen ändern (z. B. «Materialwart Beppo») und die Liste der Materialtypen anpassen (eine Zeile pro Typ).',
     'Ist bei einer Gruppe niemand eingetragen, ist sie in der App ausgegraut. Die Adressen sehen die Trainer nicht, nur die Namen.',
-    'Die meldende Person bekommt eine Kopie, «Antworten» geht direkt an sie. Jede Meldung steht im Protokoll unter Mailversand (Art «defekt»).']],
+    'Die meldende Person bekommt eine Kopie, «Antworten» geht direkt an sie. Jede Meldung steht im Protokoll unter Mailversand (Art «defekt»).',
+    'Kann die Mail nicht verschickt werden, wird die Meldung trotzdem gespeichert und erscheint unter «Defekte» (mit Notiz «Mail nicht gesendet»). Die meldende Person sieht «Meldung gespeichert, Mail nicht verschickt», und du siehst oben den roten Hinweis.']],
   ['abmelden', '🚫', 'Training abmelden', 'abmelden', 'Ausfallende Trainings der Anlage melden', [
     'Trainer melden unter «Training abmelden» ein Training ab: Team, Datum, freiwillig Zeit und Platz, Grund und Bemerkung.',
     'Die Mail geht an die Gruppe «Anlage» aus Einstellungen › Mailversand › «📮 Empfänger für Meldungen», also an dieselben Personen wie die Defekte an der Anlage. Die Bezeichnung (z. B. «Anlagenwart Roman») und die Personen legst du dort fest.',
@@ -2701,7 +2702,7 @@ const HILFE = [
     '«CSV erstellen» lädt die Datei herunter (Spalten Datum, Beleg, Soll, Haben, Betrag, Text, Team). Bexio hat keinen eingebauten Import für Buchungen: Importiert wird über eine Import-App aus dem Bexio-Marketplace, dort die Spalten einmal zuordnen.']],
   ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
     'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
-    'Private Daten (Adresse, IBAN, AHV) sieht und ändert nur der Admin.',
+    'Private Daten (Adresse, IBAN, AHV) sehen und ändern nur Admin und Geschäftsstelle, und zwar erst nach 🔒 «Freischalten» mit dem Code aus der Authenticator-App. Ohne Freischalten fehlen diese Felder.',
     'Setzt du eine Person auf inaktiv, werden ihre IBAN und AHV-Nr. 6 Monate später automatisch gelöscht. Kommt sie zurück, holt der Club Corner Import die Daten wieder.']],
   ['teams', '⚑', 'Teams', 'teams', 'Teams und Kategorien', [
     'Teams anlegen, umbenennen und Kategorien zuweisen. Inaktive Teams verschwinden aus der laufenden Saison.']],
@@ -2729,19 +2730,24 @@ const HILFE = [
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
   ['einstellungen', '⚒', 'Einstellungen & Mailversand', 'einstellungen', 'Verein, Ansätze, Listen, Import, Mail, Daten', [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Club Corner Import, Mailversand, Daten.',
-    'Club Corner Import: nötig sind drei Exporte, Mitgliederverzeichnis, Trainer und Funktionäre (Schiedsrichter ist nicht nötig). Der Import-Tab zeigt pro Export Stand und Alter. Oben in jeder Ansicht steht klein, wie viele Stunden der älteste davon her ist. Ist einer älter als 7 Tage oder fehlt, wird der Balken rot mit «Jetzt importieren», und alle Admins bekommen höchstens einmal pro Woche eine Erinnerung per Mail. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
+    'Club Corner Import, nötig sind drei Exporte (CSV): Mitgliederverzeichnis (Club-Corner-ID, wer aktiv ist, Adressen und Kontakte), Trainer (AHV-Nr., IBAN und J+S-Diplom der Trainer) und Funktionäre (IBAN und alle Funktionen, die AHV-Nr. der Funktionäre wird nicht übernommen). Der Export Schiedsrichter ist nicht nötig, die Qualifikation steht schon im Mitgliederverzeichnis.',
+    'So importierst du: Zuerst mit 🔒 «Freischalten» den Code aus der Authenticator-App eingeben, denn der Import schreibt Adressen, IBAN und AHV-Nummern. Dann alle drei Dateien zusammen wählen, die angehakten Änderungen prüfen und «Übernehmen» drücken. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst. Es wird nie etwas gelöscht.',
+    'Stand pro Export: Die Tabelle oben im Import-Tab zeigt pro Datei den letzten Import, wer ihn gemacht hat, die Anzahl Zeilen und den Status (grün mit Alter, rot ab 7 Tagen, «fehlt»). Darunter steht der Verlauf aller Imports mit Zeitpunkt und Abstand zum vorherigen Import.',
+    'Wochenregel: Oben in jeder Ansicht steht klein, welcher der drei Exporte der älteste ist und wie viele Stunden er her ist (Worst Case). Ist einer älter als 7 Tage oder fehlt, wird der Balken rot mit «Jetzt importieren», und alle Admins und die Geschäftsstelle bekommen höchstens einmal pro Woche eine Erinnerung per Mail mit Link direkt zum Import. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
     'Listen & Saisons: unter «Zuständigkeit Sportchef» legst du pro Team fest, welcher Sportchef zuständig ist. Das steuert den Sportchef-Filter.',
-    'Mailversand: Testmail, Protokoll aller Mails und ob Trainer bei Freigabe und Auszahlung der Teamspesen automatisch eine Mail bekommen.',
+    'Mailversand: Testmail, Protokoll aller Mails und ob Trainer bei Freigabe und Auszahlung der Teamspesen automatisch eine Mail bekommen. In der Karte «📮 Empfänger für Meldungen» legst du fest, wer Defekte und Trainingsabmeldungen bekommt (Gruppen Anlage und Materialwart).',
+    'Kann eine Mail nicht verschickt werden (z. B. Gmail-Tageslimit von rund 500 Mails erreicht), steht der Fehler im Protokoll, und Admins sehen 24 Stunden lang oben einen roten Hinweis. «Zum Mailversand» zeigt die Mails, «Gesehen» blendet den Hinweis aus. Beim Tageslimit nach einigen Stunden nochmals senden, nicht verschickte Mails gehen nicht automatisch raus.',
     'Weitere Mails: Erinnerung «Spesen einreichen» in der Teamspesen-Übersicht, Beleg-Info unter Auszahlung (✉). Gleiche Infos werden nicht doppelt verschickt.']],
   ['sportchef', '🎯', 'Sportchef-Filter', '', 'Nur die Teams eines Sportchefs zeigen', [
     'Oben rechts in Budget Teams, Budget-Matrix, Budget Personen, Personen, Erfassung, Auszahlung und Teamspesen wählst du «Sportchef: …». Dann siehst du nur noch die Teams dieses Sportchefs, Summen und Exporte inklusive. «Alle Sportchefs» hebt den Filter auf, «Ohne Zuständigkeit» zeigt Teams ohne Sportchef.',
     'Ein Sportchef sieht beim ersten Anmelden automatisch seine eigenen Teams. Die Wahl bleibt gespeichert, bis du sie änderst.',
     'Welcher Sportchef für welches Team zuständig ist, legt der Admin unter Einstellungen › Listen & Saisons › «Zuständigkeit Sportchef» fest.']],
   ['menue', '☰', 'Menü, Suche und Handy', '', 'Schneller ans Ziel', [
-    'Das Menü ist in Gruppen geordnet: Übersicht, Budget planen, Abrechnen, Material, Stammdaten und System.',
+    'Das Menü ist in Gruppen geordnet: Übersicht, Budget planen, Abrechnen, Material (inkl. Defekt melden und Defekte), Meldungen (Training abmelden), Stammdaten und System.',
     'Am Computer klappst du das Menü mit « neben dem Logo ein. Mit » geht es wieder auf.',
     'Suche oben im Menü (am Handy 🔍): Person oder Team eintippen und wählen.',
     'Auf dem Handy ist das Menü unten, «Mehr» zeigt alles andere inkl. Hell/Dunkel und Abmelden.',
+    'Rote Balken oben (nur Admins): «Club Corner Import» wenn ein Export älter als 7 Tage ist oder fehlt, und «Mails nicht verschickt» wenn Gmail eine Mail abgelehnt hat. Beide haben einen Knopf direkt zur richtigen Stelle.',
     'Das Dashboard zeigt unter «Zu erledigen» alles, was offen ist, mit Knopf direkt zur Stelle.',
     '«💬 Rückmeldung» (unten links, am Handy unter «Mehr»): Fehler und Vorschläge aller Benutzer kommen per Mail an alle Admins. Mit «Antworten» schreibst du direkt zurück.']],
 ];
@@ -2794,7 +2800,8 @@ const HILFE_TR = [
     '3. Team wählen und kurz sagen, wo genau (z. B. Platz 2, Garderobe 3). Eine Beschreibung ist freiwillig.',
     '4. Wählen, an wen die Meldung geht: Anlage, Platz, Garderobe und Licht meistens an den Betreiber der Anlage. Bälle, Tore, Leibchen und Trainingsmaterial des Vereins an den Materialwart.',
     '«📨 Meldung senden»: Die Mail mit Foto geht sofort an alle zuständigen Personen. Du bekommst eine Kopie. Antworten kommen direkt zu dir.',
-    'Unten bei «Meine Meldungen» siehst du, was mit deinen Meldungen passiert: Offen, In Arbeit, Erledigt oder Verworfen. Ist ein Defekt erledigt, bekommst du oft auch eine Mail.']],
+    'Unten bei «Meine Meldungen» siehst du, was mit deinen Meldungen passiert: Offen, In Arbeit, Erledigt oder Verworfen. Ist ein Defekt erledigt, bekommst du oft auch eine Mail.',
+    'Steht nach dem Senden «Meldung gespeichert, Mail nicht verschickt»: Die Meldung ist trotzdem angekommen und erscheint in der Liste des Materialchefs. Du musst nichts nochmals melden.']],
   ['abmelden', '🚫', 'Training abmelden', 'abmelden', 'Ausfallendes Training der Anlage melden', [
     'Menü «Training abmelden» (am Handy unter «Mehr»), oder auf «Mein Bereich» der Knopf «🚫 Training abmelden».',
     'Team und Datum wählen. Zeit und Platz sind freiwillig, helfen aber, das richtige Training freizugeben.',
