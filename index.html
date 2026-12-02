@@ -2374,6 +2374,16 @@ function feedbackDialog(art = 'vorschlag'){
 const CC_IMPORT_MAX_STD = 168;
 const ccImportStd = () => { const z = D?.einstellungen?.ccImport?.zeit; return z ? Math.max(0, Math.floor((Date.now() - new Date(z).getTime()) / 36e5)) : null; };
 const ccStdText = h => h === null ? '' : `${h} Std.${h >= 48 ? ` (${Math.floor(h / 24)} Tage)` : ''}`;
+/* Verlauf der Imports als Tabelle: Zeitpunkt, Abstand zum vorherigen Import, wer, welche Dateien, Ergebnis */
+function ccVerlaufHTML(){
+  const l = D.einstellungen.ccImporte || (D.einstellungen.ccImport ? [D.einstellungen.ccImport] : []); if (!l.length) return '';
+  const zt = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
+  const dauer = (a, b) => ccStdText(Math.max(0, Math.floor((new Date(a) - new Date(b)) / 36e5)));
+  return `<details ${l.length <= 5 ? 'open' : ''} style="margin-bottom:12px"><summary class="hint" style="cursor:pointer">Verlauf der Imports (${l.length})</summary>
+    <div class="tw" style="max-height:260px;margin-top:6px"><table><thead><tr><th class="ns">Zeitpunkt</th><th class="ns">Seit vorherigem Import</th><th class="ns">Von</th><th class="ns">Dateien</th><th class="ns n">Neu</th><th class="ns n">Aktualisiert</th></tr></thead><tbody>
+    ${l.map((x, i) => `<tr><td>${esc(zt(x.zeit))}</td><td>${l[i + 1] ? esc(dauer(x.zeit, l[i + 1].zeit)) : '<span class="muted">erster erfasster</span>'}</td><td>${esc(x.von || '')}</td><td>${esc((x.arten || []).join(', '))}</td><td class="n">${x.neu || 0}</td><td class="n">${x.aktualisiert || 0}</td></tr>`).join('')}
+    </tbody></table></div></details>`;
+}
 function ccStandBalken(){
   if (src?.kind !== 'sb' || src.vorschau || !istAdmin() || ui.mfa || !D) return;
   const m = $('#main'); $('#ccStand')?.remove(); if (!m) return;
@@ -5127,7 +5137,7 @@ function ccCard(){
   const x = ui.cc;
   const li = D.einstellungen.ccImport, lstd = ccImportStd();
   const head = `<h2>Club Corner Import <small>Personen abgleichen, Teams und Funktionen weiterhin hier zuteilen</small></h2>
-    <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${li?.zeit ? `<b>Letzter Import:</b> ${esc(new Date(li.zeit).toLocaleString('de-CH', {dateStyle: 'medium', timeStyle: 'short'}))}, vor ${ccStdText(lstd)}${li.von ? ` von ${esc(li.von)}` : ''} · ${esc((li.arten || []).join(', '))} · ${li.neu || 0} neu, ${li.aktualisiert || 0} aktualisiert` : '<b>Noch kein Import erfasst.</b>'} Empfohlen: mindestens einmal pro Woche. Ist der letzte Import älter als 7 Tage, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>
+    <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${li?.zeit ? `<b>Letzter Import:</b> ${esc(new Date(li.zeit).toLocaleString('de-CH', {dateStyle: 'medium', timeStyle: 'short'}))}, vor ${ccStdText(lstd)}${li.von ? ` von ${esc(li.von)}` : ''} · ${esc((li.arten || []).join(', '))} · ${li.neu || 0} neu, ${li.aktualisiert || 0} aktualisiert.` : '<b>Noch kein Import erfasst.</b>'} Empfohlen: mindestens einmal pro Woche. Ist der letzte Import älter als 7 Tage, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>${ccVerlaufHTML()}
     <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre, Schiedsrichter; mehrere gleichzeitig möglich). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst (ein neueres J+S-Datum ist vorausgewählt). J+S gültig bis = Ende des zweiten Jahres nach der letzten Aus- oder Weiterbildung. Es wird nie etwas gelöscht.</p>
     <div class="toolbar"><input type="file" id="ccFiles" accept=".csv,text/csv" multiple>${x ? '<button class="btn" data-act="ccReset">Zurücksetzen</button>' : ''}</div>`;
   if (!x) return head;
@@ -5157,6 +5167,7 @@ function ccApply(){
     else if (v) { const p = idx.p[v]; setze(p, r.c, ccDiffs(p, r.c).filter(d => d.leer).map(d => d.k)); upd++; }
   });
   D.einstellungen.ccImport = {zeit: new Date().toISOString(), von: pname(idx.p[src?.personId]) || src?.user || '', arten: x.arten.slice(0, 6), neu: neuN, aktualisiert: upd};
+  D.einstellungen.ccImporte = [D.einstellungen.ccImport, ...(D.einstellungen.ccImporte || [])].slice(0, 50);   // Verlauf, neuester zuerst
   ui.cc = null; reindex(); persist(); render();
   toast(`${neuN} Personen neu, ${upd} aktualisiert`);
 }
