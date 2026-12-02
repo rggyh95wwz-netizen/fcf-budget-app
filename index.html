@@ -2713,6 +2713,17 @@ function ueberblickZeigen(){
 const ueberblickPdf = () => pdfZeigen(ueberblickHTML(), `FCF Staff Ueberblick ${new Date().toISOString().slice(0, 10)}`);
 const ueberblickKarte = () => ueberblickDarf() ? `<div class="card" id="h-ueberblick" style="scroll-margin-top:16px;border:2px solid var(--accent)"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">📋 FCF Staff auf einen Blick <small>Management Summary für den Vorstand</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="ueberblick">🔗 Link</button><button class="btn sm" data-act="ueberblickPdf">📄 PDF</button><button class="btn pri sm" data-act="ueberblick">Ansehen</button></div>
   <p style="margin:0">Zwei Seiten zum Weitergeben: was die App dem Verein bringt, alle Funktionen, wer was sieht, Ablauf im Jahr und Datenschutz. Ideal für neue Vorstandsmitglieder oder als Beilage. «📄 PDF» erstellt die Datei zum Versenden.</p></div>` : '';
+/* Technische Dokumentation (docs/technik.html) für Entwickler: nur Admin. Eine Quelle für Webseite und PDF, jede section.tdoc = neue PDF-Seite */
+const technikDarf = () => src?.kind !== 'sb' || (istAdmin() && !src?.vorschau);
+async function technikPdf(){
+  toast('Dokumentation wird geladen …');
+  let t; try { const r = await fetch('docs/technik.html', {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status); t = await r.text(); } catch(e){ return toast('Dokumentation nicht gefunden: ' + e.message); }
+  const d = new DOMParser().parseFromString(t, 'text/html'), css = d.getElementById('tstil')?.textContent || '';
+  const html = [...d.querySelectorAll('section.tdoc')].map((s, i) => `<div class="tdoc">${i ? '' : `<style>${css}</style>`}${s.innerHTML}</div>`).join('');
+  pdfZeigen(html, `FCF Staff Technische Dokumentation ${new Date().toISOString().slice(0, 10)}`);
+}
+const technikKarte = () => technikDarf() ? `<div class="card" id="h-technik" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">🛠 Technische Dokumentation <small>für Entwickler</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="technik">🔗 Link</button><button class="btn sm" data-act="technikPdf">📄 PDF</button><a class="btn pri sm" href="docs/technik.html" target="_blank" rel="noopener" style="text-decoration:none">Öffnen ↗</a></div>
+  <p style="margin:0">Vier Seiten für eine Entwicklerin oder einen Entwickler: Architekturbild, wo was läuft (GitHub Pages, Supabase, Edge Functions, Gmail, Sicherung), Secrets, Datenmodell, Datenfluss, Abläufe, Rollen in der Datenbank, nötige Zugänge, wie man ändert und testet. Enthält keine Passwörter oder Schlüssel. Wer die Doku nachführt: Datei docs/technik.html im Repo.</p></div>` : '';
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
     const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v));
@@ -2725,7 +2736,7 @@ V.hilfe = () => {
   const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ic} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
     ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`).join('');
   return pageTop('Hilfe', false) + `<div style="display:grid;grid-template-columns:minmax(180px,230px) 1fr;gap:16px;align-items:start" class="hilfegrid">
-    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${ueberblickDarf() ? `<a href="#h-ueberblick" onclick="event.preventDefault();document.getElementById('h-ueberblick').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:600"><span style="width:20px;text-align:center">📋</span>Auf einen Blick</a>` : ''}${menu}<div style="padding:8px 8px 2px;border-top:1px solid var(--line);margin-top:6px"><button class="btn sm" data-act="hilfePdf" style="width:100%">📄 Ganze Hilfe als PDF</button></div></nav><div>${ueberblickKarte()}${teile}
+    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${ueberblickDarf() ? `<a href="#h-ueberblick" onclick="event.preventDefault();document.getElementById('h-ueberblick').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:600"><span style="width:20px;text-align:center">📋</span>Auf einen Blick</a>` : ''}${menu}${technikDarf() ? `<a href="#h-technik" onclick="event.preventDefault();document.getElementById('h-technik').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">🛠</span>Technik (Entwickler)</a>` : ''}<div style="padding:8px 8px 2px;border-top:1px solid var(--line);margin-top:6px"><button class="btn sm" data-act="hilfePdf" style="width:100%">📄 Ganze Hilfe als PDF</button></div></nav><div>${ueberblickKarte()}${teile}${technikKarte()}
     ${feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen oder Ideen? Melde dich beim Admin.</p>'}</div></div>
     <style>@media (max-width:760px){.hilfegrid{grid-template-columns:1fr!important}.hilfegrid nav{position:static!important}}</style>`;
 };
@@ -5342,6 +5353,7 @@ document.addEventListener('click', e => {
     dokPdf: () => dokPdf(el.dataset.k),
     ueberblick: () => ueberblickZeigen(),
     ueberblickPdf: () => ueberblickPdf(),
+    technikPdf: () => technikPdf(),
     dokZip: () => dokZip(),
     lwMein: () => { const p = idx.p[src?.personId], j = +el.dataset.jahr; if (p) lwPdf([{p, d: lwDaten(p.id, j)}], j, `Lohnausweis ${j} ${pname(p)}`); },
     hilfeLink: () => hilfeLink(id),

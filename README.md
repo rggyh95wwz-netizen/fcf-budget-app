@@ -8,6 +8,7 @@ Dieses Repo enthält **nur die App, keine Daten**. Die Daten liegen in einer Sup
 Man meldet sich mit E-Mail und einem Code per Mail an. Was jemand sieht und ändern darf, bestimmt die Rolle (Admin, Sportchef, Trainer).
 Die Regeln setzt die Datenbank durch (Row Level Security), siehe [`supabase/schema.sql`](supabase/schema.sql).
 
+- **Technische Dokumentation für Entwickler** (Architektur, Datenmodell, Zugänge): [`docs/technik.html`](https://rggyh95wwz-netizen.github.io/fcf-budget-app/docs/technik.html), in der App als Admin unter Hilfe auch als PDF
 - Einrichtung: [`supabase/EINRICHTEN.md`](supabase/EINRICHTEN.md)
 - Sicherung: jede Nacht als CSV ins private Repo `fcf-budget`
 
