@@ -14,7 +14,7 @@ const chf = (n: unknown) => Number(n || 0).toFixed(2);
 class Fehler extends Error { constructor(public status: number, msg: string, public extra: Record<string, unknown> = {}) { super(msg); } }
 
 type Info = { rolle: string; email: string; personId?: string; vorschau?: boolean };
-type Mail = { skip?: string; an: string; cc?: string; personId?: string; betreff: string; text: string; html: string; anhaenge?: { filename: string; content: string; encoding: string; contentType: string }[]; ref?: string; nachher?: () => Promise<unknown> };
+type Mail = { skip?: string; an: string; cc?: string; personId?: string; betreff: string; text: string; html: string; anhaenge?: { filename: string; content: string; encoding: string; contentType: string }[]; ref?: string; nachher?: (fehler?: string) => Promise<unknown>; auchBeiFehler?: boolean }; // auchBeiFehler: nachher() läuft auch, wenn Gmail die Mail ablehnt (z. B. Defekt trotzdem speichern)
 type Ctx = { db: SupabaseClient; info: Info; body: Record<string, any>; verein: string; ein: Record<string, any>; origin: string }; // origin = App-Adresse mit / am Ende
 
 const LEITUNG = ["admin", "sportchef"];
@@ -235,14 +235,14 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const jetzt = new Date().toLocaleString("de-CH", { timeZone: "Europe/Zurich", dateStyle: "medium", timeStyle: "short" });
     const zeilen: [string, string][] = [["Was", material], ["Wo", ort || "–"], ["Team", team || "–"], ["Gemeldet", `${jetzt} von ${ab}`]];
     // Nach dem Versand in die Liste «Defekte» eintragen, Foto in den Bucket belege. Fehlt die Tabelle noch, geht die Mail trotzdem.
-    const nachher = async () => { try {
+    const nachher = async (fehler?: string) => { try {
       let foto: string | null = null;
       if (m) { const pfad = `DEFEKT/${teamId || "ALLG"}/dk_${id}.${m[2] === "jpeg" ? "jpg" : m[2]}`, bytes = Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0));
         const { error } = await db.storage.from("belege").upload(pfad, bytes, { contentType: m[1] }); if (!error) foto = pfad; }
-      const { error } = await db.from("defekte").insert({ id, von: info.email, vonName: ab, personId: info.personId || null, material, teamId: teamId || null, ort: ort || null, text: text || null, ziel, foto });
-      if (error) console.error("defekte:", error.message);
-    } catch (e) { console.error("defekte:", (e as Error).message); } };
-    return { an: an.join(", "), cc: info.email, ref: id, anhaenge, nachher, betreff: `Defekt gemeldet: ${material}${ort ? " · " + ort : ""}`,
+      const { error } = await db.from("defekte").insert({ id, von: info.email, vonName: ab, personId: info.personId || null, material, teamId: teamId || null, ort: ort || null, text: text || null, ziel, foto, notiz: fehler ? ("Mail nicht gesendet: " + fehler).slice(0, 300) : null });
+      if (error) console.error("defekte:", error.message); return !error;
+    } catch (e) { console.error("defekte:", (e as Error).message); return false; } };
+    return { an: an.join(", "), cc: info.email, ref: id, anhaenge, nachher, auchBeiFehler: true, betreff: `Defekt gemeldet: ${material}${ort ? " · " + ort : ""}`,
       text: ["Guten Tag", "", `${ab} hat in der App FCF Staff einen Defekt gemeldet.`, "", ...zeilen.map(([k, v]) => `${k}: ${v}`), text ? `Beschreibung: ${text}` : "", m ? "Das Foto ist angehängt." : "Kein Foto.", "", `Rückfragen bitte direkt an ${ab} (Antworten geht an ${info.email}).`, "", "Sportliche Grüsse", `${ab}, ${verein}`].join("\n"),
       html: rahmen(`<p>Guten Tag</p><p>${esc(ab)} hat in der App FCF Staff einen Defekt gemeldet.</p>
         <table style="border-collapse:collapse;font-size:14px">${zeilen.map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#555">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
@@ -332,7 +332,13 @@ Deno.serve(async (req) => {
     if (mail.skip) { const grund = mail.skip; mail = null; return antwort(200, { ok: true, uebersprungen: grund }); }
     const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +(Deno.env.get("SMTP_PORT") || 465), secure: (Deno.env.get("SMTP_PORT") || "465") === "465", auth: { user, pass } });
     try { await tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || verein}" <${user}>`, to: mail.an, cc: mail.cc || undefined, replyTo: info.email, subject: mail.betreff, text: mail.text, html: mail.html, attachments: mail.anhaenge || [] }); }
-    catch (err) { const m = String((err as Error)?.message || err); throw new Fehler(502, /534|535|Invalid login|Username and Password/i.test(m) ? "Gmail lehnt die Anmeldung ab: Im Secret SMTP_PASS muss ein Gmail-App-Passwort stehen (nicht das normale Passwort)." : "Mailserver: " + m); }
+    catch (err) { const m = String((err as Error)?.message || err);
+      const limit = /limit|quota|4\.7\.0|5\.4\.5|too many/i.test(m);
+      const text = /534|535|Invalid login|Username and Password/i.test(m) ? "Gmail lehnt die Anmeldung ab: Im Secret SMTP_PASS muss ein Gmail-App-Passwort stehen (nicht das normale Passwort)."
+        : limit ? "Gmail-Tageslimit erreicht, die Mail wurde nicht verschickt. Bitte später nochmals versuchen." : "Mailserver: " + m;
+      let gespeichert = false;
+      if (mail.auchBeiFehler) { try { gespeichert = (await mail.nachher?.(text)) === true; } catch (_) { /* Mailfehler bleibt die Hauptmeldung */ } }
+      throw new Fehler(502, text, gespeichert ? { gespeichert: true } : {}); }
     await mail.nachher?.();
     await db.from("mail_log").insert({ typ, an: mail.an, cc: mail.cc || null, personId: mail.personId || null, betreff: mail.betreff, von: info.email, ok: true, ref: mail.ref || null });
     const still = ["feedback", "material_abgabe", "defekt", "defekt_erledigt", "training_abmeldung"].includes(typ);

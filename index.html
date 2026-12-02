@@ -1225,8 +1225,8 @@ const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken'], ['teamseite', '▣', 'Team-Seite'], ['bewertung', '⭐', 'Spielerbewertung']]],
   ['Budget planen', [['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen']]],
   ['Abrechnen', [['erfassung', '✎', 'Erfassung Einsätze'], ['spesen', '🧾', 'Teamspesen'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
-  ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen']]],
-  ['Meldungen', [['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte'], ['abmelden', '🚫', 'Training abmelden']]],
+  ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
+  ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen']]],
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
@@ -1261,7 +1261,7 @@ function sucheDialog(){
 }
 function navListe(){
   const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : []);
-  return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]) : nav;
+  return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
 }
 function navListeRoh(){
   if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['auszahlung', '₣', 'Auszahlung & Belege']]], ['System', [['hilfe', '?', 'Hilfe']]]];
@@ -2166,7 +2166,7 @@ async function gsGutscheinHTML(g){
 /* Allgemeiner Mailversand über die Supabase-Funktion «mail» (Typen: test, gutschein, …). Liefert {ok} oder {error}. */
 async function mailSenden(typ, daten = {}){
   try { const c = sbCfg(), t = await sbToken(); const r = await fetch(`${c.url}/functions/v1/mail`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, body: JSON.stringify({typ, ...daten})});
-    const j = await r.json().catch(() => ({})); return r.ok ? {ok: true, ...j} : {ok: false, status: r.status, error: j.error || r.statusText}; }
+    const j = await r.json().catch(() => ({})); return r.ok ? {ok: true, ...j} : {ok: false, status: r.status, error: j.error || r.statusText, gespeichert: !!j.gespeichert}; }
   catch(e){ return {ok: false, error: e.message}; }
 }
 
@@ -2202,7 +2202,7 @@ const mailOk = m => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(m || '').trim());
 V.defekt = () => {
   const c = defektCfg(), d = ui.dk ||= {}, s = S();
   if (src?.kind !== 'sb') return pageTop('Defekt melden', false) + '<div class="card empty">Defekte melden geht nur mit Anmeldung (Mailversand).</div>';
-  if (d.fertig) return pageTop('Defekt melden', false) + `<div class="card" style="text-align:center;font-size:16px"><div style="font-size:44px">✅</div><h2 style="margin:6px 0">Danke, die Meldung ist unterwegs</h2><p>An ${esc(d.fertig)}. Du bekommst eine Kopie per Mail.</p><button class="btn pri gross" data-act="dkNeu">Weiteren Defekt melden</button>${dfDarf() ? ' <button class="btn gross" data-act="nav" data-v="defekte">📋 Zur Liste</button>' : ''}</div>${dfMeine()}`;
+  if (d.fertig) return pageTop('Defekt melden', false) + `<div class="card" style="text-align:center;font-size:16px"><div style="font-size:44px">✅</div>${d.mailFehler ? `<h2 style="margin:6px 0">Meldung gespeichert, Mail nicht verschickt</h2><div class="notice warn" style="text-align:left">${esc(d.mailFehler)} Die Meldung steht in der Liste «Defekte», die Verantwortlichen sehen sie dort. Sag ${esc(d.fertig)} bei Dringendem bitte direkt Bescheid.</div>` : `<h2 style="margin:6px 0">Danke, die Meldung ist unterwegs</h2><p>An ${esc(d.fertig)}. Du bekommst eine Kopie per Mail.</p>`}<button class="btn pri gross" data-act="dkNeu">Weiteren Defekt melden</button>${dfDarf() ? ' <button class="btn gross" data-act="nav" data-v="defekte">📋 Zur Liste</button>' : ''}</div>${dfMeine()}`;
   const teams = (spLeitung() ? D.teams.filter(t => t.aktiv !== false) : spMeineTeams(s)).filter(Boolean);
   if (d.team === undefined) d.team = spLeitung() ? '' : teams[0]?.id || '';
   const schritt = (n, t, inhalt) => `<div class="card dk"><h2><span class="dknr">${n}</span>${t}</h2>${inhalt}</div>`;
@@ -2223,7 +2223,7 @@ async function dkSenden(b){
   if (src?.vorschau) return toast('In der Vorschau wird keine Mail verschickt');
   b.disabled = true; b.textContent = 'Sende …';
   const j = await mailSenden('defekt', {ziel: d.ziel, material: c.typen[d.typ] || 'Material', teamId: d.team || '', ort: String(d.ort || '').trim(), text: String(d.text || '').trim(), bild: d.bild || '', absender: pname(idx.p[src.personId]) || src.user});
-  if (j.ok) { ui.dk = {fertig: c[d.ziel].name}; if (ui.df) ui.df.l = null; render(); window.scrollTo(0, 0); }
+  if (j.ok || j.gespeichert) { ui.dk = {fertig: c[d.ziel].name, mailFehler: j.ok ? '' : j.error}; if (ui.df) ui.df.l = null; ui.mw = null; render(); window.scrollTo(0, 0); }
   else { toast(j.status === 503 ? 'Mailversand ist noch nicht eingerichtet' : 'Nicht gesendet: ' + j.error); b.disabled = false; b.textContent = '📨 Meldung senden'; }
 }
 /* Liste «Defekte»: alle Meldungen mit Status. Tabelle defekte (die Mail-Funktion trägt ein), direkt über REST gelesen und geändert.
@@ -2365,6 +2365,25 @@ function feedbackDialog(art = 'vorschlag'){
     } catch (err) { toast('Nicht gesendet: ' + err.message); b.disabled = false; b.textContent = 'Senden'; }
   };
   setTimeout(() => $('#fbText').focus(), 50);
+}
+/* Admin: roter Hinweis oben, wenn in den letzten 24 Stunden eine Mail nicht verschickt werden konnte (z. B. Gmail-Tageslimit).
+   Alle 5 Minuten neu geprüft. «Gesehen» blendet die bisherigen Fehler aus, neue erscheinen wieder. */
+const MW_KEY = 'fcf_mailwarn_gesehen';
+async function mailWarnung(){
+  if (src?.kind !== 'sb' || src.vorschau || !istAdmin() || ui.mfa) return;
+  const mw = ui.mw ||= {};
+  if (!mw.zeit || Date.now() - mw.zeit > 300_000) {
+    if (mw.laden) return; mw.laden = true;
+    try { const seit = new Date(Date.now() - 864e5).toISOString(); mw.l = await sb(`mail_log?select=zeit,typ,fehler&ok=eq.false&zeit=gte.${encodeURIComponent(seit)}&order=zeit.desc&limit=50`); mw.zeit = Date.now(); }
+    catch(e){ mw.l = []; mw.zeit = Date.now(); }
+    mw.laden = false;
+  }
+  let gesehen = ''; try { gesehen = localStorage.getItem(MW_KEY) || ''; } catch(e){}
+  const l = (mw.l || []).filter(x => !gesehen || x.zeit > gesehen), m = $('#main');
+  $('#mailWarn')?.remove(); if (!l.length || !m) return;
+  const limit = l.some(x => /limit/i.test(x.fehler || ''));
+  m.insertAdjacentHTML('afterbegin', `<div id="mailWarn" class="notice" style="background:var(--accentSoft);color:var(--text);border:2px solid var(--accent)"><b>⚠ ${l.length === 1 ? '1 Mail' : l.length + ' Mails'} in den letzten 24 Stunden nicht verschickt.</b> ${limit ? 'Gmail meldet das Tageslimit. Mails gehen meist nach einigen Stunden wieder, nicht verschickte Mails aber nicht automatisch.' : 'Letzter Fehler: ' + esc(l[0].fehler || 'unbekannt')}
+    <div class="toolbar" style="margin-top:8px"><button class="btn" data-act="mwZeigen">Zum Mailversand</button><button class="btn" data-act="mwGesehen">Gesehen</button></div></div>`);
 }
 async function mailLaden(){
   const el = $('#mailCard'); if (!el) return;
@@ -5488,6 +5507,7 @@ function render(){
   $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : istVorstand() ? '<div class="notice">Vorstand: Du siehst alles, kannst aber nichts ändern.</div>' : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
+  mailWarnung();
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
   if (ui.view === 'bewertung' && bwDarf()) bwLaden(ui.bwVorher !== 'bewertung'); ui.bwVorher = ui.view;
   if (ui.hilfeZiel && src && !ui.mfa && D && ui.view === 'hilfe') { const z = ui.hilfeZiel; ui.hilfeZiel = null; const el = z !== '-' && document.getElementById('h-' + z);
@@ -5572,6 +5592,8 @@ document.addEventListener('click', e => {
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
     einTab: () => { ui.einTab = id; render(); },
+    mwZeigen: () => { ui.view = 'einstellungen'; ui.einTab = 'mail'; render(); window.scrollTo(0, 0); },
+    mwGesehen: () => { try { localStorage.setItem(MW_KEY, (ui.mw?.l || [])[0]?.zeit || new Date().toISOString()); } catch(e){} $('#mailWarn')?.remove(); },
     sucheDialog, spesenErinnerung, pbExcel, pbPdf,
     feedback: () => feedbackDialog(el.dataset.art || 'vorschlag'),
     belegInfo: async () => { if (await frage(`Info-Mail an ${pname(idx.p[id])} schicken (Beleg ${HJ[ui.hj]})?`, 'Senden')) belegInfo([id], true); },
