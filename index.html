@@ -2387,6 +2387,7 @@ function ccDateiStand(k){
 }
 /* Alter in Stunden der ältesten Pflicht-Datei, null wenn eine Pflicht-Datei noch nie importiert wurde */
 const ccImportStd = () => { let max = 0; for (const [k, , , pf] of CC_DATEIEN) { if (!pf) continue; const h = ccStd(ccDateiStand(k)?.zeit); if (h === null) return null; max = Math.max(max, h); } return max; };
+const ccAeltester = () => CC_DATEIEN.filter(d => d[3]).map(d => [d[1], ccStd(ccDateiStand(d[0])?.zeit)]).sort((x, y) => (y[1] ?? 1e9) - (x[1] ?? 1e9))[0]?.[0] || '';
 const ccFehlend = () => CC_DATEIEN.filter(d => d[3] && !ccDateiStand(d[0])).map(d => d[1]);
 function ccStatusHTML(){
   const zt = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
@@ -2411,7 +2412,7 @@ function ccStandBalken(){
   if (src?.kind !== 'sb' || src.vorschau || !istAdmin() || ui.mfa || !D) return;
   const m = $('#main'); $('#ccStand')?.remove(); if (!m) return;
   const h = ccImportStd(), alt = h === null || h > CC_IMPORT_MAX_STD;
-  m.insertAdjacentHTML('afterbegin', `<div id="ccStand" class="ccstand ${alt ? 'alt' : ''}"><span>${alt ? '⚠ ' : ''}Club Corner Import: ${h === null ? `fehlt noch: <b>${esc(ccFehlend().join(', '))}</b>` : `ältester Export vor <b>${ccStdText(h)}</b>`}</span>${alt || ui.view !== 'einstellungen' ? `<button class="btn" data-act="ccStandGehe">${alt ? 'Jetzt importieren' : 'Import'}</button>` : ''}</div>`);
+  m.insertAdjacentHTML('afterbegin', `<div id="ccStand" class="ccstand ${alt ? 'alt' : ''}"><span>${alt ? '⚠ ' : ''}Club Corner Import: ${h === null ? `fehlt noch: <b>${esc(ccFehlend().join(', '))}</b>` : `ältester Export (${esc(ccAeltester())}) vor <b>${ccStdText(h)}</b>`}</span>${alt || ui.view !== 'einstellungen' ? `<button class="btn" data-act="ccStandGehe">${alt ? 'Jetzt importieren' : 'Import'}</button>` : ''}</div>`);
 }
 /* Admin: roter Hinweis oben, wenn in den letzten 24 Stunden eine Mail nicht verschickt werden konnte (z. B. Gmail-Tageslimit).
    Alle 5 Minuten neu geprüft. «Gesehen» blendet die bisherigen Fehler aus, neue erscheinen wieder. */
@@ -5160,7 +5161,7 @@ function ccCard(){
   const x = ui.cc;
   const lstd = ccImportStd();
   const head = `<h2>Club Corner Import <small>Personen abgleichen, Teams und Funktionen weiterhin hier zuteilen</small></h2>
-    <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${lstd === null ? `<b>Noch nicht vollständig:</b> ${esc(ccFehlend().join(', '))} ${ccFehlend().length > 1 ? 'fehlen' : 'fehlt'}.` : `<b>Ältester Pflicht-Export:</b> vor ${ccStdText(lstd)}.`} Nötig sind 3 Exporte: Mitgliederverzeichnis, Trainer und Funktionäre, am besten jede Woche alle zusammen. Ist einer älter als 7 Tage oder fehlt, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>${ccStatusHTML()}${ccVerlaufHTML()}
+    <div class="notice ${lstd === null || lstd > CC_IMPORT_MAX_STD ? 'warn' : 'ok'}" style="margin-bottom:10px">${lstd === null ? `<b>Noch nicht vollständig:</b> ${esc(ccFehlend().join(', '))} ${ccFehlend().length > 1 ? 'fehlen' : 'fehlt'}.` : `<b>Ältester Pflicht-Export:</b> ${esc(ccAeltester())}, vor ${ccStdText(lstd)}.`} Nötig sind 3 Exporte: Mitgliederverzeichnis, Trainer und Funktionäre, am besten jede Woche alle zusammen. Ist einer älter als 7 Tage oder fehlt, wird der Balken oben rot und die Admins bekommen eine Erinnerung per Mail.</div>${ccStatusHTML()}${ccVerlaufHTML()}
     <p class="hint">Exporte aus Club Corner wählen (Mitgliederverzeichnis, Trainer, Funktionäre; mehrere gleichzeitig möglich, Schiedsrichter ist nicht nötig). Die Dateien werden nur im Browser gelesen. Leere Felder werden ergänzt, abweichende Werte nur, wenn du sie anhakst (ein neueres J+S-Datum ist vorausgewählt). J+S gültig bis = Ende des zweiten Jahres nach der letzten Aus- oder Weiterbildung. Es wird nie etwas gelöscht.</p>
     <div class="toolbar"><input type="file" id="ccFiles" accept=".csv,text/csv" multiple>${x ? '<button class="btn" data-act="ccReset">Zurücksetzen</button>' : ''}</div>`;
   if (src?.kind === 'sb' && src.mfaSperre) return head.replace(/<div class="toolbar"><input type="file" id="ccFiles"[^]*?<\/div>$/, '') + mfaSchloss('Der Import schreibt Adressen, IBAN und AHV-Nummern, darum ist er gesperrt.');
