@@ -2698,6 +2698,7 @@ const HILFE = [
     '«📄 PDF»: Querformat mit Spalten pro Halbjahr. Ist der Sportchef-Filter auf «Alle», beginnt jeder Sportchef auf einer neuen Seite, am Schluss eine Übersicht pro Sportchef.']],
   ['erfassung', '✎', 'Erfassung Einsätze', 'erfassung', 'Effektive Einheiten pro Halbjahr', [
     'Halbjahr wählen. «NDS-Import» liest die Anwesenheitslisten aus der NDS (Excel) und füllt die Einheiten automatisch.',
+    'Aushilfe: Leitet jemand Trainings in einem Team, in dem er keine Zuordnung hat (z. B. ein Training bei den FF17), schlägt der Import «＋ als Aushilfe in … anlegen» vor. Dann entsteht dort eine Zuordnung «Aushilfe» mit Budget 0 und seinem gewohnten Ansatz. Die Kosten gehen auf das Team, in dem er ausgeholfen hat, ausbezahlt wird mit seinem normalen Beleg. Im Team sieht man die Abweichung zum Budget.',
     'Pauschalen mit «Alle Pauschalen bestätigen» abhaken. «Betrag manuell» überschreibt die Berechnung, «Korrektur» wird dazugezählt.']],
   ['auszahlung', '₣', 'Auszahlung & Belege', 'auszahlung', 'Löhne und Belege pro Halbjahr', [
     'Pro Person der Betrag des Halbjahrs, aufgeteilt in Lohn und Spesen, mit AHV-Abzug, wenn die Freigrenze überschritten ist.',
@@ -5424,21 +5425,22 @@ function ndsAssign(list, ziel, info = ''){
     let p = byNorm[norm(a.name)];
     if (!p) { const tok = norm(a.name).split(' '); p = D.personen.find(p => { const pt = norm(pname(p)).split(' '); return pt.every(t => tok.includes(t)) || tok.every(t => pt.includes(t)); }); }
     const cand = p ? ein.filter(z => z.personId === p.id) : [];
-    let z = cand[0], det = a.det || '';
+    let z = cand[0], det = a.det || '', aus = '';
     const kt = a.team && D.teams.find(t => [t.id, t.name].some(x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').endsWith(String(a.team).toLowerCase().replace(/[^a-z0-9]/g, ''))));
-    if (kt) { z = cand.find(z => z.teamId === kt.id); if (!z && p) det += (det ? ' · ' : '') + `keine Zuordnung im Team ${kt.name}`; }
+    if (kt) { z = cand.find(z => z.teamId === kt.id); if (!z && p) { aus = `neu|${p.id}|${kt.id}`; det += (det ? ' · ' : '') + `keine Zuordnung im Team ${kt.name}: wird als Aushilfe angelegt (Kosten zu ${kt.name}, Auszahlung an ${pname(p)})`; } }
     else if (cand.length > 1 && a.team) z = cand.find(z => norm(tname(z.teamId)).split(' ').some(t => t.length > 1 && norm(a.team).includes(t))) || cand[0];
-    return {...a, det, p, zid: a.n > 0 ? z?.id || '' : ''};
+    return {...a, det, p, aus, zid: a.n > 0 ? (z?.id || aus) : ''};
   });
   const zOpts = [['', '– nicht übernehmen –']].concat(ein.sort((a, b) => pnameRev(idx.p[a.personId]).localeCompare(pnameRev(idx.p[b.personId]), 'de')).map(z => [z.id, `${pnameRev(idx.p[z.personId])} – ${tname(z.teamId)} (${z.rolle || fname(z.funktionId)})`]));
   const ok = items.filter(i => i.zid).length;
   dialog('NDS-Import: Personen zuordnen', `${info}<p>${ok} von ${items.length} Einträgen automatisch zugeordnet. Bitte prüfen und bei Bedarf anpassen.</p>
     <div class="tw"><table><thead><tr><th class="ns">NDS-Name</th><th class="ns">Gruppe</th><th class="ns n">Einheiten</th><th class="ns">Zuordnung in der App</th></tr></thead><tbody>
-    ${items.map((it, i) => `<tr><td>${esc(it.name)}</td><td class="muted" style="white-space:normal;min-width:160px;max-width:240px">${esc(it.team)}${it.det ? '<br><small>' + esc(it.det) + '</small>' : ''}</td><td class="n"><input name="n${i}" type="number" step="any" value="${it.n}" style="width:70px"></td><td><select name="z${i}" style="max-width:300px">${zOpts.map(([k, l]) => `<option value="${k}" ${k === it.zid ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td></tr>`).join('')}
+    ${items.map((it, i) => `<tr><td>${esc(it.name)}</td><td class="muted" style="white-space:normal;min-width:160px;max-width:240px">${esc(it.team)}${it.det ? '<br><small>' + esc(it.det) + '</small>' : ''}</td><td class="n"><input name="n${i}" type="number" step="any" value="${it.n}" style="width:70px"></td><td><select name="z${i}" style="max-width:300px">${(it.aus ? [[it.aus, `＋ als Aushilfe in ${tname(it.aus.split('|')[2])} anlegen`]] : []).concat(zOpts).map(([k, l]) => `<option value="${esc(k)}" ${k === it.zid ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td></tr>`).join('')}
     </tbody></table></div>`, `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Übernehmen</button>`,
     (rv, v) => {
-      const tgt = s.erfassung[ui.hj] ||= {}; const sum = {};
-      items.forEach((it, i) => { const zid = v['z' + i]; if (zid) sum[zid] = (sum[zid] || 0) + num(v['n' + i]); });
+      const tgt = s.erfassung[ui.hj] ||= {}; const sum = {}, neu = {};
+      items.forEach((it, i) => { let zid = v['z' + i]; if (zid?.startsWith('neu|')) zid = neu[zid] ||= ndsAushilfe(s, ...zid.split('|').slice(1)); if (zid) sum[zid] = (sum[zid] || 0) + num(v['n' + i]); });
+      if (Object.keys(neu).length) toast(`${Object.keys(neu).length} Aushilfe${Object.keys(neu).length > 1 ? 'n' : ''} angelegt`);
       Object.entries(sum).forEach(([zid, n]) => { const e = tgt[zid] ||= {}; e.einheiten = ziel === 'add' ? num(e.einheiten) + n : n; e.bemerkung = e.bemerkung || 'NDS-Import'; });
       persist(); render(); toast(`${Object.keys(sum).length} Zuordnungen aktualisiert`);
     });
@@ -5488,6 +5490,15 @@ function xlDate(v){
 function hjRange(s, hj){
   const y = +(String(s.id).match(/\d{4}/) || [new Date().getFullYear()])[0];
   return hj === 'H1' ? [`${y}-07-01`, `${y}-12-31`] : [`${y + 1}-01-01`, `${y + 1}-06-30`];
+}
+/* Aushilfe: Person hat in der NDS Einheiten in einem Team, in dem sie keine Zuordnung hat.
+   Neue Zuordnung im Aushilfe-Team (Kosten dort), Budget 0, Ansatz wie in ihrer bisherigen Trainer-Zuordnung. Ausbezahlt wird mit ihrem Beleg. */
+function ndsAushilfe(s, pid, teamId){
+  const vor = s.zuordnungen.find(z => z.personId === pid && art(z) === 'einheiten');
+  const z = {id: uid('z'), personId: pid, teamId, funktionId: vor?.funktionId || 'TR', rolle: 'Aushilfe', trainings: 0, spiele: 0, einheitenBudget: 0,
+    grund: vor ? num(vor.grund) : (D.einstellungen.ansatzGrund || 10), js: jsAuto() ? jsWert(pid, s) : (vor ? num(vor.js) : 0), treue: vor ? num(vor.treue) : 0, faktor: vor ? num(vor.faktor) || 1 : 1,
+    pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: 'Aushilfe aus NDS-Import'};
+  s.zuordnungen.push(z); return z.id;
 }
 async function ndsXlsx(files){
   const s = S(), [von, bis] = hjRange(s, ui.hj), list = []; let ausser = 0, kurse = [];
