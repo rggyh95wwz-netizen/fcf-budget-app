@@ -365,6 +365,7 @@ html.rail nav .navsuche{display:none}
 .pbpdf table{width:100%;border-collapse:collapse}.pbpdf th,.pbpdf td{padding:3px 5px;border-bottom:1px solid #e3e3e3;text-align:left;white-space:normal}.pbpdf th{background:#eee;font-size:8pt}.pbpdf .n{text-align:right;white-space:nowrap}
 select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .pbpdf h3.sch{margin:2px 0 2px;font-size:12pt}
+.pbpdf tr:has(+ tr.zwd) td{border-bottom-color:transparent}.pbpdf .muted{color:#888;font-size:8pt}
 .pbpdf th.c{text-align:center}.pbpdf tr.gk th{font-size:8pt;padding-bottom:0}.pbpdf .h1,.pbpdf .h2{background:rgba(0,0,0,.025)}.pbpdf .h2{background:rgba(0,0,0,.05)}.pbpdf .jb{border-left:2px solid #bbb}.pbpdf td.h1:nth-child(6),.pbpdf th.h1{border-left:1px solid #ddd}
 .pbpdf tr.kopf td{background:#c8102e;color:#fff;font-weight:700;font-size:10pt;padding-top:5px}.pbpdf tr.kopf span{font-weight:400;opacity:.85;margin-left:6px}
 .pbpdf tr.sum td{font-weight:700;border-top:1px solid #999;border-bottom:none;padding-bottom:10px}.pbpdf tr.gt td{font-weight:800;font-size:10pt;background:#eee;border-top:2px solid #111}
@@ -3313,7 +3314,8 @@ let xlLib = null;
 const budgetHJ = (z, hj) => art(z) === 'pauschal' && !isSet(z.budgetManuell) ? num(z['pauschale' + hj]) : budget(z) / 2;
 function pbDaten(s, rows){
   const tPos = new Map(D.teams.map((t, i) => [t.id, i])), fPos = new Map(D.funktionen.map((f, i) => [f.id, i]));
-  const sortiert = [...rows].sort((a, b) => (tPos.get(a.z.teamId) ?? 999) - (tPos.get(b.z.teamId) ?? 999) || (fPos.get(a.z.funktionId) ?? 999) - (fPos.get(b.z.funktionId) ?? 999) || pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
+  // innerhalb des Teams nach Person (Nachname), offene Zuordnungen zuletzt, dann nach Funktion
+  const sortiert = [...rows].sort((a, b) => (tPos.get(a.z.teamId) ?? 999) - (tPos.get(b.z.teamId) ?? 999) || (!a.p - !b.p) || (a.p && b.p ? pnameRev(a.p).localeCompare(pnameRev(b.p), 'de') : 0) || (fPos.get(a.z.funktionId) ?? 999) - (fPos.get(b.z.funktionId) ?? 999));
   const einheit = z => ({einheiten: 'Einheiten', einsatz: 'Einsätze', pauschal: 'Pauschale'})[art(z)] || '';
   const rein = x => String(x ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
   const werte = r => { const z = r.z, e = art(z) === 'einheiten';
@@ -3399,7 +3401,7 @@ function pbPdf(){
     for (const tid of [...new Set(liste.map(r => r.z.teamId))]) {
       const l = liste.filter(r => r.z.teamId === tid).map(r => ({r, v: werte(r)})), t = l.reduce((x, y) => add(x, y.v), leer()); add(g, t);
       tb += `<tr class="kopf"><td colspan="12">${esc(tname(tid))}${idx.t[tid]?.kategorie ? ` <span>${esc(idx.t[tid].kategorie)}</span>` : ''}</td></tr>` +
-        l.map(({r, v}) => `<tr><td>${esc(v.person)}</td><td>${esc(v.fkt)}</td><td>${kurzArt[art(r.z)] || ''}</td><td class="n">${v.ansatz == null ? '' : chf(v.ansatz)}${v.m ? ' m' : ''}</td><td class="n">${v.menge == null ? 'Pauschale' : v.menge + (art(r.z) === 'einheiten' ? ' Einh.' : ' Eins.')}</td>${zahlen(v)}</tr>`).join('') +
+        l.map(({r, v}, i) => { let k = 0; while (r.p && i - k > 0 && l[i - k - 1].r.p === r.p) k++; const wd = k > 0; return `<tr${wd ? ' class="zwd"' : ''}><td>${wd ? `<span class="muted" style="padding-left:14px">↳ ${k + 1}. Funktion</span>` : esc(v.person)}</td><td>${esc(v.fkt)}</td><td>${kurzArt[art(r.z)] || ''}</td><td class="n">${v.ansatz == null ? '' : chf(v.ansatz)}${v.m ? ' m' : ''}</td><td class="n">${v.menge == null ? 'Pauschale' : v.menge + (art(r.z) === 'einheiten' ? ' Einh.' : ' Eins.')}</td>${zahlen(v)}</tr>`; }).join('') +
         zeile(`Total ${esc(tname(tid))} (${l.length})`, t, 'sum');
     }
     return {g, html: `<div class="printlist pbpdf"><h2>${titel}</h2>${unterTitel ? `<h3 class="sch">${unterTitel}</h3>` : ''}<div class="stand">${stand} · ${liste.length} Zuordnungen</div>
