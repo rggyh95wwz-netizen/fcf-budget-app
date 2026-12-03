@@ -295,6 +295,8 @@ nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-
 .spform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;align-items:center}
 .spform [name=text]{grid-column:span 2}.spform input,.spform select{min-width:0;width:100%}
 .spform .spfoto{justify-content:center}
+.spabr td,.spabr th{padding-left:6px;padding-right:6px}.spabr td:first-child{white-space:normal}
+@media (max-width:800px){.spabr,.spauf{font-size:13px}.spabr .hint{font-size:11px}.spabr input{width:60px!important;padding:4px}.spabr td,.spabr th{padding-left:3px;padding-right:3px}.spabr td:first-child{padding-left:8px}}
 .kartenliste .kl-zeile{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .kartenliste .kl-zeile:first-child{border-top:0}
 .kl-haupt{flex:1;min-width:0} .kl-betrag{font-weight:700;font-size:16px;white-space:nowrap}
@@ -586,12 +588,12 @@ const SCHEMA = {
   team_eckdaten: {cols: ['teamId','feld','wert'], num: ['wert']},
   erfassung: {cols: ['halbjahr','zuordnungId','einheiten','einsaetze','ok','manuell','korrektur','bemerkung'], num: ['einheiten','einsaetze','manuell','korrektur'], bool: ['ok']},
   belege: {cols: ['halbjahr','personId','status','datum','brutto','spesen','ahv','nachtrag','notiz'], num: ['brutto','spesen','ahv'], bool: ['nachtrag']},
-  ausgaben: {cols: ['id','teamId','halbjahr','datum','art','positionId','text','betrag','beleg','erfasstVon'], num: ['betrag']},
+  ausgaben: {cols: ['id','teamId','halbjahr','datum','art','positionId','text','betrag','beleg','erfasstVon','personId','anzahl'], num: ['betrag','anzahl']},
   material_artikel: {cols: ['id','name','einheit','notiz','aktiv'], bool: ['aktiv']},
   material_buchungen: {cols: ['id','datum','typ','artikelId','menge','betrag','teamId','positionId','saison','halbjahr','text','beleg','gruppe','erfasstVon','gratis'], num: ['menge','betrag'], bool: ['gratis'], sort: 'id'},
   ausstattung_sets: {cols: ['id','name','inhalt','betrag','link','aktiv'], num: ['betrag'], bool: ['aktiv']},
   gutscheine: {cols: ['id','code','personId','teamId','setId','betrag','betragEff','status','gueltigBis','erstelltAm','erstelltVon','eingeloestAm','eingeloestVon','notiz'], num: ['betrag','betragEff'], sort: 'id'},
-  spesen_abr: {cols: ['teamId','halbjahr','status','spiele','vorschuss','empfaengerId','eingereichtAm','eingereichtVon','geprueftAm','geprueftVon','ausbezahltAm','notiz','adminBetrag','abschlussBetrag'], num: ['spiele','vorschuss','adminBetrag','abschlussBetrag']},
+  spesen_abr: {cols: ['teamId','halbjahr','status','spiele','vorschuss','empfaengerId','eingereichtAm','eingereichtVon','geprueftAm','geprueftVon','ausbezahltAm','notiz','adminBetrag','abschlussBetrag','adminPersonId','abschlussPersonId'], num: ['spiele','vorschuss','adminBetrag','abschlussBetrag']},
 };
 let src = null;          // {kind:'gh', repo, token, head, tree, cache} | {kind:'fs', root} | {kind:'files', files} (nur lesen)
 let lastText = {};       // zuletzt gelesener/geschriebener Inhalt pro Datei
@@ -610,7 +612,7 @@ function fromCSV(name, text){
   const head = rows[0].map(h => h.trim());
   return rows.slice(1).map(r => {
     const o = {}; head.forEach((h, i) => { o[h] = r[i] ?? ''; });
-    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' || k === 'betragEff' || k === 'adminBetrag' || k === 'abschlussBetrag' || (name === 'belege' && ['brutto', 'spesen', 'ahv'].includes(k)) ? '' : 0) : num(o[k]); });
+    (sc.num || []).forEach(k => { o[k] = o[k] === '' || o[k] === undefined ? (k === 'budgetManuell' || k === 'manuell' || k === 'korrektur' || k === 'einheiten' || k === 'einsaetze' || k === 'eintritt' || k === 'spiele' || k === 'vorschuss' || k === 'betragEff' || k === 'adminBetrag' || k === 'abschlussBetrag' || k === 'anzahl' || (name === 'belege' && ['brutto', 'spesen', 'ahv'].includes(k)) ? '' : 0) : num(o[k]); });
     (sc.bool || []).forEach(k => { o[k] = ['ja', 'true', '1', 'x'].includes(String(o[k]).toLowerCase()); });
     return o;
   });
@@ -1719,7 +1721,8 @@ V.budgetmatrix = () => {
 };
 
 /* ---------- Teamspesen: laufend erfassen, pro Halbjahr zur Prüfung einreichen, freigeben, auszahlen ---------- */
-const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['teamapp', 'Team-App', 'apps'], ['veo', 'VEO Video-Analyse', 'veo'], ['diverses', 'Diverses (Weiterbildung etc.)', '']];
+const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['teamapp', 'Team-App', 'apps'], ['veo', 'VEO Video-Analyse', 'veo'], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
+const SP_BELEG = SP_ART.filter(([k]) => k !== 'waesche');
 const SP_STATUS = {offen: ['offen', ''], eingereicht: ['eingereicht', 'eins'], geprueft: ['freigegeben', 'pau'], ausbezahlt: ['ausbezahlt', 'pau']};
 const SP_PARAMS = [['spAdmin', 'Teamspesen: Administration pro HJ', 50], ['abschluss5', 'Halbjahres-Abschluss Kinderfussball', 75], ['abschluss7', 'Halbjahres-Abschluss 7er', 100], ['abschluss9', 'Halbjahres-Abschluss 9er', 125], ['abschluss11', 'Halbjahres-Abschluss 11er', 150]];
 BM_PARAMS.push(...SP_PARAMS);
@@ -1730,17 +1733,41 @@ const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef', 'vorstan
 const spMeineTeams = s => spLeitung() ? bmTeams(s).filter(t => scOk(t.id)) : [...new Set(s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean);
 const spEintraege = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && a.halbjahr === hj).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
 function spCalc(s, tid, hj){
-  bmS = s; const e = s.teamEckdaten[tid] || {}, a = spAbr(s, tid, hj) || {}, sf = num(e.spielform);
+  bmS = s; const e = s.teamEckdaten[tid] || {}, a = spAbr(s, tid, hj) || {}, sf = num(e.spielform), tb = s.teamBudget[tid] || {};
   const ein = spEintraege(s, tid, hj), perArt = Object.fromEntries(SP_ART.map(([k]) => [k, ein.filter(x => (x.art || 'diverses') === k).reduce((t, x) => t + num(x.betrag), 0)]));
-  const belege = ein.reduce((t, x) => t + num(x.betrag), 0);
-  const pausch = !!num(e.waeschePauschale), spieleVorschlag = Math.round(bmSpiele(e) / 2);
-  const spiele = isSet(a.spiele) ? num(a.spiele) : spieleVorschlag, satzW = sf ? bmPar('waesche' + sf) : 0;
+  const belege = ein.filter(x => x.art !== 'waesche').reduce((t, x) => t + num(x.betrag), 0);
+  const pausch = !!num(e.waeschePauschale), spieleVorschlag = Math.round(bmSpiele(e) / 2), satzW = sf ? bmPar('waesche' + sf) : 0;
+  /* Wäsche: Einträge mit Anzahl Spiele und Person. Alte Abrechnungen (nur «Spiele» in der Abrechnung, z. B. Spesenblatt-Import) rechnen weiter wie bisher. */
+  const wEin = ein.filter(x => x.art === 'waesche'), wAlt = !pausch && !wEin.length && isSet(a.spiele);
+  const spiele = wEin.length ? wEin.reduce((t, x) => t + num(x.anzahl), 0) : wAlt ? num(a.spiele) : 0;
   /* Administration und Abschluss: Pauschale, von der Leitung pro Abrechnung kürzbar (nie höher als die Pauschale) */
   const adminP = bmPar('spAdmin'), abschlussP = sf ? bmPar('abschluss' + sf) : 0, kurz = (v, p) => isSet(v) ? Math.max(0, Math.min(num(v), p)) : p;
-  const waesche = pausch ? 0 : spiele * satzW, admin = kurz(a.adminBetrag, adminP), abschluss = kurz(a.abschlussBetrag, abschlussP);
+  const waesche = pausch ? 0 : wEin.length ? perArt.waesche : wAlt ? spiele * satzW : 0, admin = kurz(a.adminBetrag, adminP), abschluss = kurz(a.abschlussBetrag, abschlussP);
   const total = belege + waesche + admin + abschluss, vorschuss = num(a.vorschuss);
+  /* Budget pro Halbjahr = Saisonbudget der Position / 2. Administration und Abschluss: die Pauschale. */
+  const budget = Object.fromEntries(SP_ART.map(([k, , pos]) => [k, pos ? num(tb[pos]) / 2 : null]));
+  if (pausch) budget.waesche = null;
+  budget.admin = adminP; budget.abschluss = abschlussP;
+  const budgetTotal = Object.values(budget).reduce((t, v) => t + num(v), 0);
+  /* Anrecht pro Person: Einträge ohne Person und Pauschalen ohne Person zählen für den Empfänger der Auszahlung */
+  const emp = a.empfaengerId || '', pp = new Map(), zu = (pid, l, b) => { if (!b) return; const k = pid || emp; const o = pp.get(k) || {pid: k, betrag: 0, posten: []}; o.betrag += b; o.posten.push(l); pp.set(k, o); };
+  const artL = k => SP_ART.find(y => y[0] === (k || 'diverses'))[1];
+  ein.forEach(x => zu(x.personId, x.art === 'waesche' ? `Wäsche ${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Spiel' : 'Spiele'}` : artL(x.art), x.art === 'waesche' && pausch ? 0 : num(x.betrag)));
+  if (wAlt) zu('', `Wäsche ${spiele} Spiele`, waesche);
+  zu(a.adminPersonId, 'Administration', admin); zu(a.abschlussPersonId, 'Halbjahres-Abschluss', abschluss);
+  const proPerson = [...pp.values()].map(o => ({...o, betrag: Math.round(o.betrag * 100) / 100, posten: [...new Set(o.posten)]})).sort((x, y) => (y.pid === emp) - (x.pid === emp) || pnameRev(idx.p[x.pid] || {}).localeCompare(pnameRev(idx.p[y.pid] || {}), 'de'));
   bmS = null;
-  return {ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, admin, abschluss, adminP, abschlussP, total, vorschuss, auszahlung: total - vorschuss, sf};
+  return {ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, wAlt, wEin, admin, abschluss, adminP, abschlussP, total, vorschuss, auszahlung: total - vorschuss, sf, budget, budgetTotal, proPerson, emp};
+}
+/* Aufteilung nach Anrecht: wer hat Anspruch auf welchen Betrag, und was gibt der Empfänger weiter */
+function spAufteilungHTML(c, pdf){
+  const nm = pid => pid && idx.p[pid] ? pname(idx.p[pid]) : 'Empfänger noch offen';
+  const weiter = c.proPerson.filter(o => o.pid && o.pid !== c.emp && o.betrag);
+  const st = pdf ? ' style="text-align:right"' : ' class="n"';
+  return `<table${pdf ? '' : ' class="spauf"'}><thead><tr><th${pdf ? '' : ' class="ns"'}>Anrecht</th><th${pdf ? '' : ' class="ns"'}>Posten</th><th${pdf ? ' style="text-align:right"' : ' class="ns n"'}>CHF</th></tr></thead><tbody>
+    ${c.proPerson.map(o => `<tr><td>${esc(nm(o.pid))}${o.pid && o.pid === c.emp ? ' <span class="' + (pdf ? '' : 'tag') + '">(Empfänger)</span>' : ''}</td><td>${esc(o.posten.join(', '))}</td><td${st}>${chf(o.betrag)}</td></tr>`).join('') || '<tr><td colspan="3">nichts erfasst</td></tr>'}
+    ${c.vorschuss ? `<tr><td colspan="2">abzüglich Vorschuss (Empfänger)</td><td${st}>${chf(-c.vorschuss)}</td></tr>` : ''}
+    </tbody></table>${c.emp && weiter.length ? `<p${pdf ? '' : ' class="hint"'}>Die Auszahlung geht an <b>${esc(nm(c.emp))}</b>. ${esc(nm(c.emp))} gibt weiter: ${weiter.map(o => `<b>${esc(nm(o.pid))} ${chf(o.betrag)}</b>`).join(', ')}.</p>` : ''}`;
 }
 async function sbStorage(method, path, body, headers = {}){
   const c = sbCfg(), t = await sbToken();
@@ -1753,6 +1780,9 @@ async function spBelegOeffnen(path){
   try { const j = await sbStorage('POST', `object/sign/belege/${path}`, JSON.stringify({expiresIn: 600}), {'Content-Type': 'application/json'}); window.open(sbCfg().url + '/storage/v1' + j.signedURL, '_blank', 'noopener'); }
   catch(e){ toast('Beleg konnte nicht geöffnet werden: ' + e.message); }
 }
+const spPers = (pid, a) => pid && idx.p[pid] ? pname(idx.p[pid]) : a?.empfaengerId && idx.p[a.empfaengerId] ? pname(idx.p[a.empfaengerId]) + ' (Empfänger)' : '–';
+const spTeamPers = (s, tid) => [...new Set(s.zuordnungen.filter(z => z.teamId === tid && z.personId).map(z => z.personId))].map(id => idx.p[id]).filter(Boolean).sort((x, y) => pnameRev(x).localeCompare(pnameRev(y), 'de'));
+function spArtWechsel(sel){ const f = sel.closest('.spform'), w = sel.value === 'waesche'; f.querySelector('[name=betrag]').hidden = w; f.querySelector('[name=anzahl]').hidden = !w; }
 function spesenHTML(s, tid, hj){
   const t = idx.t[tid], c = spCalc(s, tid, hj), a = spAbr(s, tid, hj) || {}, v = D.verein, emp = idx.p[a.empfaengerId];
   return `<div class="beleg">
@@ -1760,27 +1790,36 @@ function spesenHTML(s, tid, hj){
       <div class="meta">Abrechnung <b>${esc(`${s.id}-${hj}-${tid}`)}</b><br>Status: ${esc(SP_STATUS[a.status || 'offen'][0])}${a.eingereichtAm ? `<br>eingereicht ${esc(new Date(a.eingereichtAm).toLocaleDateString('de-CH'))}` : ''}</div></div>
     <h2>Abrechnung Teamspesen ${esc(HJ[hj])}</h2><div class="sub">${esc(t.name)} · ${esc(bmSpielform(s.teamEckdaten[tid] || {}))} · ${esc(s.name)}</div>
     <p>Auszahlung an: <b>${esc(emp ? pname(emp) : '–')}</b>${emp?.iban ? ` · IBAN ${esc(emp.iban)}` : ''}</p>
-    <table><thead><tr><th>Datum</th><th>Art</th><th>Text</th><th>Beleg</th><th style="text-align:right">CHF</th></tr></thead><tbody>
-      ${c.ein.map(x => `<tr><td>${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(SP_ART.find(y => y[0] === (x.art || 'diverses'))[1])}</td><td>${esc(x.text || '')}</td><td>${x.beleg ? 'ja' : '–'}</td><td style="text-align:right">${chf(x.betrag)}</td></tr>`).join('') || '<tr><td colspan="5">keine Belege</td></tr>'}
+    <table><thead><tr><th>Datum</th><th>Art</th><th>Text</th><th>Anrecht</th><th>Beleg</th><th style="text-align:right">CHF</th></tr></thead><tbody>
+      ${c.ein.map(x => `<tr><td>${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(SP_ART.find(y => y[0] === (x.art || 'diverses'))[1])}</td><td>${esc(x.text || '')}</td><td>${esc(spPers(x.personId, a))}</td><td>${x.beleg ? 'ja' : '–'}</td><td style="text-align:right">${chf(x.betrag)}</td></tr>`).join('') || '<tr><td colspan="6">keine Einträge</td></tr>'}
     </tbody></table>
     <table class="tot" style="width:60%;margin-left:auto"><tbody>
       <tr><td>Spesen mit Belegen</td><td style="text-align:right">${chf(c.belege)}</td></tr>
       <tr><td>Wäsche ${c.pausch ? '(Pauschale, separat)' : `(${c.spiele} Spiele × ${chf(c.satzW)})`}</td><td style="text-align:right">${chf(c.waesche)}</td></tr>
-      <tr><td>Administration${c.admin < c.adminP ? ` (gekürzt, Pauschale ${chf(c.adminP)})` : ''}</td><td style="text-align:right">${chf(c.admin)}</td></tr>
-      <tr><td>Halbjahres-Abschluss${c.abschluss < c.abschlussP ? ` (gekürzt, Pauschale ${chf(c.abschlussP)})` : ''}</td><td style="text-align:right">${chf(c.abschluss)}</td></tr>
+      <tr><td>Administration${c.admin < c.adminP ? ` (gekürzt, Pauschale ${chf(c.adminP)})` : ''} · ${esc(spPers(a.adminPersonId, a))}</td><td style="text-align:right">${chf(c.admin)}</td></tr>
+      <tr><td>Halbjahres-Abschluss${c.abschluss < c.abschlussP ? ` (gekürzt, Pauschale ${chf(c.abschlussP)})` : ''} · ${esc(spPers(a.abschlussPersonId, a))}</td><td style="text-align:right">${chf(c.abschluss)}</td></tr>
       <tr><td><b>Total Teamspesen</b></td><td style="text-align:right"><b>${chf(c.total)}</b></td></tr>
       <tr><td>abzüglich Vorschuss</td><td style="text-align:right">${chf(c.vorschuss)}</td></tr>
-      <tr><td><b>Total Auszahlung</b></td><td style="text-align:right"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table></div>`;
+      <tr><td><b>Total Auszahlung</b></td><td style="text-align:right"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table>
+    <h3 style="margin-top:14px">Aufteilung nach Anrecht</h3>${spAufteilungHTML(c, true)}</div>`;
 }
 /* Spesen-Liste und Erfassungsformular eines Teams/HJ (Teamspesen und Team-Seite) */
 function spErfassung(s, tid, hj){
   const lt = spLeitung(), a = spAbr(s, tid, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, tid, hj);
-  const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb';
+  const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb', pers = spTeamPers(s, tid);
   const artL = k => SP_ART.find(x => x[0] === (k || 'diverses'))[1];
-  const liste = `<table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
-    (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Noch nichts erfasst</td></tr>') +
-    `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(c.belege)}</td><td></td></tr></tfoot></table>`;
-  const form = edit ? `<div class="spform" id="spForm" data-team="${tid}" data-hj="${hj}"><div class="hint" style="grid-column:1/-1;margin-bottom:-4px"><b>Neue Ausgabe</b></div>${sb ? '<label class="btn spfoto" style="cursor:pointer">📷 Quittung fotografieren<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="const l=this.parentNode;l.classList.toggle(\'pri\',!!this.files.length);l.firstChild.textContent=this.files.length?\'✓ Quittung bereit \':\'📷 Quittung fotografieren\'"></label>' : ''}<input name="betrag" type="number" inputmode="decimal" step="0.05" placeholder="Betrag CHF" aria-label="Betrag"><select name="art" aria-label="Art">${SP_ART.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><button class="btn pri" data-act="spAdd">+ Speichern</button></div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
+  const opts = sel => `<option value="">Empfänger</option>${pers.concat(sel && !pers.some(p => p.id === sel) && idx.p[sel] ? [idx.p[sel]] : []).map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}`;
+  const persZelle = (sel, attr) => edit ? `<select ${attr} aria-label="Anrecht" style="padding:2px 6px;max-width:150px">${opts(sel)}</select>` : esc(spPers(sel, a));
+  const fix = (l, sub, sel, f, b) => `<tr class="spfix"><td class="muted">${esc(HJk[hj] || hj)}</td><td>${esc(l)}</td><td class="muted">${esc(sub)}</td><td>${f ? persZelle(sel, `data-sppers="${f}" data-team="${tid}" data-hj="${hj}"`) : esc(spPers('', a))}</td><td><span class="muted">Pauschale</span></td><td class="n">${chf(b)}</td><td></td></tr>`;
+  const liste = `<div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Anrecht</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
+    (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}${x.art === 'waesche' ? ` <span class="muted">(${num(x.anzahl)} × ${chf(c.satzW)})</span>` : ''}</td><td>${persZelle(x.personId || '', `data-spperson="${x.id}"`)}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Noch nichts erfasst</td></tr>') +
+    (c.wAlt ? fix('Wäsche Spiele', `${c.spiele} Spiele aus der Abrechnung`, '', '', c.waesche) : '') +
+    fix('Administration', c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : 'Pauschale pro Halbjahr', a.adminPersonId || '', 'adminPersonId', c.admin) +
+    fix('Halbjahres-Abschluss', c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : bmSpielform(s.teamEckdaten[tid] || {}), a.abschlussPersonId || '', 'abschlussPersonId', c.abschluss) +
+    `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf(c.total)}</td><td></td></tr></tfoot></table></div>`;
+  const ich = sb && pers.some(p => p.id === src.personId) ? src.personId : '';
+  const waOk = !c.pausch && c.satzW;
+  const form = edit ? `<div class="spform" id="spForm" data-team="${tid}" data-hj="${hj}"><div class="hint" style="grid-column:1/-1;margin-bottom:-4px"><b>Neuer Eintrag</b></div>${sb ? '<label class="btn spfoto" style="cursor:pointer">📷 Quittung fotografieren<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="const l=this.parentNode;l.classList.toggle(\'pri\',!!this.files.length);l.firstChild.textContent=this.files.length?\'✓ Quittung bereit \':\'📷 Quittung fotografieren\'"></label>' : ''}<select name="art" aria-label="Art" onchange="spArtWechsel(this)">${SP_ART.filter(([k]) => k !== 'waesche' || waOk).map(([k, l]) => `<option value="${k}">${esc(k === 'waesche' ? `${l} (${chf(c.satzW)} pro Spiel)` : l)}</option>`).join('')}</select><input name="betrag" type="number" inputmode="decimal" step="0.05" placeholder="Betrag CHF" aria-label="Betrag"><input name="anzahl" type="number" inputmode="numeric" min="1" step="1" placeholder="Anzahl Spiele" aria-label="Anzahl Spiele" hidden><select name="personId" aria-label="Anrecht (wer hat Anspruch)"><option value="">– Anrecht: wer? –</option>${pers.map(p => `<option value="${p.id}" ${ich === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text"><input type="date" name="datum" value="${new Date().toISOString().slice(0, 10)}" aria-label="Datum"><button class="btn pri" data-act="spAdd">+ Speichern</button></div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
   return {liste, form};
 }
 V.spesen = () => {
@@ -1800,6 +1839,8 @@ V.spesen = () => {
         {key: 'n', label: 'Belege', n: 1, v: r => r.c.ein.length},
         {key: 'b', label: 'Spesen Belege', n: 1, v: r => r.c.belege, h: r => chf0(r.c.belege)},
         {key: 'f', label: 'Fixe Spesen', n: 1, v: r => r.c.total - r.c.belege, h: r => chf0(r.c.total - r.c.belege)},
+        {key: 'bu', label: 'Budget HJ', n: 1, v: r => r.c.budgetTotal, h: r => `<span class="muted">${chf0(r.c.budgetTotal)}</span>`},
+        {key: 'ab', label: 'Abweichung', n: 1, v: r => r.c.total - r.c.budgetTotal, h: r => { const d = r.c.total - r.c.budgetTotal; return `<span class="${d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : 'muted'}">${d > 0 ? '+' : ''}${chf0(d)}</span>`; }},
         {key: 'a', label: 'Auszahlung', n: 1, v: r => r.c.auszahlung, h: r => `<b>${chf0(r.c.auszahlung)}</b>`},
         {key: 'e', label: 'Empfänger', v: r => r.a.empfaengerId ? pname(idx.p[r.a.empfaengerId]) : '', h: r => r.a.empfaengerId ? esc(pname(idx.p[r.a.empfaengerId])) : '<span class="muted">–</span>'},
         {key: 's', label: 'Status', v: r => r.a.status || 'offen', h: r => `<span class="tag ${SP_STATUS[r.a.status || 'offen'][1]}">${SP_STATUS[r.a.status || 'offen'][0]}</span>`}], rows)}</div>`;
@@ -1808,21 +1849,25 @@ V.spesen = () => {
   const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb';
   const pers = [...new Set(s.zuordnungen.filter(z => z.teamId === t.id && z.personId).map(z => z.personId))].map(id => idx.p[id]).filter(Boolean);
   const {liste, form} = spErfassung(s, t.id, hj);
-  const r = (l, v, sub = '') => `<tr><td>${l}${sub ? `<br><span class="hint">${sub}</span>` : ''}</td><td class="n">${v}</td></tr>`;
+  const dz = (ist, bud) => { if (bud == null) return '<td class="n muted">–</td>'; const d = Math.round((ist - bud) * 100) / 100; return `<td class="n ${d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : 'muted'}">${d > 0 ? '+' : ''}${chf(d)}</td>`; };
+  const r = (l, v, sub = '', bud, ist) => `<tr><td>${l}${sub ? `<br><span class="hint">${sub}</span>` : ''}</td><td class="n muted">${bud == null ? (ist === undefined ? '' : '–') : chf(bud)}</td><td class="n">${v}</td>${ist === undefined ? '<td></td>' : dz(ist, bud)}</tr>`;
+  const g = (l, bud, ist, fett) => `<tr class="grp"><td>${fett ? `<b>${l}</b>` : l}</td><td class="n">${bud == null ? '' : chf(bud)}</td><td class="n">${fett ? `<b>${chf(ist)}</b>` : chf(ist)}</td>${bud == null ? '<td></td>' : dz(ist, bud)}</tr>`;
+  const budBel = SP_BELEG.reduce((x, [k]) => x + num(c.budget[k]), 0);
   const inpA = (f, v, w = 80) => `<input type="number" step="any" data-spabr="${f}" value="${esc(v ?? '')}" style="width:${w}px" ${edit ? '' : 'disabled'}>`;
   const kuerz = lt && edit && !readOnly() && (sb ? !!src.spKuerzOk : true);
   const inpK = (f, v, p) => `<input type="number" step="any" min="0" max="${p}" data-spabr="${f}" data-max="${p}" value="${esc(isSet(v) ? Math.min(num(v), p) : p)}" style="width:80px" title="Pauschale ${p}. Kürzen bis 0 möglich, nicht höher. Leer = wieder volle Pauschale.">`;
-  const abr = `<table><tbody>
-      ${SP_ART.map(([k, l]) => r(esc(l), chf(c.perArt[k]))).join('')}
-      <tr class="grp"><td>Spesen mit Belegen</td><td class="n">${chf(c.belege)}</td></tr>
-      ${r('Wäsche', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) · Vorschlag ${c.spieleVorschlag}`)}
-      ${r('Administration', kuerz ? inpK('adminBetrag', a.adminBetrag, c.adminP) : chf(c.admin), c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : kuerz ? `Pauschale, kann gekürzt werden` : '')}
-      ${r('Halbjahres-Abschluss', kuerz ? inpK('abschlussBetrag', a.abschlussBetrag, c.abschlussP) : chf(c.abschluss), [esc(bmSpielform(s.teamEckdaten[t.id] || {})), c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : kuerz ? `Pauschale, kann gekürzt werden` : ''].filter(Boolean).join(' · '))}
-      <tr class="grp"><td>Total Teamspesen</td><td class="n">${chf(c.total)}</td></tr>
+  const abr = `<div class="tw" style="max-height:none"><table class="spabr nort"><thead><tr><th class="ns"></th><th class="ns n" title="Saisonbudget der Position geteilt durch 2. Administration und Abschluss: die Pauschale.">Budget HJ</th><th class="ns n">Ist</th><th class="ns n" title="Ist minus Budget. Rot = über Budget.">Abw.</th></tr></thead><tbody>
+      ${SP_BELEG.map(([k, l]) => r(esc(l), chf(c.perArt[k]), '', c.budget[k], c.perArt[k])).join('')}
+      ${g('Spesen mit Belegen', budBel, c.belege)}
+      ${r('Wäsche Spiele', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : c.wAlt ? `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} · bitte neu als Einträge mit Person erfassen` : `${c.spiele} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) aus den Einträgen · budgetiert ${c.spieleVorschlag}`, c.budget.waesche, c.pausch ? undefined : c.waesche)}
+      ${r('Administration', kuerz ? inpK('adminBetrag', a.adminBetrag, c.adminP) : chf(c.admin), c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : kuerz ? `Pauschale, kann gekürzt werden` : '', c.budget.admin, c.admin)}
+      ${r('Halbjahres-Abschluss', kuerz ? inpK('abschlussBetrag', a.abschlussBetrag, c.abschlussP) : chf(c.abschluss), [esc(bmSpielform(s.teamEckdaten[t.id] || {})), c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : kuerz ? `Pauschale, kann gekürzt werden` : ''].filter(Boolean).join(' · '), c.budget.abschluss, c.abschluss)}
+      ${g('Total Teamspesen', c.budgetTotal, c.total)}
       ${r('abzüglich Spesenvorschuss', inpA('vorschuss', a.vorschuss))}
-      <tr class="grp"><td><b>Total Auszahlung</b></td><td class="n"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table>
+      ${g('Total Auszahlung', null, c.auszahlung, 1)}</tbody></table></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px">Auszahlung an <select data-spabr="empfaengerId" ${edit ? '' : 'disabled'}><option value="">– wählen –</option>${pers.map(p => `<option value="${p.id}" ${a.empfaengerId === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select></label>
-    ${a.empfaengerId && (lt || a.empfaengerId === src?.personId) && !idx.p[a.empfaengerId]?.iban ? '<p class="hint neg">Für diese Person ist keine IBAN hinterlegt.</p>' : ''}`;
+    ${a.empfaengerId && (lt || a.empfaengerId === src?.personId) && !idx.p[a.empfaengerId]?.iban ? '<p class="hint neg">Für diese Person ist keine IBAN hinterlegt.</p>' : ''}
+    <h3 style="margin:14px 0 6px">Aufteilung nach Anrecht</h3>${spAufteilungHTML(c)}`;
   const btn = (act, l, pri) => `<button class="btn ${pri ? 'pri' : ''}" data-act="${act}">${l}</button>`;
   const akt = [st === 'offen' ? btn('spEinreichen', 'Zur Prüfung einreichen', 1) : '',
     lt && st === 'eingereicht' ? btn('spFreigeben', 'Freigeben', 1) : '', lt && st === 'eingereicht' ? btn('spZurueck', 'Zurück an Trainer') : '',
@@ -2650,9 +2695,12 @@ const HILFE = [
     'Unten «Teams und Trainer vergleichen»: die Team-Schnitte im Netz (nur Kriterien, die alle Teams haben), Spanne und Stand pro Team. «Massstab der Trainer» zeigt, ob jemand strenger oder grosszügiger bewertet als der Vereins-Schnitt. Aussagekräftig ist vor allem die Abweichung zu Co-Trainern, die dieselben Spieler bewertet haben.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und freigeben', [
-    'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung.',
+    'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung, und die Wäsche als Eintrag «Wäsche Spiele» mit Anzahl Spiele (der Betrag rechnet sich aus dem Ansatz der Spielform).',
+    'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Auch Administration und Halbjahres-Abschluss stehen links als Zeile mit Anrecht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
+    'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» und im PDF steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter.',
+    'Die Abrechnung zeigt pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2, bei Administration und Abschluss die Pauschale), das Ist und die Abweichung. Rot heisst über Budget. Die Übersicht aller Teams hat dieselben zwei Spalten.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
-    'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (das Feld steht auf der Pauschale, kürzen bis 0 ist möglich, höher nicht). Die Wäsche steuerst du über die Anzahl Spiele.',
+    'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (das Feld steht auf der Pauschale, kürzen bis 0 ist möglich, höher nicht). Ältere Abrechnungen ohne Wäsche-Einträge (z. B. aus dem Spesenblatt-Import) rechnen die Wäsche weiter über das Feld «Spiele».',
     '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.',
     'Excel-Spesenblätter («Abrechnung Teamspesen»): In der Übersicht «📥 Spesenblätter importieren» und eine oder mehrere Dateien wählen. Die App findet Person und Team (über den Namen, das Team der Person oder eine früher gewählte Zuordnung), vergleicht Wäsche, Administration und Abschluss mit den App-Ansätzen und zeigt Abweichungen. Admin und Geschäftsstelle können eine neue IBAN aus dem Blatt in die Stammdaten übernehmen. Danach steht die Abrechnung auf «eingereicht» und wird wie gewohnt freigegeben.']],
   ['defekt', '🛠', 'Defekt melden', 'defekt', 'Kaputtes Material oder Anlage per Mail melden', [
@@ -2842,7 +2890,10 @@ const HILFE_TR = [
     'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Darunter das Alter im Team: Die Streifen sind die Jahrgänge, der Jahrgang der Person ist rot hinterlegt. Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur die Trainer deines Teams und die Sportleitung, nie die Spieler oder Eltern.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO', [
     'Team und Halbjahr wählen.',
-    '«📷 Quittung fotografieren» drücken, dann Betrag und Art eintragen, «Speichern».',
+    '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen.',
+    'Bei «Anrecht» wählen, wem das Geld zusteht. Das bist meistens du.',
+    'Wäsche: Art «Wäsche Spiele» wählen und die Anzahl Spiele eintragen. Hat jemand anderes gewaschen, diese Person als Anrecht wählen.',
+    '«Speichern». Pro Team geht die ganze Auszahlung an eine Person. Im PDF steht, wem sie was weitergeben muss.',
     'Ende Halbjahr: «Zur Prüfung einreichen» drücken.',
     'Der Sportchef prüft und gibt frei. Danach wird das Geld ausbezahlt.']],
   ['gutschein', '🎟', 'Gutschein für Trainer-Kleider', '', 'Kleider im Shop holen', [
@@ -5690,11 +5741,14 @@ document.addEventListener('click', e => {
     ...Object.fromEntries(Object.entries(GS_ACTS).map(([k, f]) => [k, () => f(id)])),
     spDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
     spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = f.dataset.team, hj = f.dataset.hj;
-      if (!isSet(g('betrag').value)) return toast('Betrag fehlt');
+      const art = g('art').value, wa = art === 'waesche', c0 = spCalc(s, tid, hj);
+      if (wa ? !(num(g('anzahl').value) > 0) : !isSet(g('betrag').value)) return toast(wa ? 'Anzahl Spiele fehlt' : 'Betrag fehlt');
+      if (!g('personId').value) return toast('Bitte wählen, wer Anrecht auf den Betrag hat');
       const nid = uid('a'), file = g('beleg')?.files?.[0]; let beleg = '';
       if (file) { if (file.size > 10485760) return toast('Beleg ist grösser als 10 MB'); const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, ''); beleg = `${s.id}/${tid}/${nid}.${ext}`;
         try { toast('Beleg wird hochgeladen …'); await spUpload(beleg, file); } catch(e){ return toast('Upload fehlgeschlagen: ' + e.message); } }
-      const art = g('art').value; (s.ausgaben ||= []).push({id: nid, teamId: tid, halbjahr: hj, datum: g('datum').value, art, positionId: SP_ART.find(x => x[0] === art)[2], text: g('text').value, betrag: num(g('betrag').value), beleg, erfasstVon: src?.user || ''});
+      const anz = wa ? Math.round(num(g('anzahl').value)) : '';
+      (s.ausgaben ||= []).push({id: nid, teamId: tid, halbjahr: hj, datum: g('datum').value, art, positionId: SP_ART.find(x => x[0] === art)[2], text: g('text').value || (wa ? `Wäsche ${anz} ${anz === 1 ? 'Spiel' : 'Spiele'}` : ''), betrag: wa ? Math.round(anz * c0.satzW * 100) / 100 : num(g('betrag').value), beleg, erfasstVon: src?.user || '', personId: g('personId').value, anzahl: anz});
       persist(); render(); },
     spImport: () => spImportStart(),
     painDatei: () => painDialog(),
@@ -5810,6 +5864,8 @@ document.addEventListener('change', e => {
   if (el.dataset.qs) { ui.q[el.dataset.qs] = el.value; render(); return; }
   if (el.dataset.qcheck) { ui.q[el.dataset.qcheck] = el.checked; render(); return; }
   if (el.dataset.spteam !== undefined) { ui.spTeam = el.value; render(); return; }
+  if (el.dataset.spperson) { const x = (S().ausgaben || []).find(a => a.id === el.dataset.spperson); if (x) { x.personId = el.value; persist(); render(); } return; }
+  if (el.dataset.sppers) { const a = spAbrSet(S(), el.dataset.team, el.dataset.hj); if (el.value) a[el.dataset.sppers] = el.value; else delete a[el.dataset.sppers]; persist(); render(); return; }
   if (el.dataset.spabr) { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'), f = el.dataset.spabr; if (f === 'empfaengerId') a[f] = el.value; else if (isSet(el.value)) { a[f] = num(el.value); if (el.dataset.max != null) { const mx = num(el.dataset.max); if (a[f] < 0) a[f] = 0; if (a[f] >= mx) { if (a[f] > mx) toast(`Höchstens die Pauschale (${chf(mx)})`); delete a[f]; } } } else delete a[f]; persist(); render(); return; }
   if (el.dataset.bmp) { const s = S(), P = s.teamEckdaten[BM_P] ||= {}; if (isSet(el.value)) P[el.dataset.bmp] = num(el.value); else delete P[el.dataset.bmp]; bmRecalcAll(s); persist(); bmRender(); return; }
   if (el.dataset.bmsel) { const s = S(), e = s.teamEckdaten[el.dataset.bmsel] ||= {}; if (el.value) e.spielform = num(el.value); else delete e.spielform; bmRecalc(s, el.dataset.bmsel); persist(); bmRender(); return; }

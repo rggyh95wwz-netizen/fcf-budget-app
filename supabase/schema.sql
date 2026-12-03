@@ -331,6 +331,9 @@ create trigger protokoll_trg after insert or update or delete on ausgaben for ea
 alter table ausgaben add column if not exists art text;
 alter table ausgaben add column if not exists beleg text;
 alter table ausgaben add column if not exists "erfasstVon" text;
+-- Teamspesen: Anrecht (wem der Betrag zusteht) und Anzahl Spiele bei Wäsche
+alter table ausgaben add column if not exists "personId" text;
+alter table ausgaben add column if not exists anzahl numeric;
 create table if not exists spesen_abr (
   "saisonId" text not null references saisons(id) on delete cascade, "teamId" text not null, halbjahr text not null,
   status text not null default 'offen', spiele numeric, vorschuss numeric, "empfaengerId" text,
@@ -720,6 +723,8 @@ create policy trainer_aendern on bewertungen for update to authenticated
 -- Leer = volle Pauschale. Nur Sportleitung/Admin/Geschäftsstelle dürfen den Wert setzen, die App begrenzt ihn auf die Pauschale.
 alter table spesen_abr add column if not exists "adminBetrag" numeric check ("adminBetrag" >= 0);
 alter table spesen_abr add column if not exists "abschlussBetrag" numeric check ("abschlussBetrag" >= 0);
+alter table spesen_abr add column if not exists "adminPersonId" text;
+alter table spesen_abr add column if not exists "abschlussPersonId" text;
 
 create or replace function spesen_abr_kuerzung_schutz() returns trigger language plpgsql security definer set search_path = public as $$
 begin
