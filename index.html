@@ -92,6 +92,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .azcb{width:16px;height:16px;vertical-align:-3px;margin:0 4px 0 0;cursor:pointer}tr.azsel td,table.fix1 tr.azsel td:first-child{background:var(--accentSoft)}.azselinfo{display:inline-flex;gap:8px;align-items:center;font-size:13px}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
 .tag.ein{background:#e8efff;color:#2b55b8;border-color:#cdd9fb}.tag.pau{background:var(--okSoft);color:var(--ok);border-color:transparent}.tag.eins{background:var(--warnSoft);color:var(--warn);border-color:transparent}
+tr.zsaison td{border-top:2px solid var(--line)}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.ein{background:#1d2a48;color:#9bb7f5;border-color:transparent}}
 .jsb{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;font-size:10px;font-weight:700;line-height:15px;vertical-align:1px;letter-spacing:.2px;white-space:nowrap}.jsb.ok{background:var(--ok);color:#fff}.jsb.warn{background:var(--warn);color:#fff}.jsb.red{background:var(--accent);color:#fff}.jsb.dip{background:color-mix(in srgb,#3b6fe0 16%,var(--panel));color:color-mix(in srgb,#3b6fe0 75%,var(--text));border:1px solid color-mix(in srgb,#3b6fe0 35%,var(--panel))}.jsb.none{background:transparent;color:var(--muted);border:1px solid var(--line)}.lbl-js.ok{color:var(--ok)}.lbl-js.warn{color:var(--warn)}.lbl-js.red{color:var(--accent)}
@@ -2754,6 +2755,7 @@ const HILFE = [
     '«CSV erstellen» lädt die Datei herunter (Spalten Datum, Beleg, Soll, Haben, Betrag, Text, Team). Bexio hat keinen eingebauten Import für Buchungen: Importiert wird über eine Import-App aus dem Bexio-Marketplace, dort die Spalten einmal zuordnen.']],
   ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
     'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
+    'Unten im Dialog «Person bearbeiten» stehen die Rollen pro Saison: Team, Funktion und Budget, neueste Saison zuoberst. «Ändern» öffnet die Zuordnung, «＋ Rolle hinzufügen» legt eine neue in der gewählten Saison an. Die Person wird dabei zuerst gespeichert, danach kommst du in ihren Dialog zurück.',
     'Private Daten (Adresse, IBAN, AHV) sehen und ändern nur Admin und Geschäftsstelle, und zwar erst nach 🔒 «Freischalten» mit dem Code aus der Authenticator-App. Ohne Freischalten fehlen diese Felder.',
     'Setzt du eine Person auf inaktiv, werden ihre IBAN und AHV-Nr. 6 Monate später automatisch gelöscht. Kommt sie zurück, holt der Club Corner Import die Daten wieder.']],
   ['teams', '⚑', 'Teams', 'teams', 'Teams und Kategorien', [
@@ -4672,9 +4674,17 @@ function personEdit(id){
     ${ff('eintritt', 'Im Verein seit (Jahr)', p.eintritt, 'number')}
     <label>Status<select name="aktiv"><option value="1">aktiv</option><option value="" ${p.aktiv === false ? 'selected' : ''}>inaktiv</option></select></label>
     <p class="hint full">Datenschutz: Bei inaktiven Personen werden IBAN und AHV-Nr. 6 Monate nach dem Austritt automatisch gelöscht (genug Zeit für die letzte Auszahlung).</p>
-    <label class="full">Notiz<textarea name="notiz">${esc(p.notiz)}</textarea></label></div>`,
+    <label class="full">Notiz<textarea name="notiz">${esc(p.notiz)}</textarea></label>
+    ${personRollenHTML(id)}</div>`,
     (id ? `<button class="btn" value="del" formnovalidate style="margin-right:auto">Löschen</button>` : '') + `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`,
     async (rv, f) => {
+      const zuWahl = String(rv).match(/^zu:([^:]*):(.*)$/), zuSaison = f._zuSaison;
+      Object.keys(f).filter(k => k.startsWith('_')).forEach(k => delete f[k]);
+      if (zuWahl) {   // Rolle bearbeiten oder hinzufügen: Person zuerst speichern, danach zurück in diesen Dialog
+        Object.assign(p, f, {aktiv: 'aktiv' in f ? !!f.aktiv : p.aktiv !== false}); reindex(); persist(); render();
+        setTimeout(() => zuEdit(zuWahl[2] || null, null, p.id, zuWahl[1] || zuSaison, () => personEdit(p.id)), 0);
+        return;
+      }
       if (rv === 'del') {
         const used = D.saisons.some(s => s.zuordnungen.some(z => z.personId === p.id));
         if (used && !await frage(`${pname(p)} hat Zuordnungen. Person trotzdem löschen? Die Zuordnungen werden auf "offen" gesetzt.`)) return;
@@ -4691,8 +4701,20 @@ function personEdit(id){
     if (istTrainer()) { ['ahvPflicht', 'eintritt', 'aktiv'].forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelector('p.hint.full')?.remove(); body.querySelectorAll('[name]').forEach(el => { if (!SB_PRIVAT.includes(el.name)) el.disabled = true; }); $('#dlgFoot [value=del]')?.remove(); body.insertAdjacentHTML('afterbegin', '<p class="hint full">Du kannst deine Adresse, Kontaktdaten und IBAN anpassen. Für andere Änderungen bitte beim Admin melden.</p>'); }
     else if (!istAdmin()) { SB_PRIVAT.forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); }
     else if (src.mfaSperre) { SB_PRIVAT.forEach(n => body.querySelector(`[name=${n}]`)?.closest('label')?.remove()); body.querySelector('.form')?.insertAdjacentHTML('afterbegin', `<div class="full">${mfaSchloss('Adresse, Kontakt, IBAN und AHV-Nr. sind gesperrt.')}</div>`); }
-    body.querySelectorAll('.formsek').forEach(h => { let n = h.nextElementSibling; if (!n || n.classList.contains('formsek') || !n.matches('label')) h.remove(); });
+    body.querySelectorAll('.formsek:not(.rollen)').forEach(h => { let n = h.nextElementSibling; if (!n || n.classList.contains('formsek') || !n.matches('label')) h.remove(); });
   }
+}
+
+/* Rollen einer Person pro Saison (Team und Funktion) im Personen-Dialog, mit Bearbeiten und Hinzufügen */
+function personRollenHTML(id){
+  if (!id) return '<div class="formsek rollen">Rollen pro Saison</div><p class="hint full">Nach dem Speichern kannst du hier Team und Funktion pro Saison zuteilen.</p>';
+  const darf = !readOnly() && !(src?.kind === 'sb' && istTrainer());
+  const l = [...D.saisons].reverse().flatMap(s => s.zuordnungen.filter(z => z.personId === id).sort((a, b) => tname(a.teamId).localeCompare(tname(b.teamId), 'de')).map(z => ({s, z})));
+  const offen = D.saisons.filter(s => s.status !== 'abgeschlossen'), std = offen.find(s => s.id === ui.saison) || offen[offen.length - 1];
+  const zeilen = l.map(({s, z}, i) => `<tr${i && l[i - 1].s === s ? '' : ' class="zsaison"'}><td>${i && l[i - 1].s === s ? '' : `<b>${esc(s.name)}</b>${s.status === 'abgeschlossen' ? ' <span class="tag">abgeschlossen</span>' : ''}`}</td><td>${esc(tname(z.teamId))}</td><td>${esc(fname(z.funktionId))}${z.rolle && z.rolle !== fname(z.funktionId) ? `<br><span class="muted">${esc(z.rolle)}</span>` : ''}</td><td class="n">${chf0(budget(z))}</td>${darf ? `<td class="n"><button class="btn sm" value="zu:${esc(s.id)}:${esc(z.id)}" formnovalidate>Ändern</button></td>` : ''}</tr>`).join('');
+  return `<div class="formsek rollen">Rollen pro Saison</div><div class="full">
+    ${l.length ? `<div class="tw" style="max-height:260px"><table><thead><tr><th class="ns">Saison</th><th class="ns">Team</th><th class="ns">Funktion</th><th class="ns n">Budget</th>${darf ? '<th class="ns"></th>' : ''}</tr></thead><tbody>${zeilen}</tbody></table></div>` : '<p class="hint" style="margin:0">Noch keine Rolle in einem Team.</p>'}
+    ${darf && std ? `<div class="toolbar" style="margin-top:8px"><select name="_zuSaison" aria-label="Saison">${offen.map(s => `<option value="${esc(s.id)}" ${s === std ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select><button class="btn sm" value="zu::" formnovalidate>＋ Rolle hinzufügen</button><span class="hint">Speichert zuerst die Person, danach kommst du hierher zurück.</span></div>` : ''}</div>`;
 }
 
 function personDetail(id){
@@ -4709,11 +4731,11 @@ function personDetail(id){
     rv => { if (rv === 'edit') setTimeout(() => personEdit(id), 0); });
 }
 
-function zuEdit(id, preTeam, prePerson){
-  const s = S();
+function zuEdit(id, preTeam, prePerson, saisonId, zurueck){
+  const s = (saisonId && D.saisons.find(x => x.id === saisonId)) || S();
   const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: D.einstellungen.ansatzGrund || 10, js: 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
   const persOpts = [['', '– offen –']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
-  dialog(id ? 'Zuordnung bearbeiten' : 'Neue Zuordnung', `<div class="form" id="zuForm">
+  dialog((id ? 'Zuordnung bearbeiten' : 'Neue Zuordnung') + (saisonId ? ' · ' + s.name : ''), `<div class="form" id="zuForm">
     ${fs('personId', 'Person', z.personId || '', persOpts, 'w2')}${fs('teamId', 'Team', z.teamId, D.teams.map(t => [t.id, t.name]))}
     ${fs('funktionId', 'Funktion', z.funktionId, D.funktionen.map(f => [f.id, `${f.name} (${ART[f.abrechnung]})`]))}${ff('rolle', 'Bezeichnung (z. B. Haupttrainer)', z.rolle)}
     <div class="calc" style="background:none;padding:0;font-weight:600" data-show="einheiten">Pro Einheit</div>
@@ -4737,6 +4759,10 @@ function zuEdit(id, preTeam, prePerson){
       }
       persist(); render();
     });
+  if (zurueck) {   // aus dem Personen-Dialog geöffnet: danach (auch bei Abbrechen) dorthin zurück
+    const dlg = $('#dlg'), weiter = dlg.onclose;
+    dlg.onclose = () => { weiter(); setTimeout(() => { if (dlg.open) dlg.addEventListener('close', () => setTimeout(zurueck, 0), {once: true}); else zurueck(); }, 0); };
+  }
   const upd = () => {
     const f = formData(); const t = applyZu({...z}, f); const a = art(t);
     document.querySelectorAll('#zuForm [class*="x-"]').forEach(el => el.style.display = el.classList.contains('x-' + a) ? '' : 'none');
