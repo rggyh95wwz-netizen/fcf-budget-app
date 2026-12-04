@@ -1507,7 +1507,7 @@ V.teamseite = () => {
     const groups = [...new Set(posAll.map(p => p.gruppe))];
     const istPos = id => tsAusg(s, t.id).filter(a => a.positionId === id).reduce((a, x) => a + num(x.betrag), 0);
     const erk = !!s.teamEckdaten[BM_P];
-    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teambudget</b><span class="hint" style="margin-left:8px">Budget, Ist und Rest der Saison</span><span class="sp"></span>${tr ? '' : `<button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button>`}</div>
+    rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teambudget</b><span class="hint" style="margin-left:8px">Budget, Ist und Rest der Saison</span><span class="sp"></span>${budgetDarf() ? `<button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button>` : ''}</div>
       <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Position</th><th class="ns">Auszahlung</th><th class="ns n">Budget</th>${mode === 'J' ? '<th class="ns n">Ist</th><th class="ns n">Rest</th>' : ''}</tr></thead><tbody>` +
       groups.map(g => { const ps = posAll.filter(p => p.gruppe === g && (num(tb[p.id]) || istPos(p.id))); if (!ps.length) return ''; const gb = ps.reduce((a, p) => a + num(tb[p.id]), 0), gi = ps.every(p => betr.has(p.id)) ? (tr ? null : istE) : ps.some(p => betr.has(p.id)) ? null : ps.reduce((a, p) => a + istPos(p.id), 0); return `<tr class="grp"><td>${esc(g)}</td><td></td><td class="n">${chf0(gb)}</td>${gi === null ? '<td></td><td></td>' : `<td class="n">${chf0(gi)}</td><td class="n ${gb - gi < 0 ? 'neg' : ''}">${chf0(gb - gi)}</td>`}</tr>` + ps.map(p => { const iv = betr.has(p.id) ? null : istPos(p.id); const mn = erk && bmManuell(s, t.id, p.id); return `<tr><td style="padding-left:22px">${esc(p.name)}${erk && num(tb[p.id]) ? `<br><span class="hint" style="white-space:normal">${mn ? '<span class="tag eins">manuell</span> ' : ''}${esc(bmErkl(s, t.id, p.id).replace(/^manuell übersteuert /, ''))}</span>` : ''}</td><td>${auszZelle(s, t.id, p)}</td><td class="n">${chf0(tb[p.id])}</td>${mode === 'J' ? (iv === null ? '<td class="n muted" colspan="2">siehe Staff</td>' : `<td class="n">${chf0(iv)}</td><td class="n ${num(tb[p.id]) - iv < 0 ? 'neg' : ''}">${chf0(num(tb[p.id]) - iv)}</td>`) : ''}</tr>`; }).join(''); }).join('') +
       `</tbody><tfoot><tr><td>Aufwand total</td><td></td><td class="n">${chf0(aufw)}</td>${mode === 'J' ? `<td class="n">${chf0((tr ? 0 : istE) + istA)}${tr ? '<br><span class="hint">ohne Entschädigungen</span>' : ''}</td><td class="n">${chf0(aufw - (tr ? 0 : istE) - istA)}</td>` : ''}</tr>${ertr ? `<tr><td>Ertrag</td><td></td><td class="n">${chf0(ertr)}</td>${mode === 'J' ? '<td></td><td></td>' : ''}</tr>` : ''}</tfoot></table></div>`;
@@ -3310,7 +3310,7 @@ function teamCompareTable(s, kat){
   const rows = teamCompareRows(s).filter(r => !kat || (r.t.kategorie || 'Ohne Kategorie') === kat);
   const sum = k => chf0(rows.reduce((a, r) => a + r[k], 0));
   return table('teamcmp', [
-    {key: 'team', label: 'Team', v: r => r.t.name, h: r => `<a data-act="teamDetail" data-id="${r.t.id}" style="cursor:pointer">${esc(r.t.name)}</a>`},
+    {key: 'team', label: 'Team', v: r => r.t.name, h: r => `<a data-act="${budgetDarf() ? 'teamDetail' : 'tsOpen'}" data-id="${r.t.id}" style="cursor:pointer">${esc(r.t.name)}</a>`},
     {key: 'kat', label: 'Kategorie', v: r => r.t.kategorie},
     {key: 'n', label: 'Personen', n: 1, v: r => r.n},
     {key: 'tb', label: 'Teambudget Betreuung', n: 1, v: r => r.tb, h: r => r.tb ? chf0(r.tb) : '<span class="muted">–</span>'},
@@ -3350,13 +3350,13 @@ V.teambudget = () => {
   } else {
     const rows = all.filter(r => katOf(r) === kat), a = agg(rows);
     const kpi = `<div class="katkpi"><div><small>Teams</small><b>${a.n}</b></div><div><small>Spieler/innen</small><b>${a.sp}</b></div><div><small>Aufwand</small><b>${chf0(a.aufw)}</b></div><div><small>Ertrag</small><b>${chf0(a.ertr)}</b></div><div><small>DB</small><b class="${a.db < 0 ? 'neg' : 'pos'}">${chf0(a.db)}</b></div><div><small>Kosten / Spieler</small><b>${a.sp ? chf0(a.aufw / a.sp) : '–'}</b></div><div><small>Anteil Aufwand</small><b>${pct(a.aufw, tot.aufw)}</b></div></div>`;
-    const cols = [{key: 'team', label: 'Team', v: r => r.t.name, h: r => `<a data-act="teamDetail" data-id="${r.t.id}" style="cursor:pointer">${esc(r.t.name)}</a>`},
+    const cols = [{key: 'team', label: 'Team', v: r => r.t.name, h: r => `<a data-act="${budgetDarf() ? 'teamDetail' : 'tsOpen'}" data-id="${r.t.id}" style="cursor:pointer">${esc(r.t.name)}</a>`},
       {key: 'sp', label: 'Spieler/innen', n: 1, v: r => r.sp}]
       .concat(groups.map(g => ({key: g, label: g, n: 1, v: r => r[g], h: r => chf0(r[g])})))
       .concat([{key: 'aufw', label: 'Aufwand total', n: 1, v: r => r.aufw, h: r => `<b>${chf0(r.aufw)}</b>`},
         {key: 'db', label: 'DB (Ertrag − Aufwand)', n: 1, v: r => r.db, h: r => dbH(r.db)},
         {key: 'kps', label: 'Kosten / Spieler', n: 1, v: r => r.sp ? r.aufw / r.sp : 0, h: r => r.sp ? chf0(r.aufw / r.sp) : '–'},
-        {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="teamDetail" data-id="${r.t.id}">bearbeiten</button>`}]);
+        {key: 'x', label: '', ns: 1, h: r => budgetDarf() ? `<button class="btn sm" data-act="teamDetail" data-id="${r.t.id}">bearbeiten</button>` : ''}]);
     const foot = {team: 'Total ' + kat, sp: a.sp}; groups.concat(['aufw', 'db']).forEach(g => foot[g] = chf0(a[g]));
     body = kpi + table('teamb', cols, rows, {foot});
   }
@@ -4168,7 +4168,7 @@ V.teams = () => {
             ${besetzung.filter(b => b.teamId === t.id).map(b => `<tr><td>${esc(`${b.nachname || ''} ${b.vorname || ''}`.trim() || 'offen')}</td><td>${esc(b.rolle || b.funktion || '')}</td><td></td><td colspan="6" class="muted">Beträge nur für Leitung sichtbar</td></tr>`).join('')}
             ${zs.map((z, i) => { const wd = i > 0 && z.personId && zs[i - 1].personId === z.personId; return `<tr${wd ? ' class="zwd"' : ''}><td>${wd ? '<span class="muted" style="padding-left:14px">↳ 2. Funktion</span>' : z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer">${esc(pname(idx.p[z.personId]))}</a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td>${wd ? '' : ccSpalte(idx.p[z.personId])}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${menge(z)}</td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Noch keine Personen</td></tr>'}
             </tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(i1)}</td><td class="n">${chf0(i2)}</td><td></td></tr></tfoot></table></div></div>
-          <div><div class="toolbar" style="margin-bottom:6px"><b>Budgetpositionen</b><span class="sp"></span><button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button></div>
+          <div><div class="toolbar" style="margin-bottom:6px"><b>Budgetpositionen</b><span class="sp"></span>${budgetDarf() ? `<button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button>` : ''}</div>
             <div class="tw" style="max-height:none"><table class="bpos"><tbody>${posRows || '<tr><td class="empty">Kein Teambudget erfasst</td></tr>'}</tbody>
             ${posRows ? `<tfoot><tr><td>Aufwand total</td><td class="n">${chf0(aufw)}</td></tr>${teamErtrag(s, t.id) ? `<tr><td>Ertrag</td><td class="n">${chf0(teamErtrag(s, t.id))}</td></tr><tr><td>DB</td><td class="n ${teamErtrag(s, t.id) - aufw < 0 ? 'neg' : 'pos'}">${chf0(teamErtrag(s, t.id) - aufw)}</td></tr>` : ''}</tfoot>` : ''}</table></div></div>
         </div></div></details>`;
@@ -5372,7 +5372,10 @@ function teamEdit(id){
 }
 
 const ECK = [['spieler', 'Spieler/innen'], ['teams', 'Anzahl Teams'], ['beitrag', 'Mitgliederbeitrag'], ['meisterschaft', 'Meisterschaftsspiele'], ['testspiele', 'Testspiele'], ['turniere', 'PMF Turniere'], ['trainingsProWoche', 'Trainings / Woche'], ['wochen', 'Trainingswochen / Jahr'], ['atTt', 'AT/TT pro Woche'], ['einheiten', 'Einheiten / Jahr'], ['staff', 'Staff pro Einheit']];
+/* Teambudget ändern: nur Sportchef und Admin (DB: ist_leitung()). Trainer, Funktionäre und Vorstand nie. */
+const budgetDarf = () => src?.kind !== 'sb' || ['admin', 'sportchef', 'geschaeftsstelle'].includes(rolle());
 function teamDetail(id){
+  if (!budgetDarf()) return toast('Budget bearbeiten dürfen nur Sportchefs und Admins');
   const s = S(), t = idx.t[id]; const tb = s.teamBudget[id] || {}, ek = s.teamEckdaten[id] || {};
   const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
   const zs = s.zuordnungen.filter(z => z.teamId === id);
@@ -5843,7 +5846,7 @@ document.addEventListener('click', e => {
     tbKat: () => { ui.tbKat = el.dataset.v; render(); window.scrollTo(0, 0); },
     profSave, meinSpesen: () => { ui.spTeam = id; ui.view = 'spesen'; render(); window.scrollTo(0, 0); },
     personEdit: () => personEdit(id), personDetail: () => personDetail(id), zuEdit: () => zuEdit(id, el.dataset.team, el.dataset.person),
-    teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => { if (src?.kind === 'sb' && istTrainer()) return teamDetail(id); ui.bmZurueck = {view: ui.view}; ui.bmTeam = id; ui.bmThema = ''; ui.view = 'budgetmatrix'; if (ui.bmZurueck.view === 'teamseite') ui.tsTeam = id; saveUi(); render(); window.scrollTo(0, 0); },
+    teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => { if (!budgetDarf()) return toast('Budget bearbeiten dürfen nur Sportchefs und Admins'); ui.bmZurueck = {view: ui.view}; ui.bmTeam = id; ui.bmThema = ''; ui.view = 'budgetmatrix'; if (ui.bmZurueck.view === 'teamseite') ui.tsTeam = id; saveUi(); render(); window.scrollTo(0, 0); },
     bmZurueck: () => { const z = ui.bmZurueck; ui.bmZurueck = null; ui.bmTeam = ''; ui.view = z?.view || 'teamseite'; saveUi(); render(); window.scrollTo(0, 0); }, fktEdit: () => fktEdit(id),
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
     beleg: () => { if (el.closest('dialog')) { $('#dlg').close('cancel'); } setTimeout(() => showBeleg(id, el.dataset.s, el.dataset.hj), 0); },
