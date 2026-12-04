@@ -335,6 +335,33 @@ nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-
   .mein-zeile{flex-wrap:wrap} .mein-zeile .btn{width:100%}
 }
 
+/* ---------- Handy: Auswertungen kompakt ---------- */
+@media (max-width:800px),(display-mode:standalone) and (max-width:1100px){
+  #main .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  #main .tabs::-webkit-scrollbar{display:none}
+  #main .tabs a{white-space:nowrap;flex:none;scroll-snap-align:start}
+  .statv .sttabsleiste{gap:6px;border-bottom:0;margin:0 -14px 12px;padding:2px 14px 4px}
+  .statv .sttabsleiste a{padding:7px 13px;border:1px solid var(--line);border-radius:99px;font-size:14px}
+  .statv .sttabsleiste a.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .statv .card{padding:12px}
+  .statv .card h2{font-size:16px}
+  .statv .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .statv .kpi{padding:9px 11px;border-radius:10px}
+  .statv .kpi .v{font-size:19px}
+  .statv .kpi .l,.statv .kpi .s{font-size:11.5px;line-height:1.3}
+  .statv .grid2{gap:12px}
+  .statv .bars .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "t t";gap:3px 8px;padding:5px 0}
+  .statv .bars .lbl{grid-area:l;white-space:normal;font-size:13.5px;line-height:1.25}
+  .statv .bars .val{grid-area:v;align-self:end;color:var(--muted)}
+  .statv .bars .track{grid-area:t;height:12px}
+  .statv .bars .b.b2{top:3px;bottom:3px}
+  #main .statv table.rt tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:10px 12px}
+  #main .statv table.rt td{display:block;text-align:left;padding:0;min-width:0}
+  #main .statv table.rt td::before{display:block;max-width:none;font-size:11.5px;line-height:1.3;margin-bottom:1px}
+  #main .statv table.rt td:first-child,#main .statv table.rt td[colspan]{grid-column:1/-1}
+  #main .statv table.rt tr.tgrp,#main .statv table.rt tr.grp{display:block}
+}
+
 /* ---------- Handy: Tabellen als Karten ---------- */
 @media (max-width:800px){
   #main table.rt{border:0;min-width:0!important;width:100%}
@@ -4833,7 +4860,7 @@ V.statistik = () => {
       {key: 'tb', label: 'Teambudget Aufwand', n: 1, h: r => chf0(r.tb)}, {key: 'b', label: 'Budget Personen', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)}], rows)}</div>
       <div class="card"><h2>Budget Personen pro Saison</h2>${bars(rows.map(r => ({l: r.s.name, a: r.b, b: r.i1 + r.i2, t: chf0(r.b)})), ['Budget', 'Ist'])}</div>`;
   }
-  return pageTop('Auswertungen') + `<div class="tabs">${Object.entries(tabs).map(([k, v]) => `<a data-act="stat" data-v="${k}" class="${ui.stat === k ? 'on' : ''}">${v}</a>`).join('')}</div>` + body;
+  return pageTop('Auswertungen') + `<div class="statv"><div class="tabs sttabsleiste">${Object.entries(tabs).map(([k, v]) => `<a data-act="stat" data-v="${k}" class="${ui.stat === k ? 'on' : ''}">${v}</a>`).join('')}</div>` + body + '</div>';
 };
 
 V.personen = () => {
@@ -6549,6 +6576,7 @@ function render(){
   $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef'); $('#main').classList.toggle('r-vorstand', istVorstand());
   $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : istVorstand() ? '<div class="notice">Vorstand: Du siehst alles, kannst aber nichts ändern.</div>' : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
+  document.querySelectorAll('#main .tabs').forEach(t => { const a = t.querySelector('a.on'); if (a && t.scrollWidth > t.clientWidth) { const ra = a.getBoundingClientRect(), rt = t.getBoundingClientRect(); t.scrollLeft += ra.left - rt.left - (rt.width - ra.width) / 2; } });
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
   ccStandBalken(); mailWarnung();
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
