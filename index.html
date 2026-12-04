@@ -2075,19 +2075,60 @@ function spListe(s, hj, teams){
 /* Kopf einer Team-Ansicht: beide Abläufe mit Status und dem nächsten Knopf oben */
 /* Teamspesen-Kopf als Stepper (Mockup N1): 4 Schritte mit Datum und wer, darunter «Jetzt» */
 const stWerName = v => { if (!v) return ''; const p = D.personen.find(x => x.email && String(x.email).toLowerCase() === String(v).toLowerCase()); return p ? pname(p) : String(v).includes('@') ? String(v).split('@')[0] : String(v); };
+/* Gemeinsame Bausteine: 4 Schritte (fertig ✓ / jetzt farbig / später grau) und die Zeile «Jetzt» mit Knöpfen */
+const stpHTML = l => `<div class="stp4">${l.map(({k, label, i, fertig, jetzt, sub, farbe}) => { const f = farbe || ST_FARBE[k];
+  return `<div class="stp${jetzt ? ' jetzt' : ''}"><div class="stpk"><span class="stpc" style="${fertig ? `background:${f};border-color:${f};color:#fff` : jetzt ? `background:${f};border-color:${f};color:#fff;box-shadow:0 0 0 4px color-mix(in srgb, ${f} 25%, transparent)` : ''}">${fertig ? '✓' : i + 1}</span><span class="stpl" style="${fertig ? `background:${f}` : ''}"></span></div><b>${esc(label)}</b><span class="hint">${sub}</span></div>`; }).join('')}</div>`;
+const jetztHTML = (haupt, hint, kn = []) => `<div class="stpjetzt"><div><b>Jetzt:</b> ${haupt}<div class="hint">${hint}</div></div>${kn.length ? `<div class="toolbar">${kn.join('')}</div>` : ''}</div>`;
 function spStepper(s, hj, tid, a, st, c, bel, nOk, nRf, kn = []){
   const i0 = SP_STUFEN.indexOf(st), d = v => v ? kurzDatum(v) : '';
   const emp = a.empfaengerId && idx.p[a.empfaengerId] ? pname(idx.p[a.empfaengerId]) : '';
   const info = [['', ''], [d(a.eingereichtAm), stWerName(a.eingereichtVon)], [d(a.geprueftAm), stWerName(a.geprueftVon)], [d(a.ausbezahltAm), emp ? 'an ' + emp : '']];
   const dann = ['', 'dann Sportchef', 'dann Geschäftsstelle', 'im Zahlungslauf'];
-  const schritte = SP_STUFEN.map((k, i) => { const f = ST_FARBE[k], fertig = i < i0, jetzt = i === i0;
-    const sub = i === 0 ? (fertig ? 'erfasst vom Trainer' : 'beim Trainer') : i <= i0 ? info[i].filter(Boolean).join(' · ') || ST_WER[k] : dann[i];
-    return `<div class="stp${jetzt ? ' jetzt' : ''}"><div class="stpk"><span class="stpc" style="${fertig ? `background:${f};border-color:${f};color:#fff` : jetzt ? `background:${f};border-color:${f};color:#fff;box-shadow:0 0 0 4px color-mix(in srgb, ${f} 25%, transparent)` : ''}">${fertig ? '✓' : i + 1}</span><span class="stpl" style="${fertig ? `background:${f}` : ''}"></span></div><b>${esc(SP_STATUS[k][0])}</b><span class="hint">${esc(sub)}</span></div>`; }).join('');
+  const schritte = SP_STUFEN.map((k, i) => ({k, i, label: SP_STATUS[k][0], fertig: i < i0, jetzt: i === i0,
+    sub: esc(i === 0 ? (i < i0 ? 'erfasst vom Trainer' : 'beim Trainer') : i <= i0 ? info[i].filter(Boolean).join(' · ') || ST_WER[k] : dann[i])}));
   const jetzt = st === 'offen' ? 'Der Trainer erfasst Belege' : st === 'eingereicht' ? 'Der Sportchef prüft die Belege' : st === 'geprueft' ? 'Wartet auf den Zahlungslauf' : 'Erledigt';
   const hint = st === 'offen' ? (emp ? `Auszahlung an ${emp}. Wenn alles erfasst ist: «Zur Prüfung einreichen».` : '<span class="neg">Noch nicht gewählt, an wen ausbezahlt wird.</span> Das braucht es zum Einreichen.')
     : st === 'eingereicht' ? `${bel.length ? `${nOk} von ${bel.length} Belegen geprüft` : 'Keine Belege, nur Pauschalen'}${nRf ? `, <b class="neg">${nRf} Rückfrage offen</b>` : ''}. Auszahlung an ${esc(emp || '–')}.`
     : st === 'geprueft' ? `Freigegeben, kommt in den nächsten Zahlungslauf. Auszahlung an ${esc(emp || '–')}.` : `Ausbezahlt${a.ausbezahltAm ? ' am ' + kurzDatum(a.ausbezahltAm) : ''} an ${esc(emp || '–')}.`;
-  return `<div class="stp4">${schritte}</div><div class="stpjetzt"><div><b>Jetzt:</b> ${esc(jetzt)} · CHF ${chf0(c.auszahlung)} · ${bel.length} ${bel.length === 1 ? 'Beleg' : 'Belege'}<div class="hint">${hint}</div></div>${kn.length ? `<div class="toolbar">${kn.join('')}</div>` : ''}</div>`;
+  return stpHTML(schritte) + jetztHTML(`${esc(jetzt)} · CHF ${chf0(c.auszahlung)} · ${bel.length} ${bel.length === 1 ? 'Beleg' : 'Belege'}`, hint, kn);
+}
+/* Entschädigung als Stepper: für ein Team (alle Funktionen) oder eine Person (alle ihre Funktionen, über Teams). Aktueller Schritt = tiefster Status. */
+function entStepper(s, hj, zs, kn = [], pid = ''){
+  const N = zs.length; if (!N) return jetztHTML('Nichts abzurechnen in diesem Halbjahr', pid ? 'Keine Funktion mit Budget oder Einsätzen.' : 'Keine Funktion mit Budget oder Einsätzen in diesem Team.', kn);
+  const KS = ['fehlt', ...ENT_STUFEN], rg = zs.map(z => KS.indexOf(entSt(s, hj, z))), min = Math.min(...rg), cur = Math.max(0, min - 1);
+  const nAb = i => rg.filter(r => r >= i + 1).length, nFehlt = rg.filter(r => r === 0).length, sum = zs.reduce((a, z) => a + ist(s, z, hj), 0);
+  const b = pid ? s.belege[hj]?.[pid] : null, e1 = N === 1 ? erf(s, hj, zs[0].id) : null, wer = v => stWerName(v);
+  const ich = !!pid && src?.kind === 'sb' && istTrainer() && pid === src.personId;
+  const dann = ['', ich ? 'dann du' : 'dann die Person', 'dann Sportchef', 'dann Geschäftsstelle'];
+  const steps = ENT_STUFEN.map((k, i) => { const fertig = i < cur || (i === cur && min - 1 > i), jetzt = i === cur && !fertig, n = nAb(i);
+    let sub = n === N ? (N === 1 ? 'erledigt' : `alle ${N}`) : n ? `${n} von ${N}` : i > cur ? dann[i] : '';
+    if (i === 0 && nFehlt) sub = `${N - nFehlt} von ${N} · <span class="neg">${nFehlt} ${nFehlt === 1 ? 'fehlt' : 'fehlen'}</span>`;
+    else if (N === 1 && e1?.statusAm && (k === 'bestaetigt' || k === 'freigegeben') && e1.status === k) sub = `${kurzDatum(e1.statusAm)}${e1.statusVon ? ' · ' + esc(wer(e1.statusVon)) : ''}`;
+    else if (k === 'ausbezahlt' && b?.status === 'ausbezahlt') sub = b.datum ? kurzDatum(b.datum) : 'ausbezahlt';
+    else sub = esc(sub).replace('&lt;span class=&quot;neg&quot;&gt;', '<span class="neg">');
+    if (jetzt && ST_WER[k] && k !== 'ausbezahlt') sub += ` · ${ich && ST_WER[k] === 'beim Trainer' ? 'bei dir' : ST_WER[k]}`;
+    return {k, i, label: ENT_ST[k][0], fertig, jetzt, sub, farbe: i === 0 && nFehlt ? 'var(--accent)' : ''}; });
+  const wem = pid && idx.p[pid] ? pname(idx.p[pid]) : '';
+  const fehltWer = [...new Set(zs.filter((z, i) => rg[i] === 0).map(z => pid ? (z.rolle || fname(z.funktionId)) + ' · ' + tname(z.teamId) : pname(idx.p[z.personId])))];
+  const jetzt = nFehlt ? 'Einsätze fehlen noch' : min === 1 ? (pid ? `Wartet auf «Stimmt» von ${wem}` : 'Wartet auf «Stimmt» der Personen') : min === 2 ? 'Bereit zur Freigabe durch den Sportchef' : min === 3 ? 'Wartet auf den Zahlungslauf' : 'Erledigt';
+  const hint = nFehlt ? `Bei: ${esc(fehltWer.slice(0, 4).join(', '))}${fehltWer.length > 4 ? ` und ${fehltWer.length - 4} weitere` : ''}.`
+    : min === 1 ? `${N - nAb(1)} von ${N} noch nicht bestätigt. Der Sportchef kann auch direkt freigeben.`
+    : min === 2 ? 'Alles bestätigt.' : min === 3 ? (pid ? `Ausbezahlt wird mit dem Beleg von ${esc(wem)}.` : 'Ausbezahlt wird pro Person im Zahlungslauf.')
+    : `Ausbezahlt${b?.datum ? ' am ' + kurzDatum(b.datum) : ''}.`;
+  return stpHTML(steps) + jetztHTML(`${esc(jetzt)} · CHF ${chf0(sum)} · ${N} ${N === 1 ? 'Funktion' : 'Funktionen'}`, hint, kn);
+}
+function entPersonKopf(s, hj, pid, mitKnoepfen = true){
+  const p = idx.p[pid]; if (!p) return '';
+  const zs = s.zuordnungen.filter(z => z.personId === pid && z.teamId && entRelevant(s, hj, z)), kn = [];
+  if (mitKnoepfen && !readOnly() && spLeitung()) {
+    const ids = k => zs.filter(z => k.includes(entSt(s, hj, z))).map(z => z.id), eb = ids(['erfasst', 'bestaetigt']), e = ids(['erfasst']), fr = ids(['freigegeben']);
+    if (eb.length) kn.push(stKnopf('entMehr', eb.length === 1 ? 'Freigeben' : `${eb.length} freigeben`, 1, `data-ids="${eb.join(',')}" data-v="freigegeben"`));
+    if (e.length && e.length < eb.length) kn.push(stKnopf('entMehr', `${e.length} bestätigen`, 0, `data-ids="${e.join(',')}" data-v="bestaetigt"`));
+    if (fr.length && zlDarf()) kn.push(stKnopf('go', 'Zum Zahlungslauf', 1, 'data-v="zahlungslauf"'));
+    kn.push(stKnopf('personDetail', 'Person', 0, `data-id="${pid}"`));
+  }
+  const teams = [...new Set(zs.map(z => tname(z.teamId)))].join(', ');
+  return `<div class="card tkopf"><div class="tkh"><h2>${esc(pname(p))} <small>Entschädigung · ${esc(HJ[hj] || hj)}${teams ? ' · ' + esc(teams) : ''}</small></h2></div>${entStepper(s, hj, zs, kn, pid)}</div>`;
 }
 function teamStatusKopf(s, hj, tid, aktiv){
   const lt = spLeitung(), ro = readOnly(), ich = src?.kind === 'sb' ? src.personId : null;
@@ -2119,6 +2160,7 @@ function teamStatusKopf(s, hj, tid, aktiv){
   /* Ein Kopf pro Team: Teamname gross, Knöpfe nur für den gewählten Ablauf. Jede Ansicht zeigt nur ihren eigenen Ablauf (Teamspesen bzw. Entschädigung), nicht den anderen. */
   const reiter = (farbe, titel, zelle, sub, wer, on, act) => `<${on || !act ? 'div' : 'a'} class="tkr${on ? ' on' : ''}"${!on && act ? ` ${act} role="button" title="${titel} von ${esc(tname(tid))} öffnen"` : ''}><span class="tkr1"><span><span class="hjdot" style="background:${farbe}"></span><b>${titel}</b></span>${zelle}</span><span class="tkr2">${sub}${wer ? ` · <span class="muted">${wer}</span>` : ''}</span></${on || !act ? 'div' : 'a'}>`;
   const kn = aktiv === 'sp' ? sKn : eKn.filter(k => !k.includes('erTeamOpen'));
+  if (aktiv === 'er') return `<div class="card tkopf"><div class="tkh"><h2>${esc(tname(tid))} <small>Entschädigung · ${esc(HJ[hj] || hj)}${lt ? '' : ' · deine Angaben'}</small></h2></div>${entStepper(s, hj, zs, kn)}</div>`;
   if (aktiv === 'sp') return `<div class="card tkopf"><div class="tkh"><h2>${esc(tname(tid))} <small>Teamspesen · ${esc(HJ[hj] || hj)}${lt ? '' : ' · deine Angaben'}</small></h2></div>${spStepper(s, hj, tid, a, st, c, bel, nOk, nRf, kn)}</div>`;
   return `<div class="card tkopf"><div class="tkh"><h2>${esc(tname(tid))} <small>${esc(HJ[hj] || hj)}${lt ? '' : ' · deine Angaben'}</small></h2></div>
     <div class="tkrs">${aktiv === 'sp' ? '' : reiter('#5b8def', 'Entschädigung', eMin ? stZelle(ENT_STUFEN, eMin, ENT_ST[eMin][0], ENT_ST[eMin][1]) : '', eSub, eMin ? ST_WER[eMin] : '', aktiv === 'er', zs.length ? `data-act="erTeamOpen" data-id="${tid}"` : '')}${aktiv === 'sp' ? reiter('#e8913a', 'Teamspesen', stZelle(SP_STUFEN, st, SP_STATUS[st][0], SP_STATUS[st][1]), sSub, ST_WER[st], aktiv === 'sp', spOk ? `data-act="spOpen" data-id="${tid}"` : '') : ''}</div>
@@ -3072,7 +3114,8 @@ const HILFE = [
     'Halbjahr wählen. Die Übersicht zeigt jede Funktion einer Person als Zeile, gruppiert nach Team: Einsätze × Ansatz = Betrag und der Status. Oben die Status als Reiter mit Anzahl und Betrag: Einsätze fehlen, erfasst, bestätigt, freigegeben, ausbezahlt.',
     'Ablauf: Einsätze erfassen (NDS-Import oder von Hand) → die Person bestätigt mit «Stimmt» → der Sportchef gibt frei → die Geschäftsstelle zahlt im Zahlungslauf. In den Zahlungslauf kommt eine Person erst, wenn alle ihre Funktionen freigegeben sind.',
     'Der Knopf rechts in der Zeile macht den nächsten Schritt (Erfassen, Bestätigen, Freigeben). Für mehrere auf einmal Häkchen setzen, dann oben in der Leiste z. B. «12 freigeben». «‹» setzt eine Stufe zurück.',
-    'Übersicht und Team sind dieselbe Tabelle: Person, Funktion, Erfassung, CHF, Status und der nächste Knopf. In der Übersicht ist sie nach Team gruppiert, im Team nach Art: Einheiten aus der NDS, pro Einsatz und Pauschalen. Team- oder Personenname antippen oder das Team oben wählen öffnet das Team mit den Status-Karten. «‹ Übersicht» geht zurück.',
+    'Übersicht und Team sind dieselbe Tabelle: Person, Funktion, Erfassung, CHF, Status und der nächste Knopf. In der Übersicht ist sie nach Team gruppiert, im Team nach Art: Einheiten aus der NDS, pro Einsatz und Pauschalen. Teamname antippen oder das Team oben wählen öffnet das Team, Personenname antippen öffnet die Person mit all ihren Funktionen über alle Teams. «‹ Übersicht» geht zurück.',
+    'Team und Person haben oben einen Statusbalken mit den vier Schritten erfasst, bestätigt, freigegeben, ausbezahlt: wie viele schon wo sind, der tiefste Stand ist farbig. Darunter «Jetzt» mit dem, was fehlt (z. B. bei wem Einsätze fehlen), und rechts der passende Knopf, bei der Person z. B. «Freigeben» oder «Zum Zahlungslauf». Bei einer Person mit einer Funktion stehen Datum und wer.',
     'Spalte «Erfassung»: Bei Einheiten und Einsätzen steht ein Eingabefeld mit Ansatz und Budget. Bei Pauschalen steht der Knopf «✓ Pauschale … bestätigen». Damit ist die Pauschale erfasst und gleich bestätigt, es braucht nur noch die Freigabe. ↺ nimmt die Bestätigung zurück. «Alle … Pauschalen bestätigen» steht oben und im Kopf der Gruppe «Pauschalen».',
     '«Korrekturen» blendet die Spalten Betrag manuell, Korrektur und Bemerkung ein. Im Team erscheinen sie von selbst, wenn dort schon etwas eingetragen ist.',
     'Wer nach dem Bestätigen oder Freigeben einen Wert ändert, setzt den Status zurück auf «erfasst». Trainer können freigegebene Zeilen nicht mehr ändern.',
@@ -3858,8 +3901,9 @@ V.personenbudget = () => {
 const ENT_ART = [['einheiten', 'Einheiten aus der NDS'], ['einsatz', 'Pro Einsatz'], ['pauschal', 'Pauschalen']];
 V.erfassung = () => {
   const s = S(), hj = ui.hj, lt = spLeitung(), trainer = src?.kind === 'sb' && istTrainer(), ro = readOnly(), zl = zlDarf();
-  const ft = ui.q.erTeam || '', tab = trainer ? '' : ui.erTab || '', sel = selSet('erTab'), proArt = !!ft || trainer;
-  const alle = s.zuordnungen.filter(z => z.personId && z.teamId && (trainer ? z.personId === src.personId : scOk(z.teamId)) && (!ft || z.teamId === ft))
+  if (ui.q.erTeam && ui.q.erPerson) ui.q.erPerson = '';   // Team gewählt: Personen-Ansicht verlassen
+  const ft = ui.q.erTeam || '', fp = trainer ? '' : ui.q.erPerson || '', tab = trainer ? '' : ui.erTab || '', sel = selSet('erTab'), proArt = !!ft || !!fp || trainer;
+  const alle = s.zuordnungen.filter(z => z.personId && z.teamId && (trainer ? z.personId === src.personId : scOk(z.teamId)) && (!ft || z.teamId === ft) && (!fp || z.personId === fp))
     .map(z => { const rel = entRelevant(s, hj, z), st = rel ? entSt(s, hj, z) : ''; return {z, p: idx.p[z.personId], e: erf(s, hj, z.id) || {}, st, rel, betrag: ist(s, z, hj), zu: !lt && (st === 'freigegeben' || st === 'ausbezahlt')}; })
     .filter(r => r.p && match('er', pname(r.p), tname(r.z.teamId), r.z.rolle || fname(r.z.funktionId)));
   const rel = alle.filter(r => r.rel), KS = ['fehlt', ...ENT_STUFEN], sum = l => l.reduce((a, r) => a + r.betrag, 0);
@@ -3879,8 +3923,8 @@ V.erfassung = () => {
   const nKor = sicht.filter(r => isSet(r.e.manuell) || isSet(r.e.korrektur) || r.e.bemerkung).length, kor = ui.erKorr ?? (proArt && nKor > 0);
   const cols = [
     {key: 'p', label: 'Person', lh: trainer ? 'Person' : `${stCbAlle('erTab', sicht.filter(r => r.rel).map(r => r.z.id), sicht.some(r => r.rel) && sicht.filter(r => r.rel).every(r => sel.has(r.z.id)))} Person`, v: r => pnameRev(r.p),
-      h: r => `${trainer ? '' : r.rel ? stCb('erTab', r.z.id, sel.has(r.z.id), pname(r.p)) + ' ' : '<span class="azcb" style="display:inline-block"></span> '}${proArt ? `<b>${esc(pname(r.p))}</b>` : `<a data-act="erTeamOpen" data-id="${r.z.teamId}" style="cursor:pointer"><b>${esc(pname(r.p))}</b></a>`}${jsBadge(r.p, s, r.z)}`},
-    {key: 'f', label: 'Funktion', v: r => r.z.rolle || fname(r.z.funktionId), h: r => esc(r.z.rolle || fname(r.z.funktionId)) + (trainer ? ` <span class="muted">· ${esc(tname(r.z.teamId))}</span>` : '')},
+      h: r => `${trainer ? '' : r.rel ? stCb('erTab', r.z.id, sel.has(r.z.id), pname(r.p)) + ' ' : '<span class="azcb" style="display:inline-block"></span> '}${trainer || fp ? `<b>${esc(pname(r.p))}</b>` : `<a data-act="erPersonOpen" data-id="${r.z.personId}" style="cursor:pointer" title="Entschädigung von ${esc(pname(r.p))}"><b>${esc(pname(r.p))}</b></a>`}${jsBadge(r.p, s, r.z)}`},
+    {key: 'f', label: 'Funktion', v: r => r.z.rolle || fname(r.z.funktionId), h: r => esc(r.z.rolle || fname(r.z.funktionId)) + (trainer || fp ? ` <span class="muted">· ${fp ? `<a data-act="erTeamOpen" data-id="${r.z.teamId}" style="cursor:pointer">${esc(tname(r.z.teamId))}</a>` : esc(tname(r.z.teamId))}</span>` : '')},
     {key: 'd', label: 'Erfassung', ns: 1, h: erfZelle},
     {key: 'b', label: 'CHF', n: 1, v: r => r.betrag, h: r => `<b data-istcell="${r.z.id}">${chf0(r.betrag)}</b>`},
     {key: 's', label: 'Status', v: r => KS.indexOf(r.st), h: r => r.st ? entZelle(r.st, r.z) : '<span class="muted">nichts geplant</span>'},
@@ -3898,7 +3942,7 @@ V.erfassung = () => {
   let kopf = '';
   if (trainer) {
     const mo = rel.filter(r => r.st === 'erfasst');
-    kopf = ro ? '' : stBar(mo.length ? `<b>${mo.length === 1 ? 'Ein Einsatz von dir ist erfasst' : `${mo.length} Einsätze von dir sind erfasst`}.</b> Stimmt alles? Dann bestätigen, danach gibt der Sportchef frei.` : 'Hier trägst du deine Einsätze ein und bestätigst sie mit «Stimmt». Danach gibt der Sportchef frei.', mo.length ? [stKnopf('entMehr', 'Stimmt, alle bestätigen', 1, `data-v="bestaetigt" data-ids="${mo.map(r => r.z.id).join(',')}"`)] : [], mo.length);
+    kopf = entPersonKopf(s, hj, src.personId, false) + (ro ? '' : stBar(mo.length ? `<b>${mo.length === 1 ? 'Ein Einsatz von dir ist erfasst' : `${mo.length} Einsätze von dir sind erfasst`}.</b> Stimmt alles? Dann bestätigen, danach gibt der Sportchef frei.` : 'Hier trägst du deine Einsätze ein und bestätigst sie mit «Stimmt». Danach gibt der Sportchef frei.', mo.length ? [stKnopf('entMehr', 'Stimmt, alle bestätigen', 1, `data-v="bestaetigt" data-ids="${mo.map(r => r.z.id).join(',')}"`)] : [], mo.length));
   } else {
     const tabs = [['', 'Alle', rel.length, chf0(sum(rel))]].concat(KS.map(k => { const l = rel.filter(r => r.st === k); return [k, ENT_ST[k][0], l.length, `${chf0(sum(l))} · ${ST_WER[k]}`]; }));
     const gew = sicht.filter(r => sel.has(r.z.id)), stu = [...new Set(gew.map(r => r.st))], st1 = stu.length === 1 ? stu[0] : '';
@@ -3915,11 +3959,11 @@ V.erfassung = () => {
       const nb = rel.filter(r => r.st === 'bestaetigt').length;
       bar = stBar(lt && nb ? `<b>${nb} ${nb === 1 ? 'Einsatz wartet' : 'Einsätze warten'} auf deine Freigabe.</b> Häkchen setzen oder «Freigeben» in der Zeile.` : 'Häkchen setzen, um mehrere auf einmal weiterzuschieben.', []);
     }
-    kopf = (ft ? teamStatusKopf(s, hj, ft, 'er') : '') + stTabs('erTab', tabs) + bar;
+    kopf = (ft ? teamStatusKopf(s, hj, ft, 'er') : fp ? entPersonKopf(s, hj, fp) : '') + stTabs('erTab', tabs) + bar;
   }
   const teams = D.teams.filter(t => s.zuordnungen.some(z => z.teamId === t.id && scOk(t.id))).sort((a, b) => num(a.pos) - num(b.pos));
   const pzAlle = pzDarf ? pzOffen(sicht) : [];
-  const tb = `<div class="toolbar">${ft && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
+  const tb = `<div class="toolbar">${(ft || fp) && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
     ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}<span class="sp"></span>
     ${pzAlle.length ? `<button class="btn" data-act="pauschOk" data-ids="${pzAlle.map(r => r.z.id).join(',')}">✓ ${pzAlle.length} Pauschalen bestätigen</button>` : ''}
     ${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Spalten Betrag manuell, Korrektur und Bemerkung ein- oder ausblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}</div>`;
@@ -6447,8 +6491,9 @@ document.addEventListener('click', e => {
     azSelCb: () => {},
     azSelLeer: () => { azSel().clear(); render(); },
     abGo: () => { const v = el.dataset.v; if (!v) return; if (v === 'erfassung') { ui.q.erTeam = ''; ui.q.erArt = ''; ui.q.er = ''; ui.erListe = 0; ui.erTab = el.dataset.tab || ''; } if (v === 'spesen') { ui.spTeam = ''; ui.spTab = el.dataset.tab || ''; } ui.view = v; render(); window.scrollTo(0, 0); },
-    erTeamOpen: () => { ui.q.erTeam = id; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
-    erAlle: () => { ui.q.erTeam = ''; ui.q.erArt = ''; ui.erListe = 0; render(); },
+    erPersonOpen: () => { ui.q.erPerson = id; ui.q.erTeam = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
+    erTeamOpen: () => { ui.q.erTeam = id; ui.q.erPerson = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
+    erAlle: () => { ui.q.erTeam = ''; ui.q.erPerson = ''; ui.q.erArt = ''; ui.erListe = 0; render(); },
     erListe: () => { ui.erListe = 1; render(); },
     zlMarkieren: () => zlMarkieren(),
     zlRueck: () => zlRueck(id),
