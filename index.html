@@ -424,7 +424,7 @@ const LS_UI = 'fcf_budget_ui_v1';
 let D = null;            // Daten
 let dirty = false;       // Änderungen seit letztem Datei-Speichern
 let noData = false;      // keine Daten gefunden
-let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'teams'};
+let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'budget'};
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
 if (location.hash === '#teamseite') ui.view = 'teamseite';
 { const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.view = v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t; history.replaceState(null, '', location.pathname); } }
@@ -1288,8 +1288,8 @@ ICONS.gutschein = ICONS.einloesen;
 /* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
-  ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Statistiken'], ['teamseite', '▣', 'Team-Seite'], ['bewertung', '⭐', 'Spielerbewertung']]],
-  ['Budget planen', [['teambudget', '⚽', 'Budget Teams'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen']]],
+  ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Auswertungen'], ['teamseite', '▣', 'Team-Seite'], ['bewertung', '⭐', 'Spielerbewertung']]],
+  ['Budget planen', [['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen']]],
   ['Abrechnen', [['erfassung', '✎', 'Erfassung Einsätze'], ['spesen', '🧾', 'Teamspesen'], ['auszahlung', '₣', 'Auszahlung & Belege']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
   ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
@@ -1380,11 +1380,12 @@ try { ui.sc = localStorage.getItem('fcf_sc') || ''; } catch(e){}
 const zustaendig = () => D.einstellungen.zustaendig || {};
 const scListe = () => [...new Set(Object.values(zustaendig()).filter(id => idx.p[id]))].sort((a, b) => pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
 const scDarf = () => !!src && (src.kind !== 'sb' || spLeitung());
-const scAktiv = () => scDarf() && SC_VIEWS.includes(ui.view) && ui.sc && (ui.sc === '-' || scListe().includes(ui.sc)) ? ui.sc : '';
+const scView = () => SC_VIEWS.includes(ui.view) || (ui.view === 'statistik' && ui.stat === 'budget');
+const scAktiv = () => scDarf() && scView() && ui.sc && (ui.sc === '-' || scListe().includes(ui.sc)) ? ui.sc : '';
 const scOk = tid => { const sc = scAktiv(); return !sc || (sc === '-' ? !idx.p[zustaendig()[tid]] : zustaendig()[tid] === sc); };
 const scPersonOk = (s, pid) => !scAktiv() || s.zuordnungen.some(z => z.personId === pid && scOk(z.teamId));
 function scSel(){
-  const l = scListe(); if (!l.length || !scDarf() || !SC_VIEWS.includes(ui.view)) return '';
+  const l = scListe(); if (!l.length || !scDarf() || !scView()) return '';
   const sc = scAktiv();
   return `<select data-act="sc" title="Nur Teams eines Sportchefs zeigen" class="${sc ? 'scon' : ''}"><option value="">Alle Sportchefs</option>${l.map(id => `<option value="${id}" ${sc === id ? 'selected' : ''}>Sportchef: ${esc(pname(idx.p[id]))}</option>`).join('')}<option value="-" ${sc === '-' ? 'selected' : ''}>Ohne Zuständigkeit</option></select>`;
 }
@@ -2683,8 +2684,9 @@ const HILFE = [
     'Rollen: Admin sieht und darf alles. Geschäftsstelle darf alles wie ein Admin und bekommt zusätzlich die Mail bei jeder neuen Anmeldung. Sportchef darf alles ausser private Personendaten (Adresse, IBAN, AHV), Belege freigeben und die Einstellungen. Vorstand sieht alles wie ein Sportchef, kann aber nichts ändern, und sieht weder private Personendaten noch die Spielerbewertung. Trainer sehen nur ihre Teams und ihre eigenen Beträge, Trainer der Teams G bis D zusätzlich die Spielerbewertung. Funktionäre (z. B. Vorstand, Koordination, Material) sehen wie Trainer nur ihre Teams und eigenen Beträge, aber keine Spielerbewertung. Shop sieht nur «Gutschein einlösen».']],
   ['dashboard', '◧', 'Dashboard', 'dashboard', 'Überblick über den ganzen Verein', [
     'Zeigt Budget gegenüber Ist nach Bereich, das Personalbudget pro Team und offene Punkte, zum Beispiel fehlende Erfassungen oder Belege.']],
-  ['statistik', '▤', 'Statistiken', 'statistik', 'Auswertungen', [
-    'Auswertungen zu Budget und Ist pro Team, nach Bereich und Abrechnungsart, die Top-Jahresbudgets sowie J+S und Diplome: wer welchen Status hat und bei wem der Wiederholungskurs fällig ist.']],
+  ['statistik', '▤', 'Auswertungen', 'statistik', 'Budget und Ist auswerten', [
+    'Reiter «Budget Teams»: Summen pro Kategorie (Teams, Spieler, Aufwand, Ertrag, Deckungsbeitrag, Kosten pro Spieler, Anteil am Aufwand), Reiter pro Kategorie mit den einzelnen Teams und «Personalbudget pro Team» (Teambudget Betreuung gegenüber dem Budget der Personen, Ist pro Halbjahr, Ausschöpfung). «CSV exportieren» für Excel. Der Sportchef-Filter oben gilt auch hier. Ein Klick auf ein Team öffnet die Budget-Matrix für dieses Team.',
+    'Die weiteren Reiter: Auswertungen zu Budget und Ist pro Team, nach Bereich und Abrechnungsart, die Top-Jahresbudgets sowie J+S und Diplome: wer welchen Status hat und bei wem der Wiederholungskurs fällig ist.']],
   ['teamseite', '▣', 'Team-Seite', 'teamseite', 'Alles zu einem Team auf einer Seite', [
     'Oben das Team wählen (▾ oder ‹ ›). Rechts gibt es drei Ansichten: Übersicht, 1. HJ erfassen und 2. HJ erfassen.',
     'Übersicht: alles zur Saison auf einen Blick. Oben Teambudget, Betreuung (Personen gegenüber Budget), Ist bisher mit Rest und Staff. Links der Staff mit Abrechnungsart, Menge × Ansatz, Budget, Ist pro Halbjahr und Rest. Rechts das Teambudget pro Position mit Berechnung, Budget, Ist und Rest, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
@@ -2743,14 +2745,11 @@ const HILFE = [
     'Der Shop scannt den QR-Code auf dem Gutschein und meldet sich mit seinem Shop-Zugang an.',
     'Er sieht Trainer, Team, Inhalt und Höchstbetrag, trägt den bezogenen Betrag ein und klickt «Als bezogen markieren». Ein Code lässt sich nur einmal einlösen.',
     'Ist die Rechnung tiefer als der Gutschein, wird die Differenz im Teambudget wieder frei. Du kannst hier auch selbst einen Code prüfen.']],
-  ['teambudget', '⚽', 'Budget Teams', 'teambudget', 'Budget aller Teams', [
-    'Übersicht oder Filter nach Kategorie. Pro Team Aufwand, Ertrag und Deckungsbeitrag.',
-    'Klick auf ein Team öffnet die Budgetpositionen zum Bearbeiten.']],
   ['budgetmatrix', '▦', 'Budget-Matrix', 'budgetmatrix', 'Budget nach Formeln berechnen', [
     'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff, Wäsche-Pauschale.',
     'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
     'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.',
-    'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und unter Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.']],
+    'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.']],
   ['personenbudget', '👤', 'Budget Personen', 'personenbudget', 'Zuordnungen und Budget pro Person', [
     'Wer ist in welchem Team mit welcher Funktion? Hier legst du Zuordnungen an («+ Zuordnung») und bearbeitest sie.',
     'Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten × Ansatz, ausser es ist ein manueller Betrag gesetzt (m).',
@@ -2855,7 +2854,7 @@ const HILFE = [
     'Kann eine Mail nicht verschickt werden (z. B. Gmail-Tageslimit von rund 500 Mails erreicht), steht der Fehler im Protokoll, und Admins sehen 24 Stunden lang oben einen roten Hinweis. «Zum Mailversand» zeigt die Mails, «Gesehen» blendet den Hinweis aus. Beim Tageslimit nach einigen Stunden nochmals senden, nicht verschickte Mails gehen nicht automatisch raus.',
     'Weitere Mails: Erinnerung «Spesen einreichen» in der Teamspesen-Übersicht, Beleg-Info unter Auszahlung (✉). Gleiche Infos werden nicht doppelt verschickt.']],
   ['sportchef', '🎯', 'Sportchef-Filter', '', 'Nur die Teams eines Sportchefs zeigen', [
-    'Oben rechts in Budget Teams, Budget-Matrix, Budget Personen, Personen, Erfassung, Auszahlung und Teamspesen wählst du «Sportchef: …». Dann siehst du nur noch die Teams dieses Sportchefs, Summen und Exporte inklusive. «Alle Sportchefs» hebt den Filter auf, «Ohne Zuständigkeit» zeigt Teams ohne Sportchef.',
+    'Oben rechts in Auswertungen › Budget Teams, Budget-Matrix, Budget Personen, Personen, Erfassung, Auszahlung und Teamspesen wählst du «Sportchef: …». Dann siehst du nur noch die Teams dieses Sportchefs, Summen und Exporte inklusive. «Alle Sportchefs» hebt den Filter auf, «Ohne Zuständigkeit» zeigt Teams ohne Sportchef.',
     'Ein Sportchef sieht beim ersten Anmelden automatisch seine eigenen Teams. Die Wahl bleibt gespeichert, bis du sie änderst.',
     'Welcher Sportchef für welches Team zuständig ist, legt der Admin unter Einstellungen › Listen & Saisons › «Zuständigkeit Sportchef» fest.']],
   ['menue', '☰', 'Menü, Suche und Handy', '', 'Schneller ans Ziel', [
@@ -3322,7 +3321,9 @@ function teamCompareTable(s, kat){
   ], rows, {foot: {team: 'Total', tb: sum('tb'), pb: sum('pb'), i1: sum('i1'), i2: sum('i2'), diff: chf0(rows.reduce((a, r) => a + r.tb - r.pb, 0))}});
 }
 
+/* Budget Teams ist ein Reiter unter Auswertungen. Alte Links auf «teambudget» landen dort. */
 V.teambudget = () => {
+  if (ui.view === 'teambudget') { ui.view = 'statistik'; ui.stat = 'budget'; saveUi(); setTimeout(() => { renderNav?.(); }, 0); return V.statistik(); }
   const s = S();
   const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
   const teams = D.teams.filter(t => scOk(t.id) && (t.aktiv !== false || s.teamBudget[t.id]));
@@ -3360,7 +3361,7 @@ V.teambudget = () => {
     const foot = {team: 'Total ' + kat, sp: a.sp}; groups.concat(['aufw', 'db']).forEach(g => foot[g] = chf0(a[g]));
     body = kpi + table('teamb', cols, rows, {foot});
   }
-  return pageTop('Budget Teams') +
+  return "" +
     `<div class="card"><h2>Teambudget ${esc(s.name)} <small>${kat ? 'Klick auf ein Team für Positionen und Eckdaten' : 'Klick auf eine Kategorie für ihre Teams'}</small></h2>
      <div class="toolbar"><span class="hint">Einnahmen = J+S, Sponsoring, Mitgliederbeiträge. Gruppen und Positionen wie im Excel "Budget Sport".</span><span class="sp"></span><button class="btn" data-act="csvTeams">CSV exportieren</button></div>
      ${tabs}${body}</div>
@@ -4026,9 +4027,11 @@ function bxDialog(){
 }
 
 V.statistik = () => {
-  const s = S(); const tabs = {teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', saisons: 'Saisonvergleich'};
+  const s = S(); const tabs = {budget: 'Budget Teams', teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', saisons: 'Saisonvergleich'};
   let body = '';
-  if (ui.stat === 'teams') {
+  if (!tabs[ui.stat]) ui.stat = 'budget';
+  if (ui.stat === 'budget') body = V.teambudget();
+  else if (ui.stat === 'teams') {
     const rows = teamCompareRows(s).sort((a, b) => b.pb - a.pb);
     body = `<div class="card"><h2>Personalbudget vs. Ist pro Team</h2>${bars(rows.map(r => ({l: r.t.name, a: r.pb, b: r.i1 + r.i2, t: `${chf0(r.i1 + r.i2)} / ${chf0(r.pb)}`})), ['Budget Personen', 'Ist'])}</div>
       <div class="card"><h2>Teambudget Aufwand pro Team</h2>${bars(D.teams.filter(t => s.teamBudget[t.id]).map(t => ({l: t.name, a: teamAufwand(s, t.id), b: teamBudgetSum(s, t.id, 'Betreuung'), t: chf0(teamAufwand(s, t.id))})).sort((a, b) => b.a - a.a), ['Aufwand total', 'davon Betreuung'])}</div>`;
@@ -4094,7 +4097,7 @@ V.statistik = () => {
       {key: 'tb', label: 'Teambudget Aufwand', n: 1, h: r => chf0(r.tb)}, {key: 'b', label: 'Budget Personen', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)}], rows)}</div>
       <div class="card"><h2>Budget Personen pro Saison</h2>${bars(rows.map(r => ({l: r.s.name, a: r.b, b: r.i1 + r.i2, t: chf0(r.b)})), ['Budget', 'Ist'])}</div>`;
   }
-  return pageTop('Statistiken') + `<div class="tabs">${Object.entries(tabs).map(([k, v]) => `<a data-act="stat" data-v="${k}" class="${ui.stat === k ? 'on' : ''}">${v}</a>`).join('')}</div>` + body;
+  return pageTop('Auswertungen') + `<div class="tabs">${Object.entries(tabs).map(([k, v]) => `<a data-act="stat" data-v="${k}" class="${ui.stat === k ? 'on' : ''}">${v}</a>`).join('')}</div>` + body;
 };
 
 V.personen = () => {
