@@ -3951,7 +3951,7 @@ V.erfassung = () => {
     const zeigen = pers.filter(x => !tab || x.ps === tab), nb = pRel.filter(x => x.ps === 'bestaetigt').length;
     const bar = stBar(lt && nb ? `<b>${nb} ${nb === 1 ? 'Person wartet' : 'Personen warten'} auf deine Freigabe.</b> «Prüfen» öffnet die Funktionen, freigegeben wird dort.` : 'Zeile antippen zeigt die Funktionen der Person zum Erfassen. Den nächsten Schritt machst du pro Person mit dem Knopf rechts.', []);
     const kopfP = fp ? entPersonKopf(s, hj, fp) : (ft ? teamStatusKopf(s, hj, ft, 'er') : '') + stTabs('erTab', tabs) + bar;
-    const auf = x => ui.erAuf?.[x.key] ?? (!!ft || !!fp);
+    const auf = x => ui.erAuf?.[x.key] ?? true;   // startet immer aufgeklappt
     const ids = (x, k) => x.rl.filter(r => r.st === k).map(r => r.z.id).join(',');
     const knopf = x => { if (ro || !x.ps) return '';   // Übersicht: keine Freigabe, nur Details öffnen
       const k = x.ps === 'fehlt' ? 'Erfassen' : lt && ['erfasst', 'bestaetigt'].includes(x.ps) ? 'Prüfen' : '';
@@ -6517,7 +6517,7 @@ document.addEventListener('click', e => {
     erPersonOpen: () => { ui.q.erPerson = id; ui.q.erTeam = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
     erTeamOpen: () => { ui.erAuf = {}; ui.q.erTeam = id; ui.q.erPerson = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
     erAlle: () => { ui.q.erTeam = ''; ui.q.erPerson = ''; ui.q.erArt = ''; ui.erListe = 0; ui.erAuf = {}; render(); },
-    erAuf: () => { const cur = ui.erAuf?.[id] ?? (!!ui.q.erTeam || !!ui.q.erPerson); (ui.erAuf ||= {})[id] = !cur; render(); },
+    erAuf: () => { const cur = ui.erAuf?.[id] ?? true; (ui.erAuf ||= {})[id] = !cur; render(); },
     erListe: () => { ui.erListe = 1; render(); },
     zlMarkieren: () => zlMarkieren(),
     zlRueck: () => zlRueck(id),
