@@ -72,6 +72,7 @@ textarea{width:100%;min-height:60px}
 .card h2 small{font-weight:400;color:var(--muted)}
 .hjl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.hjs{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;min-width:0}a.hjs{cursor:pointer}a.hjs:hover{border-color:var(--muted)}.hjs b{font-size:20px}.hjs.warn b{color:var(--warn)}.hjs.aus{opacity:.55;border-style:dashed;background:transparent}.hjk{font-size:12px;color:var(--muted)}.hjdot{display:inline-block;width:10px;height:10px;border-radius:99px;margin-right:8px;vertical-align:1px}.hjn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.zlnr{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:99px;background:var(--accent);color:#fff;font-size:13px;margin-right:10px}@media(max-width:700px){.hjl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 tr.tgrp td,table.fix1 tr.tgrp td:first-child{background:var(--panel2);padding:8px 10px}.tgrpk{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pbgriff{cursor:grab;color:var(--muted);margin-right:6px;user-select:none;-webkit-user-select:none}tr.pbzieht{opacity:.4}tr.pbueber td{background:var(--accentSoft)!important}
+.psuwrap{position:relative}.psuwrap .psuin{width:100%}.psuli{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;max-height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px}.psuli button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);cursor:pointer}.psuli button:hover,.psuli button.on{background:var(--panel2)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
@@ -965,8 +966,7 @@ async function benMfaReset(email){
   benutzerLaden();
 }
 function benNeu(){
-  const pOpts = [['', '–']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
-  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', ROLLEN_WAHL)}${fs('personId', 'Person', '', pOpts)}</div>`, null,
+  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', ROLLEN_WAHL)}${fp('personId', 'Person', '', '', '–')}</div>`, null,
     async (rv, f) => { if (!f.email) return; try { await sb('benutzer', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{email: f.email.trim().toLowerCase(), rolle: f.rolle, personId: f.personId || null, aktiv: true}])}); toast('Zugang erstellt'); } catch(e){ toast(e.message); } benutzerLaden(); });
 }
 async function benAlle(){
@@ -2763,6 +2763,7 @@ const HILFE = [
   ['personenbudget', '👤', 'Budget Personen', 'personenbudget', 'Zuordnungen und Budget pro Person', [
     'Wer ist in welchem Team mit welcher Funktion? Hier legst du Zuordnungen an («+ Zuordnung») und bearbeitest sie.',
     'Die Liste ist nach Team gruppiert, mit Anzahl, Budget und Ist pro Team. «+ in diesem Team» legt direkt dort eine Zuordnung an. Eine Zeile am ⠿ in ein anderes Team ziehen verschiebt die Zuordnung (mit Rückfrage). Budget, Einheiten und Erfassung gehen mit. Auf dem Handy geht das über «bearbeiten» → Team. Ohne Häkchen «Nach Team gruppiert» kommt die flache Liste mit Team-Spalte.',
+    'Im Dialog wählst du die Person über ein Suchfeld: Vor- oder Nachname tippen, in beliebiger Reihenfolge und ohne Akzente (z. B. «joel r» oder «ruh»). Pfeiltasten und Enter wählen aus, Feld leeren heisst «offen».',
     'Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten × Ansatz, ausser es ist ein manueller Betrag gesetzt (m).',
     '«📊 Excel»: Blatt «Nach Team» mit Zwischensummen (auf- und zuklappbar) und Blatt «Liste» zum Filtern. Es gelten die aktuellen Filter, ohne private Daten.',
     '«📄 PDF»: Querformat mit Spalten pro Halbjahr. Ist der Sportchef-Filter auf «Alle», beginnt jeder Sportchef auf einer neuen Seite, am Schluss eine Übersicht pro Sportchef.']],
@@ -4870,6 +4871,38 @@ function formData(){ const o = {}; $('#dlgBody').querySelectorAll('[name]').forE
 const ff = (name, label, val, type = 'text', cls = '') => `<label class="${cls}">${esc(label)}<input name="${name}" type="${type}" ${type === 'number' ? 'step="any"' : ''} value="${esc(val ?? '')}"></label>`;
 const fs = (name, label, val, opts, cls = '') => `<label class="${cls}">${esc(label)}<select name="${name}">${opts.map(o => Array.isArray(o) ? o : [o, o]).map(([k, l]) => `<option value="${esc(k)}" ${String(val) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 
+/* Personen-Suche statt langer Auswahlliste: tippen nach Vor- und/oder Nachname (beliebige Reihenfolge, ohne Akzente), Pfeiltasten + Enter oder antippen */
+const psuNorm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fp = (name, label, val, cls = '', leer = '– offen –') => `<label class="${cls} psu">${esc(label)}<div class="psuwrap"><input type="search" class="psuin" data-psu data-leer="${esc(leer)}" placeholder="Vor- oder Nachname tippen …" value="${esc(val && idx.p[val] ? pname(idx.p[val]) : '')}" autocomplete="off" autocapitalize="words" spellcheck="false"><input type="hidden" name="${name}" value="${esc(val || '')}"><div class="psuli" hidden></div></div></label>`;
+function psuTreffer(q){
+  const tok = psuNorm(q).split(/[\s,]+/).filter(Boolean), s = D.saisons ? S() : null;
+  const tm = id => s ? [...new Set(s.zuordnungen.filter(z => z.personId === id).map(z => idx.t[z.teamId]?.id).filter(Boolean))].join(', ') : '';
+  return D.personen.filter(p => { const v = psuNorm(p.vorname), n = psuNorm(p.nachname), ganz = `${v} ${n}`; return tok.every(t => v.startsWith(t) || n.startsWith(t) || n.split(/[\s-]+/).some(x => x.startsWith(t)) || (t.length > 2 && ganz.includes(t))); })
+    .sort((a, b) => (a.aktiv === false) - (b.aktiv === false) || pnameRev(a).localeCompare(pnameRev(b), 'de')).slice(0, 30).map(p => ({p, tm: tm(p.id)}));
+}
+function psuZeigen(inp){
+  const li = inp.parentNode.querySelector('.psuli'), q = inp.value.trim(), l = q ? psuTreffer(q) : [], leer = inp.dataset.leer;
+  li.innerHTML = (!q && leer ? `<button type="button" tabindex="-1" data-psuid="">${esc(leer)}</button>` : '') + (q ? (l.length ? l.map(({p, tm}, i) => `<button type="button" tabindex="-1" data-psuid="${p.id}" class="${i === 0 ? 'on' : ''}"><b>${esc(p.nachname)}</b> ${esc(p.vorname)}${p.aktiv === false ? ' <span class="muted">(inaktiv)</span>' : ''}${tm ? ` <span class="muted">· ${esc(tm)}</span>` : ''}</button>`).join('') : '<div class="muted" style="padding:8px 10px">Keine Person gefunden</div>') : '<div class="muted" style="padding:8px 10px">Vor- oder Nachname tippen, z. B. «joel r» oder «ruh»</div>');
+  li.hidden = false;
+}
+function psuWahl(inp, id){
+  const h = inp.parentNode.querySelector('input[type=hidden]');
+  inp.value = id && idx.p[id] ? pname(idx.p[id]) : ''; inp.parentNode.querySelector('.psuli').hidden = true;
+  if (h.value !== (id || '')) { h.value = id || ''; h.dispatchEvent(new Event('change', {bubbles: true})); }
+}
+document.addEventListener('input', e => { if (e.target.matches?.('[data-psu]')) psuZeigen(e.target); });
+document.addEventListener('focusin', e => { if (e.target.matches?.('[data-psu]')) { e.target.select(); psuZeigen(e.target); } });
+document.addEventListener('focusout', e => { const inp = e.target; if (!inp.matches?.('[data-psu]')) return;
+  setTimeout(() => { if (inp.parentNode.contains(document.activeElement)) return; const h = inp.parentNode.querySelector('input[type=hidden]');
+    if (!inp.value.trim()) psuWahl(inp, ''); else { inp.value = h.value && idx.p[h.value] ? pname(idx.p[h.value]) : ''; inp.parentNode.querySelector('.psuli').hidden = true; } }, 150); });
+document.addEventListener('mousedown', e => { if (e.target.closest?.('[data-psuid]')) e.preventDefault(); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-psuid]'); if (!b) return; e.preventDefault(); e.stopPropagation(); psuWahl(b.closest('.psuwrap').querySelector('[data-psu]'), b.dataset.psuid); }, true);
+document.addEventListener('keydown', e => { const inp = e.target; if (!inp.matches?.('[data-psu]')) return;
+  const li = inp.parentNode.querySelector('.psuli'), bs = [...li.querySelectorAll('[data-psuid]')], i = bs.findIndex(b => b.classList.contains('on'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (li.hidden) return psuZeigen(inp); const j = Math.max(0, Math.min(bs.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); bs.forEach((b, k) => b.classList.toggle('on', k === j)); bs[j]?.scrollIntoView({block: 'nearest'}); }
+  else if (e.key === 'Enter') { e.preventDefault(); const b = bs[Math.max(0, i)]; if (b && !li.hidden) psuWahl(inp, b.dataset.psuid); }
+  else if (e.key === 'Escape' && !li.hidden) { e.preventDefault(); e.stopPropagation(); li.hidden = true; } });
+
 function personEdit(id){
   const p = id ? idx.p[id] : {id: uid('p'), anrede: '', vorname: '', nachname: '', adresse: '', plz: '', ort: '', email: '', telefon: '', iban: '', ahvNr: '', ahvPflicht: 'auto', eintritt: '', notiz: '', aktiv: true};
   dialog(id ? 'Person bearbeiten' : 'Neue Person', `<div class="form">
@@ -4945,9 +4978,8 @@ function personDetail(id){
 function zuEdit(id, preTeam, prePerson, saisonId, zurueck){
   const s = (saisonId && D.saisons.find(x => x.id === saisonId)) || S();
   const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: D.einstellungen.ansatzGrund || 10, js: 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
-  const persOpts = [['', '– offen –']].concat([...D.personen].sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => [p.id, pname(p)]));
   dialog((id ? 'Zuordnung bearbeiten' : 'Neue Zuordnung') + (saisonId ? ' · ' + s.name : ''), `<div class="form" id="zuForm">
-    ${fs('personId', 'Person', z.personId || '', persOpts, 'w2')}${fs('teamId', 'Team', z.teamId, D.teams.map(t => [t.id, t.name]))}
+    ${fp('personId', 'Person', z.personId || '', 'w2')}${fs('teamId', 'Team', z.teamId, D.teams.map(t => [t.id, t.name]))}
     ${fs('funktionId', 'Funktion', z.funktionId, D.funktionen.map(f => [f.id, `${f.name} (${ART[f.abrechnung]})`]))}${ff('rolle', 'Bezeichnung (z. B. Haupttrainer)', z.rolle)}
     <div class="calc" style="background:none;padding:0;font-weight:600" data-show="einheiten">Pro Einheit</div>
     ${ff('trainings', 'Trainings / Jahr', z.trainings, 'number', 'x-einheiten')}${ff('spiele', 'Spiele / Jahr', z.spiele, 'number', 'x-einheiten')}${ff('einheitenBudget', 'Einheiten Budget', z.einheitenBudget, 'number', 'x-einheiten')}
