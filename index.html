@@ -1929,26 +1929,21 @@ function spCalc(s, tid, hj){
   /* Wäsche: Einträge mit Anzahl Spiele und Person. Alte Abrechnungen (nur «Spiele» in der Abrechnung, z. B. Spesenblatt-Import) rechnen weiter wie bisher. */
   const wEin = ein.filter(x => x.art === 'waesche'), wAlt = !pausch && !wEin.length && isSet(a.spiele);
   const spiele = wEin.length ? wEin.reduce((t, x) => t + num(x.anzahl), 0) : wAlt ? num(a.spiele) : 0;
-  /* Administration und Halbjahres-Abschluss gibt es seit 4.12.2026 nicht mehr in den Teamspesen (Administration läuft als Pauschale im Lohn, statt Abschluss gibt es die Teamkasse aus dem Budget).
-     Schon freigegebene oder ausbezahlte Abrechnungen rechnen wie bisher: Pauschale, von der Leitung kürzbar (nie höher als die Pauschale). */
-  const alt = ['geprueft', 'ausbezahlt'].includes(a.status);
-  const adminP = alt ? bmPar('spAdmin') : 0, abschlussP = alt && sf ? bmPar('abschluss' + sf) : 0, kurz = (v, p) => isSet(v) ? Math.max(0, Math.min(num(v), p)) : p;
-  const waesche = pausch ? 0 : wEin.length ? perArt.waesche : wAlt ? spiele * satzW : 0, admin = kurz(a.adminBetrag, adminP), abschluss = kurz(a.abschlussBetrag, abschlussP);
-  const total = belege + waesche + admin + abschluss, vorschuss = num(a.vorschuss);
+  /* Administration (jetzt Pauschale im Lohn) und Halbjahres-Abschluss (jetzt Teamkasse/Teamevent aus dem Budget) gibt es seit 4.12.2026 nicht mehr in den Teamspesen */
+  const waesche = pausch ? 0 : wEin.length ? perArt.waesche : wAlt ? spiele * satzW : 0;
+  const total = belege + waesche, vorschuss = num(a.vorschuss);
   /* Budget pro Halbjahr = Saisonbudget der Position / 2. Administration und Abschluss: die Pauschale. */
   const budget = Object.fromEntries(SP_ART.map(([k, , pos]) => [k, pos ? num(tb[pos]) / 2 : null]));
   if (pausch) budget.waesche = null;
-  budget.admin = alt ? adminP : null; budget.abschluss = alt ? abschlussP : null;
   const budgetTotal = Object.values(budget).reduce((t, v) => t + num(v), 0);
   /* Anrecht pro Person: Einträge ohne Person und Pauschalen ohne Person zählen für den Empfänger der Auszahlung */
   const emp = a.empfaengerId || '', pp = new Map(), zu = (pid, l, b) => { if (!b) return; const k = pid || emp; const o = pp.get(k) || {pid: k, betrag: 0, posten: []}; o.betrag += b; o.posten.push(l); pp.set(k, o); };
   const artL = k => SP_ART.find(y => y[0] === (k || 'diverses'))[1];
   ein.forEach(x => zu(x.personId, x.art === 'waesche' ? `Wäsche ${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Spiel' : 'Spiele'}` : artL(x.art), x.art === 'waesche' && pausch ? 0 : num(x.betrag)));
   if (wAlt) zu('', `Wäsche ${spiele} Spiele`, waesche);
-  zu(a.adminPersonId, 'Administration', admin); zu(a.abschlussPersonId, 'Halbjahres-Abschluss', abschluss);
   const proPerson = [...pp.values()].map(o => ({...o, betrag: Math.round(o.betrag * 100) / 100, posten: [...new Set(o.posten)]})).sort((x, y) => (y.pid === emp) - (x.pid === emp) || pnameRev(idx.p[x.pid] || {}).localeCompare(pnameRev(idx.p[y.pid] || {}), 'de'));
   bmS = null;
-  return {alt, ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, wAlt, wEin, admin, abschluss, adminP, abschlussP, total, vorschuss, auszahlung: total - vorschuss, sf, budget, budgetTotal, proPerson, emp};
+  return {ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, wAlt, wEin, total, vorschuss, auszahlung: total - vorschuss, sf, budget, budgetTotal, proPerson, emp};
 }
 /* Aufteilung nach Anrecht: wer hat Anspruch auf welchen Betrag, und was gibt der Empfänger weiter */
 function spAufteilungHTML(c, pdf){
@@ -1987,8 +1982,6 @@ function spesenHTML(s, tid, hj){
     <table class="tot" style="width:60%;margin-left:auto"><tbody>
       <tr><td>Spesen mit Belegen</td><td style="text-align:right">${chf(c.belege)}</td></tr>
       <tr><td>Wäsche ${c.pausch ? '(Pauschale, separat)' : `(${c.spiele} Spiele × ${chf(c.satzW)})`}</td><td style="text-align:right">${chf(c.waesche)}</td></tr>
-      ${c.alt ? `<tr><td>Administration${c.admin < c.adminP ? ` (gekürzt, Pauschale ${chf(c.adminP)})` : ''} · ${esc(spPers(a.adminPersonId, a))}</td><td style="text-align:right">${chf(c.admin)}</td></tr>
-      <tr><td>Halbjahres-Abschluss${c.abschluss < c.abschlussP ? ` (gekürzt, Pauschale ${chf(c.abschlussP)})` : ''} · ${esc(spPers(a.abschlussPersonId, a))}</td><td style="text-align:right">${chf(c.abschluss)}</td></tr>` : ''}
       <tr><td><b>Total Teamspesen</b></td><td style="text-align:right"><b>${chf(c.total)}</b></td></tr>
       <tr><td>abzüglich Vorschuss</td><td style="text-align:right">${chf(c.vorschuss)}</td></tr>
       <tr><td><b>Total Auszahlung</b></td><td style="text-align:right"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table>
@@ -2169,8 +2162,6 @@ function spErfassung(s, tid, hj){
   const liste = `<div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Anrecht</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
     (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}${x.art === 'waesche' ? ` <span class="muted">(${num(x.anzahl)} × ${chf(c.satzW)})</span>` : ''}${x.pruefung === 'frage' && x.pruefNotiz ? `<br><span class="hint neg">Rückfrage: ${esc(x.pruefNotiz)}</span>` : ''}</td><td>${persZelle(x.personId || '', `data-spperson="${x.id}"`)}</td><td style="white-space:nowrap">${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}${spPruefHTML(x, pruefDarf)}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Noch nichts erfasst</td></tr>') +
     (c.wAlt ? fix('Wäsche Spiele', `${c.spiele} Spiele aus der Abrechnung`, '', '', c.waesche) : '') +
-    (c.alt ? fix('Administration', c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : 'Pauschale pro Halbjahr', a.adminPersonId || '', 'adminPersonId', c.admin) +
-    fix('Halbjahres-Abschluss', c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : bmSpielform(s.teamEckdaten[tid] || {}), a.abschlussPersonId || '', 'abschlussPersonId', c.abschluss) : '') +
     `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf(c.total)}</td><td></td></tr></tfoot></table></div>`;
   const ich = sb && pers.some(p => p.id === src.personId) ? src.personId : '';
   const waOk = !c.pausch && c.satzW;
@@ -2193,14 +2184,10 @@ V.spesen = () => {
   const g = (l, bud, ist, fett) => `<tr class="grp"><td>${fett ? `<b>${l}</b>` : l}</td><td class="n">${bud == null ? '' : chf(bud)}</td><td class="n">${fett ? `<b>${chf(ist)}</b>` : chf(ist)}</td>${bud == null ? '<td></td>' : dz(ist, bud)}</tr>`;
   const budBel = SP_BELEG.reduce((x, [k]) => x + num(c.budget[k]), 0);
   const inpA = (f, v, w = 80) => `<input type="number" step="any" data-spabr="${f}" value="${esc(v ?? '')}" style="width:${w}px" ${edit ? '' : 'disabled'}>`;
-  const kuerz = lt && edit && !readOnly() && (sb ? !!src.spKuerzOk : true);
-  const inpK = (f, v, p) => `<input type="number" step="any" min="0" max="${p}" data-spabr="${f}" data-max="${p}" value="${esc(isSet(v) ? Math.min(num(v), p) : p)}" style="width:80px" title="Pauschale ${p}. Kürzen bis 0 möglich, nicht höher. Leer = wieder volle Pauschale.">`;
-  const abr = `<div class="tw" style="max-height:none"><table class="spabr nort"><thead><tr><th class="ns"></th><th class="ns n" title="Saisonbudget der Position geteilt durch 2. Administration und Abschluss: die Pauschale.">Budget HJ</th><th class="ns n">Ist</th><th class="ns n" title="Ist minus Budget. Rot = über Budget.">Abw.</th></tr></thead><tbody>
+  const abr = `<div class="tw" style="max-height:none"><table class="spabr nort"><thead><tr><th class="ns"></th><th class="ns n" title="Saisonbudget der Position geteilt durch 2.">Budget HJ</th><th class="ns n">Ist</th><th class="ns n" title="Ist minus Budget. Rot = über Budget.">Abw.</th></tr></thead><tbody>
       ${SP_BELEG.filter(([k]) => num(c.perArt[k]) || num(c.budget[k])).map(([k, l]) => r(esc(l), chf(c.perArt[k]), '', c.budget[k], c.perArt[k])).join('')}
       ${g('Spesen mit Belegen', budBel, c.belege)}
       ${c.waesche || num(c.budget.waesche) || c.wAlt ? r('Wäsche Spiele', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : c.wAlt ? `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} · bitte neu als Einträge mit Person erfassen` : `${c.spiele} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) aus den Einträgen · budgetiert ${c.spieleVorschlag}`, c.budget.waesche, c.pausch ? undefined : c.waesche) : ''}
-      ${c.alt ? r('Administration', kuerz ? inpK('adminBetrag', a.adminBetrag, c.adminP) : chf(c.admin), c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : kuerz ? `Pauschale, kann gekürzt werden` : '', c.budget.admin, c.admin) : ''}
-      ${c.alt ? r('Halbjahres-Abschluss', kuerz ? inpK('abschlussBetrag', a.abschlussBetrag, c.abschlussP) : chf(c.abschluss), [esc(bmSpielform(s.teamEckdaten[t.id] || {})), c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : kuerz ? `Pauschale, kann gekürzt werden` : ''].filter(Boolean).join(' · '), c.budget.abschluss, c.abschluss) : ''}
       ${g('Total Teamspesen', c.budgetTotal, c.total)}
       ${r('abzüglich Spesenvorschuss', inpA('vorschuss', a.vorschuss))}
       ${g('Total Auszahlung', null, c.auszahlung, 1)}</tbody></table></div>
@@ -2270,8 +2257,9 @@ function spiAbgleich(r){
 function spiApp(r){
   const s = D.saisons.find(x => x.id === r.saisonId); if (!s || !r.tid) return null;
   bmS = s; const e = s.teamEckdaten[r.tid] || {}, sf = num(e.spielform), pausch = !!num(e.waeschePauschale);
-  const o = {sf, pausch, waesche: pausch ? 0 : num(r.spiele) * (sf ? bmPar('waesche' + sf) : 0), admin: bmPar('spAdmin'), abschluss: sf ? bmPar('abschluss' + sf) : 0}; bmS = null;
-  o.total = r.schiri + r.turnier + r.diverses + o.waesche + o.admin + o.abschluss; return o;
+  /* Administration aus dem Blatt wird ignoriert (läuft als Pauschale im Lohn), der Halbjahres-Abschluss wird als Teamkasse «Teamevent» gebucht */
+  const o = {sf, pausch, waesche: pausch ? 0 : num(r.spiele) * (sf ? bmPar('waesche' + sf) : 0), teamevent: num(r.xl.abschluss)}; bmS = null;
+  o.total = r.schiri + r.turnier + r.diverses + o.waesche + o.teamevent; return o;
 }
 function spiBlock(i){
   const r = spImp[i], s = D.saisons.find(x => x.id === r.saisonId);
@@ -2282,7 +2270,7 @@ function spiBlock(i){
   if (!s) warn.push(`Die Saison zum Zeitraum ${esc(r.von)} bis ${esc(r.bis)} gibt es in der App nicht.`);
   if (!r.pid) warn.push(`«${esc(spiTitel(r.vorname))} ${esc(spiTitel(r.nachname))}» ist nicht in den Personen. Bitte die Person wählen.`);
   if (!r.tid) warn.push(`Team «${esc(r.team)}» nicht eindeutig zugeordnet. Bitte das Team wählen.`);
-  if (app && r.sf && app.sf && r.sf !== app.sf) warn.push(`Kategorie im Blatt: <b>${esc(r.kat)}</b>, in der App hat ${esc(tname(r.tid))} <b>${esc(bmSpielform({spielform: app.sf}))}</b>. Wäsche und Abschluss werden mit der App-Spielform gerechnet.`);
+  if (app && r.sf && app.sf && r.sf !== app.sf) warn.push(`Kategorie im Blatt: <b>${esc(r.kat)}</b>, in der App hat ${esc(tname(r.tid))} <b>${esc(bmSpielform({spielform: app.sf}))}</b>. Die Wäsche wird mit der App-Spielform gerechnet.`);
   if (app?.pausch) warn.push('Dieses Team hat die Wäsche als Pauschale, sie wird nicht über die Spesen bezahlt.');
   if (a && ['geprueft', 'ausbezahlt'].includes(a.status)) warn.push(`Die Abrechnung ist bereits <b>${esc(SP_STATUS[a.status][0])}</b>. Ein Import überschreibt sie.`);
   if (r.iban && !ibanOk(r.iban)) warn.push('Die IBAN im Blatt ist ungültig.');
@@ -2302,7 +2290,7 @@ function spiBlock(i){
     <p style="margin:6px 0">IBAN: ${ibanZeile}${r.bank ? ` <span class="muted">· ${esc(r.bank)}</span>` : ''}</p>
     <table class="spimp-t"><thead><tr><th></th><th class="n">Spesenblatt</th><th class="n">App</th><th class="n">Differenz</th></tr></thead><tbody>
       ${SPI_ARTEN.map(([k, l]) => zl(esc(l), r[k], r[k])).join('')}
-      ${zl(`Wäsche (${num(r.spiele)} Spiele)`, r.xl.waesche, app?.waesche)}${zl('Administration', r.xl.admin, app?.admin)}${zl('Halbjahres-Abschluss', r.xl.abschluss, app?.abschluss)}
+      ${zl(`Wäsche (${num(r.spiele)} Spiele)`, r.xl.waesche, app?.waesche)}${zl('Administration <span class="muted">(wird ignoriert)</span>', r.xl.admin, null)}${zl('Halbjahres-Abschluss <span class="muted">→ Teamkasse «Teamevent»</span>', r.xl.abschluss, app?.teamevent)}
       ${zl('<b>Total Teamspesen</b>', r.xl.total, app?.total, 1)}${zl('abzüglich Vorschuss', r.vorschuss, r.vorschuss)}${zl('<b>Total Auszahlung</b>', r.xl.total - r.vorschuss, app ? app.total - r.vorschuss : null, 1)}
     </tbody></table>
     ${ein.length ? `<label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" name="ers${i}" ${nurImp ? 'checked' : ''}> Bestehende ${ein.length} Spesen-Einträge (${chf(ein.reduce((x, y) => x + num(y.betrag), 0))}) durch das Spesenblatt ersetzen</label>${nurImp ? '' : '<p class="hint" style="margin:2px 0 0">Ohne Häkchen kommen die Beträge aus dem Blatt zu den bestehenden Einträgen dazu.</p>'}` : ''}
@@ -2333,6 +2321,8 @@ function spImportAnwenden(v){
     if (v['ers' + i]) s.ausgaben = (s.ausgaben || []).filter(x => !(x.teamId === tid && x.halbjahr === hj));
     const datum = r.datum || r.bis;
     SPI_ARTEN.forEach(([art, l]) => { if (num(r[art])) (s.ausgaben ||= []).push({id: uid('a'), teamId: tid, halbjahr: hj, datum, art, positionId: SP_ART.find(x => x[0] === art)[2], text: `Spesenblatt: ${l}`, betrag: num(r[art]), beleg: '', erfasstVon: src?.user || ''}); });
+    /* Administration ignorieren (Pauschale im Lohn); Halbjahres-Abschluss als Teamkasse «Teamevent» buchen */
+    if (num(r.xl.abschluss)) (s.ausgaben ||= []).push({id: uid('a'), teamId: tid, halbjahr: hj, datum, art: 'teamkasse', positionId: 'teamkasse', text: 'Spesenblatt: Teamevent (Halbjahres-Abschluss)', betrag: num(r.xl.abschluss), beleg: '', erfasstVon: src?.user || ''});
     const a = spAbrSet(s, tid, hj), st = v['st' + i] || 'eingereicht', jetzt = new Date().toISOString();
     Object.assign(a, {spiele: num(r.spiele), vorschuss: num(r.vorschuss), empfaengerId: pid, status: st, notiz: `Import Spesenblatt «${r.file}» am ${new Date().toLocaleDateString('de-CH')}`});
     if (st !== 'offen') { a.eingereichtAm = datum ? new Date(datum).toISOString() : jetzt; a.eingereichtVon = `Spesenblatt ${spiTitel(r.vorname)} ${spiTitel(r.nachname)}`.trim(); } else { a.eingereichtAm = ''; a.eingereichtVon = ''; }
