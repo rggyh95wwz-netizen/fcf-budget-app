@@ -3934,7 +3934,7 @@ V.erfassung = () => {
   const teams = D.teams.filter(t => s.zuordnungen.some(z => z.teamId === t.id && scOk(t.id))).sort((a, b) => num(a.pos) - num(b.pos));
   const tbRechts = `${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Spalten Betrag manuell, Korrektur und Bemerkung ein- oder ausblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}`;
   const tb = fp ? `<div class="toolbar"><span class="sp"></span>${tbRechts}</div>` : `<div class="toolbar">${ft && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
-    ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}${trainer || ft ? '' : `<select data-qs="erGrp" aria-label="Gruppierung"><option value="">Nicht gruppiert</option><option value="team" ${ui.q.erGrp === 'team' ? 'selected' : ''}>Nach Team gruppiert</option></select>`}<span class="sp"></span>
+    ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}${trainer || ft ? '' : `<select data-qs="erGrp" aria-label="Gruppierung"><option value="team">Nach Team gruppiert</option><option value="keine" ${ui.q.erGrp === 'keine' ? 'selected' : ''}>Nicht gruppiert</option></select>`}<span class="sp"></span>
     ${tbRechts}</div>`;
   if (!trainer) {
     /* Sportchef/Admin: EINE Liste, eine Zeile pro Person mit Runden-Fortschritt (tiefster Stand ihrer Funktionen).
@@ -3945,7 +3945,7 @@ V.erfassung = () => {
       return {pid, key, p: idx.p[pid], l, rl, ps: rl.length ? KS[Math.min(...rl.map(r => KS.indexOf(r.st)))] : '', betrag: sum(rl), teams: [...new Set(l.map(r => r.z.teamId))]}; };
     const nachName = (a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de');
     const pers = [...pm.entries()].map(([pid, l]) => mk(pid, l)).filter(x => x.rl.length || ft || fp).sort(nachName);
-    const grpT = !ft && !fp && ui.q.erGrp === 'team';   // Auswahl: nach Team gruppiert (Person mit mehreren Teams steht in jedem Team)
+    const grpT = !ft && !fp && (ui.q.erGrp || 'team') === 'team';   // Auswahl: nach Team gruppiert (Person mit mehreren Teams steht in jedem Team)
     const pRel = pers.filter(x => x.ps), psum = l => l.reduce((a, x) => a + x.betrag, 0);
     const tabs = [['', 'Alle', pRel.length, chf0(psum(pRel))]].concat(KS.map(k => { const l = pRel.filter(x => x.ps === k); return [k, ENT_ST[k][0], l.length, `${chf0(psum(l))} · ${ST_WER[k]}`]; }));
     const zeigen = pers.filter(x => !tab || x.ps === tab), nb = pRel.filter(x => x.ps === 'bestaetigt').length;
