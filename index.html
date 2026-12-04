@@ -102,6 +102,8 @@ tr.zsaison td{border-top:2px solid var(--line)}
 .tag.vio{background:#efe9ff;color:#6a4bc4;border-color:transparent}
 .sttabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}.sttab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit;min-width:0}.sttab:hover{border-color:var(--muted)}.sttab.on{border-color:var(--accent)}.sttab b{font-size:22px;line-height:1.2}.sttab small{font-size:12px;color:var(--muted)}@media(max-width:700px){.sttabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sttab{padding:7px 9px}.sttab b{font-size:18px}.sttab small{display:none}}.stl{font-size:13px;display:flex;align-items:center}.stdot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;flex:none}
 .tkback{display:inline-block;font-size:13px;margin-bottom:6px}
+.rnd{display:inline-flex;align-items:center;vertical-align:middle}.rnd i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;font-style:normal;font-size:9px;font-weight:700;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}.rnd u{width:12px;height:2px;background:var(--line);flex:none}
+.rndz{display:inline-flex;align-items:center;gap:12px}.rndz>span:last-child{display:flex;flex-direction:column}.entpt{width:100%}.entpt .entpchev{width:28px;padding-right:0}.entpbtn{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:14px;padding:2px 4px}.entpsub{font-size:12px;color:var(--muted);margin-top:2px}.entpt tr.entp.auf td{border-bottom:0}.entpt tr.entpfn>td{padding-top:0}.entpbox{background:var(--panel2);border-radius:10px;padding:4px 10px;overflow:auto}.entpbox table{width:100%}.entpbox th{background:transparent}.entpakt{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px 0 6px;border-top:1px solid var(--line)}.entpakt .entpsub{margin:0 auto 0 0}
 .stp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 14px}.stp{display:flex;flex-direction:column;gap:5px;min-width:0;padding-right:8px}.stp b{font-size:15px;font-weight:600;color:var(--muted)}.stp.jetzt b{color:var(--text);font-weight:700}.stp .hint{font-size:12px;line-height:1.35}.stpk{display:flex;align-items:center}.stpc{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}.stpl{flex:1;height:3px;margin-left:8px;border-radius:3px;background:var(--line)}.stp:last-child .stpl{visibility:hidden}
 .stpjetzt{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:14px}.stpjetzt .hint{margin-top:3px}.stpjetzt .toolbar{margin:0;flex-wrap:wrap}
 @media (max-width:640px){.stp b{font-size:13px}.stp .hint{font-size:11px}.stpc{width:26px;height:26px}}
@@ -348,6 +350,7 @@ nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-
   #main table.rt td[colspan]::before{display:none}
   #main table.rt td>select,#main table.rt td>input:not([type=checkbox]){max-width:60%}
   #main .tw:has(>table.rt){overflow:visible;max-height:none;border:0;border-radius:0}
+  #main table.entpt .entpchev{display:none}#main table.entpt tr.entp.auf{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}#main table.entpt tr.entpfn{margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding:0 8px 8px}#main table.entpt tr.entpfn>td{display:block;padding:0}#main .entpbox{padding:6px 0 0;background:transparent}#main .entpbox table.rt tr{background:var(--panel2)}#main table.entpt td[data-l='']{text-align:left;justify-content:flex-start}
   #main table.rt tr.grp{background:var(--panel2)}
   .btn.sm{padding:7px 12px;font-size:13px}
 }
@@ -1453,7 +1456,7 @@ function tabellenBeschriften(root = document.getElementById('main')){
     if (!kopf.length && !t.closest('.card')) return;
     t.classList.add('rt');
     [...t.tBodies, t.tFoot].filter(Boolean).forEach(b => [...b.rows].forEach(r => { let i = 0;
-      [...r.cells].forEach(c => { if (!c.hasAttribute('data-l')) c.setAttribute('data-l', kopf[i] || ''); if (!c.textContent.trim() && !c.querySelector('input,select,button,a,img,svg')) c.classList.add('leer'); i += c.colSpan || 1; }); }));
+      [...r.cells].forEach(c => { if (!c.hasAttribute('data-l')) c.setAttribute('data-l', kopf[i] || ''); if (!c.textContent.trim() && !c.querySelector('input,select,button,a,img,svg,.rnd')) c.classList.add('leer'); i += c.colSpan || 1; }); }));
   });
 }
 new MutationObserver(() => { clearTimeout(tabellenBeschriften._t); tabellenBeschriften._t = setTimeout(() => tabellenBeschriften(), 30); }).observe(document.getElementById('main'), {childList: true, subtree: true});
@@ -2037,15 +2040,14 @@ function spListe(s, hj, teams){
   const tabs = [['', 'Alle', rows.length, chf0(sum(rows))]].concat(SP_STUFEN.map(k => { const l = rows.filter(r => r.st === k); return [k, SP_STATUS[k][0], l.length, `${chf0(sum(l))} · ${ST_WER[k]}`]; }));
   const sicht = rows.filter(r => !tab || r.st === tab);
   const ne = rows.filter(r => r.st === 'eingereicht').length;   // keine Mehrfachauswahl: jedes Team wird einzeln entschieden
-  const bar = stBar(lt && ne ? `<b>${ne} ${ne === 1 ? 'Team wartet' : 'Teams warten'} auf deine Freigabe.</b> «Freigeben» in der Zeile.` : 'Den nächsten Schritt machst du pro Team mit dem Knopf in der Zeile.',
+  const bar = stBar(lt && ne ? `<b>${ne} ${ne === 1 ? 'Team wartet' : 'Teams warten'} auf deine Freigabe.</b> «Prüfen ›» öffnet das Team, freigegeben wird dort.` : 'Den nächsten Schritt machst du pro Team mit dem Knopf in der Zeile.',
     [mail ? stKnopf('spesenErinnerung', '✉ Erinnerung an alle offenen') : '', ro ? '' : stKnopf('spImport', '📥 Spesenblätter importieren', 0, 'title="Excel-Spesenblätter «Abrechnung Teamspesen» einlesen und mit den Stammdaten abgleichen"')]);
-  const naechst = r => {
+  const naechst = r => {   // Übersicht: keine Freigabe, dafür «Prüfen ›» ins Team
     if (ro || !lt) return '';
-    const zur = r.st !== 'offen' ? stKnopf('spStufeZurueck', '‹', 0, `data-id="${r.t.id}" title="Eine Stufe zurück auf «${SP_STATUS[SP_STUFEN[SP_STUFEN.indexOf(r.st) - 1]][0]}»" aria-label="Eine Stufe zurück"`, 1) : '';
-    const k = r.st === 'eingereicht' ? stKnopf('spFreigeben', 'Freigeben', 1, `data-id="${r.t.id}"`, 1)
+    const k = r.st === 'eingereicht' ? stKnopf('spOpen', 'Prüfen ›', 1, `data-id="${r.t.id}"`, 1)
       : r.st === 'geprueft' && zl ? stKnopf('go', 'Zahlungslauf ›', 0, 'data-v="zahlungslauf"', 1)
       : r.st === 'offen' && mail ? stKnopf('spErinnern', 'Erinnern', 0, `data-id="${r.t.id}" title="Erinnerung «Spesen einreichen» an die Trainer dieses Teams"`, 1) : '';
-    return `<span class="stakt">${k}${zur}</span>`; };
+    return `<span class="stakt">${k}</span>`; };
   return stTabs('spTab', tabs) + bar + `<div class="card">${table('sp', [
     {key: 't', label: 'Team', v: r => r.t.name, h: r => `<a data-act="spOpen" data-id="${r.t.id}" style="cursor:pointer"><b>${esc(r.t.name)}</b></a>`},
     {key: 'n', label: 'Belege', n: 1, v: r => r.bel.length, h: r => `${r.bel.length}${r.rf ? ` <span class="tag eins" title="Rückfrage offen">? ${r.rf}</span>` : r.st === 'eingereicht' && r.bel.length ? ` <span class="muted" title="einzeln geprüft">${r.ok} ✓</span>` : ''}`},
@@ -2053,7 +2055,7 @@ function spListe(s, hj, teams){
     {key: 'ab', label: 'Abw. Budget', n: 1, v: r => r.c.total - r.c.budgetTotal, h: r => { const d = r.c.total - r.c.budgetTotal; return `<span class="${d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : 'muted'}" title="Budget HJ ${chf0(r.c.budgetTotal)}">${d > 0 ? '+' : ''}${chf0(d)}</span>`; }},
     {key: 'a', label: 'Auszahlung', n: 1, v: r => r.c.auszahlung, h: r => `<b>${chf0(r.c.auszahlung)}</b>`},
     {key: 'e', label: 'Empfänger', v: r => r.a.empfaengerId ? pname(idx.p[r.a.empfaengerId]) : '', h: r => r.a.empfaengerId && idx.p[r.a.empfaengerId] ? esc(pname(idx.p[r.a.empfaengerId])) : '<span class="muted">–</span>'},
-    {key: 's', label: 'Status', v: r => SP_STUFEN.indexOf(r.st), h: r => stZelle(SP_STUFEN, r.st, SP_STATUS[r.st][0], SP_STATUS[r.st][1])},
+    {key: 's', label: 'Fortschritt', v: r => SP_STUFEN.indexOf(r.st), h: r => `<span class="rndz">${stRunden(SP_STUFEN, r.st, SP_STATUS[r.st][0])}<span><span style="color:${ST_FARBE[r.st]};font-weight:600">${esc(SP_STATUS[r.st][0])}</span><span class="entpsub">${esc(ST_WER[r.st])}</span></span></span>`},
     {key: 'x', label: '', ns: 1, h: naechst}
   ], sicht, {foot: {t: `${sicht.length} Teams`, tot: chf0(sicht.reduce((x, r) => x + r.c.total, 0)), a: chf0(sum(sicht))}})}
   <p class="hint">Ablauf: Trainer erfasst Belege und reicht ein → Sportchef prüft jeden Beleg (✓ oder ? Rückfrage) und gibt frei → Geschäftsstelle zahlt im Zahlungslauf. Zeile antippen öffnet das Team.</p></div>`;
@@ -3032,10 +3034,10 @@ const HILFE = [
     'Die Abrechnung zeigt pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2, bei Administration und Abschluss die Pauschale), das Ist und die Abweichung. Rot heisst über Budget. Die Übersicht aller Teams hat dieselben zwei Spalten.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
     'Übersicht: Oben stehen die Status als Reiter (offen, eingereicht, freigegeben, ausbezahlt) mit Anzahl Teams, Betrag und bei wem es liegt. Reiter antippen filtert die Liste. Der Knopf rechts in jeder Zeile macht den nächsten Schritt direkt, z. B. «Freigeben» oder «Erinnern».',
-    'Jedes Team wird einzeln entschieden: Freigeben, Erinnern oder «‹» zurück gibt es nur in der Zeile oder im Team, bewusst ohne Mehrfachauswahl.',
+    'Die Übersicht zeigt pro Team die Runden offen → eingereicht → freigegeben → ausbezahlt. Freigegeben wird nie in der Übersicht: «Prüfen ›» öffnet das Team, dort prüfst du die Belege und gibst frei. Jedes Team einzeln, bewusst ohne Mehrfachauswahl.',
     'Im Team zeigt der Kopf die vier Schritte offen, eingereicht, freigegeben, ausbezahlt: erledigte mit Häkchen, Datum und wer, der aktuelle farbig. Darunter «Jetzt»: was gerade passiert, was noch fehlt (z. B. kein Empfänger gewählt) und rechts der passende Knopf (Einreichen, Freigeben, Zurück an Trainer, Zum Zahlungslauf, PDF).',
     'Belege prüfen: Bei «eingereicht» hat jeder Beleg neben «📎 öffnen» zwei Knöpfe. ✓ heisst geprüft, ? setzt eine Rückfrage mit kurzer Notiz, die der Trainer sieht. Mit offener Rückfrage geht «Freigeben» nicht. Nicht einzeln geprüfte Belege gelten beim Freigeben als geprüft (die App fragt nach).',
-    'Eine Stufe zurück: in der Zeile «‹» oder im Team bei «eingereicht» «Zurück an Trainer» (wieder offen), bei «freigegeben» «‹ Zurück auf eingereicht», bei «ausbezahlt» «‹ Zurück auf freigegeben».',
+    'Eine Stufe zurück: im Team bei «eingereicht» «Zurück an Trainer» (wieder offen), bei «freigegeben» «‹ Zurück auf eingereicht», bei «ausbezahlt» «‹ Zurück auf freigegeben».',
     'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (das Feld steht auf der Pauschale, kürzen bis 0 ist möglich, höher nicht). Ältere Abrechnungen ohne Wäsche-Einträge (z. B. aus dem Spesenblatt-Import) rechnen die Wäsche weiter über das Feld «Spiele».',
     '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.',
     'Excel-Spesenblätter («Abrechnung Teamspesen»): In der Übersicht «📥 Spesenblätter importieren» und eine oder mehrere Dateien wählen. Die App findet Person und Team (über den Namen, das Team der Person oder eine früher gewählte Zuordnung), vergleicht Wäsche, Administration und Abschluss mit den App-Ansätzen und zeigt Abweichungen. Admin und Geschäftsstelle können eine neue IBAN aus dem Blatt in die Stammdaten übernehmen. Danach steht die Abrechnung auf «eingereicht» und wird wie gewohnt freigegeben.']],
@@ -3098,10 +3100,10 @@ const HILFE = [
     'Jedes Feld zeigt, wie viel in diesem Schritt steht. Antippen führt direkt dorthin. «Pro Team» zeigt für jedes Team beide Abläufe nebeneinander.',
     'Der Sportchef-Filter gilt auch hier: der Sportchef sieht nur seine Teams.']],
   ['erfassung', '✎', 'Entschädigung', 'erfassung', 'Einsätze erfassen, bestätigen und freigeben', [
-    'Halbjahr wählen. Die Übersicht zeigt jede Funktion einer Person als Zeile, gruppiert nach Team: Einsätze × Ansatz = Betrag und der Status. Oben die Status als Reiter mit Anzahl und Betrag: Einsätze fehlen, erfasst, bestätigt, freigegeben, ausbezahlt.',
+    'Halbjahr wählen. Die Übersicht zeigt eine Zeile pro Person: Funktionen und Teams, die Runden erfasst → bestätigt → freigegeben → ausbezahlt (es zählt der tiefste Stand ihrer Funktionen), Stand, CHF und den Knopf «Erfassen» oder «Prüfen». Oben die Kacheln zählen Personen pro Status und filtern beim Antippen.',
     'Ablauf: Einsätze erfassen (NDS-Import oder von Hand) → die Person bestätigt mit «Stimmt» → der Sportchef gibt frei → die Geschäftsstelle zahlt im Zahlungslauf. In den Zahlungslauf kommt eine Person erst, wenn alle ihre Funktionen freigegeben sind.',
-    'Der Knopf rechts in der Zeile macht den nächsten Schritt (Erfassen, Bestätigen, Freigeben). Jeder Einsatz wird einzeln entschieden, es gibt bewusst keine Mehrfachauswahl. «‹» setzt eine Stufe zurück.',
-    'Übersicht und Team sind dieselbe Tabelle: Person, Funktion, Erfassung, CHF, Status und der nächste Knopf. In der Übersicht ist sie nach Team gruppiert, im Team nach Art: Einheiten aus der NDS, pro Einsatz und Pauschalen. Teamname antippen oder das Team oben wählen öffnet das Team, Personenname antippen öffnet die Person mit all ihren Funktionen über alle Teams. «‹ Übersicht» geht zurück.',
+    'Eine Zeile pro Person, die Runden zeigen ihren Stand. «Erfassen» oder «Prüfen» klappt ihre Funktionen auf. Freigeben, Bestätigen und «‹ zurück» gibt es erst dort unten in den Details, nie direkt in der Übersicht, und es gibt bewusst keine Mehrfachauswahl.',
+    'Aufgeklappt stehen die Funktionen der Person mit Team, Erfassung, CHF und Status. Ein Team wählen (oben oder über den Teamnamen) zeigt nur dessen Personen, dann sind alle aufgeklappt.',
     'Team und Person haben oben einen Statusbalken mit den vier Schritten erfasst, bestätigt, freigegeben, ausbezahlt: wie viele schon wo sind, der tiefste Stand ist farbig. Darunter «Jetzt» mit dem, was fehlt (z. B. bei wem Einsätze fehlen), und rechts der passende Knopf, bei der Person z. B. «Freigeben» oder «Zum Zahlungslauf». Bei einer Person mit einer Funktion stehen Datum und wer.',
     'Spalte «Erfassung»: Bei Einheiten und Einsätzen steht ein Eingabefeld mit Ansatz und Budget. Bei Pauschalen steht der Knopf «✓ Pauschale … bestätigen». Damit ist die Pauschale erfasst und gleich bestätigt, es braucht nur noch die Freigabe. ↺ nimmt die Bestätigung zurück. «Alle … Pauschalen bestätigen» steht oben und im Kopf der Gruppe «Pauschalen».',
     '«Korrekturen» blendet die Spalten Betrag manuell, Korrektur und Bemerkung ein. Im Team erscheinen sie von selbst, wenn dort schon etwas eingetragen ist.',
@@ -3904,7 +3906,7 @@ V.erfassung = () => {
       return r.e.ok ? `<span class="tag pau">✓ Pauschale ${chf0(pb)} bestätigt</span>${pzDarf && !r.zu ? ` <button class="btn sm" data-act="pzOk" data-id="${r.z.id}" title="Bestätigung zurücknehmen" aria-label="Bestätigung zurücknehmen">↺</button>` : ''}`
         : pzDarf ? `<button class="btn sm pri" data-act="pzOk" data-id="${r.z.id}">✓ Pauschale ${chf0(pb)} bestätigen</button>` : `<span class="muted">Pauschale ${chf0(pb)}, noch nicht bestätigt</span>`; }
     const f = a === 'einheiten' ? 'einheiten' : 'einsaetze', ans = a === 'einheiten' ? ansatzEff(r.z) : ansatzE(r.z), bud = a === 'einheiten' ? num(r.z.einheitenBudget) / 2 : 0;
-    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? 'Einheiten' : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span>${fp && ['bestaetigt', 'freigegeben', 'ausbezahlt'].includes(r.st) ? ` <span class="tag ${ENT_ST[r.st][1]}">${ENT_ST[r.st][0]}</span>` : ''}</span>`;
+    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? 'Einheiten' : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span></span>`;
   };
   const nKor = sicht.filter(r => isSet(r.e.manuell) || isSet(r.e.korrektur) || r.e.bemerkung).length, kor = ui.erKorr ?? (proArt && nKor > 0);
   const cols = [
@@ -3923,22 +3925,65 @@ V.erfassung = () => {
     ? {key: r => art(r.z), order: k => ENT_ART.findIndex(x => x[0] === k), head: (k, l) => {
         return `<span class="erg"><b>${ENT_ART.find(x => x[0] === k)[1]}</b> <span class="muted">· ${l.length} · CHF ${chf0(sum(l))}</span></span>`; }}
     : {key: r => r.z.teamId, order: tid => num(idx.t[tid]?.pos), head: (tid, l) => `<a data-act="erTeamOpen" data-id="${tid}" style="cursor:pointer"><b>${esc(tname(tid))}</b></a> <span class="muted">· ${l.length} · CHF ${chf0(sum(l))}</span>`};
-  /* Kopf: Team-Karten, Trainer-Hinweis oder Status-Reiter mit Leiste */
+  /* Kopf Trainer: eigener Statusbalken mit «Stimmt» */
   let kopf = '';
   if (trainer) {
     const mo = rel.filter(r => r.st === 'erfasst');
     kopf = entPersonKopf(s, hj, src.personId, false) + (ro ? '' : stBar(mo.length ? `<b>${mo.length === 1 ? 'Ein Einsatz von dir ist erfasst' : `${mo.length} Einsätze von dir sind erfasst`}.</b> Stimmt alles? Dann bestätigen, danach gibt der Sportchef frei.` : 'Hier trägst du deine Einsätze ein und bestätigst sie mit «Stimmt». Danach gibt der Sportchef frei.', mo.length ? [stKnopf('entMehr', 'Stimmt, alle bestätigen', 1, `data-v="bestaetigt" data-ids="${mo.map(r => r.z.id).join(',')}"`)] : [], mo.length));
-  } else {
-    const tabs = [['', 'Alle', rel.length, chf0(sum(rel))]].concat(KS.map(k => { const l = rel.filter(r => r.st === k); return [k, ENT_ST[k][0], l.length, `${chf0(sum(l))} · ${ST_WER[k]}`]; }));
-    const nb = rel.filter(r => r.st === 'bestaetigt').length;   // keine Mehrfachauswahl: jeder Einsatz wird einzeln entschieden
-    const bar = stBar(lt && nb ? `<b>${nb} ${nb === 1 ? 'Einsatz wartet' : 'Einsätze warten'} auf deine Freigabe.</b> «Freigeben» in der Zeile.` : 'Den nächsten Schritt machst du pro Einsatz mit dem Knopf in der Zeile.', []);
-    kopf = fp ? entPersonKopf(s, hj, fp) : (ft ? teamStatusKopf(s, hj, ft, 'er') : '') + stTabs('erTab', tabs) + bar;   // Person: nur ihr Statusbalken, ohne Reiter und Leiste
   }
   const teams = D.teams.filter(t => s.zuordnungen.some(z => z.teamId === t.id && scOk(t.id))).sort((a, b) => num(a.pos) - num(b.pos));
   const tbRechts = `${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Spalten Betrag manuell, Korrektur und Bemerkung ein- oder ausblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}`;
   const tb = fp ? `<div class="toolbar"><span class="sp"></span>${tbRechts}</div>` : `<div class="toolbar">${ft && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
-    ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}<span class="sp"></span>
+    ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}${trainer || ft ? '' : `<select data-qs="erGrp" aria-label="Gruppierung"><option value="">Nicht gruppiert</option><option value="team" ${ui.q.erGrp === 'team' ? 'selected' : ''}>Nach Team gruppiert</option></select>`}<span class="sp"></span>
     ${tbRechts}</div>`;
+  if (!trainer) {
+    /* Sportchef/Admin: EINE Liste, eine Zeile pro Person mit Runden-Fortschritt (tiefster Stand ihrer Funktionen).
+       ▸ klappt die Funktionen zum Erfassen auf. Kacheln oben zählen Personen und filtern. Bewusst keine Mehrfachauswahl. */
+    const pm = new Map(); alle.forEach(r => { if (!pm.has(r.z.personId)) pm.set(r.z.personId, []); pm.get(r.z.personId).push(r); });
+    const mk = (pid, l, key = pid) => { const rl = l.filter(r => r.rel);
+      l.sort((a, b) => num(idx.t[a.z.teamId]?.pos) - num(idx.t[b.z.teamId]?.pos) || String(a.z.rolle || fname(a.z.funktionId)).localeCompare(String(b.z.rolle || fname(b.z.funktionId)), 'de'));
+      return {pid, key, p: idx.p[pid], l, rl, ps: rl.length ? KS[Math.min(...rl.map(r => KS.indexOf(r.st)))] : '', betrag: sum(rl), teams: [...new Set(l.map(r => r.z.teamId))]}; };
+    const nachName = (a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de');
+    const pers = [...pm.entries()].map(([pid, l]) => mk(pid, l)).filter(x => x.rl.length || ft || fp).sort(nachName);
+    const grpT = !ft && !fp && ui.q.erGrp === 'team';   // Auswahl: nach Team gruppiert (Person mit mehreren Teams steht in jedem Team)
+    const pRel = pers.filter(x => x.ps), psum = l => l.reduce((a, x) => a + x.betrag, 0);
+    const tabs = [['', 'Alle', pRel.length, chf0(psum(pRel))]].concat(KS.map(k => { const l = pRel.filter(x => x.ps === k); return [k, ENT_ST[k][0], l.length, `${chf0(psum(l))} · ${ST_WER[k]}`]; }));
+    const zeigen = pers.filter(x => !tab || x.ps === tab), nb = pRel.filter(x => x.ps === 'bestaetigt').length;
+    const bar = stBar(lt && nb ? `<b>${nb} ${nb === 1 ? 'Person wartet' : 'Personen warten'} auf deine Freigabe.</b> «Prüfen» öffnet die Funktionen, freigegeben wird dort.` : 'Zeile antippen zeigt die Funktionen der Person zum Erfassen. Den nächsten Schritt machst du pro Person mit dem Knopf rechts.', []);
+    const kopfP = fp ? entPersonKopf(s, hj, fp) : (ft ? teamStatusKopf(s, hj, ft, 'er') : '') + stTabs('erTab', tabs) + bar;
+    const auf = x => ui.erAuf?.[x.key] ?? (!!ft || !!fp);
+    const ids = (x, k) => x.rl.filter(r => r.st === k).map(r => r.z.id).join(',');
+    const knopf = x => { if (ro || !x.ps) return '';   // Übersicht: keine Freigabe, nur Details öffnen
+      const k = x.ps === 'fehlt' ? 'Erfassen' : lt && ['erfasst', 'bestaetigt'].includes(x.ps) ? 'Prüfen' : '';
+      return k && !auf(x) ? stKnopf('erAuf', k, x.ps === 'bestaetigt', `data-id="${x.key}"`, 1) : x.ps === 'freigegeben' && zl ? stKnopf('go', 'Zahlungslauf ›', 0, 'data-v="zahlungslauf"', 1) : ''; };
+    const detailKn = x => { if (ro || !lt || !x.ps) return '';   // Entscheid erst in den Details der Person
+      const k = [];
+      if (x.rl.some(r => ['erfasst', 'bestaetigt'].includes(r.st))) k.push(stKnopf('entMehr', 'Freigeben', 1, `data-v="freigegeben" data-ids="${[ids(x, 'erfasst'), ids(x, 'bestaetigt')].filter(Boolean).join(',')}"`, 1));
+      if (x.ps === 'erfasst') k.push(stKnopf('entMehr', 'Bestätigen', 0, `data-v="bestaetigt" data-ids="${ids(x, 'erfasst')}"`, 1));
+      if (['bestaetigt', 'freigegeben'].includes(x.ps)) k.push(stKnopf('entMehr', `‹ zurück auf «${x.ps === 'freigegeben' ? 'bestätigt' : 'erfasst'}»`, 0, `data-v="zurueck" data-ids="${ids(x, x.ps)}"`, 1));
+      return k.length ? `<div class="entpakt"><span class="entpsub">${x.ps === 'fehlt' ? '' : `${esc(pname(x.p))}: alles geprüft?`}</span>${k.join('')}</div>` : ''; };
+    const fnZeile = r => `<tr><td data-l="">${esc(r.z.rolle || fname(r.z.funktionId))} <span class="muted">· ${ft ? esc(tname(r.z.teamId)) : `<a data-act="erTeamOpen" data-id="${r.z.teamId}" style="cursor:pointer">${esc(tname(r.z.teamId))}</a>`}</span>${jsBadge(r.p, s, r.z)}</td><td>${erfZelle(r)}</td><td class="n"><b data-istcell="${r.z.id}">${chf0(r.betrag)}</b></td>`
+      + `<td>${r.st ? `<span class="tag ${ENT_ST[r.st][1]}">${esc(r.st === 'fehlt' && art(r.z) === 'pauschal' ? 'Pauschale offen' : ENT_ST[r.st][0])}</span>` : '<span class="muted">nichts geplant</span>'}</td>`
+      + (kor ? `<td>${lt ? inp(r, 'manuell', 85) : esc(r.e.manuell ?? '')}</td><td>${lt ? inp(r, 'korrektur', 75) : esc(r.e.korrektur ?? '')}</td><td>${inp(r, 'bemerkung', 130, 'text')}</td>` : '') + '</tr>';
+    const zeile = x => { const o = auf(x), n = x.l.length;
+      return `<tr class="entp${o ? ' auf' : ''}"><td class="entpchev"><button type="button" class="entpbtn" data-act="erAuf" data-id="${x.key}" aria-expanded="${o}" aria-label="Funktionen ${o ? 'zuklappen' : 'zeigen'}">${o ? '▾' : '▸'}</button></td>`
+        + `<td data-l=""><a data-act="erAuf" data-id="${x.key}" style="cursor:pointer"><b>${esc(pname(x.p))}</b></a><div class="entpsub">${n} ${n === 1 ? 'Funktion' : 'Funktionen'}${grpT ? '' : ` · ${esc(x.teams.map(tname).join(', '))}`}</div></td>`
+        + `<td>${x.ps ? entRunden(x.ps) : ''}</td>`
+        + `<td>${x.ps ? `<span style="color:${ST_FARBE[x.ps]};font-weight:600">${esc(ENT_ST[x.ps][0])}</span><div class="entpsub">${esc(ST_WER[x.ps])}</div>` : '<span class="muted">nichts geplant</span>'}</td>`
+        + `<td class="n"><b data-istp="${x.key}">${chf0(x.betrag)}</b></td><td class="n">${knopf(x)}</td></tr>`
+        + (o ? `<tr class="entpfn"><td class="entpchev"></td><td colspan="5" data-l=""><div class="entpbox"><table><thead><tr><th>Funktion</th><th>Erfassung</th><th class="n">CHF</th><th>Status</th>${kor ? '<th>Betrag manuell</th><th>Korrektur ±</th><th>Bemerkung</th>' : ''}</tr></thead><tbody>${x.l.map(fnZeile).join('')}</tbody></table>${detailKn(x)}</div></td></tr>` : ''); };
+    let body = '';
+    if (grpT) {
+      const tm = new Map(); alle.filter(r => r.rel).forEach(r => { const k = r.z.teamId + '|' + r.z.personId; if (!tm.has(k)) tm.set(k, []); tm.get(k).push(r); });
+      const g = new Map(); [...tm.entries()].forEach(([k, l]) => { const [tid, pid] = k.split('|'), x = mk(pid, l, pid + '@' + tid); if (tab && x.ps !== tab) return; if (!g.has(tid)) g.set(tid, []); g.get(tid).push(x); });
+      body = [...g.keys()].sort((a, b) => num(idx.t[a]?.pos) - num(idx.t[b]?.pos)).map(tid => { const l = g.get(tid).sort(nachName);
+        return `<tr class="tgrp"><td colspan="6" data-l=""><a data-act="erTeamOpen" data-id="${tid}" style="cursor:pointer"><b>${esc(tname(tid))}</b></a> <span class="muted">· ${l.length} ${l.length === 1 ? 'Person' : 'Personen'} · CHF ${chf0(psum(l))}</span></td></tr>` + l.map(zeile).join(''); }).join('');
+    } else body = zeigen.map(zeile).join('');
+    return pageTop('Entschädigung', true, true) + kopfP + `<div class="card">${tb}<div class="tw"><table class="entpt"><thead><tr><th class="entpchev"></th><th>Person</th><th>Fortschritt</th><th>Stand</th><th class="n">CHF</th><th></th></tr></thead>`
+      + `<tbody>${body || `<tr><td colspan="6" class="empty">${tab ? 'Niemand in diesem Status' : 'Keine Einträge'}</td></tr>`}</tbody>`
+      + `<tfoot><tr><td class="entpchev"></td><td><b>${zeigen.length} ${zeigen.length === 1 ? 'Person' : 'Personen'}</b></td><td></td><td></td><td class="n"><b>${chf0(psum(zeigen))}</b></td><td></td></tr></tfoot></table></div>
+      <p class="hint">Eine Zeile pro Person. Die Runden zeigen, wo sie steht (der tiefste Stand ihrer Funktionen). ▸ klappt ihre Funktionen auf: Einheiten kommen aus dem NDS-Import, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach bestätigt die Person («Stimmt»), der Sportchef gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».</p></div>`;
+  }
   return pageTop(trainer ? 'Meine Einsätze' : 'Entschädigung', true, true) + kopf + `<div class="card">${tb}${table('ent', cols, sicht, {sort: {key: trainer ? 'f' : 'p'}, group,
       foot: {[trainer || fp ? 'f' : 'p']: `${sicht.length} ${sicht.length === 1 ? 'Funktion' : 'Funktionen'}`, b: chf0(sum(sicht))}})}
     <p class="hint">${trainer ? 'Einheiten kommen meist aus der NDS. Prüfe die Zahl und drücke «Stimmt». Stimmt etwas nicht? Melde dich beim Sportchef.'
@@ -3984,6 +4029,11 @@ async function entAktion(zids, ziel){
   toast(`${ok.length === 1 ? pname(idx.p[ok[0].personId]) : ok.length + ' Einsätze'}: ${ziel === 'zurueck' ? 'eine Stufe zurück' : ziel === 'bestaetigt' ? 'bestätigt' : 'freigegeben'}`);
 }
 const entTeamAktion = (tid, v) => { const s = S(), hj = ui.hj; entAktion(s.zuordnungen.filter(z => z.teamId === tid && entRelevant(s, hj, z) && (spLeitung() || z.personId === src?.personId)).map(z => z.id), v); };
+/* Runden-Fortschritt: ein Kreis pro Stufe, erledigte mit ✓, aktuelle gefüllt; rot umrandet, wenn noch etwas fehlt */
+const stRunden = (stufen, st, label) => { const i = stufen.indexOf(st), fertig = i === stufen.length - 1;
+  return `<span class="rnd" title="${esc(label || '')}">${stufen.map((k, n) => { const done = fertig || i > n, cur = i === n && !fertig, c = ST_FARBE[k];
+    return `<i style="${done || cur ? `background:${c};border-color:${c}` : i < 0 && n === 0 ? `border-color:${ST_FARBE.fehlt}` : ''}">${done ? '✓' : ''}</i>${n < stufen.length - 1 ? `<u style="${done ? `background:${c}` : ''}"></u>` : ''}`; }).join('')}</span>`; };
+const entRunden = ps => stRunden(ENT_STUFEN, ps, ENT_ST[ps]?.[0]);
 const entZelle = (st, z) => stZelle(ENT_STUFEN, st, st === 'fehlt' && z && art(z) === 'pauschal' ? 'Pauschale offen' : ENT_ST[st][0], ENT_ST[st][1]);
 /* Knopf für den nächsten Schritt einer Zeile */
 function entNaechst(r){
@@ -6465,8 +6515,9 @@ document.addEventListener('click', e => {
     azSelLeer: () => { azSel().clear(); render(); },
     abGo: () => { const v = el.dataset.v; if (!v) return; if (v === 'erfassung') { ui.q.erTeam = ''; ui.q.erArt = ''; ui.q.er = ''; ui.erListe = 0; ui.erTab = el.dataset.tab || ''; } if (v === 'spesen') { ui.spTeam = ''; ui.spTab = el.dataset.tab || ''; } ui.view = v; render(); window.scrollTo(0, 0); },
     erPersonOpen: () => { ui.q.erPerson = id; ui.q.erTeam = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
-    erTeamOpen: () => { ui.q.erTeam = id; ui.q.erPerson = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
-    erAlle: () => { ui.q.erTeam = ''; ui.q.erPerson = ''; ui.q.erArt = ''; ui.erListe = 0; render(); },
+    erTeamOpen: () => { ui.erAuf = {}; ui.q.erTeam = id; ui.q.erPerson = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
+    erAlle: () => { ui.q.erTeam = ''; ui.q.erPerson = ''; ui.q.erArt = ''; ui.erListe = 0; ui.erAuf = {}; render(); },
+    erAuf: () => { const cur = ui.erAuf?.[id] ?? (!!ui.q.erTeam || !!ui.q.erPerson); (ui.erAuf ||= {})[id] = !cur; render(); },
     erListe: () => { ui.erListe = 1; render(); },
     zlMarkieren: () => zlMarkieren(),
     zlRueck: () => zlRueck(id),
@@ -6591,6 +6642,7 @@ document.addEventListener('change', e => {
     if (hatteSt) { render(); toast('Geändert: Status zurück auf «erfasst», braucht wieder Bestätigung und Freigabe'); return; }
     if (zz && entSt(s, ehj, zz) !== stVor) { render(); return; }
     const z = s.zuordnungen.find(z => z.id === zid); const c = document.querySelector(`[data-istcell="${zid}"]`); if (c) c.textContent = chf0(ist(s, z, ehj));
+    if (z) document.querySelectorAll(`[data-istp="${z.personId}"],[data-istp="${z.personId}@${z.teamId}"]`).forEach(pc => { const nurT = pc.dataset.istp.includes('@') ? z.teamId : ui.q.erTeam; pc.textContent = chf0(s.zuordnungen.filter(y => y.personId === z.personId && (!nurT || y.teamId === nurT) && entRelevant(s, ehj, y)).reduce((a, y) => a + ist(s, y, ehj), 0)); });
     const t = $('#erTotal'); if (t) t.textContent = chf(s.zuordnungen.reduce((a, z) => a + ist(s, z, ui.hj), 0));
     return;
   }
