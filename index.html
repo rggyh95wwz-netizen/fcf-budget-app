@@ -94,6 +94,7 @@ tfoot td{font-weight:700;background:var(--panel2);position:sticky;bottom:0}
 table.fix1 tbody td:first-child,table.fix1 tfoot td:first-child{position:sticky;left:0;background:var(--panel);z-index:1;box-shadow:1px 0 0 var(--line)}table.fix1 tfoot td:first-child{background:var(--panel2);z-index:2}table.fix1 thead th:first-child{left:0;z-index:3;box-shadow:1px 0 0 var(--line)}table.fix1 tr:hover td:first-child{background:color-mix(in srgb,var(--panel2) 60%,var(--panel))}
 td input[type=number]{width:80px;padding:3px 6px}
 td input[type=text]{width:150px;padding:3px 6px}
+.anwb{display:inline-block;width:90px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle;margin-right:8px}.anwb i{display:block;height:100%;border-radius:4px}
 .azcb{width:16px;height:16px;vertical-align:-3px;margin:0 4px 0 0;cursor:pointer}tr.azsel td,table.fix1 tr.azsel td:first-child{background:var(--accentSoft)}.azselinfo{display:inline-flex;gap:8px;align-items:center;font-size:13px}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
 .tag.ein{background:#e8efff;color:#2b55b8;border-color:#cdd9fb}.tag.pau{background:var(--okSoft);color:var(--ok);border-color:transparent}.tag.eins{background:var(--warnSoft);color:var(--warn);border-color:transparent}
@@ -1270,6 +1271,46 @@ function bars(items, legend){
   const max = Math.max(1, ...items.map(i => Math.max(i.a, i.b || 0)));
   return (legend ? `<div class="legend"><span><i style="background:var(--bar1);opacity:.22"></i>${legend[0]}</span><span><i style="background:var(--bar1)"></i>${legend[1]}</span></div>` : '') +
     `<div class="bars">` + items.map(i => `<div class="row"><div class="lbl" title="${esc(i.l)}">${esc(i.l)}</div><div class="track"><div class="b b1" style="width:${i.a / max * 100}%"></div>${i.b !== undefined ? `<div class="b b2" style="width:${i.b / max * 100}%"></div>` : ''}</div><div class="val">${i.t ?? chf0(i.a)}</div></div>`).join('') + `</div>`;
+}
+
+/* Auswertung Anwesenheit: pro Team und pro Spieler in Prozent der Einheiten des Kurses (aus dem NDS-Import) */
+function anwAuswertung(s){
+  if (src?.kind !== 'sb') return '<div class="card"><p class="muted">Nur mit der Online-Datenbank.</p></div>';
+  if (!ui.anw || ui.anw.sid !== s.id) { anwLaden(s.id); return '<div class="card"><p class="muted">Lade Anwesenheit …</p></div>'; }
+  if (ui.anw.laedt) return '<div class="card"><p class="muted">Lade Anwesenheit …</p></div>';
+  if (ui.anw.fehler) return `<div class="card"><p class="neg">Anwesenheit nicht geladen: ${esc(ui.anw.fehler)}</p><p class="hint">Fehlt die Tabelle noch? Dann einmal <b>supabase/anwesenheit.sql</b> im Supabase SQL Editor ausführen.</p></div>`;
+  const per = ['H1', 'H2', 'Jahr'].includes(ui.q.anwPer) ? ui.q.anwPer : 'H1', pc = (a, b) => b ? Math.round(a / b * 100) : null;
+  const sp = new Map();
+  ui.anw.rows.filter(r => per === 'Jahr' || r.halbjahr === per).filter(r => scOk(r.teamId)).forEach(r => {
+    const k = `${r.teamId}|${r.nachname}|${r.vorname}`, o = sp.get(k) || {teamId: r.teamId, nachname: r.nachname, vorname: r.vorname, an: 0, eh: 0, kurse: new Set()};
+    o.an += num(r.anwesend); o.eh += num(r.einheiten); o.kurse.add(r.kurs); sp.set(k, o); });
+  const spieler = [...sp.values()].map(o => ({...o, p: pc(o.an, o.eh)}));
+  const teams = [...new Set(spieler.map(o => o.teamId))].map(tid => { const l = spieler.filter(o => o.teamId === tid), an = l.reduce((a, o) => a + o.an, 0), eh = l.reduce((a, o) => a + o.eh, 0);
+    return {tid, t: idx.t[tid] || {name: tid}, n: l.length, kurse: [...new Set(l.flatMap(o => [...o.kurse]))], eh: Math.max(0, ...l.map(o => o.eh)), p: pc(an, eh), u50: l.filter(o => o.p !== null && o.p < 50).length, ue80: l.filter(o => o.p !== null && o.p >= 80).length}; })
+    .sort((a, b) => num(a.t.pos) - num(b.t.pos));
+  const ft = teams.some(t => t.tid === ui.q.anwTeam) ? ui.q.anwTeam : '';
+  const farbe = p => p === null ? 'var(--muted)' : p >= 80 ? '#2f9e6e' : p >= 50 ? '#d99a1e' : 'var(--accent)';
+  const balken = p => p === null ? '<span class="muted">–</span>' : `<span class="anwb"><i style="width:${p}%;background:${farbe(p)}"></i></span><b style="color:${farbe(p)}">${p} %</b>`;
+  const perSel = `<select data-qs="anwPer">${[['H1', '1. Halbjahr (Vorrunde)'], ['H2', '2. Halbjahr (Rückrunde)'], ['Jahr', 'Ganze Saison']].map(([k, l]) => `<option value="${k}" ${per === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const teamSel = `<select data-qs="anwTeam"><option value="">Alle Teams</option>${teams.map(t => `<option value="${esc(t.tid)}" ${ft === t.tid ? 'selected' : ''}>${esc(t.t.name)}</option>`).join('')}</select>`;
+  if (!teams.length) return `<div class="card"><h2>Anwesenheit pro Spieler</h2><div class="toolbar">${perSel}</div><p class="hint">Noch keine Daten für diese Auswahl. Die Anwesenheit kommt aus dem NDS-Import unter Entschädigung (Anwesenheitslisten als Excel). Ein Import nach dem 4.12.2026 speichert pro Teilnehmer/-in, wie oft sie oder er da war.</p></div>`;
+  const alleN = spieler.length, alleP = pc(spieler.reduce((a, o) => a + o.an, 0), spieler.reduce((a, o) => a + o.eh, 0));
+  const kpi = (l, v, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const kpis = `<div class="kpis">${kpi('Ø Anwesenheit', alleP === null ? '–' : alleP + ' %', `${teams.length} ${teams.length === 1 ? 'Team' : 'Teams'} mit NDS-Import`)}${kpi('Spielerinnen und Spieler', alleN, 'in den NDS-Kursen')}${kpi('ab 80 %', spieler.filter(o => o.p >= 80).length, 'sehr regelmässig')}${kpi('unter 50 %', spieler.filter(o => o.p !== null && o.p < 50).length, 'selten da')}</div>`;
+  const tTab = table('stanwt', [
+    {key: 't', label: 'Team', v: r => r.t.name, h: r => `<a data-act="anwTeam" data-id="${esc(r.tid)}" style="cursor:pointer"><b>${esc(r.t.name)}</b></a><br><small class="muted">NDS ${esc(r.kurse.join(', '))}</small>`},
+    {key: 'n', label: 'Spieler', n: 1}, {key: 'eh', label: 'Einheiten', n: 1},
+    {key: 'p', label: 'Ø Anwesenheit', v: r => r.p ?? -1, h: r => balken(r.p)},
+    {key: 'ue80', label: 'ab 80 %', n: 1}, {key: 'u50', label: 'unter 50 %', n: 1, h: r => r.u50 ? `<span class="neg">${r.u50}</span>` : '0'}], teams);
+  const sl = spieler.filter(o => !ft || o.teamId === ft);
+  const sTab = table('stanws', [
+    {key: 'name', label: 'Spieler/in', v: r => `${r.nachname} ${r.vorname}`, h: r => `${esc(r.vorname)} <b>${esc(r.nachname)}</b>`},
+    {key: 'an', label: 'Anwesend', n: 1}, {key: 'eh', label: 'Einheiten', n: 1},
+    {key: 'p', label: 'Anwesenheit', v: r => r.p ?? -1, h: r => balken(r.p)}], sl,
+    {sort: {key: 'p', dir: 'desc'}, ...(ft ? {} : {group: {key: r => r.teamId, order: k => num(idx.t[k]?.pos), head: (k, l) => `<b>${esc(idx.t[k]?.name || k)}</b> <span class="muted">· ${l.length} Spieler · Ø ${teams.find(t => t.tid === k)?.p ?? '–'} %</span>`}})});
+  return `<div class="card"><h2>Anwesenheit pro Team</h2><div class="toolbar">${perSel}<span class="muted">Anteil der Einheiten des Kurses, an denen jemand da war</span></div>${kpis}${tTab}</div>
+    <div class="card"><h2>Anwesenheit pro Spieler${ft ? ' · ' + esc(idx.t[ft]?.name || ft) : ''}</h2><div class="toolbar">${teamSel}</div>${sTab}
+    <p class="hint">Anwesenheit = Anzahl Einheiten mit Eintrag in der NDS-Anwesenheitsliste geteilt durch alle durchgeführten Einheiten des Kurses im Halbjahr (Training und Wettkampf, mindestens jemand anwesend). Wer später ins Team kam, hat dadurch einen tieferen Wert. Ein neuer NDS-Import ersetzt die Werte des Kurses.</p></div>`;
 }
 
 /* Auswertung J+S: Budget (Einsätze und CHF) gegen die Teilnehmer-Einsätze aus dem NDS-Import.
@@ -3053,7 +3094,9 @@ const HILFE = [
     'Die weiteren Reiter: Teams, Bereiche und Personen (Budget und Ist pro Team, nach Bereich und Abrechnungsart, Top-Jahresbudgets), Trainer-Kennzahlen (J+S-Status der Trainer und Diplome, wer bald einen Wiederholungskurs braucht) und Saisonvergleich.',
     'Reiter «J+S»: die J+S-Beiträge pro Team, Budget gegen NDS. Oben 1. Halbjahr, 2. Halbjahr oder die ganze Saison wählen. Pro Team stehen Teilnehmende, Einheiten, Einsätze pro Teilnehmer, Einsätze total und CHF, jeweils NDS gegen Budget, dazu Abweichung und Erfüllung in Prozent. Oben die Summen, unten ein Balken pro Team.',
     'So rechnet der Reiter J+S: Budget-Einsätze = J+S-Budget des Teams geteilt durch den CHF-Satz (Parameter der Budget-Matrix, z. B. 1.95), also Faktor × Spieler × Einheiten. Fürs Halbjahr zählt das halbe Jahresbudget. Ist = alle Anwesenheiten der Teilnehmenden aus den NDS-Anwesenheitslisten mal CHF-Satz. Verglichen wird nur bei Teams mit NDS-Import.',
-    'Die Ist-Zahlen kommen aus dem NDS-Import unter Entschädigung: Der Import zählt neben den Leitern auch die Teilnehmenden (nur Summen pro Kurs, keine Namen). Ein neuer Import desselben Kurses und Halbjahrs ersetzt die Werte. Teams ohne Import zeigen «kein NDS-Import».']],
+    'Die Ist-Zahlen kommen aus dem NDS-Import unter Entschädigung: Der Import zählt neben den Leitern auch die Teilnehmenden. Ein neuer Import desselben Kurses und Halbjahrs ersetzt die Werte. Teams ohne Import zeigen «kein NDS-Import».',
+    'Reiter «Anwesenheit»: wie regelmässig die Spielerinnen und Spieler der NDS-Teams da sind, in Prozent. Oben pro Team die durchschnittliche Anwesenheit, wie viele ab 80 % und wie viele unter 50 % sind. Ein Klick auf ein Team zeigt darunter nur dessen Spieler, sonst stehen alle nach Team gruppiert, die regelmässigsten zuoberst. Grün ab 80 %, orange ab 50 %, rot darunter.',
+    'Anwesenheit = Einheiten mit Eintrag in der NDS-Anwesenheitsliste geteilt durch alle durchgeführten Einheiten des Kurses (Training und Wettkampf). Wer später ins Team kam, hat dadurch einen tieferen Wert. Gespeichert werden pro Kurs und Halbjahr nur Name, Vorname und die zwei Zahlen, keine Geburtsdaten. Die Auswertung sieht nur die Sportleitung.']],
   ['teamseite', '▣', 'Team-Seite', 'teamseite', 'Alles zu einem Team auf einer Seite', [
     'Oben das Team wählen (▾ oder ‹ ›). Rechts gibt es drei Ansichten: Übersicht, 1. HJ erfassen und 2. HJ erfassen.',
     'Übersicht: alles zur Saison auf einen Blick. Oben Teambudget, Betreuung (Personen gegenüber Budget), Ist bisher mit Rest und Staff. Links der Staff mit Abrechnungsart, Menge × Ansatz, Budget, Ist pro Halbjahr und Rest. Rechts das Teambudget pro Position mit Berechnung, Budget, Ist und Rest, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
@@ -3145,7 +3188,7 @@ const HILFE = [
     'Spalte «Erfassung»: Bei Einheiten und Einsätzen steht ein Eingabefeld mit Ansatz und Budget. Bei Pauschalen steht der Knopf «✓ Pauschale … bestätigen». Damit ist die Pauschale erfasst und gleich bestätigt, es braucht nur noch die Freigabe. ↺ nimmt die Bestätigung zurück. Jede Pauschale wird einzeln bestätigt.',
     '«Korrekturen» blendet die Spalten Betrag manuell, Korrektur und Bemerkung ein. Im Team erscheinen sie von selbst, wenn dort schon etwas eingetragen ist.',
     'Wer nach dem Bestätigen oder Freigeben einen Wert ändert, setzt den Status zurück auf «erfasst». Trainer können freigegebene Zeilen nicht mehr ändern.',
-    '«NDS-Import» liest die Anwesenheitslisten aus der NDS (Excel, mehrere Dateien auf einmal) und füllt die Einheiten der Leiter automatisch. Gezählt werden nur Daten im gewählten Halbjahr, jede Anwesenheit (Training oder Wettkampf) ist eine Einheit. Zusätzlich zählt der Import die Anwesenheiten der Teilnehmenden pro Kurs (nur Summen, keine Namen) für den Reiter J+S unter Auswertungen.',
+    '«NDS-Import» liest die Anwesenheitslisten aus der NDS (Excel, mehrere Dateien auf einmal) und füllt die Einheiten der Leiter automatisch. Gezählt werden nur Daten im gewählten Halbjahr, jede Anwesenheit (Training oder Wettkampf) ist eine Einheit. Zusätzlich zählt der Import die Anwesenheiten der Teilnehmenden für die Reiter J+S und Anwesenheit unter Auswertungen.',
     'Aushilfe: Leitet jemand Trainings in einem Team, in dem er keine Zuordnung hat (z. B. ein Training bei den FF17), schlägt der Import «＋ als Aushilfe in … anlegen» vor. Dann entsteht dort eine Zuordnung «Aushilfe» mit Budget 0 und seinem gewohnten Ansatz. Die Kosten gehen auf das Team, in dem er ausgeholfen hat, ausbezahlt wird mit seinem normalen Beleg. Im Team sieht man die Abweichung zum Budget.']],
   ['auszahlung', '📄', 'Dokumente', 'auszahlung', 'Belege, Listen, Lohnausweise und ZIP pro Halbjahr', [
     'Pro Person der Betrag des Halbjahrs, aufgeteilt in Lohn und Spesen, mit AHV-Abzug, wenn die Freigrenze überschritten ist.',
@@ -4718,7 +4761,7 @@ function bxDialog(){
 }
 
 V.statistik = () => {
-  const s = S(); const tabs = {budget: 'Budget Teams', teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', js: 'J+S', saisons: 'Saisonvergleich'};
+  const s = S(); const tabs = {budget: 'Budget Teams', teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', js: 'J+S', anw: 'Anwesenheit', saisons: 'Saisonvergleich'};
   let body = '';
   if (!tabs[ui.stat]) ui.stat = 'budget';
   if (ui.stat === 'budget') body = V.teambudget();
@@ -4742,6 +4785,7 @@ V.statistik = () => {
         {key: 'b', label: 'Budget', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)},
         {key: 'ahv', label: 'AHV-pflichtig', v: r => r.ahv ? 'ja' : 'nein'}], rows, {sort: {key: 'b', dir: 'desc'}})}</div>`;
   } else if (ui.stat === 'js') body = jsAuswertung(s);
+  else if (ui.stat === 'anw') body = anwAuswertung(s);
   else if (ui.stat === 'trainer') {
     const tz = s.zuordnungen.filter(z => art(z) === 'einheiten');
     const js = tz.filter(z => jsAuto() ? num(z.js) > 0 : num(z.js) >= 10).length;
@@ -6220,6 +6264,25 @@ function jsIst(s, tid, per){
   hjs.forEach(h => { const x = {tn: 0, n: 0, eh: 0}; Object.keys(e).forEach(k => { const m = k.match(/^nds:(H[12]):(.+):(tn|n|eh)$/); if (!m || m[1] !== h) return; x[m[3]] += num(e[k]); o.da = true; if (!o.kurse.includes(m[2])) o.kurse.push(m[2]); }); o.tn += x.tn; o.eh += x.eh; o.n = Math.max(o.n, x.n); });
   return o;
 }
+/* Anwesenheit pro Spieler (Tabelle anwesenheit): ein neuer Import eines Kurses ersetzt dessen Zeilen im Halbjahr */
+async function anwSpeichern(sid, hj, js){
+  if (src?.kind !== 'sb') return;
+  try {
+    for (const j of js.filter(j => j.kt)) {
+      const q = `anwesenheit?saisonId=eq.${encodeURIComponent(sid)}&halbjahr=eq.${hj}&kurs=eq.${encodeURIComponent(j.kurs)}`;
+      await sb(q, {method: 'DELETE'});
+      const rows = [...new Map(j.liste.filter(x => x.nachname).map(x => [x.nachname + '|' + x.vorname, {saisonId: sid, halbjahr: hj, kurs: j.kurs, teamId: j.kt.id, nachname: x.nachname, vorname: x.vorname, anwesend: x.anwesend, einheiten: j.eh}])).values()];
+      if (rows.length) await sb('anwesenheit', {method: 'POST', body: JSON.stringify(rows), headers: {Prefer: 'return=minimal'}});
+    }
+    ui.anw = null; toast('Anwesenheit pro Spieler gespeichert');
+  } catch(e) { toast(/anwesenheit|relation|schema cache/i.test(e.message) ? 'Anwesenheit pro Spieler: Die Tabelle fehlt noch (supabase/anwesenheit.sql ausführen)' : 'Anwesenheit nicht gespeichert: ' + e.message); }
+}
+async function anwLaden(sid){
+  ui.anw = {sid, laedt: true};
+  try { ui.anw = {sid, rows: await sb(`anwesenheit?select=*&saisonId=eq.${encodeURIComponent(sid)}`)}; }
+  catch(e) { ui.anw = {sid, fehler: e.message}; }
+  if (ui.view === 'statistik' && ui.stat === 'anw') render();
+}
 function ndsAssign(list, ziel, info = '', nachOk){
   const s = S();
   const byNorm = {}; D.personen.forEach(p => { byNorm[norm(pname(p))] = p; });
@@ -6318,7 +6381,8 @@ async function ndsXlsx(files){
     if (ti > 0) {
       const tr = []; for (let i = ti + 1; i < rows.length; i++) { const r = rows[i]; if (lab(r) && !/^\d+$/.test(lab(r))) break; if (String(r[1] ?? '').trim()) tr.push(r); }
       const akt = new Set(rows.slice(li + 1).flatMap(r => da(r)));
-      js.push({kurs, kt: ndsTeam(kurs), tn: tr.reduce((t, r) => t + da(r).length, 0), n: tr.filter(r => da(r).length).length, eh: akt.size});
+      js.push({kurs, kt: ndsTeam(kurs), tn: tr.reduce((t, r) => t + da(r).length, 0), n: tr.filter(r => da(r).length).length, eh: akt.size,
+        liste: tr.map(r => ({nachname: String(r[1] ?? '').trim(), vorname: String(r[2] ?? '').trim(), anwesend: da(r).length}))});
     }
     for (let i = li + 1; i < rows.length; i++) {
       const r = rows[i]; if (/^teilnehmer/i.test(lab(r))) break;
@@ -6329,7 +6393,7 @@ async function ndsXlsx(files){
     }
   }
   const info = `<p class="hint">${files.length === 1 ? 'Kurs' : 'Kurse'} ${esc(kurse.join(', '))} · Ziel: ${HJ[ui.hj]}, ${esc(s.name)} · gezählt werden Daten vom ${von.split('-').reverse().join('.')} bis ${bis.split('-').reverse().join('.')}${ausser ? ` (${ausser} Daten ausserhalb ignoriert)` : ''}. Jede Anwesenheit eines Leiters (Training oder Wettkampf) = 1 Einheit.</p>${js.length ? `<p class="hint">J+S-Teilnehmer (für die Auswertung J+S): ${js.map(j => `${esc(j.kurs)}${j.kt ? ` → ${esc(j.kt.name)}` : ' → <b class="neg">kein Team gefunden</b>'}: ${j.n} Teilnehmende, ${j.tn} Einsätze in ${j.eh} Einheiten`).join(' · ')}</p>` : ''}`;
-  ndsAssign(list, 'set', info, () => js.forEach(j => { if (!j.kt) return; const e = s.teamEckdaten[j.kt.id] ||= {}, k = `nds:${hj}:${ndsKurs(j.kurs)}:`; e[k + 'tn'] = j.tn; e[k + 'n'] = j.n; e[k + 'eh'] = j.eh; }));
+  ndsAssign(list, 'set', info, () => js.forEach(j => { if (!j.kt) return; const e = s.teamEckdaten[j.kt.id] ||= {}, k = `nds:${hj}:${ndsKurs(j.kurs)}:`; e[k + 'tn'] = j.tn; e[k + 'n'] = j.n; e[k + 'eh'] = j.eh; }) || anwSpeichern(s.id, hj, js));
 }
 
 /* ---------- Beleg ---------- */
@@ -6614,6 +6678,7 @@ document.addEventListener('click', e => {
     goIban: () => { ui.view = 'personen'; ui.q.peIban = true; render(); window.scrollTo(0, 0); },
     sort: () => { const t = el.dataset.t, k = el.dataset.k; const cur = ui.sort[t] || {}; ui.sort[t] = {key: k, dir: cur.key === k && cur.dir !== 'desc' ? 'desc' : 'asc'}; render(); },
     stat: () => { ui.stat = el.dataset.v; render(); },
+    anwTeam: () => { ui.q.anwTeam = el.dataset.id; render(); },
     tbKat: () => { ui.tbKat = el.dataset.v; render(); window.scrollTo(0, 0); },
     profSave, meinSpesen: () => { ui.spTeam = id; ui.view = 'spesen'; render(); window.scrollTo(0, 0); },
     personEdit: () => personEdit(id), personDetail: () => personDetail(id), zuEdit: () => zuEdit(id, el.dataset.team, el.dataset.person),
