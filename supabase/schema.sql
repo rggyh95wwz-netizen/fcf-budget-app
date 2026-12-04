@@ -863,7 +863,7 @@ declare
   r jsonb := coalesce(n, o); sid text := r ->> 'saisonId'; wer text := auth.jwt() ->> 'email';
   pid text; fr boolean; anp bigint; schl text; felder text[]; k text;
 begin
-  if tg_table_name = 'team_eckdaten' and (r ->> 'feld') like 'm:%' then return null; end if;   -- interne Markierung «manuell übersteuert»
+  if tg_table_name = 'team_eckdaten' and ((r ->> 'feld') like 'm:%' or (r ->> 'feld') like 'nds:%') then return null; end if;   -- «manuell übersteuert» und J+S-Ist aus dem NDS-Import sind kein Budget
   felder := case tg_table_name when 'teambudget' then array['betrag'] when 'team_eckdaten' then array['wert']
     else array(select jsonb_object_keys(r) except select unnest(array['saisonId', 'id', 'notiz'])) end;
   schl := case tg_table_name when 'teambudget' then r ->> 'positionId' when 'team_eckdaten' then r ->> 'feld' else r ->> 'id' end;

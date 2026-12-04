@@ -1272,6 +1272,41 @@ function bars(items, legend){
     `<div class="bars">` + items.map(i => `<div class="row"><div class="lbl" title="${esc(i.l)}">${esc(i.l)}</div><div class="track"><div class="b b1" style="width:${i.a / max * 100}%"></div>${i.b !== undefined ? `<div class="b b2" style="width:${i.b / max * 100}%"></div>` : ''}</div><div class="val">${i.t ?? chf0(i.a)}</div></div>`).join('') + `</div>`;
 }
 
+/* Auswertung J+S: Budget (Einsätze und CHF) gegen die Teilnehmer-Einsätze aus dem NDS-Import.
+   Budget-Einsätze = J+S-Budget CHF ÷ CHF-Satz (= Faktor × Spieler × Einheiten). Ist CHF = Ist-Einsätze × CHF-Satz. Halbjahr = halbes Jahresbudget. */
+function jsAuswertung(s){
+  bmS = s; const satz = bmPar('jsSatz'), fak = bmPar('jsFaktor'); bmS = null;
+  const per = ['H1', 'H2', 'Jahr'].includes(ui.q.jsPer) ? ui.q.jsPer : 'H1', ant = per === 'Jahr' ? 1 : 0.5;
+  const z1 = v => (Math.round(v * 10) / 10).toLocaleString('de-CH'), z0 = v => Math.round(v).toLocaleString('de-CH');
+  const rows = D.teams.filter(t => scOk(t.id)).map(t => {
+    const e = s.teamEckdaten[t.id] || {}, bChf = num((s.teamBudget[t.id] || {}).js) * ant, ist = jsIst(s, t.id, per);
+    const r = {t, kat: t.kategorie || '', ist, sp: num(e.spieler), bEh: num(e.einheiten) * ant, bChf, bEin: satz ? bChf / satz : 0, iEin: ist.tn, iChf: ist.tn * satz};
+    r.bPro = r.sp ? r.bEin / r.sp : 0; r.iPro = ist.n ? ist.tn / ist.n : 0; r.diff = ist.da ? r.iChf - r.bChf : null; r.q = ist.da && r.bChf ? r.iChf / r.bChf : null;
+    return r; }).filter(r => r.bChf || r.ist.da).sort((a, b) => num(a.t.pos) - num(b.t.pos));
+  const mit = rows.filter(r => r.ist.da), sum = (rs, k) => rs.reduce((a, r) => a + r[k], 0);
+  const bAll = sum(rows, 'bChf'), bMit = sum(mit, 'bChf'), iAll = sum(mit, 'iChf'), d = iAll - bMit;
+  const kpi = (l, v, sub, cls = '') => `<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const perL = {H1: '1. Halbjahr', H2: '2. Halbjahr', Jahr: 'ganze Saison'}[per];
+  const kopf = `<div class="toolbar"><select data-qs="jsPer">${[['H1', '1. Halbjahr (Vorrunde)'], ['H2', '2. Halbjahr (Rückrunde)'], ['Jahr', 'Ganze Saison']].map(([k, l]) => `<option value="${k}" ${per === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="muted">CHF ${satz.toFixed(2)} pro Einsatz · Faktor ${fak}</span></div>`;
+  const kpis = `<div class="kpis">${kpi('J+S Budget', chf0(bAll), `${z0(bAll / (satz || 1))} Einsätze · ${perL}`)}${kpi('J+S Ist (NDS)', mit.length ? chf0(iAll) : '–', `${z0(sum(mit, 'iEin'))} Einsätze · ${mit.length} von ${rows.length} Teams importiert`)}${kpi('Abweichung', mit.length ? (d > 0 ? '+' : '') + chf0(d) : '–', mit.length ? `gegen Budget der importierten Teams (${chf0(bMit)})` : 'noch kein NDS-Import', d < 0 ? 'neg' : d > 0 ? 'pos' : '')}${kpi('Erfüllung', pct(iAll, bMit), 'Ist ÷ Budget, importierte Teams')}</div>`;
+  const leer = '<span class="muted">–</span>', paar = (r, i, bud) => `${r.ist.da ? `<b>${i}</b>` : leer} <small class="muted">/ ${bud}</small>`;
+  const sumN = mit.reduce((a, r) => a + r.ist.n, 0), sumBe = sum(rows, 'bEin'), sumIe = sum(mit, 'iEin');
+  const tab = table('stjs', [
+    {key: 't', label: 'Team', v: r => r.t.name, h: r => `<b>${esc(r.t.name)}</b><br><small class="muted">${r.ist.da ? 'NDS ' + esc(r.ist.kurse.join(', ')) : 'kein NDS-Import'}</small>`},
+    {key: 'n', label: 'Teilnehmende', lh: 'Teilnehmende <br><small>NDS / Budget</small>', n: 1, v: r => r.ist.n, h: r => paar(r, z0(r.ist.n), z0(r.sp))},
+    {key: 'eh', label: 'Einheiten', lh: 'Einheiten <br><small>NDS / Budget</small>', n: 1, v: r => r.ist.eh, h: r => paar(r, z0(r.ist.eh), z0(r.bEh))},
+    {key: 'iPro', label: 'Einsätze pro Teilnehmende', lh: 'Einsätze pro Teiln. <br><small>NDS / Budget</small>', n: 1, h: r => paar(r, z1(r.iPro), z1(r.bPro))},
+    {key: 'iEin', label: 'Einsätze', lh: 'Einsätze <br><small>NDS / Budget</small>', n: 1, h: r => paar(r, z0(r.iEin), z0(r.bEin))},
+    {key: 'iChf', label: 'CHF', lh: 'CHF <br><small>Ist / Budget</small>', n: 1, h: r => paar(r, chf0(r.iChf), chf0(r.bChf))},
+    {key: 'diff', label: 'Abweichung', n: 1, v: r => r.diff ?? -1e9, h: r => r.diff === null ? leer : `<span class="${r.diff < 0 ? 'neg' : 'pos'}">${r.diff > 0 ? '+' : ''}${chf0(r.diff)}</span>`},
+    {key: 'q', label: 'Erfüllung', n: 1, v: r => r.q ?? -1, h: r => r.q === null ? leer : pct(r.iChf, r.bChf)}], rows,
+    {foot: {t: '<b>Total</b>', n: `<b>${z0(sumN)}</b> <small class="muted">/ ${z0(sum(rows, 'sp'))}</small>`, iEin: `<b>${z0(sumIe)}</b> <small class="muted">/ ${z0(sumBe)}</small>`, iChf: `<b>${chf0(iAll)}</b> <small class="muted">/ ${chf0(bAll)}</small>`, diff: mit.length ? `<span class="${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : ''}${chf0(d)}</span>` : '', q: pct(iAll, bMit)}});
+  const balken = mit.length ? `<div class="card"><h2>CHF pro Team: Budget und Ist</h2>${bars(mit.map(r => ({l: r.t.name, a: r.bChf, b: r.iChf, t: `${chf0(r.iChf)} / ${chf0(r.bChf)}`})), ['Budget', 'Ist (NDS)'])}</div>` : '';
+  const hjLaeuft = per !== 'H2' && new Date().toISOString().slice(0, 10) <= hjRange(s, 'H1')[1];
+  return `<div class="card"><h2>J+S: Budget und NDS im Vergleich</h2>${kopf}${kpis}
+    <p class="hint">Budget-Einsätze = J+S-Budget ÷ CHF ${satz.toFixed(2)} (= Faktor ${fak} × Spieler × Einheiten)${per === 'Jahr' ? '' : ', fürs Halbjahr die Hälfte des Jahresbudgets'}. Ist = alle Anwesenheiten der Teilnehmenden aus den NDS-Anwesenheitslisten × CHF ${satz.toFixed(2)}. Die Zahlen kommen aus dem NDS-Import unter Entschädigung. Ein neuer Import des Halbjahrs ersetzt die Werte des Kurses.${hjLaeuft ? ' <b>Das 1. Halbjahr läuft noch bis 31.12.</b>, die Ist-Werte sind also noch nicht vollständig.' : ''}</p>${tab}</div>${balken}`;
+}
+
 /* ---------- Symbole: eigene Linien-Icons (24×24), Schlüssel = Ansicht bzw. Hilfe-Thema ---------- */
 const ICONS = {
   mein: 'M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5M10 20v-6h4v6',
@@ -1839,7 +1874,7 @@ async function blLaden(sid){
     await speicherFertig();
     const q = encodeURIComponent(sid);
     const [rows, anp] = await Promise.all([sb(`budget_log?select=*&saisonId=eq.${q}&order=id.desc&limit=5000`), sb(`budget_anpassung?select=*&saisonId=eq.${q}&order=id.desc`)]);
-    ui.blog = {sid, rows, anp};
+    ui.blog = {sid, rows: rows.filter(r => !(r.tabelle === 'team_eckdaten' && String(r.schluessel || '').startsWith('nds:'))), anp};
   } catch(e) { ui.blog = {sid, fehler: e.message}; }
   if (ui.view === 'budgetlog') render();
 }
@@ -4677,7 +4712,7 @@ function bxDialog(){
 }
 
 V.statistik = () => {
-  const s = S(); const tabs = {budget: 'Budget Teams', teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', saisons: 'Saisonvergleich'};
+  const s = S(); const tabs = {budget: 'Budget Teams', teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', js: 'J+S', saisons: 'Saisonvergleich'};
   let body = '';
   if (!tabs[ui.stat]) ui.stat = 'budget';
   if (ui.stat === 'budget') body = V.teambudget();
@@ -4700,7 +4735,8 @@ V.statistik = () => {
       <div class="card"><h2>Alle Personen</h2>${table('stp', [{key: 'p', label: 'Person', v: r => pnameRev(r.p)}, {key: 'teams', label: 'Teams'}, {key: 'n', label: 'Funktionen', n: 1},
         {key: 'b', label: 'Budget', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)},
         {key: 'ahv', label: 'AHV-pflichtig', v: r => r.ahv ? 'ja' : 'nein'}], rows, {sort: {key: 'b', dir: 'desc'}})}</div>`;
-  } else if (ui.stat === 'trainer') {
+  } else if (ui.stat === 'js') body = jsAuswertung(s);
+  else if (ui.stat === 'trainer') {
     const tz = s.zuordnungen.filter(z => art(z) === 'einheiten');
     const js = tz.filter(z => jsAuto() ? num(z.js) > 0 : num(z.js) >= 10).length;
     const einhB = tz.reduce((a, z) => a + num(z.einheitenBudget), 0);
@@ -6170,7 +6206,15 @@ function ndsMatch(f){
   });
   ndsAssign(Object.values(agg), f.ziel);
 }
-function ndsAssign(list, ziel, info = ''){
+const ndsTeam = kurs => D.teams.find(t => [t.id, t.name].some(x => String(x).toLowerCase().replace(/[^a-z0-9]/g, '').endsWith(String(kurs).toLowerCase().replace(/[^a-z0-9]/g, ''))));
+const ndsKurs = k => String(k).replace(/[^A-Za-z0-9]/g, '') || 'Kurs';
+/* J+S-Ist aus dem NDS-Import: team_eckdaten 'nds:<HJ>:<Kurs>:tn|n|eh' (Teilnehmer-Einsätze, Teilnehmende, Einheiten). Jahr: Teilnehmende = grösseres Halbjahr. */
+function jsIst(s, tid, per){
+  const e = s.teamEckdaten[tid] || {}, hjs = per === 'Jahr' ? ['H1', 'H2'] : [per], o = {tn: 0, n: 0, eh: 0, kurse: [], da: false};
+  hjs.forEach(h => { const x = {tn: 0, n: 0, eh: 0}; Object.keys(e).forEach(k => { const m = k.match(/^nds:(H[12]):(.+):(tn|n|eh)$/); if (!m || m[1] !== h) return; x[m[3]] += num(e[k]); o.da = true; if (!o.kurse.includes(m[2])) o.kurse.push(m[2]); }); o.tn += x.tn; o.eh += x.eh; o.n = Math.max(o.n, x.n); });
+  return o;
+}
+function ndsAssign(list, ziel, info = '', nachOk){
   const s = S();
   const byNorm = {}; D.personen.forEach(p => { byNorm[norm(pname(p))] = p; });
   const ein = s.zuordnungen.filter(z => art(z) === 'einheiten' && z.personId);
@@ -6195,7 +6239,7 @@ function ndsAssign(list, ziel, info = ''){
       items.forEach((it, i) => { let zid = v['z' + i]; if (zid?.startsWith('neu|')) zid = neu[zid] ||= ndsAushilfe(s, ...zid.split('|').slice(1)); if (zid) sum[zid] = (sum[zid] || 0) + num(v['n' + i]); });
       if (Object.keys(neu).length) toast(`${Object.keys(neu).length} Aushilfe${Object.keys(neu).length > 1 ? 'n' : ''} angelegt`);
       Object.entries(sum).forEach(([zid, n]) => { const e = tgt[zid] ||= {}; e.einheiten = ziel === 'add' ? num(e.einheiten) + n : n; e.bemerkung = e.bemerkung || 'NDS-Import'; });
-      persist(); render(); toast(`${Object.keys(sum).length} Zuordnungen aktualisiert`);
+      nachOk?.(); persist(); render(); toast(`${Object.keys(sum).length} Zuordnungen aktualisiert`);
     });
 }
 
@@ -6254,7 +6298,7 @@ function ndsAushilfe(s, pid, teamId){
   s.zuordnungen.push(z); return z.id;
 }
 async function ndsXlsx(files){
-  const s = S(), [von, bis] = hjRange(s, ui.hj), list = []; let ausser = 0, kurse = [];
+  const s = S(), hj = ui.hj, [von, bis] = hjRange(s, hj), list = [], js = []; let ausser = 0, kurse = [];
   for (const file of files) {
     const rows = await readXlsx(file), lab = r => String(r?.[0] ?? '').trim();
     const kurs = String(rows.find(r => /^kurs$/i.test(lab(r)))?.[1] ?? '').trim() || file.name;
@@ -6263,6 +6307,13 @@ async function ndsXlsx(files){
     const cols = []; dRow.forEach((v, i) => { if (i > 0) { const d = xlDate(v); if (d) { if (d >= von && d <= bis) cols.push(i); else ausser++; } } });
     const li = rows.findIndex(r => /^leiter/i.test(lab(r))); if (li < 0) throw new Error(`${file.name}: Abschnitt "Leiter/-in" nicht gefunden`);
     kurse.push(kurs);
+    /* J+S: Anwesenheiten der Teilnehmer zählen (nur Summen, keine Namen). Eine Einheit zählt, wenn mindestens jemand anwesend war. */
+    const ti = rows.findIndex((r, i) => i > li && /^teilnehmer/i.test(lab(r))), da = r => cols.filter(c => String(r?.[c] ?? '').trim());
+    if (ti > 0) {
+      const tr = []; for (let i = ti + 1; i < rows.length; i++) { const r = rows[i]; if (lab(r) && !/^\d+$/.test(lab(r))) break; if (String(r[1] ?? '').trim()) tr.push(r); }
+      const akt = new Set(rows.slice(li + 1).flatMap(r => da(r)));
+      js.push({kurs, kt: ndsTeam(kurs), tn: tr.reduce((t, r) => t + da(r).length, 0), n: tr.filter(r => da(r).length).length, eh: akt.size});
+    }
     for (let i = li + 1; i < rows.length; i++) {
       const r = rows[i]; if (/^teilnehmer/i.test(lab(r))) break;
       const name = `${String(r[2] ?? '').trim()} ${String(r[1] ?? '').trim()}`.trim(); if (!name) continue;
@@ -6271,8 +6322,8 @@ async function ndsXlsx(files){
       list.push({name, team: kurs, n: da.length, det: `${String(r[3] ?? '').trim()} · ${da.length - wk} Trainings, ${wk} Wettkämpfe`});
     }
   }
-  const info = `<p class="hint">${files.length === 1 ? 'Kurs' : 'Kurse'} ${esc(kurse.join(', '))} · Ziel: ${HJ[ui.hj]}, ${esc(s.name)} · gezählt werden Daten vom ${von.split('-').reverse().join('.')} bis ${bis.split('-').reverse().join('.')}${ausser ? ` (${ausser} Daten ausserhalb ignoriert)` : ''}. Jede Anwesenheit eines Leiters (Training oder Wettkampf) = 1 Einheit.</p>`;
-  ndsAssign(list, 'set', info);
+  const info = `<p class="hint">${files.length === 1 ? 'Kurs' : 'Kurse'} ${esc(kurse.join(', '))} · Ziel: ${HJ[ui.hj]}, ${esc(s.name)} · gezählt werden Daten vom ${von.split('-').reverse().join('.')} bis ${bis.split('-').reverse().join('.')}${ausser ? ` (${ausser} Daten ausserhalb ignoriert)` : ''}. Jede Anwesenheit eines Leiters (Training oder Wettkampf) = 1 Einheit.</p>${js.length ? `<p class="hint">J+S-Teilnehmer (für die Auswertung J+S): ${js.map(j => `${esc(j.kurs)}${j.kt ? ` → ${esc(j.kt.name)}` : ' → <b class="neg">kein Team gefunden</b>'}: ${j.n} Teilnehmende, ${j.tn} Einsätze in ${j.eh} Einheiten`).join(' · ')}</p>` : ''}`;
+  ndsAssign(list, 'set', info, () => js.forEach(j => { if (!j.kt) return; const e = s.teamEckdaten[j.kt.id] ||= {}, k = `nds:${hj}:${ndsKurs(j.kurs)}:`; e[k + 'tn'] = j.tn; e[k + 'n'] = j.n; e[k + 'eh'] = j.eh; }));
 }
 
 /* ---------- Beleg ---------- */
