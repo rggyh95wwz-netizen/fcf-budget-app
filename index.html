@@ -1861,7 +1861,7 @@ V.spesen = () => {
         {key: 'ab', label: 'Abweichung', n: 1, v: r => r.c.total - r.c.budgetTotal, h: r => { const d = r.c.total - r.c.budgetTotal; return `<span class="${d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : 'muted'}">${d > 0 ? '+' : ''}${chf0(d)}</span>`; }},
         {key: 'a', label: 'Auszahlung', n: 1, v: r => r.c.auszahlung, h: r => `<b>${chf0(r.c.auszahlung)}</b>`},
         {key: 'e', label: 'Empfänger', v: r => r.a.empfaengerId ? pname(idx.p[r.a.empfaengerId]) : '', h: r => r.a.empfaengerId ? esc(pname(idx.p[r.a.empfaengerId])) : '<span class="muted">–</span>'},
-        {key: 's', label: 'Status', v: r => r.a.status || 'offen', h: r => `<span class="tag ${SP_STATUS[r.a.status || 'offen'][1]}">${SP_STATUS[r.a.status || 'offen'][0]}</span>`}], rows)}</div>`;
+        {key: 's', label: 'Status', v: r => r.a.status || 'offen', h: r => `<span style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap"><span class="tag ${SP_STATUS[r.a.status || 'offen'][1]}">${SP_STATUS[r.a.status || 'offen'][0]}</span>${lt && !readOnly() && r.a.status && r.a.status !== 'offen' ? `<button class="btn sm" data-act="spStufeZurueck" data-id="${r.t.id}" title="Eine Stufe zurück auf «${SP_STATUS[{ausbezahlt: 'geprueft', geprueft: 'eingereicht', eingereicht: 'offen'}[r.a.status]][0]}»">‹ zurück</button>` : ''}</span>`}], rows)}</div>`;
   }
   const t = idx.t[ui.spTeam], a = spAbr(s, t.id, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, t.id, hj);
   const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb';
@@ -2719,7 +2719,7 @@ const HILFE = [
     'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» und im PDF steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter.',
     'Die Abrechnung zeigt pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2, bei Administration und Abschluss die Pauschale), das Ist und die Abweichung. Rot heisst über Budget. Die Übersicht aller Teams hat dieselben zwei Spalten.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
-    'Eine Stufe zurück: bei «eingereicht» «Zurück an Trainer» (wieder offen), bei «freigegeben» «‹ Zurück auf eingereicht», bei «ausbezahlt» «‹ Zurück auf freigegeben».',
+    'Eine Stufe zurück: in der Übersicht «‹ zurück» neben dem Status, oder im Team bei «eingereicht» «Zurück an Trainer» (wieder offen), bei «freigegeben» «‹ Zurück auf eingereicht», bei «ausbezahlt» «‹ Zurück auf freigegeben».',
     'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (das Feld steht auf der Pauschale, kürzen bis 0 ist möglich, höher nicht). Ältere Abrechnungen ohne Wäsche-Einträge (z. B. aus dem Spesenblatt-Import) rechnen die Wäsche weiter über das Feld «Spiele».',
     '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.',
     'Excel-Spesenblätter («Abrechnung Teamspesen»): In der Übersicht «📥 Spesenblätter importieren» und eine oder mehrere Dateien wählen. Die App findet Person und Team (über den Namen, das Team der Person oder eine früher gewählte Zuordnung), vergleicht Wäsche, Administration und Abschluss mit den App-Ansätzen und zeigt Abweichungen. Admin und Geschäftsstelle können eine neue IBAN aus dem Blatt in die Stammdaten übernehmen. Danach steht die Abrechnung auf «eingereicht» und wird wie gewohnt freigegeben.']],
@@ -3661,15 +3661,15 @@ V.zahlungslauf = () => {
     schritt(5, 'Informieren', src?.kind === 'sb' && istAdmin() ? `<p class="hint" style="margin-top:0">Mail an alle mit Status «ausbezahlt», die noch keine Info haben. Ohne IBAN, AHV und Adresse im Mail. Die Teamspesen-Abrechnung sieht die Empfängerin in «Meine Dokumente».</p><div class="toolbar"><button class="btn" data-act="belegInfoAlle">✉ Ausbezahlte informieren</button></div>` : '<p class="hint" style="margin-top:0">Info-Mails versendet der Admin. Belege und Abrechnungen liegen für alle in «Meine Dokumente».</p>');
 };
 /* Eine Stufe zurück: ausbezahlt → freigegeben → eingereicht (eingereicht → offen ist «Zurück an Trainer») */
-async function spStufeZurueck(){
-  const s = S(), hj = ui.hj || 'H1', a = spAbrSet(s, ui.spTeam, hj), st = a.status || 'offen';
+async function spStufeZurueck(tid){
+  const s = S(), hj = ui.hj || 'H1', a = spAbrSet(s, tid, hj), st = a.status || 'offen';
   if (st === 'ausbezahlt') {
-    if (!await frage(`Teamspesen ${tname(ui.spTeam)} zurück auf «freigegeben»? Sie kommen dann wieder in den nächsten Zahlungslauf. Eine schon versandte Info-Mail bleibt versandt.`, 'Zurück auf freigegeben')) return;
+    if (!await frage(`Teamspesen ${tname(tid)} zurück auf «freigegeben»? Sie kommen dann wieder in den nächsten Zahlungslauf. Eine schon versandte Info-Mail bleibt versandt.`, 'Zurück auf freigegeben')) return;
     a.status = 'geprueft'; a.ausbezahltAm = '';
   } else if (st === 'geprueft') { a.status = 'eingereicht'; a.geprueftAm = ''; a.geprueftVon = ''; }
   else if (st === 'eingereicht') a.status = 'offen';
   else return;
-  persist(); render(); toast(`Zurück auf «${SP_STATUS[a.status][0]}»`);
+  persist(); render(); toast(`${tname(tid)}: zurück auf «${SP_STATUS[a.status][0]}»`);
 }
 /* Bereits markierte Zahlungen eines Halbjahres, gruppiert nach Ausführungsdatum (ohne Nachträge) */
 function zlLaeufe(s, hj){
@@ -6034,7 +6034,7 @@ document.addEventListener('click', e => {
     spEinreichen: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); if (!a.empfaengerId) return toast('Bitte zuerst wählen, an wen ausbezahlt wird'); if (!isSet(a.spiele)) a.spiele = spCalc(s, ui.spTeam, ui.hj || 'H1').spieleVorschlag; a.status = 'eingereicht'; a.eingereichtAm = new Date().toISOString(); a.eingereichtVon = src?.user || ''; persist(); render(); toast('Zur Prüfung eingereicht'); },
     spFreigeben: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'geprueft'; a.geprueftAm = new Date().toISOString(); a.geprueftVon = src?.user || ''; persist(); render(); toast('Freigegeben'); if (D.einstellungen.mailSpesen !== false) mailNachher('spesen_status', {saisonId: s.id, teamId: ui.spTeam, halbjahr: ui.hj || 'H1', betrag: spCalc(s, ui.spTeam, ui.hj || 'H1').auszahlung}, 'Freigegeben, Trainer per Mail informiert'); },
     spZurueck: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'offen'; persist(); render(); toast('Zurück an Trainer, Status offen'); },
-    spStufeZurueck: () => spStufeZurueck(),
+    spStufeZurueck: () => spStufeZurueck(id || ui.spTeam),
     spAusbezahlt: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); a.status = 'ausbezahlt'; a.ausbezahltAm = new Date().toISOString(); persist(); render(); toast('Als ausbezahlt markiert'); if (D.einstellungen.mailSpesen !== false) mailNachher('spesen_status', {saisonId: s.id, teamId: ui.spTeam, halbjahr: ui.hj || 'H1', betrag: spCalc(s, ui.spTeam, ui.hj || 'H1').auszahlung}, 'Ausbezahlt, Trainer per Mail informiert'); },
     spDruck: () => pdfZeigen(spesenHTML(S(), ui.spTeam, ui.hj || 'H1'), `Teamspesen ${tname(ui.spTeam)} ${ui.hj || 'H1'} ${S().name}`),
     bmThema: () => { ui.bmThema = id; render(); },
