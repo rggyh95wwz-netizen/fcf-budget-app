@@ -385,7 +385,9 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
    Darum im PDF eine Schrift, die Seite und Canvas gleich kennen. */
 .pdfbox,.pdfbox *:not([style*=monospace]){font-family:Helvetica,Arial,sans-serif!important}
 /* iPhone/Safari: html2canvas zeichnet sonst Wort für Wort mit anderer Breite als im DOM, Leerzeichen verschwinden. Mit minimalem Zeichenabstand setzt html2canvas jedes Zeichen an seine echte Position. */
-.pdfbox{letter-spacing:.03px}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
+.pdfbox{letter-spacing:.03px}
+/* Listenpunkte selber zeichnen: html2canvas setzt bei nativen Markern Zahl und Text ohne Abstand */
+.pdfbox ol,.pdfbox ul{list-style:none;padding-left:0!important}.pdfbox ol{counter-reset:pdfn}.pdfbox ol>li,.pdfbox ul>li{position:relative;padding-left:22px}.pdfbox ul>li{padding-left:14px}.pdfbox ol>li{counter-increment:pdfn}.pdfbox ol>li::before{content:counter(pdfn) '.';position:absolute;left:0;top:0}.pdfbox ul>li::before{content:'•';position:absolute;left:2px;top:0}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
 @media print{
   @page{size:A4;margin:0}
@@ -5610,6 +5612,22 @@ function belegHTML(s, pid, hj){
 /* Belege, Spesen und Listen als echtes PDF (statt Drucken): jede Seite mit html2canvas als Bild, jsPDF A4. Danach öffnen oder herunterladen. */
 let pdfLibs = null;
 const dateiTeil = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+/* Safari (iPhone) zeichnet Text im Canvas breiter, als er im DOM gesetzt ist. html2canvas setzt jedes Zeichen an seine DOM-Position
+   (letter-spacing in .pdfbox), darum gleichen wir hier den Zeichenabstand pro Element an die Canvas-Breite an: dann stimmen Abstände und Wortlücken. */
+function pdfSchriftAngleichen(doc){
+  const root = doc.querySelector('.pdfbox'); if (!root) return;
+  const ctx = doc.createElement('canvas').getContext('2d'), win = doc.defaultView || window, plan = new Map();
+  const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) {
+    const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement; if (t.length < 2 || !el) continue;
+    const cs = win.getComputedStyle(el); if (cs.display === 'none') continue;
+    ctx.font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
+    const r = doc.createRange(); r.selectNodeContents(n); const dw = [...r.getClientRects()].reduce((a, x) => a + x.width, 0); if (!dw) continue;
+    const ls = parseFloat(cs.letterSpacing) || 0, plus = (ctx.measureText(t).width - (dw - ls * t.length)) / t.length;
+    if (Math.abs(plus) > 0.02) plan.set(el, Math.max(plan.get(el) ?? -1e9, plus));
+  }
+  plan.forEach((plus, el) => { el.style.letterSpacing = Math.max(0.03, plus + 0.03) + 'px'; });
+}
 async function pdfAusHTML(html, quer = false){
   const PW = quer ? 297 : 210, PH = quer ? 210 : 297;
   pdfLibs ||= Promise.all([gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf), gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas)]).catch(e => { pdfLibs = null; throw e; });
@@ -5620,7 +5638,7 @@ async function pdfAusHTML(html, quer = false){
       i.src = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bl); }); await i.decode().catch(() => {}); } catch(e){ i.remove(); } }));
     const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: quer ? 'landscape' : 'portrait'}), seiten = [...box.children]; let erste = true;
     for (const el of seiten) {
-      const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794});
+      const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794, onclone: pdfSchriftAngleichen});
       const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, rand = Math.round(seiteH * 10 / PH);
       // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
       const stellen = [...el.querySelectorAll('tr, .pdfstelle')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
