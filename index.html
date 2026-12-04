@@ -1910,7 +1910,7 @@ V.budgetlog = () => {
 };
 
 /* ---------- Teamspesen: laufend erfassen, pro Halbjahr zur Prüfung einreichen, freigeben, auszahlen ---------- */
-const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['teamapp', 'Team-App', 'apps'], ['veo', 'VEO Video-Analyse', 'veo'], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
+const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['teamapp', 'Team-App', 'apps'], ['veo', 'VEO Video-Analyse', 'veo'], ['teamkasse', 'Teamkasse', 'teamkasse'], ['ueberzieher', 'Wäsche Überzieher', ''], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
 const SP_BELEG = SP_ART.filter(([k]) => k !== 'waesche');
 const SP_STATUS = {offen: ['offen', ''], eingereicht: ['eingereicht', 'ein'], geprueft: ['freigegeben', 'vio'], ausbezahlt: ['ausbezahlt', 'pau']};
 const SP_PARAMS = [['spAdmin', 'Teamspesen: Administration pro HJ', 50], ['abschluss5', 'Halbjahres-Abschluss Kinderfussball', 75], ['abschluss7', 'Halbjahres-Abschluss 7er', 100], ['abschluss9', 'Halbjahres-Abschluss 9er', 125], ['abschluss11', 'Halbjahres-Abschluss 11er', 150]];
@@ -1929,14 +1929,16 @@ function spCalc(s, tid, hj){
   /* Wäsche: Einträge mit Anzahl Spiele und Person. Alte Abrechnungen (nur «Spiele» in der Abrechnung, z. B. Spesenblatt-Import) rechnen weiter wie bisher. */
   const wEin = ein.filter(x => x.art === 'waesche'), wAlt = !pausch && !wEin.length && isSet(a.spiele);
   const spiele = wEin.length ? wEin.reduce((t, x) => t + num(x.anzahl), 0) : wAlt ? num(a.spiele) : 0;
-  /* Administration und Abschluss: Pauschale, von der Leitung pro Abrechnung kürzbar (nie höher als die Pauschale) */
-  const adminP = bmPar('spAdmin'), abschlussP = sf ? bmPar('abschluss' + sf) : 0, kurz = (v, p) => isSet(v) ? Math.max(0, Math.min(num(v), p)) : p;
+  /* Administration und Halbjahres-Abschluss gibt es seit 4.12.2026 nicht mehr in den Teamspesen (Administration läuft als Pauschale im Lohn, statt Abschluss gibt es die Teamkasse aus dem Budget).
+     Schon freigegebene oder ausbezahlte Abrechnungen rechnen wie bisher: Pauschale, von der Leitung kürzbar (nie höher als die Pauschale). */
+  const alt = ['geprueft', 'ausbezahlt'].includes(a.status);
+  const adminP = alt ? bmPar('spAdmin') : 0, abschlussP = alt && sf ? bmPar('abschluss' + sf) : 0, kurz = (v, p) => isSet(v) ? Math.max(0, Math.min(num(v), p)) : p;
   const waesche = pausch ? 0 : wEin.length ? perArt.waesche : wAlt ? spiele * satzW : 0, admin = kurz(a.adminBetrag, adminP), abschluss = kurz(a.abschlussBetrag, abschlussP);
   const total = belege + waesche + admin + abschluss, vorschuss = num(a.vorschuss);
   /* Budget pro Halbjahr = Saisonbudget der Position / 2. Administration und Abschluss: die Pauschale. */
   const budget = Object.fromEntries(SP_ART.map(([k, , pos]) => [k, pos ? num(tb[pos]) / 2 : null]));
   if (pausch) budget.waesche = null;
-  budget.admin = adminP; budget.abschluss = abschlussP;
+  budget.admin = alt ? adminP : null; budget.abschluss = alt ? abschlussP : null;
   const budgetTotal = Object.values(budget).reduce((t, v) => t + num(v), 0);
   /* Anrecht pro Person: Einträge ohne Person und Pauschalen ohne Person zählen für den Empfänger der Auszahlung */
   const emp = a.empfaengerId || '', pp = new Map(), zu = (pid, l, b) => { if (!b) return; const k = pid || emp; const o = pp.get(k) || {pid: k, betrag: 0, posten: []}; o.betrag += b; o.posten.push(l); pp.set(k, o); };
@@ -1946,7 +1948,7 @@ function spCalc(s, tid, hj){
   zu(a.adminPersonId, 'Administration', admin); zu(a.abschlussPersonId, 'Halbjahres-Abschluss', abschluss);
   const proPerson = [...pp.values()].map(o => ({...o, betrag: Math.round(o.betrag * 100) / 100, posten: [...new Set(o.posten)]})).sort((x, y) => (y.pid === emp) - (x.pid === emp) || pnameRev(idx.p[x.pid] || {}).localeCompare(pnameRev(idx.p[y.pid] || {}), 'de'));
   bmS = null;
-  return {ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, wAlt, wEin, admin, abschluss, adminP, abschlussP, total, vorschuss, auszahlung: total - vorschuss, sf, budget, budgetTotal, proPerson, emp};
+  return {alt, ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, wAlt, wEin, admin, abschluss, adminP, abschlussP, total, vorschuss, auszahlung: total - vorschuss, sf, budget, budgetTotal, proPerson, emp};
 }
 /* Aufteilung nach Anrecht: wer hat Anspruch auf welchen Betrag, und was gibt der Empfänger weiter */
 function spAufteilungHTML(c, pdf){
@@ -1985,8 +1987,8 @@ function spesenHTML(s, tid, hj){
     <table class="tot" style="width:60%;margin-left:auto"><tbody>
       <tr><td>Spesen mit Belegen</td><td style="text-align:right">${chf(c.belege)}</td></tr>
       <tr><td>Wäsche ${c.pausch ? '(Pauschale, separat)' : `(${c.spiele} Spiele × ${chf(c.satzW)})`}</td><td style="text-align:right">${chf(c.waesche)}</td></tr>
-      <tr><td>Administration${c.admin < c.adminP ? ` (gekürzt, Pauschale ${chf(c.adminP)})` : ''} · ${esc(spPers(a.adminPersonId, a))}</td><td style="text-align:right">${chf(c.admin)}</td></tr>
-      <tr><td>Halbjahres-Abschluss${c.abschluss < c.abschlussP ? ` (gekürzt, Pauschale ${chf(c.abschlussP)})` : ''} · ${esc(spPers(a.abschlussPersonId, a))}</td><td style="text-align:right">${chf(c.abschluss)}</td></tr>
+      ${c.alt ? `<tr><td>Administration${c.admin < c.adminP ? ` (gekürzt, Pauschale ${chf(c.adminP)})` : ''} · ${esc(spPers(a.adminPersonId, a))}</td><td style="text-align:right">${chf(c.admin)}</td></tr>
+      <tr><td>Halbjahres-Abschluss${c.abschluss < c.abschlussP ? ` (gekürzt, Pauschale ${chf(c.abschlussP)})` : ''} · ${esc(spPers(a.abschlussPersonId, a))}</td><td style="text-align:right">${chf(c.abschluss)}</td></tr>` : ''}
       <tr><td><b>Total Teamspesen</b></td><td style="text-align:right"><b>${chf(c.total)}</b></td></tr>
       <tr><td>abzüglich Vorschuss</td><td style="text-align:right">${chf(c.vorschuss)}</td></tr>
       <tr><td><b>Total Auszahlung</b></td><td style="text-align:right"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table>
@@ -2167,8 +2169,8 @@ function spErfassung(s, tid, hj){
   const liste = `<div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Anrecht</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
     (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}${x.art === 'waesche' ? ` <span class="muted">(${num(x.anzahl)} × ${chf(c.satzW)})</span>` : ''}${x.pruefung === 'frage' && x.pruefNotiz ? `<br><span class="hint neg">Rückfrage: ${esc(x.pruefNotiz)}</span>` : ''}</td><td>${persZelle(x.personId || '', `data-spperson="${x.id}"`)}</td><td style="white-space:nowrap">${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}${spPruefHTML(x, pruefDarf)}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Noch nichts erfasst</td></tr>') +
     (c.wAlt ? fix('Wäsche Spiele', `${c.spiele} Spiele aus der Abrechnung`, '', '', c.waesche) : '') +
-    fix('Administration', c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : 'Pauschale pro Halbjahr', a.adminPersonId || '', 'adminPersonId', c.admin) +
-    fix('Halbjahres-Abschluss', c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : bmSpielform(s.teamEckdaten[tid] || {}), a.abschlussPersonId || '', 'abschlussPersonId', c.abschluss) +
+    (c.alt ? fix('Administration', c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : 'Pauschale pro Halbjahr', a.adminPersonId || '', 'adminPersonId', c.admin) +
+    fix('Halbjahres-Abschluss', c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : bmSpielform(s.teamEckdaten[tid] || {}), a.abschlussPersonId || '', 'abschlussPersonId', c.abschluss) : '') +
     `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf(c.total)}</td><td></td></tr></tfoot></table></div>`;
   const ich = sb && pers.some(p => p.id === src.personId) ? src.personId : '';
   const waOk = !c.pausch && c.satzW;
@@ -2194,11 +2196,11 @@ V.spesen = () => {
   const kuerz = lt && edit && !readOnly() && (sb ? !!src.spKuerzOk : true);
   const inpK = (f, v, p) => `<input type="number" step="any" min="0" max="${p}" data-spabr="${f}" data-max="${p}" value="${esc(isSet(v) ? Math.min(num(v), p) : p)}" style="width:80px" title="Pauschale ${p}. Kürzen bis 0 möglich, nicht höher. Leer = wieder volle Pauschale.">`;
   const abr = `<div class="tw" style="max-height:none"><table class="spabr nort"><thead><tr><th class="ns"></th><th class="ns n" title="Saisonbudget der Position geteilt durch 2. Administration und Abschluss: die Pauschale.">Budget HJ</th><th class="ns n">Ist</th><th class="ns n" title="Ist minus Budget. Rot = über Budget.">Abw.</th></tr></thead><tbody>
-      ${SP_BELEG.map(([k, l]) => r(esc(l), chf(c.perArt[k]), '', c.budget[k], c.perArt[k])).join('')}
+      ${SP_BELEG.filter(([k]) => num(c.perArt[k]) || num(c.budget[k])).map(([k, l]) => r(esc(l), chf(c.perArt[k]), '', c.budget[k], c.perArt[k])).join('')}
       ${g('Spesen mit Belegen', budBel, c.belege)}
-      ${r('Wäsche Spiele', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : c.wAlt ? `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} · bitte neu als Einträge mit Person erfassen` : `${c.spiele} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) aus den Einträgen · budgetiert ${c.spieleVorschlag}`, c.budget.waesche, c.pausch ? undefined : c.waesche)}
-      ${r('Administration', kuerz ? inpK('adminBetrag', a.adminBetrag, c.adminP) : chf(c.admin), c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : kuerz ? `Pauschale, kann gekürzt werden` : '', c.budget.admin, c.admin)}
-      ${r('Halbjahres-Abschluss', kuerz ? inpK('abschlussBetrag', a.abschlussBetrag, c.abschlussP) : chf(c.abschluss), [esc(bmSpielform(s.teamEckdaten[t.id] || {})), c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : kuerz ? `Pauschale, kann gekürzt werden` : ''].filter(Boolean).join(' · '), c.budget.abschluss, c.abschluss)}
+      ${c.waesche || num(c.budget.waesche) || c.wAlt ? r('Wäsche Spiele', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : c.wAlt ? `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} · bitte neu als Einträge mit Person erfassen` : `${c.spiele} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) aus den Einträgen · budgetiert ${c.spieleVorschlag}`, c.budget.waesche, c.pausch ? undefined : c.waesche) : ''}
+      ${c.alt ? r('Administration', kuerz ? inpK('adminBetrag', a.adminBetrag, c.adminP) : chf(c.admin), c.admin < c.adminP ? `gekürzt, Pauschale ${chf(c.adminP)}` : kuerz ? `Pauschale, kann gekürzt werden` : '', c.budget.admin, c.admin) : ''}
+      ${c.alt ? r('Halbjahres-Abschluss', kuerz ? inpK('abschlussBetrag', a.abschlussBetrag, c.abschlussP) : chf(c.abschluss), [esc(bmSpielform(s.teamEckdaten[t.id] || {})), c.abschluss < c.abschlussP ? `gekürzt, Pauschale ${chf(c.abschlussP)}` : kuerz ? `Pauschale, kann gekürzt werden` : ''].filter(Boolean).join(' · '), c.budget.abschluss, c.abschluss) : ''}
       ${g('Total Teamspesen', c.budgetTotal, c.total)}
       ${r('abzüglich Spesenvorschuss', inpA('vorschuss', a.vorschuss))}
       ${g('Total Auszahlung', null, c.auszahlung, 1)}</tbody></table></div>
@@ -3031,16 +3033,16 @@ const HILFE = [
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und freigeben', [
     'Team und Halbjahr wählen. Trainer erfassen Schiri-, Turnier-, Team-App- und VEO-Spesen mit Foto der Quittung, und die Wäsche als Eintrag «Wäsche Spiele» mit Anzahl Spiele (der Betrag rechnet sich aus dem Ansatz der Spielform).',
-    'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Auch Administration und Halbjahres-Abschluss stehen links als Zeile mit Anrecht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
+    'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
     'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» und im PDF steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter.',
-    'Die Abrechnung zeigt pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2, bei Administration und Abschluss die Pauschale), das Ist und die Abweichung. Rot heisst über Budget. Die Übersicht aller Teams hat dieselben zwei Spalten.',
+    'Die Abrechnung zeigt pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2), das Ist und die Abweichung. Rot heisst über Budget. Es stehen nur Positionen, die erfasst sind oder für dieses Team ein Budget haben. Die Teamkasse kommt aus dem Teambudget (Position Teamkasse) und wird als Eintrag «Teamkasse» erfasst. «Wäsche Überzieher» ist ein eigener Eintrag mit Betrag. Die Übersicht aller Teams hat dieselben zwei Spalten.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
     'Übersicht: Oben stehen die Status als Reiter (offen, eingereicht, freigegeben, ausbezahlt) mit Anzahl Teams, Betrag und bei wem es liegt. Reiter antippen filtert die Liste. Der Knopf rechts in jeder Zeile macht den nächsten Schritt direkt, z. B. «Freigeben» oder «Erinnern».',
     'Die Übersicht zeigt pro Team die Runden offen → eingereicht → freigegeben → ausbezahlt. Freigegeben wird nie in der Übersicht: «Prüfen ›» öffnet das Team, dort prüfst du die Belege und gibst frei. Jedes Team einzeln, bewusst ohne Mehrfachauswahl.',
     'Im Team zeigt der Kopf die vier Schritte offen, eingereicht, freigegeben, ausbezahlt: erledigte mit Häkchen, Datum und wer, der aktuelle farbig. Darunter «Jetzt»: was gerade passiert, was noch fehlt (z. B. kein Empfänger gewählt) und rechts der passende Knopf (Einreichen, Freigeben, Zurück an Trainer, Zum Zahlungslauf, PDF).',
     'Belege prüfen: Bei «eingereicht» hat jeder Beleg neben «📎 öffnen» zwei Knöpfe. ✓ heisst geprüft, ? setzt eine Rückfrage mit kurzer Notiz, die der Trainer sieht. Mit offener Rückfrage geht «Freigeben» nicht. Nicht einzeln geprüfte Belege gelten beim Freigeben als geprüft (die App fragt nach).',
     'Eine Stufe zurück: im Team bei «eingereicht» «Zurück an Trainer» (wieder offen), bei «freigegeben» «‹ Zurück auf eingereicht», bei «ausbezahlt» «‹ Zurück auf freigegeben».',
-    'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (das Feld steht auf der Pauschale, kürzen bis 0 ist möglich, höher nicht). Ältere Abrechnungen ohne Wäsche-Einträge (z. B. aus dem Spesenblatt-Import) rechnen die Wäsche weiter über das Feld «Spiele».',
+    'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss gibt es seit Dezember 2026 nicht mehr in den Teamspesen (Administration läuft als Pauschale im Lohn). Nur schon freigegebene oder ausbezahlte Abrechnungen zeigen sie noch. Ältere Abrechnungen ohne Wäsche-Einträge (z. B. aus dem Spesenblatt-Import) rechnen die Wäsche weiter über das Feld «Spiele».',
     '«📄 PDF» erstellt die Abrechnung als Beleg zum Ansehen, Herunterladen oder Weiterleiten.',
     'Excel-Spesenblätter («Abrechnung Teamspesen»): In der Übersicht «📥 Spesenblätter importieren» und eine oder mehrere Dateien wählen. Die App findet Person und Team (über den Namen, das Team der Person oder eine früher gewählte Zuordnung), vergleicht Wäsche, Administration und Abschluss mit den App-Ansätzen und zeigt Abweichungen. Admin und Geschäftsstelle können eine neue IBAN aus dem Blatt in die Stammdaten übernehmen. Danach steht die Abrechnung auf «eingereicht» und wird wie gewohnt freigegeben.']],
   ['defekt', '🛠', 'Defekt melden', 'defekt', 'Kaputtes Material oder Anlage per Mail melden', [
