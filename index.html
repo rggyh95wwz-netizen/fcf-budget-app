@@ -101,6 +101,7 @@ tr.zsaison td{border-top:2px solid var(--line)}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
 .tag.vio{background:#efe9ff;color:#6a4bc4;border-color:transparent}
 .sttabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}.sttab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit;min-width:0}.sttab:hover{border-color:var(--muted)}.sttab.on{border-color:var(--accent)}.sttab b{font-size:22px;line-height:1.2}.sttab small{font-size:12px;color:var(--muted)}@media(max-width:700px){.sttabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sttab{padding:7px 9px}.sttab b{font-size:18px}.sttab small{display:none}}.stl{font-size:13px;display:flex;align-items:center}.stdot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;flex:none}
+.tkback{display:inline-block;font-size:13px;margin-bottom:6px}
 .stp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 14px}.stp{display:flex;flex-direction:column;gap:5px;min-width:0;padding-right:8px}.stp b{font-size:15px;font-weight:600;color:var(--muted)}.stp.jetzt b{color:var(--text);font-weight:700}.stp .hint{font-size:12px;line-height:1.35}.stpk{display:flex;align-items:center}.stpc{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}.stpl{flex:1;height:3px;margin-left:8px;border-radius:3px;background:var(--line)}.stp:last-child .stpl{visibility:hidden}
 .stpjetzt{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:14px}.stpjetzt .hint{margin-top:3px}.stpjetzt .toolbar{margin:0;flex-wrap:wrap}
 @media (max-width:640px){.stp b{font-size:13px}.stp .hint{font-size:11px}.stpc{width:26px;height:26px}}
@@ -2128,7 +2129,7 @@ function entPersonKopf(s, hj, pid, mitKnoepfen = true){
     kn.push(stKnopf('personDetail', 'Person', 0, `data-id="${pid}"`));
   }
   const teams = [...new Set(zs.map(z => tname(z.teamId)))].join(', ');
-  return `<div class="card tkopf"><div class="tkh"><h2>${esc(pname(p))} <small>Entschädigung · ${esc(HJ[hj] || hj)}${teams ? ' · ' + esc(teams) : ''}</small></h2></div>${entStepper(s, hj, zs, kn, pid)}</div>`;
+  return `<div class="card tkopf"><div class="tkh">${mitKnoepfen ? '<a class="tkback" data-act="erAlle" style="cursor:pointer">‹ Übersicht alle Personen</a>' : ''}<h2>${esc(pname(p))} <small>Entschädigung · ${esc(HJ[hj] || hj)}${teams ? ' · ' + esc(teams) : ''}</small></h2></div>${entStepper(s, hj, zs, kn, pid)}</div>`;
 }
 function teamStatusKopf(s, hj, tid, aktiv){
   const lt = spLeitung(), ro = readOnly(), ich = src?.kind === 'sb' ? src.personId : null;
@@ -3902,7 +3903,7 @@ const ENT_ART = [['einheiten', 'Einheiten aus der NDS'], ['einsatz', 'Pro Einsat
 V.erfassung = () => {
   const s = S(), hj = ui.hj, lt = spLeitung(), trainer = src?.kind === 'sb' && istTrainer(), ro = readOnly(), zl = zlDarf();
   if (ui.q.erTeam && ui.q.erPerson) ui.q.erPerson = '';   // Team gewählt: Personen-Ansicht verlassen
-  const ft = ui.q.erTeam || '', fp = trainer ? '' : ui.q.erPerson || '', tab = trainer ? '' : ui.erTab || '', sel = selSet('erTab'), proArt = !!ft || !!fp || trainer;
+  const ft = ui.q.erTeam || '', fp = trainer ? '' : ui.q.erPerson || '', tab = trainer || fp ? '' : ui.erTab || '', sel = selSet('erTab'), proArt = !!ft || !!fp || trainer;
   const alle = s.zuordnungen.filter(z => z.personId && z.teamId && (trainer ? z.personId === src.personId : scOk(z.teamId)) && (!ft || z.teamId === ft) && (!fp || z.personId === fp))
     .map(z => { const rel = entRelevant(s, hj, z), st = rel ? entSt(s, hj, z) : ''; return {z, p: idx.p[z.personId], e: erf(s, hj, z.id) || {}, st, rel, betrag: ist(s, z, hj), zu: !lt && (st === 'freigegeben' || st === 'ausbezahlt')}; })
     .filter(r => r.p && match('er', pname(r.p), tname(r.z.teamId), r.z.rolle || fname(r.z.funktionId)));
@@ -3932,7 +3933,7 @@ V.erfassung = () => {
   ].concat(kor ? [
     {key: 'manuell', label: 'Betrag manuell', ns: 1, h: r => lt ? inp(r, 'manuell', 85) : esc(r.e.manuell ?? '')},
     {key: 'korrektur', label: 'Korrektur ±', ns: 1, h: r => lt ? inp(r, 'korrektur', 75) : esc(r.e.korrektur ?? '')},
-    {key: 'bemerkung', label: 'Bemerkung', ns: 1, h: r => inp(r, 'bemerkung', 130, 'text')}] : []).filter(c => !trainer || c.key !== 'p');
+    {key: 'bemerkung', label: 'Bemerkung', ns: 1, h: r => inp(r, 'bemerkung', 130, 'text')}] : []).filter(c => !(trainer || fp) || c.key !== 'p');   // eine Person: ohne Personen-Spalte
   const pzOffen = l => l.filter(r => art(r.z) === 'pauschal' && num(r.z['pauschale' + hj]) && !r.e.ok && !isSet(r.e.manuell) && !r.zu);
   const group = proArt
     ? {key: r => art(r.z), order: k => ENT_ART.findIndex(x => x[0] === k), head: (k, l) => { const po = k === 'pauschal' && pzDarf ? pzOffen(l) : [];
@@ -3959,16 +3960,17 @@ V.erfassung = () => {
       const nb = rel.filter(r => r.st === 'bestaetigt').length;
       bar = stBar(lt && nb ? `<b>${nb} ${nb === 1 ? 'Einsatz wartet' : 'Einsätze warten'} auf deine Freigabe.</b> Häkchen setzen oder «Freigeben» in der Zeile.` : 'Häkchen setzen, um mehrere auf einmal weiterzuschieben.', []);
     }
-    kopf = (ft ? teamStatusKopf(s, hj, ft, 'er') : fp ? entPersonKopf(s, hj, fp) : '') + stTabs('erTab', tabs) + bar;
+    kopf = fp ? entPersonKopf(s, hj, fp) : (ft ? teamStatusKopf(s, hj, ft, 'er') : '') + stTabs('erTab', tabs) + bar;   // Person: nur ihr Statusbalken, ohne Reiter und Leiste
   }
   const teams = D.teams.filter(t => s.zuordnungen.some(z => z.teamId === t.id && scOk(t.id))).sort((a, b) => num(a.pos) - num(b.pos));
   const pzAlle = pzDarf ? pzOffen(sicht) : [];
-  const tb = `<div class="toolbar">${(ft || fp) && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
+  const tbRechts = `${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Spalten Betrag manuell, Korrektur und Bemerkung ein- oder ausblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}`;
+  const tb = fp ? `<div class="toolbar"><span class="sp"></span>${tbRechts}</div>` : `<div class="toolbar">${ft && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
     ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}<span class="sp"></span>
     ${pzAlle.length ? `<button class="btn" data-act="pauschOk" data-ids="${pzAlle.map(r => r.z.id).join(',')}">✓ ${pzAlle.length} Pauschalen bestätigen</button>` : ''}
-    ${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Spalten Betrag manuell, Korrektur und Bemerkung ein- oder ausblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}</div>`;
+    ${tbRechts}</div>`;
   return pageTop(trainer ? 'Meine Einsätze' : 'Entschädigung', true, true) + kopf + `<div class="card">${tb}${table('ent', cols, sicht, {sort: {key: trainer ? 'f' : 'p'}, group,
-      rowAttr: r => sel.has(r.z.id) ? 'class="azsel"' : '', foot: {p: `${sicht.length} ${sicht.length === 1 ? 'Funktion' : 'Funktionen'}`, b: chf0(sum(sicht))}})}
+      rowAttr: r => sel.has(r.z.id) ? 'class="azsel"' : '', foot: {[trainer || fp ? 'f' : 'p']: `${sicht.length} ${sicht.length === 1 ? 'Funktion' : 'Funktionen'}`, b: chf0(sum(sicht))}})}
     <p class="hint">${trainer ? 'Einheiten kommen meist aus der NDS. Prüfe die Zahl und drücke «Stimmt». Stimmt etwas nicht? Melde dich beim Sportchef.'
       : 'Jede Zeile ist eine Funktion einer Person. Einheiten kommen aus dem NDS-Import, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach bestätigt die Person («Stimmt», bei Pauschalen erledigt das der Knopf), der Sportchef gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».'}</p></div>`;
 };
