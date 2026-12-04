@@ -101,6 +101,9 @@ tr.zsaison td{border-top:2px solid var(--line)}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
 .tag.vio{background:#efe9ff;color:#6a4bc4;border-color:transparent}
 .sttabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}.sttab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit;min-width:0}.sttab:hover{border-color:var(--muted)}.sttab.on{border-color:var(--accent)}.sttab b{font-size:22px;line-height:1.2}.sttab small{font-size:12px;color:var(--muted)}@media(max-width:700px){.sttabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sttab{padding:7px 9px}.sttab b{font-size:18px}.sttab small{display:none}}.stl{font-size:13px;display:flex;align-items:center}.stdot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;flex:none}
+.stp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 14px}.stp{display:flex;flex-direction:column;gap:5px;min-width:0;padding-right:8px}.stp b{font-size:15px;font-weight:600;color:var(--muted)}.stp.jetzt b{color:var(--text);font-weight:700}.stp .hint{font-size:12px;line-height:1.35}.stpk{display:flex;align-items:center}.stpc{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}.stpl{flex:1;height:3px;margin-left:8px;border-radius:3px;background:var(--line)}.stp:last-child .stpl{visibility:hidden}
+.stpjetzt{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:14px}.stpjetzt .hint{margin-top:3px}.stpjetzt .toolbar{margin:0;flex-wrap:wrap}
+@media (max-width:640px){.stp b{font-size:13px}.stp .hint{font-size:11px}.stpc{width:26px;height:26px}}
 .bfl{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0 0 12px;font-size:14px}.bfl .sp{flex:1}.bfl.zu{border-color:var(--ok)}.bfl.an{border-color:var(--accent);background:var(--accentSoft)}
 .bmzu input,.bmzu select{opacity:.55;cursor:pointer}
 .blk .blkh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.bltab td{vertical-align:top}.bltab .nw{white-space:nowrap}
@@ -2070,6 +2073,22 @@ function spListe(s, hj, teams){
 }
 
 /* Kopf einer Team-Ansicht: beide Abläufe mit Status und dem nächsten Knopf oben */
+/* Teamspesen-Kopf als Stepper (Mockup N1): 4 Schritte mit Datum und wer, darunter «Jetzt» */
+const stWerName = v => { if (!v) return ''; const p = D.personen.find(x => x.email && String(x.email).toLowerCase() === String(v).toLowerCase()); return p ? pname(p) : String(v).includes('@') ? String(v).split('@')[0] : String(v); };
+function spStepper(s, hj, tid, a, st, c, bel, nOk, nRf, kn = []){
+  const i0 = SP_STUFEN.indexOf(st), d = v => v ? kurzDatum(v) : '';
+  const emp = a.empfaengerId && idx.p[a.empfaengerId] ? pname(idx.p[a.empfaengerId]) : '';
+  const info = [['', ''], [d(a.eingereichtAm), stWerName(a.eingereichtVon)], [d(a.geprueftAm), stWerName(a.geprueftVon)], [d(a.ausbezahltAm), emp ? 'an ' + emp : '']];
+  const dann = ['', 'dann Sportchef', 'dann Geschäftsstelle', 'im Zahlungslauf'];
+  const schritte = SP_STUFEN.map((k, i) => { const f = ST_FARBE[k], fertig = i < i0, jetzt = i === i0;
+    const sub = i === 0 ? (fertig ? 'erfasst vom Trainer' : 'beim Trainer') : i <= i0 ? info[i].filter(Boolean).join(' · ') || ST_WER[k] : dann[i];
+    return `<div class="stp${jetzt ? ' jetzt' : ''}"><div class="stpk"><span class="stpc" style="${fertig ? `background:${f};border-color:${f};color:#fff` : jetzt ? `background:${f};border-color:${f};color:#fff;box-shadow:0 0 0 4px color-mix(in srgb, ${f} 25%, transparent)` : ''}">${fertig ? '✓' : i + 1}</span><span class="stpl" style="${fertig ? `background:${f}` : ''}"></span></div><b>${esc(SP_STATUS[k][0])}</b><span class="hint">${esc(sub)}</span></div>`; }).join('');
+  const jetzt = st === 'offen' ? 'Der Trainer erfasst Belege' : st === 'eingereicht' ? 'Der Sportchef prüft die Belege' : st === 'geprueft' ? 'Wartet auf den Zahlungslauf' : 'Erledigt';
+  const hint = st === 'offen' ? (emp ? `Auszahlung an ${emp}. Wenn alles erfasst ist: «Zur Prüfung einreichen».` : '<span class="neg">Noch nicht gewählt, an wen ausbezahlt wird.</span> Das braucht es zum Einreichen.')
+    : st === 'eingereicht' ? `${bel.length ? `${nOk} von ${bel.length} Belegen geprüft` : 'Keine Belege, nur Pauschalen'}${nRf ? `, <b class="neg">${nRf} Rückfrage offen</b>` : ''}. Auszahlung an ${esc(emp || '–')}.`
+    : st === 'geprueft' ? `Freigegeben, kommt in den nächsten Zahlungslauf. Auszahlung an ${esc(emp || '–')}.` : `Ausbezahlt${a.ausbezahltAm ? ' am ' + kurzDatum(a.ausbezahltAm) : ''} an ${esc(emp || '–')}.`;
+  return `<div class="stp4">${schritte}</div><div class="stpjetzt"><div><b>Jetzt:</b> ${esc(jetzt)} · CHF ${chf0(c.auszahlung)} · ${bel.length} ${bel.length === 1 ? 'Beleg' : 'Belege'}<div class="hint">${hint}</div></div>${kn.length ? `<div class="toolbar">${kn.join('')}</div>` : ''}</div>`;
+}
 function teamStatusKopf(s, hj, tid, aktiv){
   const lt = spLeitung(), ro = readOnly(), ich = src?.kind === 'sb' ? src.personId : null;
   const zs = s.zuordnungen.filter(z => z.teamId === tid && entRelevant(s, hj, z) && (lt || z.personId === ich));
@@ -2100,6 +2119,7 @@ function teamStatusKopf(s, hj, tid, aktiv){
   /* Ein Kopf pro Team: Teamname gross, Knöpfe nur für den gewählten Ablauf. Jede Ansicht zeigt nur ihren eigenen Ablauf (Teamspesen bzw. Entschädigung), nicht den anderen. */
   const reiter = (farbe, titel, zelle, sub, wer, on, act) => `<${on || !act ? 'div' : 'a'} class="tkr${on ? ' on' : ''}"${!on && act ? ` ${act} role="button" title="${titel} von ${esc(tname(tid))} öffnen"` : ''}><span class="tkr1"><span><span class="hjdot" style="background:${farbe}"></span><b>${titel}</b></span>${zelle}</span><span class="tkr2">${sub}${wer ? ` · <span class="muted">${wer}</span>` : ''}</span></${on || !act ? 'div' : 'a'}>`;
   const kn = aktiv === 'sp' ? sKn : eKn.filter(k => !k.includes('erTeamOpen'));
+  if (aktiv === 'sp') return `<div class="card tkopf"><div class="tkh"><h2>${esc(tname(tid))} <small>Teamspesen · ${esc(HJ[hj] || hj)}${lt ? '' : ' · deine Angaben'}</small></h2></div>${spStepper(s, hj, tid, a, st, c, bel, nOk, nRf, kn)}</div>`;
   return `<div class="card tkopf"><div class="tkh"><h2>${esc(tname(tid))} <small>${esc(HJ[hj] || hj)}${lt ? '' : ' · deine Angaben'}</small></h2></div>
     <div class="tkrs">${aktiv === 'sp' ? '' : reiter('#5b8def', 'Entschädigung', eMin ? stZelle(ENT_STUFEN, eMin, ENT_ST[eMin][0], ENT_ST[eMin][1]) : '', eSub, eMin ? ST_WER[eMin] : '', aktiv === 'er', zs.length ? `data-act="erTeamOpen" data-id="${tid}"` : '')}${aktiv === 'sp' ? reiter('#e8913a', 'Teamspesen', stZelle(SP_STUFEN, st, SP_STATUS[st][0], SP_STATUS[st][1]), sSub, ST_WER[st], aktiv === 'sp', spOk ? `data-act="spOpen" data-id="${tid}"` : '') : ''}</div>
     ${kn.length ? `<div class="toolbar tkkn">${kn.join('')}</div>` : ''}</div>`;
@@ -2984,7 +3004,7 @@ const HILFE = [
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → freigegeben → ausbezahlt.',
     'Übersicht: Oben stehen die Status als Reiter (offen, eingereicht, freigegeben, ausbezahlt) mit Anzahl Teams, Betrag und bei wem es liegt. Reiter antippen filtert die Liste. Der Knopf rechts in jeder Zeile macht den nächsten Schritt direkt, z. B. «Freigeben» oder «Erinnern».',
     'Mehrere Teams auf einmal: Häkchen vor den Teams setzen (das Häkchen im Spaltenkopf wählt alle angezeigten). Oben in der Leiste erscheinen dann die passenden Knöpfe, z. B. «3 freigeben» oder «‹ zurück». Die Knöpfe gibt es, wenn alle gewählten Teams im gleichen Status sind.',
-    'Im Team stehen oben zwei Karten: Entschädigung und Teamspesen, je mit Status, Betrag und dem nächsten Knopf (Einreichen, Freigeben, Zurück an Trainer, Zum Zahlungslauf, PDF).',
+    'Im Team zeigt der Kopf die vier Schritte offen, eingereicht, freigegeben, ausbezahlt: erledigte mit Häkchen, Datum und wer, der aktuelle farbig. Darunter «Jetzt»: was gerade passiert, was noch fehlt (z. B. kein Empfänger gewählt) und rechts der passende Knopf (Einreichen, Freigeben, Zurück an Trainer, Zum Zahlungslauf, PDF).',
     'Belege prüfen: Bei «eingereicht» hat jeder Beleg neben «📎 öffnen» zwei Knöpfe. ✓ heisst geprüft, ? setzt eine Rückfrage mit kurzer Notiz, die der Trainer sieht. Mit offener Rückfrage geht «Freigeben» nicht. Nicht einzeln geprüfte Belege gelten beim Freigeben als geprüft (die App fragt nach).',
     'Eine Stufe zurück: in der Zeile «‹», mit Häkchen in der Leiste oben, oder im Team bei «eingereicht» «Zurück an Trainer» (wieder offen), bei «freigegeben» «‹ Zurück auf eingereicht», bei «ausbezahlt» «‹ Zurück auf freigegeben».',
     'Als Sportchef prüfst du die Positionen und die Quittungen und gibst frei. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss kannst du kürzen, wenn sie nicht zustehen (das Feld steht auf der Pauschale, kürzen bis 0 ist möglich, höher nicht). Ältere Abrechnungen ohne Wäsche-Einträge (z. B. aus dem Spesenblatt-Import) rechnen die Wäsche weiter über das Feld «Spiele».',
