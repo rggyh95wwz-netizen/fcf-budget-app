@@ -101,6 +101,9 @@ tr.zsaison td{border-top:2px solid var(--line)}
 .tag.red{background:var(--accentSoft);color:var(--accent);border-color:transparent}
 .tag.vio{background:#efe9ff;color:#6a4bc4;border-color:transparent}
 .sttabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}.sttab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit;min-width:0}.sttab:hover{border-color:var(--muted)}.sttab.on{border-color:var(--accent)}.sttab b{font-size:22px;line-height:1.2}.sttab small{font-size:12px;color:var(--muted)}@media(max-width:700px){.sttabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sttab{padding:7px 9px}.sttab b{font-size:18px}.sttab small{display:none}}.stl{font-size:13px;display:flex;align-items:center}.stdot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;flex:none}
+.bfl{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0 0 12px;font-size:14px}.bfl .sp{flex:1}.bfl.zu{border-color:var(--ok)}.bfl.an{border-color:var(--accent);background:var(--accentSoft)}
+.bmzu input,.bmzu select{opacity:.55;cursor:pointer}
+.blk .blkh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}.bltab td{vertical-align:top}.bltab .nw{white-space:nowrap}
 .bulkbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:12px;min-height:46px;box-sizing:border-box}.bulkbar.on{border-color:var(--accent);background:var(--accentSoft)}.bulkbar>span{flex:1;min-width:200px;font-size:14px}
 .erfz{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.erg{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}.stz{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.stp{display:inline-flex;gap:3px}.stp i{display:inline-block;width:16px;height:5px;border-radius:99px}.stakt{display:inline-flex;gap:4px;justify-content:flex-end;align-items:center;white-space:nowrap;width:100%}
 .tkopf{margin-bottom:12px}.tkh h2{margin:0 0 10px}.tkrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0;border-bottom:1px solid var(--line)}.tkr{display:flex;flex-direction:column;gap:4px;padding:10px 12px 12px;border-bottom:3px solid transparent;color:var(--text);text-decoration:none;min-width:0}a.tkr{cursor:pointer;opacity:.75}a.tkr:hover{opacity:1;background:var(--panel2)}.tkr.on{border-bottom-color:var(--accent)}.tkr1{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.tkr2{font-size:13px}.tkkn{margin:12px 0 0;flex-wrap:wrap}
@@ -718,7 +721,9 @@ async function sbLoad(){
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
   src.bwOk = await sb('spieler?select=id&limit=1').then(() => true, () => false);   // Spielerbewertung eingerichtet?
   src.spKuerzOk = await sb('spesen_abr?select=adminBetrag&limit=1').then(() => true, () => false);
-  src.bnOk = await sb('belege?select=brutto,nachtrag&limit=1').then(() => true, () => false);   // Felder für Nachtrag (belege_nachtrag.sql) vorhanden?   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
+  src.bnOk = await sb('belege?select=brutto,nachtrag&limit=1').then(() => true, () => false);
+  src.bf = await sb('budget_freigabe?select=*').then(r => Object.fromEntries(r.map(x => [x.saisonId, x])), () => null);   // Budget-Freigabe eingerichtet (budget_protokoll.sql)?
+  src.anp = src.bf ? await sb('budget_anpassung?select=*&offen=is.true&order=id.desc').catch(() => []) : [];   // Felder für Nachtrag (belege_nachtrag.sql) vorhanden?   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
   src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -1269,6 +1274,7 @@ const ICONS = {
   bewertung: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z',
   teambudget: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8l3.3 2.4-1.3 3.9h-4l-1.3-3.9zM12 3v5M15.3 10.4l4.5-1.6M14 14.3l2.8 3.8M10 14.3l-2.8 3.8M8.7 10.4 4.2 8.8',
   budgetmatrix: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
+  budgetlog: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3.5 2',
   personenbudget: 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7zM3 20c0-3.3 2.7-6 6-6M17 13a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM17 15.5v3',
   erfassung: 'M8 3.5h8v3H8zM6.5 5H5v15.5h14V5h-1.5M8.5 13l2.5 2.5 4.5-5',
   zutun: 'M4 6.5l1.5 1.5L8.5 5M4 12.5l1.5 1.5 3-3M4 18.5l1.5 1.5 3-3M11.5 7H20M11.5 13H20M11.5 19H20',
@@ -1311,7 +1317,7 @@ ICONS.gutschein = ICONS.einloesen;
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
   ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Auswertungen'], ['teamseite', '▣', 'Team-Seite'], ['bewertung', '⭐', 'Spielerbewertung']]],
-  ['Budget planen', [['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen']]],
+  ['Budget planen', [['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['budgetlog', '🕘', 'Budget-Protokoll']]],
   ['Abrechnen', [['abschluss', '◎', 'Halbjahresabschluss'], ['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
   ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
@@ -1397,7 +1403,7 @@ function saveBox(){
     <div class="hint" style="margin-top:6px">Commit &amp; Push mit GitHub Desktop</div>`;
 }
 /* Filter nach zuständigem Sportchef (Zuständigkeit pro Team in Einstellungen › Listen). Wirkt nur in den Ansichten mit Auswahl. */
-const SC_VIEWS = ['teambudget', 'budgetmatrix', 'personenbudget', 'personen', 'erfassung', 'auszahlung', 'spesen', 'abschluss', 'zahlungslauf'];
+const SC_VIEWS = ['teambudget', 'budgetmatrix', 'personenbudget', 'budgetlog', 'personen', 'erfassung', 'auszahlung', 'spesen', 'abschluss', 'zahlungslauf'];
 try { ui.sc = localStorage.getItem('fcf_sc') || ''; } catch(e){}
 const zustaendig = () => D.einstellungen.zustaendig || {};
 const scListe = () => [...new Set(Object.values(zustaendig()).filter(id => idx.p[id]))].sort((a, b) => pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
@@ -1686,15 +1692,15 @@ function bmErkl(s, tid, k){
 }
 function bmSnapshot(s){ return {saison: s.id, tb: JSON.stringify(s.teamBudget), ek: JSON.stringify(s.teamEckdaten), aufw: bmTeams(s).reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr: bmTeams(s).reduce((a, t) => a + teamErtrag(s, t.id), 0)}; }
 V.budgetmatrix = () => {
-  const s = S();
-  if (bmMigr(s)) { persist(); toast('Turniere Kinderfussball auf «pro Mannschaft» umgestellt'); }
-  if (bmInit(s)) { persist(); toast('Budget-Matrix eingerichtet: Formeln und Parameter für ' + s.name + ' aktiv'); }
-  if (s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const nf = D.funktionen.length, vor = JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]); bmRecalcAll(s); if (D.funktionen.length !== nf || JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]) !== vor) persist(); }
+  const s = S(), gesp = budgetGesperrt(s.id);   // freigegeben und keine Anpassung offen: nichts automatisch ändern, Felder gesperrt
+  if (!gesp && bmMigr(s)) { persist(); toast('Turniere Kinderfussball auf «pro Mannschaft» umgestellt'); }
+  if (!gesp && bmInit(s)) { persist(); toast('Budget-Matrix eingerichtet: Formeln und Parameter für ' + s.name + ' aktiv'); }
+  if (!gesp && s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const nf = D.funktionen.length, vor = JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]); bmRecalcAll(s); if (D.funktionen.length !== nf || JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]) !== vor) persist(); }
   if (!ui.bmSnap || ui.bmSnap.saison !== s.id) ui.bmSnap = bmSnapshot(s);
   const snap = ui.bmSnap, tb0 = JSON.parse(snap.tb), ek0 = JSON.parse(snap.ek);
   const alle = bmTeams(s).filter(t => scOk(t.id)); if (ui.bmTeam && !idx.t[ui.bmTeam]) ui.bmTeam = '';
   /* «Budget bearbeiten» (Team-Seite, Budget Teams) öffnet die Matrix nur für ein Team */
-  const teams = ui.bmTeam ? [idx.t[ui.bmTeam]] : alle, th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
+  const teams = ui.bmTeam ? [idx.t[ui.bmTeam]] : alle, th = ui.bmThema || '', ro = (src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle())) || gesp;
   const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
   const aufw = teams.reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr = teams.reduce((a, t) => a + teamErtrag(s, t.id), 0);
   const nManu = teams.reduce((a, t) => a + Object.keys(s.teamEckdaten[t.id] || {}).filter(k => k.startsWith('m:') && num(s.teamEckdaten[t.id][k])).length, 0);
@@ -1735,7 +1741,7 @@ V.budgetmatrix = () => {
   const themen = ['', 'Eckdaten'].concat(groups);
   const chg = dAufw || dErtr || parChanged.length;
   const tSel = `<select data-bmteam aria-label="Team"><option value="">Alle Teams</option>${(alle.some(t => t.id === ui.bmTeam) || !ui.bmTeam ? alle : alle.concat([idx.t[ui.bmTeam]])).map(t => `<option value="${t.id}" ${ui.bmTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`;
-  return pageTop('Budget-Matrix', true, false, tSel) + (ui.bmTeam && ui.bmZurueck ? `<p style="margin:-4px 0 10px"><a data-act="bmZurueck" style="cursor:pointer">‹ zurück zur ${ui.bmZurueck.view === 'teamseite' ? 'Team-Seite' : 'vorherigen Seite'} ${esc(idx.t[ui.bmTeam]?.name || '')}</a> <span class="hint">· Änderungen werden laufend gespeichert</span></p>` : '') +
+  return pageTop('Budget-Matrix', true, false, tSel) + (ui.bmTeam && ui.bmZurueck ? `<p style="margin:-4px 0 10px"><a data-act="bmZurueck" style="cursor:pointer">‹ zurück zur ${ui.bmZurueck.view === 'teamseite' ? 'Team-Seite' : 'vorherigen Seite'} ${esc(idx.t[ui.bmTeam]?.name || '')}</a> <span class="hint">· Änderungen werden laufend gespeichert</span></p>` : '') + budgetFreigabeLeiste(s) +
     `<div class="kpis">
       <div class="kpi"><div class="l">Aufwand total</div><div class="v">${chf0(aufw)}</div><div class="s ${dAufw > 0 ? 'neg' : dAufw < 0 ? 'pos' : ''}">${dAufw ? sg(dAufw) + ' in dieser Sitzung' : 'unverändert'}</div></div>
       <div class="kpi"><div class="l">Ertrag total</div><div class="v">${chf0(ertr)}</div><div class="s">${dErtr ? sg(dErtr) + ' in dieser Sitzung' : 'unverändert'}</div></div>
@@ -1746,8 +1752,154 @@ V.budgetmatrix = () => {
     <div class="toolbar" style="flex-wrap:wrap;gap:12px"><div class="tsseg" role="group" aria-label="Thema">${themen.map(x => `<button class="${th === x ? 'on' : ''}" data-act="bmThema" data-id="${esc(x)}">${esc(x || 'Alle Themen')}</button>`).join('')}</div><span class="sp"></span>
       <span class="hint bmleg"><i class="bmi"></i> Eingabe <i class="bmi calc"></i> berechnet (Doppelklick übersteuert) <i class="bmi man"></i> übersteuert ↺ <i class="bmi bmf chg"></i> geänderter Faktor</span>
       <button class="btn sm" data-act="bmParam">${ui.bmParam ? 'Parameter ausblenden' : 'Alle Saison-Parameter'}</button></div>
-    ${ui.bmParam ? `<div class="card"><h2>Saison-Parameter ${esc(s.name)} <small>gelten für alle Teams</small></h2><div class="bmpar">${BM_PARAMS.map(([k, l]) => `<label>${esc(l)}${parInp(k)}</label>`).join('')}</div></div>` : ''}
-    <div class="tw bmtw"><table class="fix1 bm"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+    ${ui.bmParam ? `<div class="card"><h2>Saison-Parameter ${esc(s.name)} <small>gelten für alle Teams</small></h2><div class="bmpar${gesp ? ' bmzu' : ''}">${BM_PARAMS.map(([k, l]) => `<label>${esc(l)}${parInp(k)}</label>`).join('')}</div></div>` : ''}
+    <div class="tw bmtw${gesp ? ' bmzu' : ''}"><table class="fix1 bm"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+};
+
+/* ---------- Budget-Freigabe, Anpassungen mit Begründung, Budget-Protokoll (Supabase: budget_protokoll.sql) ----------
+   Die DB protokolliert jede Änderung an Teambudget, Eckdaten/Parametern und Zuordnungen pro Feld (Trigger).
+   Ist das Budget einer Saison freigegeben, ist es gesperrt. Ändern geht nur über «Anpassung starten» mit Begründung;
+   alle Änderungen bis «Anpassung abschliessen» hängen an dieser Begründung und stehen im Protokoll unter «Nach Freigabe». */
+const bfOk = () => src?.kind === 'sb' && !!src.bf;
+const bFreigabe = (sid = S().id) => bfOk() ? src.bf[sid] || null : null;
+const ichMail = () => String(src?.echt || src?.user || '').toLowerCase();
+const anpOffen = (sid = S().id) => (src?.anp || []).find(a => a.saisonId === sid && String(a.von).toLowerCase() === ichMail() && Date.now() - new Date(a.am) < 12 * 36e5) || null;
+const budgetGesperrt = (sid = S().id) => !!bFreigabe(sid) && !anpOffen(sid);
+const bfLeitung = () => src?.kind === 'sb' && ['admin', 'sportchef'].includes(rolle()) && !src.vorschau;
+const bWer = (mail, pid) => pid && idx.p[pid] ? pname(idx.p[pid]) : String(mail || '').split('@')[0] || '–';
+const bZeit = z => z ? new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}) : '';
+async function speicherFertig(){ for (let i = 0; i < 100 && saving; i++) await new Promise(r => setTimeout(r, 100)); if (dirty) { clearTimeout(saveTimer); await saveAll(); } }
+/* Vor jeder Budget-Änderung: ist die Saison freigegeben, zuerst die Begründung verlangen, dann weiter */
+function budgetFrei(fn, sid = S().id){
+  if (!budgetGesperrt(sid)) return fn();
+  if (!bfLeitung()) return toast('Das Budget ist freigegeben. Ändern können nur Sportchef und Admin, mit Begründung.');
+  anpassungStarten(sid, fn);
+}
+function anpassungStarten(sid = S().id, weiter){
+  const f = bFreigabe(sid), sn = D.saisons.find(x => x.id === sid)?.name || sid;
+  dialog('Budget anpassen', `<p style="margin-top:0">Das Budget ${esc(sn)} ist seit ${esc(bZeit(f?.am))} freigegeben. Jede Änderung braucht eine Begründung und steht im Budget-Protokoll separat unter «Nach Freigabe».</p>
+    <div class="form"><label class="full">Warum wird das Budget angepasst?<textarea name="grund" rows="3" required minlength="3" placeholder="z. B. zusätzliches Team gemeldet, Entscheid Vorstand vom …"></textarea></label></div>
+    <p class="hint">Die Begründung gilt für alle Änderungen, bis du «Anpassung abschliessen» klickst, spätestens 12 Stunden.</p>`,
+    '<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Anpassung starten</button>', async (rv, v) => {
+      const grund = String(v.grund || '').trim(); if (grund.length < 3) return toast('Bitte eine Begründung eingeben');
+      try {
+        const [a] = await sb('budget_anpassung', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({saisonId: sid, grund})});
+        (src.anp ||= []).unshift(a); ui.blog = null; render(); toast('Anpassung gestartet, du kannst jetzt ändern');
+        if (weiter) setTimeout(weiter, 0);
+      } catch(e) { toast('Anpassung konnte nicht gestartet werden: ' + e.message); }
+    });
+  setTimeout(() => $('#dlg [name=grund]')?.focus(), 50);
+}
+async function anpassungAbschliessen(sid = S().id){
+  const a = anpOffen(sid); if (!a) return;
+  await speicherFertig();   // letzte Änderungen noch unter dieser Begründung speichern
+  try {
+    await sb(`budget_anpassung?id=eq.${a.id}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({offen: false, abgeschlossenAm: new Date().toISOString()})});
+    src.anp = src.anp.filter(x => x.id !== a.id); ui.blog = null; render(); toast('Anpassung abgeschlossen, das Budget ist wieder gesperrt');
+  } catch(e) { toast('Konnte nicht abschliessen: ' + e.message); }
+}
+async function budgetFreigeben(sid = S().id){
+  const sn = D.saisons.find(x => x.id === sid)?.name || sid;
+  if (!await frage(`Budget ${sn} freigeben? Danach braucht jede Änderung an Budget-Matrix und Budget Personen eine Begründung und steht im Budget-Protokoll separat.`, 'Freigeben')) return;
+  await speicherFertig();
+  try { const [f] = await sb('budget_freigabe', {method: 'POST', headers: {Prefer: 'return=representation'}, body: JSON.stringify({saisonId: sid})}); src.bf[sid] = f; ui.blog = null; render(); toast(`Budget ${sn} freigegeben`); }
+  catch(e) { toast('Freigabe fehlgeschlagen: ' + e.message); }
+}
+async function budgetFreigabeAufheben(sid = S().id){
+  const sn = D.saisons.find(x => x.id === sid)?.name || sid;
+  if (!await frage(`Freigabe für Budget ${sn} aufheben? Änderungen brauchen dann keine Begründung mehr. Das Aufheben steht im Protokoll.`, 'Aufheben', true)) return;
+  try { const r = await sb(`budget_freigabe?saisonId=eq.${encodeURIComponent(sid)}`, {method: 'DELETE', headers: {Prefer: 'return=representation'}}); if (!r?.length) throw new Error('Keine Berechtigung'); delete src.bf[sid]; ui.blog = null; render(); toast('Freigabe aufgehoben'); }
+  catch(e) { toast('Aufheben fehlgeschlagen: ' + e.message); }
+}
+/* Leiste oben in Budget-Matrix, Budget Personen und Protokoll */
+function budgetFreigabeLeiste(s, mitLink = true){
+  if (!bfOk() || !spLeitung()) return '';
+  const f = bFreigabe(s.id), a = anpOffen(s.id), L = bfLeitung(), prot = mitLink ? '<button class="btn sm" data-act="nav" data-v="budgetlog">Protokoll</button>' : '';
+  if (!f) return `<div class="bfl"><span class="tag">in Planung</span><span>Budget ${esc(s.name)} ist noch nicht freigegeben. Jede Änderung wird protokolliert.</span><span class="sp"></span>${prot}${L ? '<button class="btn sm pri" data-act="bFreigeben">Budget freigeben</button>' : ''}</div>`;
+  if (a) return `<div class="bfl an"><span class="tag ein">Anpassung läuft</span><span><b>«${esc(a.grund)}»</b> · seit ${esc(bZeit(a.am))}. Alle Änderungen werden mit dieser Begründung protokolliert.</span><span class="sp"></span>${prot}<button class="btn sm pri" data-act="anpEnde">Anpassung abschliessen</button></div>`;
+  return `<div class="bfl zu"><span class="tag pau">freigegeben</span><span>am ${esc(bZeit(f.am))} von ${esc(bWer(f.von, f.personId))}. Ändern nur mit Begründung.</span><span class="sp"></span>${prot}${L ? '<button class="btn sm pri" data-act="anpStart">Anpassung starten</button>' : ''}${L && istAdmin() ? '<button class="btn sm ghost" data-act="bAufheben">Freigabe aufheben</button>' : ''}</div>`;
+}
+document.addEventListener('click', e => {   // Klick auf ein gesperrtes Feld in der Matrix fragt direkt nach der Begründung
+  if (ui.view !== 'budgetmatrix' || !e.target.closest?.('.bmtw input, .bmtw select, .bmpar input') || !budgetGesperrt() || !bfLeitung()) return;
+  e.preventDefault(); anpassungStarten(S().id, bmRender);
+});
+
+/* Budget-Protokoll: alle Änderungen einer Saison, «Nach Freigabe» gruppiert nach Anpassung */
+const BL_ZU = {personId: 'Person', teamId: 'Team', funktionId: 'Funktion', rolle: 'Rolle', trainings: 'Trainings', spiele: 'Spiele', einheitenBudget: 'Einheiten (Budget)', grund: 'Grundbeitrag', js: 'J+S', treue: 'Vereinstreue', faktor: 'Faktor', pauschaleH1: 'Pauschale H1', pauschaleH2: 'Pauschale H2', ansatzEinsatz: 'Ansatz pro Einsatz', budgetEinsaetze: 'Einsätze (Budget)', budgetManuell: 'Budget manuell'};
+async function blLaden(sid){
+  ui.blog = {sid, laedt: true};
+  try {
+    await speicherFertig();
+    const q = encodeURIComponent(sid);
+    const [rows, anp] = await Promise.all([sb(`budget_log?select=*&saisonId=eq.${q}&order=id.desc&limit=5000`), sb(`budget_anpassung?select=*&saisonId=eq.${q}&order=id.desc`)]);
+    ui.blog = {sid, rows, anp};
+  } catch(e) { ui.blog = {sid, fehler: e.message}; }
+  if (ui.view === 'budgetlog') render();
+}
+function blZeile(r, zp){
+  const zahl = v => v === null || v === undefined || v === '' ? '–' : isFinite(+v) ? (+v).toLocaleString('de-CH', {maximumFractionDigits: 2}) : String(v);
+  let team = r.teamId ? tname(r.teamId) : '', was = r.feld, alt = zahl(r.alt), neu = zahl(r.neu), d = null, gut = false;
+  const nd = () => { if ((r.alt === null || isFinite(+r.alt)) && (r.neu === null || isFinite(+r.neu))) d = num(r.neu) - num(r.alt); };
+  if (r.tabelle === 'freigabe') { was = r.feld === 'freigegeben' ? 'Budget freigegeben' : 'Freigabe aufgehoben'; alt = ''; neu = ''; team = 'alle'; }
+  else if (r.tabelle === 'teambudget') { const p = D.budgetPositionen.find(x => x.id === r.schluessel); was = p ? `${p.name} <span class="muted">${esc(p.gruppe)}</span>` : esc(r.schluessel); gut = p?.art === 'ertrag'; nd(); return {team, was, alt, neu, d, gut, html: true}; }
+  else if (r.tabelle === 'team_eckdaten') {
+    if (r.teamId === BM_P) { team = 'alle Teams'; was = 'Parameter: ' + (BM_PARAMS.find(p => p[0] === r.schluessel)?.[1] || r.schluessel); nd(); }
+    else {
+      const fl = BM_FLAGS.find(x => x[0] === r.schluessel);
+      was = 'Eckdaten: ' + (fl?.[1] || BM_EING.find(x => x[0] === r.schluessel)?.[1] || {einheiten: 'Einheiten pro Jahr', staff: 'Staff', spielform: 'Spielform'}[r.schluessel] || r.schluessel);
+      if (fl) { alt = num(r.alt) ? 'ja' : 'nein'; neu = num(r.neu) ? 'ja' : 'nein'; }
+      else if (r.schluessel === 'spielform') { const sf = v => BM_SPIELFORM.find(x => x[0] === num(v))?.[1] || '–'; alt = sf(r.alt); neu = sf(r.neu); }
+      else nd();
+    }
+  } else if (r.tabelle === 'zuordnungen') {
+    const z = S().zuordnungen.find(x => x.id === r.schluessel), pid = z?.personId || zp[r.schluessel];
+    was = `${pid && idx.p[pid] ? pname(idx.p[pid]) : 'offene Zuordnung'} · ${BL_ZU[r.feld] || r.feld}`;
+    const f = {personId: v => v && idx.p[v] ? pname(idx.p[v]) : '–', teamId: v => v ? tname(v) : '–', funktionId: v => v ? fname(v) : '–', rolle: v => v || '–'}[r.feld];
+    if (f) { alt = f(r.alt); neu = f(r.neu); } else nd();
+  }
+  return {team, was: esc(was), alt, neu, d, gut, html: true};
+}
+function blTabelle(rows, zp, mitGrund, anpM){
+  if (!rows.length) return '<p class="hint" style="margin:6px 0 0">Keine Änderungen.</p>';
+  const dz = x => x.d ? `<span class="${(x.d > 0) !== x.gut ? 'neg' : 'pos'}">${x.d > 0 ? '+' : '−'}${Math.abs(x.d).toLocaleString('de-CH', {maximumFractionDigits: 2})}</span>` : '';
+  return `<div class="tw"><table class="bltab"><thead><tr><th>Zeit</th><th>Wer</th><th>Team</th><th>Was</th><th class="n">Alt</th><th class="n">Neu</th><th class="n">Δ</th>${mitGrund ? '<th>Begründung</th>' : ''}</tr></thead><tbody>${rows.map(r => { const x = blZeile(r, zp), a = anpM?.[r.anpassungId];
+    return `<tr><td class="nw">${esc(bZeit(r.zeit))}</td><td>${esc(bWer(r.von, r.personId))}</td><td>${esc(x.team)}</td><td>${x.was}</td><td class="n muted">${esc(x.alt)}</td><td class="n">${esc(x.neu)}</td><td class="n">${dz(x)}</td>${mitGrund ? `<td>${r.nachFreigabe ? `<span class="tag vio">nach Freigabe</span> ` : ''}${a ? esc(a.grund) : r.nachFreigabe && r.tabelle !== 'freigabe' ? '<span class="neg">ohne Begründung</span>' : ''}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>`;
+}
+V.budgetlog = () => {
+  const s = S(), top = pageTop('Budget-Protokoll');
+  if (src?.kind !== 'sb') return top + '<div class="card"><p>Das Protokoll gibt es nur mit der Datenbank (Supabase).</p></div>';
+  if (!bfOk()) return top + '<div class="card"><p>Das Budget-Protokoll ist noch nicht eingerichtet. Der Admin muss einmal <code>supabase/budget_protokoll.sql</code> im Supabase SQL Editor ausführen.</p></div>';
+  if (!ui.blog || ui.blog.sid !== s.id) { blLaden(s.id); return top + budgetFreigabeLeiste(s, false) + '<div class="card"><p class="muted">Lade Protokoll …</p></div>'; }
+  if (ui.blog.laedt) return top + budgetFreigabeLeiste(s, false) + '<div class="card"><p class="muted">Lade Protokoll …</p></div>';
+  if (ui.blog.fehler) return top + `<div class="card"><p class="neg">Protokoll konnte nicht geladen werden: ${esc(ui.blog.fehler)}</p><button class="btn" data-act="blNeu">Nochmals versuchen</button></div>`;
+  const alle = ui.blog.rows, anp = ui.blog.anp, anpM = Object.fromEntries(anp.map(a => [a.id, a]));
+  const zp = {}; alle.forEach(r => { if (r.tabelle === 'zuordnungen' && r.feld === 'personId' && !zp[r.schluessel]) zp[r.schluessel] = r.neu || r.alt; });
+  const ft = ui.q.blTeam || '', q = String(ui.q.blQ || '').trim().toLowerCase();
+  const filt = r => (!ft || r.teamId === ft) && (!r.teamId || r.teamId === BM_P || scOk(r.teamId)) && (!q || [bWer(r.von, r.personId), blZeile(r, zp).was, anpM[r.anpassungId]?.grund || ''].join(' ').toLowerCase().includes(q));
+  const rows = alle.filter(filt), nach = rows.filter(r => r.nachFreigabe && r.tabelle !== 'freigabe');
+  const f = bFreigabe(s.id), tab = ui.blTab || (f || nach.length ? 'nach' : 'alle');
+  const teams = [...new Set(alle.map(r => r.teamId).filter(t => t && t !== BM_P && idx.t[t]))].sort((a, b) => num(idx.t[a].pos) - num(idx.t[b].pos));
+  const werkz = `<div class="toolbar"><input type="search" data-q="blQ" value="${esc(ui.q.blQ || '')}" placeholder="Suchen: Person, Position, Begründung"><select data-qs="blTeam"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t}" ${ft === t ? 'selected' : ''}>${esc(tname(t))}</option>`).join('')}</select><span class="sp"></span><button class="btn sm" data-act="blNeu">↻ Neu laden</button></div>`;
+  const tabs = `<div class="tabs"><a data-act="blTab" data-v="nach" class="${tab === 'nach' ? 'on' : ''}">Nach Freigabe (${nach.length})</a><a data-act="blTab" data-v="alle" class="${tab === 'alle' ? 'on' : ''}">Alle Änderungen (${rows.length})</a></div>`;
+  let body;
+  if (tab === 'nach') {
+    const sum = (l, art) => l.filter(r => r.tabelle === 'teambudget' && D.budgetPositionen.find(p => p.id === r.schluessel)?.art === art).reduce((a, r) => a + num(r.neu) - num(r.alt), 0);
+    const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + chf0(Math.abs(v));
+    const tIds = Object.keys(s.teamBudget).filter(t => !ft || t === ft), aufw = tIds.reduce((a, t) => a + teamAufwand(s, t), 0), ertr = tIds.reduce((a, t) => a + teamErtrag(s, t), 0);
+    const dA = sum(nach, 'aufwand'), dE = sum(nach, 'ertrag');
+    const kpi = f || nach.length ? `<div class="kpis"><div class="kpi"><div class="l">Aufwand bei Freigabe</div><div class="v">${chf0(aufw - dA)}</div><div class="s">heute ${chf0(aufw)}</div></div><div class="kpi"><div class="l">Aufwand seit Freigabe</div><div class="v ${dA > 0 ? 'neg' : dA < 0 ? 'pos' : ''}">${sg(dA)}</div><div class="s">Teambudget-Positionen</div></div><div class="kpi"><div class="l">Ertrag seit Freigabe</div><div class="v ${dE < 0 ? 'neg' : dE > 0 ? 'pos' : ''}">${sg(dE)}</div><div class="s">heute ${chf0(ertr)}</div></div><div class="kpi"><div class="l">Anpassungen</div><div class="v">${anp.length}</div><div class="s">${nach.length} Änderungen</div></div></div>` : '';
+    const ohne = nach.filter(r => !r.anpassungId);
+    const karten = anp.map(a => { const l = nach.filter(r => r.anpassungId === a.id); if (!l.length && (ft || q)) return '';
+      const dAa = sum(l, 'aufwand'), dEa = sum(l, 'ertrag');
+      return `<div class="card blk"><div class="blkh"><div><b>«${esc(a.grund)}»</b><div class="muted">${esc(bWer(a.von, a.personId))} · ${esc(bZeit(a.am))}${a.offen && Date.now() - new Date(a.am) < 12 * 36e5 ? ' · <span class="tag ein">läuft</span>' : a.abgeschlossenAm ? ' bis ' + esc(bZeit(a.abgeschlossenAm)) : ''}</div></div><div class="muted" style="text-align:right">${l.length} Änderung${l.length === 1 ? '' : 'en'}${dAa ? ` · Aufwand <b class="${dAa > 0 ? 'neg' : 'pos'}">${sg(dAa)}</b>` : ''}${dEa ? ` · Ertrag <b class="${dEa < 0 ? 'neg' : 'pos'}">${sg(dEa)}</b>` : ''}</div></div>${blTabelle(l, zp, false)}</div>`; }).join('');
+    body = !f && !nach.length ? `<div class="card"><p>Das Budget ${esc(s.name)} ist noch nicht freigegeben. Nach der Freigabe stehen hier alle Anpassungen mit ihrer Begründung.</p></div>`
+      : kpi + karten + (ohne.length ? `<div class="card blk"><div class="blkh"><div><b class="neg">Ohne Begründung</b><div class="muted">Änderungen nach der Freigabe ohne laufende Anpassung, z. B. automatisch durch den NDS-Import (Aushilfe)</div></div></div>${blTabelle(ohne, zp, false)}</div>` : '')
+      + (!anp.length && !ohne.length ? '<div class="card"><p class="muted">Seit der Freigabe wurde nichts geändert.</p></div>' : '');
+  } else {
+    const max = 1000;
+    body = `<div class="card">${blTabelle(rows.slice(0, max), zp, true, anpM)}${rows.length > max ? `<p class="hint">Die neusten ${max} von ${rows.length} Änderungen. Mit Suche oder Team eingrenzen.</p>` : ''}</div>`;
+  }
+  return top + budgetFreigabeLeiste(s, false) + tabs + werkz + body;
 };
 
 /* ---------- Teamspesen: laufend erfassen, pro Halbjahr zur Prüfung einreichen, freigeben, auszahlen ---------- */
@@ -2875,7 +3027,14 @@ const HILFE = [
     'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff, Wäsche-Pauschale.',
     'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
     'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.',
-    'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.']],
+    'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.',
+    'Oben steht, ob das Budget der Saison noch in Planung oder freigegeben ist. Nach «Budget freigeben» sind die Felder gesperrt, Ändern geht nur mit «Anpassung starten» und Begründung. Alles steht im Budget-Protokoll.']],
+  ['budgetlog', '🕘', 'Budget-Protokoll', 'budgetlog', 'Freigabe und Änderungen am Budget', [
+    'Jede Änderung am Budget wird automatisch protokolliert: Budget-Matrix (Positionen, Eckdaten, Parameter) und Budget Personen (Zuordnungen). Pro Feld steht alt, neu, wer und wann.',
+    'Ist die Planung fertig, klickt der Sportchef oder Admin in der Budget-Matrix auf «Budget freigeben». Danach ist das Budget dieser Saison gesperrt.',
+    'Ändern geht dann nur noch mit Begründung: «Anpassung starten», Grund eingeben, ändern, «Anpassung abschliessen». Alle Änderungen dazwischen hängen an diesem Grund. Nach 12 Stunden endet eine offene Anpassung von selbst.',
+    'Im Protokoll zeigt der Reiter «Nach Freigabe» jede Anpassung als eigene Karte mit Begründung, Änderungen und Auswirkung auf Aufwand und Ertrag, oben Aufwand bei Freigabe und heute. «Alle Änderungen» zeigt die ganze Liste.',
+    'Die Saison wählst du oben rechts, dazu Filter nach Team und eine Suche (Person, Position, Begründung). Nur ein Admin kann eine Freigabe wieder aufheben, auch das steht im Protokoll.']],
   ['personenbudget', '👤', 'Budget Personen', 'personenbudget', 'Zuordnungen und Budget pro Person', [
     'Wer ist in welchem Team mit welcher Funktion? Hier legst du Zuordnungen an («+ Zuordnung») und bearbeitest sie.',
     'Die Liste ist nach Team gruppiert, mit Anzahl, Budget und Ist pro Team. «+ in diesem Team» legt direkt dort eine Zuordnung an. Eine Zeile am ⠿ in ein anderes Team ziehen verschiebt die Zuordnung (mit Rückfrage). Budget, Einheiten und Erfassung gehen mit. Auf dem Handy geht das über «bearbeiten» → Team. Ohne Häkchen «Nach Team gruppiert» kommt die flache Liste mit Team-Spalte.',
@@ -3108,6 +3267,7 @@ const HILFE_ZWECK = {
 "teambudget": "Das Budget jedes Teams für die Saison: was es kosten darf und was es einbringt. Grundlage für die Planung und für den Vergleich mit dem Ist.",
 "budgetmatrix": "Plant die Budgets aller Teams nach einheitlichen Regeln statt von Hand. Änderst du einen Ansatz, rechnen alle Teams automatisch neu.",
 "personenbudget": "Legt fest, wer in welchem Team welche Funktion hat und was das kostet. Das ist die Grundlage für alle späteren Auszahlungen.",
+"budgetlog": "Macht nachvollziehbar, wer wann was am Budget geändert hat. Nach der Freigabe braucht jede Anpassung eine Begründung und ist separat aufgelistet.",
 "erfassung": "Hier steht, wie viele Trainings und Spiele effektiv stattgefunden haben, und wie weit jede Entschädigung ist: erfasst, bestätigt, freigegeben, ausbezahlt. Daraus berechnet die App, was jede Person im Halbjahr bekommt.",
 "nachtrag": "Damit der Lohnausweis das ganze Jahr enthält, auch die Monate vor der App. Die Geschäftsstelle trägt die damaligen Auszahlungen einmal nach, am schnellsten per Import der alten Liste.",
 "lohnausweis": "Jede Person, die vom Verein eine Entschädigung bekommt, braucht für die Steuererklärung einen Lohnausweis. Die App macht ihn aus den Belegen des Jahres, ohne Abtippen.",
@@ -3634,6 +3794,7 @@ document.addEventListener('dragover', e => { if (!pbZiehe) return; const t = e.t
   pbUeber = tid; document.querySelectorAll(`#main [data-pbdrop="${CSS.escape(tid)}"]`).forEach(x => x.classList.add('pbueber')); });
 document.addEventListener('drop', e => { if (!pbZiehe) return; const t = e.target.closest?.('[data-pbdrop]'); if (!t) return; e.preventDefault(); const zid = pbZiehe, tid = t.dataset.pbdrop; pbZiehe = null; pbDragAus(); pbVerschieben(zid, tid); });
 async function pbVerschieben(zid, tid){
+  if (budgetGesperrt()) return budgetFrei(() => pbVerschieben(zid, tid));
   const s = S(), z = s.zuordnungen.find(x => x.id === zid); if (!z || !tid || z.teamId === tid) return;
   const istJ = istJahr(s, z), wer = z.personId && idx.p[z.personId] ? pname(idx.p[z.personId]) : 'Offene Zuordnung';
   if (!await frage(`${wer} (${z.rolle || fname(z.funktionId)}) von «${tname(z.teamId)}» nach «${tname(tid)}» verschieben? Budget, Einheiten und Erfassung bleiben bei der Zuordnung und zählen danach für ${tname(tid)}.${istJ ? ` Das bisherige Ist von CHF ${chf0(istJ)} geht mit.` : ''}`, 'Verschieben')) return;
@@ -3647,7 +3808,7 @@ V.personenbudget = () => {
   const gruppe = ui.pbGruppe !== false, drag = gruppe && pbDragOk();
   const grp = gruppe ? {key: r => r.z.teamId || '', order: k => k ? num(idx.t[k]?.pos) : 1e9, attr: k => drag ? `data-pbdrop="${esc(k)}"` : '',
     head: (k, l) => `<div class="tgrpk"><b>${esc(k ? tname(k) : 'Ohne Team')}</b><span class="muted">${l.length} ${l.length === 1 ? 'Zuordnung' : 'Zuordnungen'} · Budget ${chf0(l.reduce((a, r) => a + budget(r.z), 0))} · Ist ${chf0(l.reduce((a, r) => a + istJahr(s, r.z), 0))}</span>${k ? `<a class="btn sm" data-act="zuEdit" data-team="${esc(k)}">+ in diesem Team</a>` : ''}</div>`} : null;
-  return pageTop('Budget Personen') +
+  return pageTop('Budget Personen') + budgetFreigabeLeiste(s) +
     `<div class="card"><h2>Zuordnungen ${esc(s.name)} <small>Person × Team × Funktion, mit Ansatz und Jahresbudget</small></h2>
     <div class="toolbar">${searchBox('pb')}
       <select data-qs="pbTeam"><option value="">Alle Teams</option>${D.teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
@@ -5237,6 +5398,7 @@ function personDetail(id){
 }
 
 function zuEdit(id, preTeam, prePerson, saisonId, zurueck){
+  if (budgetGesperrt(saisonId || S().id)) return budgetFrei(() => zuEdit(id, preTeam, prePerson, saisonId, zurueck), saisonId || S().id);
   const s = (saisonId && D.saisons.find(x => x.id === saisonId)) || S();
   const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: D.einstellungen.ansatzGrund || 10, js: 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
   dialog((id ? 'Zuordnung bearbeiten' : 'Neue Zuordnung') + (saisonId ? ' · ' + s.name : ''), `<div class="form" id="zuForm">
@@ -5814,6 +5976,7 @@ const ECK = [['spieler', 'Spieler/innen'], ['teams', 'Anzahl Teams'], ['beitrag'
 const budgetDarf = () => src?.kind !== 'sb' || ['admin', 'sportchef', 'geschaeftsstelle'].includes(rolle());
 function teamDetail(id){
   if (!budgetDarf()) return toast('Budget bearbeiten dürfen nur Sportchefs und Admins');
+  if (budgetGesperrt()) return budgetFrei(() => teamDetail(id));
   const s = S(), t = idx.t[id]; const tb = s.teamBudget[id] || {}, ek = s.teamEckdaten[id] || {};
   const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
   const zs = s.zuordnungen.filter(z => z.teamId === id);
@@ -6203,7 +6366,7 @@ document.addEventListener('click', e => {
   if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
   const acts = {
-    nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
+    nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetlog') ui.blog = null; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
     navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },
     appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
     theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} renderAppNav(); },
@@ -6287,6 +6450,8 @@ document.addEventListener('click', e => {
     spDruck: () => pdfZeigen(spesenHTML(S(), ui.spTeam, ui.hj || 'H1'), `Teamspesen ${tname(ui.spTeam)} ${ui.hj || 'H1'} ${S().name}`),
     bmThema: () => { ui.bmThema = id; render(); },
     bmParam: () => { ui.bmParam = !ui.bmParam; render(); },
+    bFreigeben: () => budgetFreigeben(), bAufheben: () => budgetFreigabeAufheben(), anpStart: () => anpassungStarten(S().id, ui.view === 'budgetmatrix' ? bmRender : null), anpEnde: () => anpassungAbschliessen(),
+    blTab: () => { ui.blTab = el.dataset.v; render(); }, blNeu: () => { ui.blog = null; render(); },
     bmReset: () => { const [tid, k] = id.split('|'), s = S(); delete (s.teamEckdaten[tid] || {})['m:' + k]; bmRecalc(s, tid); persist(); bmRender(); },
     bmUndo: () => { const s = S(), sn = ui.bmSnap; if (!sn || sn.saison !== s.id) return; s.teamBudget = JSON.parse(sn.tb); s.teamEckdaten = JSON.parse(sn.ek); persist(); bmRender(); toast('Auf Stand beim Öffnen zurückgesetzt'); },
     tsOpen: () => { ui.tsTeam = id; ui.view = 'teamseite'; saveUi(); render(); },
