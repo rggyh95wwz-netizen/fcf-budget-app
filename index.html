@@ -71,6 +71,7 @@ textarea{width:100%;min-height:60px}
 .card h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2 small{font-weight:400;color:var(--muted)}
 .hjl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.hjs{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;min-width:0}a.hjs{cursor:pointer}a.hjs:hover{border-color:var(--muted)}.hjs b{font-size:20px}.hjs.warn b{color:var(--warn)}.hjs.aus{opacity:.55;border-style:dashed;background:transparent}.hjk{font-size:12px;color:var(--muted)}.hjdot{display:inline-block;width:10px;height:10px;border-radius:99px;margin-right:8px;vertical-align:1px}.hjn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.zlnr{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:99px;background:var(--accent);color:#fff;font-size:13px;margin-right:10px}@media(max-width:700px){.hjl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#main tbody tr:has(a[data-act]):not(:has(input:not([type=checkbox]),select,textarea)):not(.tgrp){cursor:pointer}#main tbody tr:has(a[data-act]):not(:has(input:not([type=checkbox]),select,textarea)):not(.tgrp):hover td{background:var(--panel2)}
 tr.tgrp td,table.fix1 tr.tgrp td:first-child{background:var(--panel2);padding:8px 10px}.tgrpk{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pbgriff{cursor:grab;color:var(--muted);margin-right:6px;user-select:none;-webkit-user-select:none}tr.pbzieht{opacity:.4}tr.pbueber td{background:var(--accentSoft)!important}
 .psuwrap{position:relative}.psuwrap .psuin{width:100%}.psuli{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:50;max-height:260px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px}.psuli button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);cursor:pointer}.psuli button:hover,.psuli button.on{background:var(--panel2)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
@@ -5957,6 +5958,14 @@ function render(){
 }
 document.addEventListener('click', e => { const d = document.querySelector('.tspick[open]'); if (d && !e.target.closest('.tspick')) { ui.tsPick = false; d.open = false; } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('#mfaForm')) { e.preventDefault(); mfaVerify(); return; } if (e.key === 'Escape') { const d = document.querySelector('.tspick[open]'); if (d) { ui.tsPick = false; d.open = false; } } if (e.key === 'Enter' && e.target.dataset?.q === 'ts') { const a = document.querySelector('.tslist .tsitem'); if (a) a.click(); } });
+/* Ganze Tabellenzeile klickbar: Klick neben den Link öffnet dasselbe wie der erste Link der Zeile */
+const ZEILE_LINK = 'a[data-act]', ZEILE_EDIT = 'input:not([type=checkbox]),select,textarea';
+document.addEventListener('click', e => {
+  if (e.target.closest('a,button,input,select,textarea,label,[data-act],[data-psu]')) return;
+  const tr = e.target.closest('#main table tbody tr'); if (!tr || tr.classList.contains('tgrp') || tr.querySelector(ZEILE_EDIT)) return;
+  if (getSelection?.().toString()) return;   // Text markieren soll nichts öffnen
+  tr.querySelector(ZEILE_LINK)?.click();
+});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
