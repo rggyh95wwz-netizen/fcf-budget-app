@@ -71,6 +71,7 @@ textarea{width:100%;min-height:60px}
 .card h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2 small{font-weight:400;color:var(--muted)}
 .hjl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.hjs{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;min-width:0}a.hjs{cursor:pointer}a.hjs:hover{border-color:var(--muted)}.hjs b{font-size:20px}.hjs.warn b{color:var(--warn)}.hjs.aus{opacity:.55;border-style:dashed;background:transparent}.hjk{font-size:12px;color:var(--muted)}.hjdot{display:inline-block;width:10px;height:10px;border-radius:99px;margin-right:8px;vertical-align:1px}.hjn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.zlnr{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:99px;background:var(--accent);color:#fff;font-size:13px;margin-right:10px}@media(max-width:700px){.hjl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+tr.tgrp td,table.fix1 tr.tgrp td:first-child{background:var(--panel2);padding:8px 10px}.tgrpk{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pbgriff{cursor:grab;color:var(--muted);margin-right:6px;user-select:none;-webkit-user-select:none}tr.pbzieht{opacity:.4}tr.pbueber td{background:var(--accentSoft)!important}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
@@ -1230,7 +1231,13 @@ function table(id, cols, rows, opt = {}){
     }
   }
   const head = cols.map(c => `<th class="${c.n ? 'n' : ''} ${c.ns ? 'ns' : ''}" ${c.ns ? '' : `data-act="sort" data-t="${id}" data-k="${c.key}"`}>${c.lh ?? esc(c.label)}${st.key === c.key ? (st.dir === 'desc' ? ' ▼' : ' ▲') : ''}</th>`).join('');
-  const body = rows.map(r => `<tr ${opt.rowAttr ? opt.rowAttr(r) : ''}>` + cols.map(c => `<td class="${c.n ? 'n' : ''}${c.kurz ? ' kurz' : ''}"${c.kurz ? ` title="${esc(c.v ? c.v(r) : r[c.key])}"` : ''}>${c.h ? c.h(r) : esc(c.v ? c.v(r) : r[c.key])}</td>`).join('') + '</tr>').join('');
+  const zeile = r => `<tr ${opt.rowAttr ? opt.rowAttr(r) : ''}>` + cols.map(c => `<td class="${c.n ? 'n' : ''}${c.kurz ? ' kurz' : ''}"${c.kurz ? ` title="${esc(c.v ? c.v(r) : r[c.key])}"` : ''}>${c.h ? c.h(r) : esc(c.v ? c.v(r) : r[c.key])}</td>`).join('') + '</tr>';
+  let body;
+  if (opt.group) {   // Gruppen-Kopfzeilen (z. B. pro Team), innerhalb der Gruppe gilt die Sortierung
+    const g = opt.group, m = new Map();
+    rows.forEach(r => { const k = g.key(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    body = [...m.keys()].sort((a, b) => g.order(a) - g.order(b)).map(k => `<tr class="tgrp" ${g.attr ? g.attr(k) : ''}><td colspan="${cols.length}" data-l="">${g.head(k, m.get(k))}</td></tr>` + m.get(k).map(zeile).join('')).join('');
+  } else body = rows.map(zeile).join('');
   const foot = opt.foot ? `<tfoot><tr>${cols.map(c => `<td class="${c.n ? 'n' : ''}">${opt.foot[c.key] ?? ''}</td>`).join('')}</tr></tfoot>` : '';
   return `<div class="tw"><table class="fix1"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${cols.length}" class="empty">Keine Einträge</td></tr>`}</tbody>${foot}</table></div>`;
 }
@@ -2755,6 +2762,7 @@ const HILFE = [
     'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.']],
   ['personenbudget', '👤', 'Budget Personen', 'personenbudget', 'Zuordnungen und Budget pro Person', [
     'Wer ist in welchem Team mit welcher Funktion? Hier legst du Zuordnungen an («+ Zuordnung») und bearbeitest sie.',
+    'Die Liste ist nach Team gruppiert, mit Anzahl, Budget und Ist pro Team. «+ in diesem Team» legt direkt dort eine Zuordnung an. Eine Zeile am ⠿ in ein anderes Team ziehen verschiebt die Zuordnung (mit Rückfrage). Budget, Einheiten und Erfassung gehen mit. Auf dem Handy geht das über «bearbeiten» → Team. Ohne Häkchen «Nach Team gruppiert» kommt die flache Liste mit Team-Spalte.',
     'Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten × Ansatz, ausser es ist ein manueller Betrag gesetzt (m).',
     '«📊 Excel»: Blatt «Nach Team» mit Zwischensummen (auf- und zuklappbar) und Blatt «Liste» zum Filtern. Es gelten die aktuellen Filter, ohne private Daten.',
     '«📄 PDF»: Querformat mit Spalten pro Halbjahr. Ist der Sportchef-Filter auf «Alle», beginnt jeder Sportchef auf einer neuen Seite, am Schluss eine Übersicht pro Sportchef.']],
@@ -3490,20 +3498,40 @@ function pbPdf(){
   } else html = abschnitt(sortiert, scs[0] ? `Sportchef: ${esc(pname(idx.p[scs[0]]))}` : '', 'Gesamttotal').html;
   pdfZeigen(html, `Budget_Personen_${s.name}${scAktiv() && scAktiv() !== '-' ? '_' + pname(idx.p[scAktiv()]) : ''}${ui.q.pbTeam ? '_' + tname(ui.q.pbTeam) : ''}`, true);
 }
+/* Budget Personen: Zuordnung per Drag and Drop in ein anderes Team ziehen (nur in der gruppierten Ansicht) */
+const pbDragOk = () => !readOnly() && !(src?.kind === 'sb' && (istTrainer() || istVorstand()));
+let pbZiehe = null, pbUeber = null;
+const pbDragAus = () => { pbUeber = null; document.querySelectorAll('.pbzieht,.pbueber').forEach(x => x.classList.remove('pbzieht', 'pbueber')); };
+document.addEventListener('dragstart', e => { const tr = e.target.closest?.('[data-pbdrag]'); if (!tr) return; pbZiehe = tr.dataset.pbdrag; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', pbZiehe); } catch (x) {} tr.classList.add('pbzieht'); });
+document.addEventListener('dragend', () => { pbZiehe = null; pbDragAus(); });
+document.addEventListener('dragover', e => { if (!pbZiehe) return; const t = e.target.closest?.('[data-pbdrop]'); if (!t) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  const tid = t.dataset.pbdrop; if (pbUeber === tid) return; document.querySelectorAll('.pbueber').forEach(x => x.classList.remove('pbueber'));
+  pbUeber = tid; document.querySelectorAll(`#main [data-pbdrop="${CSS.escape(tid)}"]`).forEach(x => x.classList.add('pbueber')); });
+document.addEventListener('drop', e => { if (!pbZiehe) return; const t = e.target.closest?.('[data-pbdrop]'); if (!t) return; e.preventDefault(); const zid = pbZiehe, tid = t.dataset.pbdrop; pbZiehe = null; pbDragAus(); pbVerschieben(zid, tid); });
+async function pbVerschieben(zid, tid){
+  const s = S(), z = s.zuordnungen.find(x => x.id === zid); if (!z || !tid || z.teamId === tid) return;
+  const istJ = istJahr(s, z), wer = z.personId && idx.p[z.personId] ? pname(idx.p[z.personId]) : 'Offene Zuordnung';
+  if (!await frage(`${wer} (${z.rolle || fname(z.funktionId)}) von «${tname(z.teamId)}» nach «${tname(tid)}» verschieben? Budget, Einheiten und Erfassung bleiben bei der Zuordnung und zählen danach für ${tname(tid)}.${istJ ? ` Das bisherige Ist von CHF ${chf0(istJ)} geht mit.` : ''}`, 'Verschieben')) return;
+  z.teamId = tid; persist(); render(); toast(`Verschoben nach ${tname(tid)}`);
+}
 V.personenbudget = () => {
   const s = S();
   const ft = ui.q.pbTeam || '', ff = ui.q.pbFkt || '', rows = pbZeilen(s);
   const bereiche = [...new Set(D.funktionen.map(f => f.bereich))];
   const tot = k => chf0(rows.reduce((a, r) => a + k(r), 0));
+  const gruppe = ui.pbGruppe !== false, drag = gruppe && pbDragOk();
+  const grp = gruppe ? {key: r => r.z.teamId || '', order: k => k ? num(idx.t[k]?.pos) : 1e9, attr: k => drag ? `data-pbdrop="${esc(k)}"` : '',
+    head: (k, l) => `<div class="tgrpk"><b>${esc(k ? tname(k) : 'Ohne Team')}</b><span class="muted">${l.length} ${l.length === 1 ? 'Zuordnung' : 'Zuordnungen'} · Budget ${chf0(l.reduce((a, r) => a + budget(r.z), 0))} · Ist ${chf0(l.reduce((a, r) => a + istJahr(s, r.z), 0))}</span>${k ? `<a class="btn sm" data-act="zuEdit" data-team="${esc(k)}">+ in diesem Team</a>` : ''}</div>`} : null;
   return pageTop('Budget Personen') +
     `<div class="card"><h2>Zuordnungen ${esc(s.name)} <small>Person × Team × Funktion, mit Ansatz und Jahresbudget</small></h2>
     <div class="toolbar">${searchBox('pb')}
       <select data-qs="pbTeam"><option value="">Alle Teams</option>${D.teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
       <select data-qs="pbFkt"><option value="">Alle Bereiche</option>${bereiche.map(b => `<option ${ff === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
       <span class="sp"></span><button class="btn" data-act="pbExcel" title="Gruppiert pro Team mit Zwischensummen, plus flache Liste">📊 Excel</button><button class="btn" data-act="pbPdf" title="Gruppiert pro Team mit Zwischensummen">📄 PDF</button><button class="btn" data-act="csvZuordnungen">CSV</button><button class="btn pri" data-act="zuEdit">+ Zuordnung</button></div>
+    <div class="toolbar" style="margin-top:-4px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-pbgruppe ${gruppe ? 'checked' : ''}> Nach Team gruppiert</label>${drag ? '<span class="hint">Zeile am ⠿ in ein anderes Team ziehen, um die Zuordnung zu verschieben.</span>' : ''}</div>
     ${table('pb', [
-      {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => r.p ? `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>${jsBadge(r.p, s, r.z)}` : '<span class="tag red">offen</span>'},
-      {key: 'team', label: 'Team', kurz: 1, v: r => tname(r.z.teamId)},
+      {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => (drag ? '<span class="pbgriff" title="Ziehen, um das Team zu wechseln" aria-hidden="true">⠿</span>' : '') + (r.p ? `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>${jsBadge(r.p, s, r.z)}` : '<span class="tag red">offen</span>')},
+      ...(gruppe ? [] : [{key: 'team', label: 'Team', kurz: 1, v: r => tname(r.z.teamId)}]),
       {key: 'fkt', label: 'Funktion', kurz: 1, v: r => r.z.rolle || fname(r.z.funktionId)},
       {key: 'art', label: 'Abrechnung', v: r => art(r.z), h: r => `<span class="tag ${ARTtag[art(r.z)]}">${ART[art(r.z)]}</span>`},
       {key: 'js', label: 'J+S', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.js) : '', h: r => art(r.z) === 'einheiten' ? num(r.z.js) : ''},
@@ -3515,7 +3543,7 @@ V.personenbudget = () => {
       {key: 'ist', label: 'Ist (1.+2. HJ)', n: 1, v: r => istJahr(s, r.z), h: r => chf0(istJahr(s, r.z))},
       {key: 'notiz', label: 'Notiz', v: r => r.z.notiz, h: r => `<span class="muted" title="${esc(r.z.notiz)}">${esc((r.z.notiz || '').slice(0, 28))}</span>`},
       {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="zuEdit" data-id="${r.z.id}">bearbeiten</button>`},
-    ], rows, {foot: {person: `${rows.length} Zuordnungen`, budget: tot(r => budget(r.z)), ist: tot(r => istJahr(s, r.z))}, sort: {key: 'team'}})}
+    ], rows, {foot: {person: `${rows.length} Zuordnungen`, budget: tot(r => budget(r.z)), ist: tot(r => istJahr(s, r.z))}, sort: {key: gruppe ? 'person' : 'team'}, group: grp, rowAttr: drag ? r => `draggable="true" data-pbdrag="${esc(r.z.id)}" data-pbdrop="${esc(r.z.teamId || '')}"` : null})}
     <p class="hint">Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten Budget × Ansatz, ausser ein Betrag ist manuell gesetzt (m).</p></div>`;
 };
 
@@ -5987,6 +6015,7 @@ document.addEventListener('input', e => { if (e.target.closest?.('#matAus .matze
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.closest('dialog')) return;
+  if ('pbgruppe' in el.dataset) { ui.pbGruppe = el.checked; render(); return; }
   if ('azsel' in el.dataset || 'azselalle' in el.dataset) { const s = S(), sel = azSel(s);
     if ('azselalle' in el.dataset) azListe(s, ui.hj).forEach(x => el.checked ? sel.add(x.p.id) : sel.delete(x.p.id));
     else el.checked ? sel.add(el.dataset.azsel) : sel.delete(el.dataset.azsel);
