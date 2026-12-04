@@ -1976,16 +1976,26 @@ function spesenHTML(s, tid, hj){
       <div class="meta">Abrechnung <b>${esc(`${s.id}-${hj}-${tid}`)}</b><br>Status: ${esc(SP_STATUS[a.status || 'offen'][0])}${a.eingereichtAm ? `<br>eingereicht ${esc(new Date(a.eingereichtAm).toLocaleDateString('de-CH'))}` : ''}</div></div>
     <h2>Abrechnung Teamspesen ${esc(HJ[hj])}</h2><div class="sub">${esc(t.name)} · ${esc(bmSpielform(s.teamEckdaten[tid] || {}))} · ${esc(s.name)}</div>
     <p>Auszahlung an: <b>${esc(emp ? pname(emp) : '–')}</b>${emp?.iban ? ` · IBAN ${esc(emp.iban)}` : ''}</p>
-    <table><thead><tr><th>Datum</th><th>Art</th><th>Text</th><th>Anrecht</th><th>Beleg</th><th style="text-align:right">CHF</th></tr></thead><tbody>
-      ${c.ein.map(x => `<tr><td>${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(SP_ART.find(y => y[0] === (x.art || 'diverses'))[1])}</td><td>${esc(x.text || '')}</td><td>${esc(spPers(x.personId, a))}</td><td>${x.beleg ? 'ja' : '–'}</td><td style="text-align:right">${chf(x.betrag)}</td></tr>`).join('') || '<tr><td colspan="6">keine Einträge</td></tr>'}
+    ${spBelegTabelle(c)}</div>`;
+}
+/* Tabellen für den Spesen-Beleg (PDF). Anrecht-Spalte und Aufteilung nur, wenn Geld an andere als den Empfänger geht. */
+function spBelegTabelle(c){
+  const r = ' style="text-align:right;white-space:nowrap"', nw = ' style="white-space:nowrap"';
+  const andere = c.proPerson.some(o => o.pid && o.pid !== c.emp && o.betrag);
+  const wer = x => !x.personId || x.personId === c.emp ? 'Empfänger' : idx.p[x.personId] ? pname(idx.p[x.personId]) : '–';
+  const text = x => x.art === 'waesche' ? [`${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Spiel' : 'Spiele'}${c.pausch ? '' : ` × ${chf(c.satzW)}`}`, /^Wäsche \d/.test(x.text || '') ? '' : x.text].filter(Boolean).join(' · ') : x.text || '';
+  const betrag = x => x.art === 'waesche' && c.pausch ? '<span style="color:#777">Pauschale</span>' : chf(x.betrag);
+  const zeilen = [];
+  if (c.waesche) zeilen.push(['Spesen mit Belegen', c.belege], [c.wAlt ? `Wäsche (${c.spiele} Spiele × ${chf(c.satzW)})` : 'Wäsche', c.waesche]);
+  if (c.vorschuss) zeilen.push(['<b>Total Teamspesen</b>', c.total, 1], ['Vorschuss', -c.vorschuss]);
+  return `<table><thead><tr><th>Datum</th><th>Art</th><th>Text</th>${andere ? '<th>Anrecht</th>' : ''}<th style="text-align:center">Beleg</th><th style="text-align:right">CHF</th></tr></thead><tbody>
+      ${c.ein.map(x => `<tr><td${nw}>${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td${nw}>${esc(SP_ART.find(y => y[0] === (x.art || 'diverses'))[1])}</td><td>${esc(text(x))}</td>${andere ? `<td${nw}>${esc(wer(x))}</td>` : ''}<td style="text-align:center">${x.beleg ? 'ja' : '–'}</td><td${r}>${betrag(x)}</td></tr>`).join('') || `<tr><td colspan="${andere ? 6 : 5}">keine Einträge</td></tr>`}
     </tbody></table>
     <table class="tot" style="width:60%;margin-left:auto"><tbody>
-      <tr><td>Spesen mit Belegen</td><td style="text-align:right">${chf(c.belege)}</td></tr>
-      <tr><td>Wäsche ${c.pausch ? '(Pauschale, separat)' : `(${c.spiele} Spiele × ${chf(c.satzW)})`}</td><td style="text-align:right">${chf(c.waesche)}</td></tr>
-      <tr><td><b>Total Teamspesen</b></td><td style="text-align:right"><b>${chf(c.total)}</b></td></tr>
-      <tr><td>abzüglich Vorschuss</td><td style="text-align:right">${chf(c.vorschuss)}</td></tr>
-      <tr><td><b>Total Auszahlung</b></td><td style="text-align:right"><b>${chf(c.auszahlung)}</b></td></tr></tbody></table>
-    <h3 style="margin-top:14px">Aufteilung nach Anrecht</h3>${spAufteilungHTML(c, true)}</div>`;
+      ${zeilen.map(([l, v, b]) => `<tr><td>${l}</td><td${r}>${b ? `<b>${chf(v)}</b>` : chf(v)}</td></tr>`).join('')}
+      <tr class="net"><td>Total Auszahlung</td><td${r}>${chf(c.auszahlung)}</td></tr></tbody></table>
+    ${c.pausch && c.wEin.length ? '<p style="font-size:9pt;color:#555">Wäsche: das Team hat eine Pauschale, sie wird separat ausbezahlt und ist hier nicht enthalten.</p>' : ''}
+    ${andere ? `<h3 style="margin-top:14px">Aufteilung nach Anrecht</h3>${spAufteilungHTML(c, true)}` : ''}`;
 }
 /* ---------- Status pro Einsatz und pro Spese: gleiche Wörter, Farben und Knöpfe in Entschädigung und Teamspesen ---------- */
 const ST_FARBE = {alle: 'var(--text)', fehlt: 'var(--accent)', offen: '#8a93a3', erfasst: '#8a93a3', eingereicht: '#5b8def', bestaetigt: '#5b8def', geprueft: '#9b7bf0', freigegeben: '#9b7bf0', ausbezahlt: '#2f9e6e'};
