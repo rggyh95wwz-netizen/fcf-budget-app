@@ -3919,7 +3919,7 @@ V.erfassung = () => {
       return r.e.ok ? `<span class="tag pau">✓ Pauschale ${chf0(pb)} bestätigt</span>${pzDarf && !r.zu ? ` <button class="btn sm" data-act="pzOk" data-id="${r.z.id}" title="Bestätigung zurücknehmen" aria-label="Bestätigung zurücknehmen">↺</button>` : ''}`
         : pzDarf ? `<button class="btn sm pri" data-act="pzOk" data-id="${r.z.id}">✓ Pauschale ${chf0(pb)} bestätigen</button>` : `<span class="muted">Pauschale ${chf0(pb)}, noch nicht bestätigt</span>`; }
     const f = a === 'einheiten' ? 'einheiten' : 'einsaetze', ans = a === 'einheiten' ? ansatzEff(r.z) : ansatzE(r.z), bud = a === 'einheiten' ? num(r.z.einheitenBudget) / 2 : 0;
-    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? 'Einheiten' : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span></span>`;
+    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? 'Einheiten' : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span>${fp && ['bestaetigt', 'freigegeben', 'ausbezahlt'].includes(r.st) ? ` <span class="tag ${ENT_ST[r.st][1]}">${ENT_ST[r.st][0]}</span>` : ''}</span>`;
   };
   const nKor = sicht.filter(r => isSet(r.e.manuell) || isSet(r.e.korrektur) || r.e.bemerkung).length, kor = ui.erKorr ?? (proArt && nKor > 0);
   const cols = [
@@ -3933,7 +3933,7 @@ V.erfassung = () => {
   ].concat(kor ? [
     {key: 'manuell', label: 'Betrag manuell', ns: 1, h: r => lt ? inp(r, 'manuell', 85) : esc(r.e.manuell ?? '')},
     {key: 'korrektur', label: 'Korrektur ±', ns: 1, h: r => lt ? inp(r, 'korrektur', 75) : esc(r.e.korrektur ?? '')},
-    {key: 'bemerkung', label: 'Bemerkung', ns: 1, h: r => inp(r, 'bemerkung', 130, 'text')}] : []).filter(c => !(trainer || fp) || c.key !== 'p');   // eine Person: ohne Personen-Spalte
+    {key: 'bemerkung', label: 'Bemerkung', ns: 1, h: r => inp(r, 'bemerkung', 130, 'text')}] : []).filter(c => !(trainer || fp) || c.key !== 'p').filter(c => !fp || !['s', 'x'].includes(c.key));   // eine Person: ohne Personen-Spalte; Status und Knöpfe stehen oben im Statusbalken
   const pzOffen = l => l.filter(r => art(r.z) === 'pauschal' && num(r.z['pauschale' + hj]) && !r.e.ok && !isSet(r.e.manuell) && !r.zu);
   const group = proArt
     ? {key: r => art(r.z), order: k => ENT_ART.findIndex(x => x[0] === k), head: (k, l) => { const po = k === 'pauschal' && pzDarf ? pzOffen(l) : [];
@@ -3993,7 +3993,8 @@ function erfTeams(s, hj){
 /* Entschädigung: Status pro Zuordnung (Funktion einer Person im Team). Einsätze fehlen → erfasst → bestätigt (Person: «stimmt») → freigegeben (Sportchef) → ausbezahlt (Beleg) */
 const ENT_ST = {fehlt: ['Einsätze fehlen', 'red'], erfasst: ['erfasst', ''], bestaetigt: ['bestätigt', 'ein'], freigegeben: ['freigegeben', 'vio'], ausbezahlt: ['ausbezahlt', 'pau']};
 const ENT_STUFEN = ['erfasst', 'bestaetigt', 'freigegeben', 'ausbezahlt'];
-const entSt = (s, hj, z) => { if (s.belege[hj]?.[z.personId]?.status === 'ausbezahlt') return 'ausbezahlt'; if (!erfFertig(s, hj, z)) return 'fehlt'; const st = erf(s, hj, z.id)?.status; return st === 'bestaetigt' || st === 'freigegeben' ? st : 'erfasst'; };
+const entSt = (s, hj, z) => { if (s.belege[hj]?.[z.personId]?.status === 'ausbezahlt') return 'ausbezahlt'; if (!erfFertig(s, hj, z)) return 'fehlt'; const e = erf(s, hj, z.id), st = e?.status; if (!st && e?.ok && art(z) === 'pauschal') return 'bestaetigt';   // bestätigte Pauschale (auch von vor dem Status) gilt als bestätigt
+  return st === 'bestaetigt' || st === 'freigegeben' ? st : 'erfasst'; };
 const entRelevant = (s, hj, z) => !!(z.personId && z.teamId) && (!erfFertig(s, hj, z) || ist(s, z, hj) > 0);
 const entZuord = (s, hj, nurIch) => s.zuordnungen.filter(z => entRelevant(s, hj, z) && (nurIch ? z.personId === src?.personId : scOk(z.teamId)));
 /* Für den Zahlungslauf: alle abzurechnenden Funktionen der Person sind freigegeben */
