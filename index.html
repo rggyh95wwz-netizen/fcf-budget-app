@@ -2097,11 +2097,11 @@ function teamStatusKopf(s, hj, tid, aktiv){
     sKn.push(stKnopf('spDruck', '📄 PDF'));
   } else if (spOk) sKn.push(stKnopf('spOpen', st === 'eingereicht' && lt ? 'Prüfen und freigeben' : 'Teamspesen öffnen', st === 'eingereicht' && lt, `data-id="${tid}"`));
   const sSub = `CHF ${chf0(c.auszahlung)} · ${bel.length} ${bel.length === 1 ? 'Beleg' : 'Belege'}${st === 'eingereicht' && bel.length ? ` · ${nOk} von ${bel.length} geprüft` : ''}${nRf ? ` · <b class="neg">${nRf} Rückfrage</b>` : ''}`;
-  /* Ein Kopf pro Team: Teamname gross, beide Abläufe als Reiter, Knöpfe nur für den gewählten Ablauf */
+  /* Ein Kopf pro Team: Teamname gross, Knöpfe nur für den gewählten Ablauf. In den Teamspesen nur der Teamspesen-Reiter (Entschädigung gehört nicht dorthin). */
   const reiter = (farbe, titel, zelle, sub, wer, on, act) => `<${on || !act ? 'div' : 'a'} class="tkr${on ? ' on' : ''}"${!on && act ? ` ${act} role="button" title="${titel} von ${esc(tname(tid))} öffnen"` : ''}><span class="tkr1"><span><span class="hjdot" style="background:${farbe}"></span><b>${titel}</b></span>${zelle}</span><span class="tkr2">${sub}${wer ? ` · <span class="muted">${wer}</span>` : ''}</span></${on || !act ? 'div' : 'a'}>`;
   const kn = aktiv === 'sp' ? sKn : eKn.filter(k => !k.includes('erTeamOpen'));
   return `<div class="card tkopf"><div class="tkh"><h2>${esc(tname(tid))} <small>${esc(HJ[hj] || hj)}${lt ? '' : ' · deine Angaben'}</small></h2></div>
-    <div class="tkrs">${reiter('#5b8def', 'Entschädigung', eMin ? stZelle(ENT_STUFEN, eMin, ENT_ST[eMin][0], ENT_ST[eMin][1]) : '', eSub, eMin ? ST_WER[eMin] : '', aktiv === 'er', zs.length ? `data-act="erTeamOpen" data-id="${tid}"` : '')}${spOk || aktiv === 'sp' ? reiter('#e8913a', 'Teamspesen', stZelle(SP_STUFEN, st, SP_STATUS[st][0], SP_STATUS[st][1]), sSub, ST_WER[st], aktiv === 'sp', spOk ? `data-act="spOpen" data-id="${tid}"` : '') : ''}</div>
+    <div class="tkrs">${aktiv === 'sp' ? '' : reiter('#5b8def', 'Entschädigung', eMin ? stZelle(ENT_STUFEN, eMin, ENT_ST[eMin][0], ENT_ST[eMin][1]) : '', eSub, eMin ? ST_WER[eMin] : '', aktiv === 'er', zs.length ? `data-act="erTeamOpen" data-id="${tid}"` : '')}${spOk || aktiv === 'sp' ? reiter('#e8913a', 'Teamspesen', stZelle(SP_STUFEN, st, SP_STATUS[st][0], SP_STATUS[st][1]), sSub, ST_WER[st], aktiv === 'sp', spOk ? `data-act="spOpen" data-id="${tid}"` : '') : ''}</div>
     ${kn.length ? `<div class="toolbar tkkn">${kn.join('')}</div>` : ''}</div>`;
 }
 /* Spesen-Liste und Erfassungsformular eines Teams/HJ (Teamspesen und Team-Seite) */
