@@ -2143,6 +2143,7 @@ function teamStatusKopf(s, hj, tid, aktiv){
       if (lt && st === 'geprueft') { if (zlDarf()) sKn.push(stKnopf('go', 'Zum Zahlungslauf', 1, 'data-v="zahlungslauf"')); sKn.push(stKnopf('spAusbezahlt', 'Als ausbezahlt markieren'), stKnopf('spStufeZurueck', '‹ Zurück auf eingereicht', 0, `data-id="${tid}"`)); }
       if (lt && st === 'ausbezahlt') sKn.push(stKnopf('spStufeZurueck', '‹ Zurück auf freigegeben', 0, `data-id="${tid}"`));
     }
+    if (!ro && ['offen', 'eingereicht'].includes(st)) sKn.push(stKnopf('spImport', '📥 Excel importieren', 0, 'title="Excel-Spesenblatt «Abrechnung Teamspesen» dieses Teams einlesen"'));
     sKn.push(stKnopf('spDruck', '📄 PDF'));
   } else if (spOk) sKn.push(stKnopf('spOpen', st === 'eingereicht' && lt ? 'Prüfen und freigeben' : 'Teamspesen öffnen', st === 'eingereicht' && lt, `data-id="${tid}"`));
   const sSub = `CHF ${chf0(c.auszahlung)} · ${bel.length} ${bel.length === 1 ? 'Beleg' : 'Belege'}${st === 'eingereicht' && bel.length ? ` · ${nOk} von ${bel.length} geprüft` : ''}${nRf ? ` · <b class="neg">${nRf} Rückfrage</b>` : ''}`;
