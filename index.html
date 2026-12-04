@@ -1669,11 +1669,14 @@ V.budgetmatrix = () => {
   if (s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const nf = D.funktionen.length, vor = JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]); bmRecalcAll(s); if (D.funktionen.length !== nf || JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]) !== vor) persist(); }
   if (!ui.bmSnap || ui.bmSnap.saison !== s.id) ui.bmSnap = bmSnapshot(s);
   const snap = ui.bmSnap, tb0 = JSON.parse(snap.tb), ek0 = JSON.parse(snap.ek);
-  const teams = bmTeams(s).filter(t => scOk(t.id)), th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
+  const alle = bmTeams(s).filter(t => scOk(t.id)); if (ui.bmTeam && !idx.t[ui.bmTeam]) ui.bmTeam = '';
+  /* «Budget bearbeiten» (Team-Seite, Budget Teams) öffnet die Matrix nur für ein Team */
+  const teams = ui.bmTeam ? [idx.t[ui.bmTeam]] : alle, th = ui.bmThema || '', ro = src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle());
   const groups = [...new Set(D.budgetPositionen.map(p => p.gruppe))];
   const aufw = teams.reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr = teams.reduce((a, t) => a + teamErtrag(s, t.id), 0);
   const nManu = teams.reduce((a, t) => a + Object.keys(s.teamEckdaten[t.id] || {}).filter(k => k.startsWith('m:') && num(s.teamEckdaten[t.id][k])).length, 0);
-  const dAufw = aufw - snap.aufw, dErtr = ertr - snap.ertr;
+  const sum0 = a => teams.reduce((x, t) => x + D.budgetPositionen.filter(p => p.art === a).reduce((y, p) => y + num((tb0[t.id] || {})[p.id]), 0), 0);
+  const dAufw = aufw - sum0('aufwand'), dErtr = ertr - sum0('ertrag');
   const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + chf0(Math.abs(v));
   const P = s.teamEckdaten[BM_P] || {}, P0 = ek0[BM_P] || {};
   const parChanged = BM_PARAMS.filter(([k]) => num(P[k]) !== num(P0[k]));
@@ -1708,7 +1711,8 @@ V.budgetmatrix = () => {
     <tr><td>DB (Ertrag − Aufwand)</td><td></td><td class="n ${ertr - aufw < 0 ? 'neg' : ''}">${chf0(ertr - aufw)}</td>${dCell(dErtr - dAufw, true)}${teams.map(t => { const d = teamErtrag(s, t.id) - teamAufwand(s, t.id); return `<td class="n ${d < 0 ? 'neg' : ''}">${chf0(d)}</td>`; }).join('')}<td></td></tr>`;
   const themen = ['', 'Eckdaten'].concat(groups);
   const chg = dAufw || dErtr || parChanged.length;
-  return pageTop('Budget-Matrix') +
+  const tSel = `<select data-bmteam aria-label="Team"><option value="">Alle Teams</option>${(alle.some(t => t.id === ui.bmTeam) || !ui.bmTeam ? alle : alle.concat([idx.t[ui.bmTeam]])).map(t => `<option value="${t.id}" ${ui.bmTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`;
+  return pageTop('Budget-Matrix', true, false, tSel) + (ui.bmTeam && ui.bmZurueck ? `<p style="margin:-4px 0 10px"><a data-act="bmZurueck" style="cursor:pointer">‹ zurück zur ${ui.bmZurueck.view === 'teamseite' ? 'Team-Seite' : 'vorherigen Seite'} ${esc(idx.t[ui.bmTeam]?.name || '')}</a> <span class="hint">· Änderungen werden laufend gespeichert</span></p>` : '') +
     `<div class="kpis">
       <div class="kpi"><div class="l">Aufwand total</div><div class="v">${chf0(aufw)}</div><div class="s ${dAufw > 0 ? 'neg' : dAufw < 0 ? 'pos' : ''}">${dAufw ? sg(dAufw) + ' in dieser Sitzung' : 'unverändert'}</div></div>
       <div class="kpi"><div class="l">Ertrag total</div><div class="v">${chf0(ertr)}</div><div class="s">${dErtr ? sg(dErtr) + ' in dieser Sitzung' : 'unverändert'}</div></div>
@@ -2684,7 +2688,7 @@ const HILFE = [
   ['teamseite', '▣', 'Team-Seite', 'teamseite', 'Alles zu einem Team auf einer Seite', [
     'Oben das Team wählen (▾ oder ‹ ›). Rechts gibt es drei Ansichten: Übersicht, 1. HJ erfassen und 2. HJ erfassen.',
     'Übersicht: alles zur Saison auf einen Blick. Oben Teambudget, Betreuung (Personen gegenüber Budget), Ist bisher mit Rest und Staff. Links der Staff mit Abrechnungsart, Menge × Ansatz, Budget, Ist pro Halbjahr und Rest. Rechts das Teambudget pro Position mit Berechnung, Budget, Ist und Rest, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
-    'In der Übersicht planst du auch: «+ Person zuordnen» fügt jemanden zum Staff hinzu, «bearbeiten» ändert eine Zuordnung, «Budget bearbeiten» das Teambudget.',
+    'In der Übersicht planst du auch: «+ Person zuordnen» fügt jemanden zum Staff hinzu, «bearbeiten» ändert eine Zuordnung. «Budget bearbeiten» öffnet die Budget-Matrix nur für dieses Team, mit allen Eckdaten, Formeln und Positionen.',
     '1. / 2. HJ erfassen: Einheiten oder Einsätze direkt erfassen, Belegstatus sehen und die Teamspesen des Halbjahrs erfassen.',
     'Die Spalte «Auszahlung» zeigt, wie eine Position bezahlt wird: Lohn (über Beleg), Spesen (Teamspesen-Abrechnung) oder Bezug (der Verein bezahlt direkt).']],
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Spielerinnen und Spieler G bis D pro Halbjahr bewerten (Selektion)', [
@@ -2745,7 +2749,8 @@ const HILFE = [
   ['budgetmatrix', '▦', 'Budget-Matrix', 'budgetmatrix', 'Budget nach Formeln berechnen', [
     'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff, Wäsche-Pauschale.',
     'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
-    'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.']],
+    'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.',
+    'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und unter Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.']],
   ['personenbudget', '👤', 'Budget Personen', 'personenbudget', 'Zuordnungen und Budget pro Person', [
     'Wer ist in welchem Team mit welcher Funktion? Hier legst du Zuordnungen an («+ Zuordnung») und bearbeitest sie.',
     'Ansatz pro Einheit = (Grundbeitrag + J+S + Vereinstreue) × Faktor. Budget = Einheiten × Ansatz, ausser es ist ein manueller Betrag gesetzt (m).',
@@ -5749,7 +5754,7 @@ document.addEventListener('click', e => {
   if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
   const acts = {
-    nav: () => { ui.view = el.dataset.v; ui.sheet = false; render(); window.scrollTo(0, 0); },
+    nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
     navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },
     appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
     theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} renderAppNav(); },
@@ -5838,7 +5843,8 @@ document.addEventListener('click', e => {
     tbKat: () => { ui.tbKat = el.dataset.v; render(); window.scrollTo(0, 0); },
     profSave, meinSpesen: () => { ui.spTeam = id; ui.view = 'spesen'; render(); window.scrollTo(0, 0); },
     personEdit: () => personEdit(id), personDetail: () => personDetail(id), zuEdit: () => zuEdit(id, el.dataset.team, el.dataset.person),
-    teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => teamDetail(id), fktEdit: () => fktEdit(id),
+    teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => { if (src?.kind === 'sb' && istTrainer()) return teamDetail(id); ui.bmZurueck = {view: ui.view}; ui.bmTeam = id; ui.bmThema = ''; ui.view = 'budgetmatrix'; if (ui.bmZurueck.view === 'teamseite') ui.tsTeam = id; saveUi(); render(); window.scrollTo(0, 0); },
+    bmZurueck: () => { const z = ui.bmZurueck; ui.bmZurueck = null; ui.bmTeam = ''; ui.view = z?.view || 'teamseite'; saveUi(); render(); window.scrollTo(0, 0); }, fktEdit: () => fktEdit(id),
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
     beleg: () => { if (el.closest('dialog')) { $('#dlg').close('cancel'); } setTimeout(() => showBeleg(id, el.dataset.s, el.dataset.hj), 0); },
     printAlle: () => { const s = S(); const l = azSel(s).size ? azExport(s, ui.hj) : azListe(s, ui.hj); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
@@ -5883,6 +5889,7 @@ document.addEventListener('change', e => {
   if (el.dataset.qs) { ui.q[el.dataset.qs] = el.value; render(); return; }
   if (el.dataset.qcheck) { ui.q[el.dataset.qcheck] = el.checked; render(); return; }
   if (el.dataset.spteam !== undefined) { ui.spTeam = el.value; render(); return; }
+  if (el.dataset.bmteam !== undefined) { ui.bmTeam = el.value; if (!el.value) ui.bmZurueck = null; render(); return; }
   if (el.dataset.spperson) { const x = (S().ausgaben || []).find(a => a.id === el.dataset.spperson); if (x) { x.personId = el.value; persist(); render(); } return; }
   if (el.dataset.sppers) { const a = spAbrSet(S(), el.dataset.team, el.dataset.hj); if (el.value) a[el.dataset.sppers] = el.value; else delete a[el.dataset.sppers]; persist(); render(); return; }
   if (el.dataset.spabr) { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'), f = el.dataset.spabr; if (f === 'empfaengerId') a[f] = el.value; else if (isSet(el.value)) { a[f] = num(el.value); if (el.dataset.max != null) { const mx = num(el.dataset.max); if (a[f] < 0) a[f] = 0; if (a[f] >= mx) { if (a[f] > mx) toast(`Höchstens die Pauschale (${chf(mx)})`); delete a[f]; } } } else delete a[f]; persist(); render(); return; }
