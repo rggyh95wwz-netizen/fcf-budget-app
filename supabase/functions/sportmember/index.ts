@@ -44,15 +44,22 @@ Deno.serve(async (req) => {
       return r.json();
     };
 
+    // Teams, die in der App als «gehört nicht zum FCF» markiert sind: Mitglieder und Notizen werden gar nicht geladen
+    const { data: ein } = await nutzer.from("einstellungen").select("data").eq("id", 1).maybeSingle();
+    const aus = new Set<number>(demo ? [] : (ein?.data?.einstellungen?.smAus || []).map(Number));
     const teamsRoh = await hol("/v1/teams");
     const teams: unknown[] = [], mitgliedschaften: unknown[] = [], fehler: unknown[] = [], notizen: unknown[] = [];
     let ohneNotizen = 0;
     const personen = new Map<number, Record<string, unknown>>();
     for (const t of teamsRoh) {
+      const farbe = { farbe1: txt(t.primary_color), farbe2: txt(t.secondary_color) };
+      if (aus.has(t.id)) { teams.push({ smTeamId: t.id, name: t.name, meineRolle: ROLLE[String(t.role)], anzahl: null, aus: true, ...farbe, klubfelder: "" }); continue; }
       let mem: any[] = [];
       try { mem = await hol(`/v1/teams/${t.id}/members`); }
       catch (e) { fehler.push({ teamId: t.id, team: t.name, error: (e as Error).message }); continue; }
-      teams.push({ smTeamId: t.id, name: t.name, meineRolle: ROLLE[String(t.role)], anzahl: mem.length });
+      // Klubfelder gehören zum Verein des Teams: gleiche Feld-Nummern = gleicher Verein
+      const kf = [...new Set(mem.flatMap((m) => Array.isArray(m.club_fields) ? m.club_fields.map((f: any) => f.club_field_id) : []))].sort((x, y) => x - y).join(",");
+      teams.push({ smTeamId: t.id, name: t.name, meineRolle: ROLLE[String(t.role)], anzahl: mem.length, aus: false, ...farbe, klubfelder: kf });
       // Notizen sieht nur, wer im Team ist (Klub-Admins ohne Teamrolle bekommen 404)
       let ns: any[] = [];
       try { ns = t.role === null ? [] : await hol(`/v1/teams/${t.id}/notes`); } catch (_) { ns = []; }
@@ -74,7 +81,8 @@ Deno.serve(async (req) => {
     }
     return antwort(200, {
       ok: true, demo, zeit: new Date().toISOString(), teams, personen: [...personen.values()], mitgliedschaften, fehler, notizen, ohneNotizen,
-      zusammenfassung: { teams: teams.length, personen: personen.size, mitgliedschaften: mitgliedschaften.length,
+      ausgeblendet: aus.size,
+      zusammenfassung: { teams: teams.length - teams.filter((t: any) => t.aus).length, personen: personen.size, mitgliedschaften: mitgliedschaften.length,
         mitKontakt: [...personen.values()].filter((p) => p.kontaktSichtbar).length,
         mitMitgliedNr: [...personen.values()].filter((p) => p.mitgliedNr).length,
         mitKlubfeldern: [...personen.values()].filter((p) => (p.klubfelder as unknown[]).length).length },

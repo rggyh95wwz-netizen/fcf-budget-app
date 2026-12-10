@@ -6160,6 +6160,24 @@ const smDatTxt = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2}
 const smTel = s => String(s || '').replace(/\D/g, '').slice(-9);
 const smTeamName = s => ccClean(s).replace(/^FC Frauenfeld\s*/i, '').trim();
 const SM_ROLLE = {spieler: 'Spieler', trainer: 'Trainer', assistenz: 'Assistenztrainer', teamleiter: 'Teamleiter', verletzt: 'verletzt', inaktiv: 'inaktiv', admin: 'nur Admin'};
+/* Teams, die nicht zum FCF gehören (z. B. ein zweiter Verein des Logins), sind in einstellungen.smAus.
+   Die Function lädt deren Mitglieder gar nicht mehr; hier werden sie zusätzlich aus allen Listen genommen (sofort, ohne neu laden). */
+const smAusSet = () => new Set((D?.einstellungen?.smAus || []).map(Number));
+function smDaten(){
+  const d = ui.sm?.data; if (!d) return null;
+  const aus = smAusSet(), teams = d.teams.filter(t => !t.aus && !aus.has(t.smTeamId)), ids = new Set(teams.map(t => t.smTeamId));
+  const mitgliedschaften = d.mitgliedschaften.filter(m => ids.has(m.smTeamId)), pids = new Set(mitgliedschaften.map(m => m.smId));
+  return {...d, teams, mitgliedschaften, personen: d.personen.filter(p => pids.has(p.smId)), notizen: (d.notizen || []).filter(n => ids.has(n.smTeamId)), alleTeams: d.teams};
+}
+function smAusSetzen(ids, ausblenden){
+  const a = smAusSet(); ids.forEach(id => ausblenden ? a.add(+id) : a.delete(+id));
+  D.einstellungen.smAus = [...a]; persist(); render();
+  if (!ausblenden && ui.sm?.data?.teams.some(t => ids.map(Number).includes(t.smTeamId) && t.aus)) toast('Eingeblendet. Für Mitglieder und Notizen dieses Teams «neu laden».');
+}
+/* Merkmale eines Teams, um Teams desselben Vereins zu erkennen: Klubfelder (sicher) und Farbe (Hinweis) */
+const smMerkmal = t => (t.klubfelder ? `Klubfelder ${t.klubfelder}` : 'keine Klubfelder') + ' · ' + (t.farbe1 ? t.farbe1.toLowerCase() : 'ohne Farbe');
+const smFarbOk = f => /^#[0-9a-f]{3,8}$/i.test(f || '');
+const smFarbe = t => `<span title="${esc(t.farbe1 || 'keine Farbe')}" style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;border:1px solid var(--line);background:${smFarbOk(t.farbe1) ? t.farbe1 : 'transparent'}"></span>${smFarbOk(t.farbe2) ? `<span style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-left:2px;border:1px solid var(--line);background:${t.farbe2}"></span>` : ''}`;
 async function smLaden(demo){
   ui.sm = {...(ui.sm || {}), laden: true, fehler: '', setup: false, mfa: false}; render();
   try {
@@ -6188,7 +6206,7 @@ async function smCcLaden(file){
 }
 /* Abgleich: Name + Vorname + Geburtstag, sonst Name + Vorname (eindeutig), sonst E-Mail (= unsicher) */
 function smAbgleich(){
-  const s = ui.sm, d = s?.data; if (!d || !s.cc) return null;
+  const s = ui.sm, d = smDaten(); if (!d || !s.cc) return null;
   const key = (n, v) => ccNorm(n) + '|' + ccNorm(v);
   const byKG = new Map(), byK = new Map(), byMail = new Map();
   s.cc.forEach(c => { const k = key(c.nachname, c.vorname); byKG.set(k + '|' + c.geburtstag, c); byK.set(k, [...(byK.get(k) || []), c]); c.mails.forEach(m => byMail.set(m, [...(byMail.get(m) || []), c])); });
@@ -6221,7 +6239,7 @@ function smAbgleich(){
   return {paare, nurSm, nurCc, unsicher, teamDiff, datenDiff, smT, ccTeams: [...new Set(s.cc.flatMap(c => [...c.teams]))].sort((a, b) => a.localeCompare(b, 'de'))};
 }
 function smCard(){
-  const s = ui.sm || {}, d = s.data;
+  const s = ui.sm || {}, d = smDaten();
   const head = `<h2>Sportmember Abgleich <small>Mitglieder und Teams mit Club Corner vergleichen</small></h2>
     <p class="hint">Liest alle Teams, Mitglieder und Team-Notizen aus Sportmember (nur lesen) und vergleicht sie mit dem Club-Corner-Mitgliederverzeichnis. Club Corner ist Master für Personendaten. Es wird nichts gespeichert ausser der Team-Zuordnung. Korrekturen machst du von Hand in Sportmember oder Club Corner.</p>
     <div class="toolbar" style="flex-wrap:wrap"><button class="btn pri" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : d && !d.demo ? 'Sportmember neu laden' : 'Sportmember laden'}</button>
@@ -6231,12 +6249,12 @@ function smCard(){
   let out = head;
   out += smFehlerHTML(s);
   const st = [];
-  if (d) { const z = d.zusammenfassung; st.push(`<b>Sportmember${d.demo ? ' (Demo-Konto)' : ''}:</b> ${z.teams} Teams, ${z.personen} Personen, ${z.mitgliedschaften} Teammitgliedschaften · Kontaktdaten sichtbar bei ${z.mitKontakt} · Mitgliedsnummer bei ${z.mitMitgliedNr} · Klubfelder bei ${z.mitKlubfeldern}${d.fehler?.length ? ` · <span class="tag red">${d.fehler.length} Teams nicht lesbar</span>` : ''}`); }
+  if (d) { const z = d.zusammenfassung, nAus = d.alleTeams.length - d.teams.length; st.push(`<b>Sportmember${d.demo ? ' (Demo-Konto)' : ''}:</b> ${d.teams.length} Teams${nAus ? ` (${nAus} ausgeblendet)` : ''}, ${d.personen.length} Personen, ${d.mitgliedschaften.length} Teammitgliedschaften · Kontaktdaten sichtbar bei ${d.personen.filter(p => p.kontaktSichtbar).length} · Mitgliedsnummer bei ${d.personen.filter(p => p.mitgliedNr).length} · Klubfelder bei ${z.mitKlubfeldern}${d.fehler?.length ? ` · <span class="tag red">${d.fehler.length} Teams nicht lesbar</span>` : ''}`); }
   if (s.cc) st.push(`<b>Club Corner:</b> ${s.cc.length} Personen aus ${esc(s.ccDatei)}`);
   if (st.length) out += `<p style="margin-top:10px">${st.join('<br>')}</p>`;
   if (!d) return out;
   const a = smAbgleich(), map = D.einstellungen.smTeams || {};
-  const tabs = [['teams', `Teams (${d.teams.length})`]];
+  const tabs = [['teams', `Teams (${d.alleTeams.length})`]];
   if (a) tabs.push(['nurCc', `Nur in Club Corner (${a.nurCc.length})`], ['nurSm', `Nur in Sportmember (${a.nurSm.length})`], ['team', `Team verschieden (${a.teamDiff.length})`], ['daten', `Daten verschieden (${a.datenDiff.length})`], ['unsicher', `Unsicher (${a.unsicher.length})`], ['ok', `Gefunden (${a.paare.length})`]);
   else tabs.push(['personen', `Personen (${d.personen.length})`]);
   if (d.notizen) tabs.push(['notizen', `Notizen (${d.notizen.length})`]);
@@ -6249,7 +6267,9 @@ function smCard(){
   if (tab === 'teams') {
     const tn = x => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''), auto = t => a?.ccTeams.find(x => tn(x) === tn(smTeamName(t.name))) || '';
     out += (a ? '<p class="hint">Ordne jedem Sportmember-Team das Team aus Club Corner zu. Ohne Zuordnung wird das Team beim Team-Vergleich nicht berücksichtigt. Gleich heissende Teams sind vorgeschlagen.</p>' : '<p class="hint">Wähle zusätzlich das Club-Corner-Mitgliederverzeichnis, dann erscheinen die Abgleich-Listen.</p>');
-    out += tbl(['Sportmember-Team', 'Mitglieder', 'Rolle des Logins', ...(a ? ['Club-Corner-Team'] : [])], d.teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="n">${t.anzahl}</td><td class="muted">${esc(SM_ROLLE[t.meineRolle] || '')}</td>${a ? `<td><select data-smteam="${t.smTeamId}"><option value="">– nicht zuordnen –</option>${a.ccTeams.map(x => `<option ${(map[t.smTeamId] || '') === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}${!map[t.smTeamId] && auto(t) ? `<option value="${esc(auto(t))}" disabled>Vorschlag: ${esc(auto(t))}</option>` : ''}</select>${!map[t.smTeamId] && auto(t) ? ` <button class="btn sm" data-act="smTeamAuto" data-id="${t.smTeamId}|${esc(auto(t))}">${esc(auto(t))} übernehmen</button>` : ''}</td>` : ''}</tr>`));
+    const aus = smAusSet(), gruppen = new Map(); d.alleTeams.forEach(t => { const k = smMerkmal(t); gruppen.set(k, [...(gruppen.get(k) || []), t]); });
+    out += '<p class="hint">Gehört ein Team nicht zum FCF (z. B. ein anderer Verein deines Logins), hake es bei «Nicht FCF» an. Dann lädt die App dessen Mitglieder und Notizen nicht mehr. Teams mit denselben Klubfeldern gehören zum selben Verein, die Farbe ist nur ein Hinweis.</p>';
+    out += tbl(['Sportmember-Team', 'Farbe', 'Mitglieder', 'Rolle des Logins', 'Nicht FCF', ...(a ? ['Club-Corner-Team'] : [])], [...gruppen].flatMap(([k, ts]) => { const alleAus = ts.every(t => aus.has(t.smTeamId)); return [`<tr><td colspan="${a ? 6 : 5}" style="background:var(--panel2)"><b>${esc(k)}</b> <span class="muted">(${ts.length} Teams)</span> <button class="btn sm" data-act="${alleAus ? 'smGrpEin' : 'smGrpAus'}" data-id="${ts.map(t => t.smTeamId).join(',')}">${alleAus ? 'Alle einblenden' : 'Alle als «nicht FCF» ausblenden'}</button></td></tr>`].concat(ts.map(t => { const x = aus.has(t.smTeamId); return `<tr${x ? ' class="muted"' : ''}><td>${x ? `<s>${esc(t.name)}</s>` : `<b>${esc(t.name)}</b>`}</td><td>${smFarbe(t)}</td><td class="n">${t.anzahl ?? '–'}</td><td class="muted">${esc(SM_ROLLE[t.meineRolle] || '')}</td><td><input type="checkbox" data-smaus="${t.smTeamId}" ${x ? 'checked' : ''}></td>${!a ? '' : x ? '<td></td>' : `<td><select data-smteam="${t.smTeamId}"><option value="">– nicht zuordnen –</option>${a.ccTeams.map(x => `<option ${(map[t.smTeamId] || '') === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}${!map[t.smTeamId] && auto(t) ? `<option value="${esc(auto(t))}" disabled>Vorschlag: ${esc(auto(t))}</option>` : ''}</select>${!map[t.smTeamId] && auto(t) ? ` <button class="btn sm" data-act="smTeamAuto" data-id="${t.smTeamId}|${esc(auto(t))}">${esc(auto(t))} übernehmen</button>` : ''}</td>`}</tr>`; })); }));
   } else if (tab === 'personen') {
     const mem = new Map(); d.mitgliedschaften.forEach(m => mem.set(m.smId, [...(mem.get(m.smId) || []), m]));
     out += tbl(['Person', 'Teams', 'E-Mail', 'Handy'], d.personen.map(p => `<tr><td>${smP(p)}</td><td style="white-space:normal">${smTeams(mem.get(p.smId) || [])}</td><td>${esc(p.email)}</td><td>${esc(p.handy)}</td></tr>`));
@@ -6298,17 +6318,17 @@ const smFehlerHTML = s => !s?.fehler ? '' : `<div class="notice warn" style="mar
 V.sportmember = () => {
   const top = pageTop('Sportmember-Teams', false);
   if (src?.kind !== 'sb' || !istAdmin() || src.vorschau) return top + '<div class="card empty">Nur für Admins.</div>';
-  const s = ui.sm || {}, d = s.data;
+  const s = ui.sm || {}, d = smDaten();
   const leiste = `<div class="toolbar" style="flex-wrap:wrap;margin-bottom:12px"><button class="btn pri" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : d && !d.demo ? 'Neu laden' : 'Aus Sportmember laden'}</button>
     <button class="btn" data-act="smDemo" ${s.laden ? 'disabled' : ''}>Mit Demo-Konto testen</button>
-    ${d ? `<span class="muted">${d.demo ? 'Demo-Konto · ' : ''}${d.zeit ? `Stand ${esc(new Date(d.zeit).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))} · ` : ''}${d.teams.length} Teams · ${d.personen.length} Personen</span>` : ''}</div>`;
+    ${d ? `<span class="muted">${d.demo ? 'Demo-Konto · ' : ''}${d.zeit ? `Stand ${esc(new Date(d.zeit).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))} · ` : ''}${d.teams.length} Teams · ${d.personen.length} Personen${d.alleTeams.length > d.teams.length ? ` · ${d.alleTeams.length - d.teams.length} Teams «nicht FCF» ausgeblendet` : ''}</span>` : ''}</div>`;
   if (!d) return top + `<div class="card">${leiste}<p class="hint">Lädt alle Teams aus Sportmember mit ihren Mitgliedern, Rollen und Notizen. Nur lesen, nichts wird gespeichert.</p>${smFehlerHTML(s)}</div>`;
   const P = new Map(d.personen.map(p => [p.smId, p])), notiz = d.notizen || [];
   const q = ccNorm(ui.smSuche || '');
   const teams = d.teams.filter(t => !q || ccNorm(t.name).includes(q) || d.mitgliedschaften.some(m => m.smTeamId === t.smTeamId && ccNorm(`${P.get(m.smId)?.vorname} ${P.get(m.smId)?.nachname}`).includes(q)));
   const akt = teams.find(t => t.smTeamId === ui.smTeam) || teams[0];
   const liste = teams.map(t => { const tr = d.mitgliedschaften.filter(m => m.smTeamId === t.smTeamId && m.rolle !== 'spieler').length, nn = notiz.filter(n => n.smTeamId === t.smTeamId).length;
-    return `<button class="smteam ${t === akt ? 'on' : ''}" data-act="smTeamWahl" data-id="${t.smTeamId}"><b>${esc(t.name)}</b><span class="muted">${t.anzahl} Mitglieder${tr ? ` · ${tr} Staff` : ''}${nn ? ` · ${nn} Notizen` : ''}</span></button>`; }).join('') || '<p class="empty">Kein Team gefunden</p>';
+    return `<button class="smteam ${t === akt ? 'on' : ''}" data-act="smTeamWahl" data-id="${t.smTeamId}"><b>${smFarbe(t)} ${esc(t.name)}</b><span class="muted">${t.anzahl} Mitglieder${tr ? ` · ${tr} Staff` : ''}${nn ? ` · ${nn} Notizen` : ''}</span></button>`; }).join('') || '<p class="empty">Kein Team gefunden</p>';
   let rechts = '<p class="empty">Kein Team gewählt</p>';
   if (akt) {
     const ms = d.mitgliedschaften.filter(m => m.smTeamId === akt.smTeamId).map(m => ({m, p: P.get(m.smId) || {}}))
@@ -6904,7 +6924,7 @@ document.addEventListener('click', e => {
       else { e.ok = true; e.status = 'bestaetigt'; e.statusAm = new Date().toISOString(); e.statusVon = src?.user || ''; }
       persist(); render(); },
     erKorr: () => { ui.erKorr = !el.textContent.includes('ausblenden'); render(); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, smTeamWahl: () => { ui.smTeam = +id; render(); }, smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, smGrpAus: () => smAusSetzen(id.split(','), true), smGrpEin: () => smAusSetzen(id.split(','), false), smTeamWahl: () => { ui.smTeam = +id; render(); }, smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
@@ -6989,6 +7009,7 @@ document.addEventListener('change', e => {
   if ('ntanteil' in el.dataset) { D.einstellungen.ntSpesenAnteil = el.value === '' ? '' : Math.max(0, Math.min(100, num(el.value))); persist(); render(); toast(el.value === '' ? 'Spesenanteil nach Funktion' : `Spesenanteil Nachtrag ${D.einstellungen.ntSpesenAnteil} %`); return; }
   if (el.dataset.beleg) { const s = S(); const b = (s.belege[ui.hj] ||= {})[el.dataset.beleg] ||= {}; b[el.dataset.f] = el.value; if (el.dataset.f === 'status' && el.value === 'ausbezahlt' && !b.datum) b.datum = new Date().toISOString().slice(0, 10); persist(); render(); return; }
   if (el.id === 'smCc') { if (el.files[0]) smCcLaden(el.files[0]).catch(e => toast('Lesen fehlgeschlagen: ' + e.message)); return; }
+  if ('smaus' in el.dataset) { smAusSetzen([el.dataset.smaus], el.checked); return; }
   if ('smteam' in el.dataset) { smTeamSetzen(el.dataset.smteam, el.value); return; }
   if (el.id === 'ccFiles') { if (el.files.length) ccLaden([...el.files]).catch(e => toast('Import fehlgeschlagen: ' + e.message)); return; }
   if (el.dataset.liste) { D.einstellungen[el.dataset.liste] = [...new Set(el.value.split('\n').map(x => x.trim()).filter(Boolean))]; persist(); render(); return; }
