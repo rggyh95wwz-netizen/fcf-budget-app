@@ -6404,7 +6404,8 @@ function maDaten(){
   a.nurCc.forEach(c => zeile(c, null, [], ''));
   a.nurSm.forEach(x => zeile(null, x.p, x.ms, ''));
   // Staff nur in der App (weder in Club Corner noch in Sportmember gefunden)
-  D.personen.filter(p => p.aktiv !== false && !usedApp.has(p.id) && (zt.get(p.id) || []).length).forEach(p => rows.push({c: null, p: null, ms: [], app: p, wie: '', st: ['fehltCc'], haupt: 'fehltCc', appTeams: zt.get(p.id), nachname: p.nachname, vorname: p.vorname, jg: smDat(p.geburtsdatum).slice(0, 4), teams: new Set(), df: [], td: null}));
+  const ztId = new Map(); (S()?.zuordnungen || []).forEach(z => ztId.set(z.personId, [...(ztId.get(z.personId) || []), z.teamId]));
+  D.personen.filter(p => p.aktiv !== false && !usedApp.has(p.id) && (zt.get(p.id) || []).length).forEach(p => { const st = (ztId.get(p.id) || []).some(tid => teamSys(tid, 'cc') !== false) ? 'fehltCc' : 'ok'; rows.push({c: null, p: null, ms: [], app: p, wie: '', st: [st], haupt: st, appTeams: zt.get(p.id), nachname: p.nachname, vorname: p.vorname, jg: smDat(p.geburtsdatum).slice(0, 4), teams: new Set(), df: [], td: null}); });
   const nds = maNds(), ccVonApp = {};
   [...new Set(s.cc.flatMap(c => [...c.teams]))].forEach(t => { const a = maAppTeam(t); if (a && !ccVonApp[a]) ccVonApp[a] = t; });
   rows.forEach(r => {
@@ -6416,7 +6417,8 @@ function maDaten(){
       const tid = maAppTeam(t) || D.teams.find(x => x.name === t)?.id || '';
       const sm = r.ms.filter(m => (map[m.smTeamId] || m.team) === t), brauchtSm = !tid || teamSys(tid, 'sm') !== false, brauchtJs = !!tid && teamSys(tid, 'js') !== false;
       const nd = !nds ? null : tid && ndsT.has(tid) ? true : tid && nds.teams.has(tid) && brauchtJs ? false : null;
-      return {t, cc: !!r.c?.teams.has(t), sm: sm.length > 0 ? true : brauchtSm ? false : null, smRolle: sm.find(m => SM_STAFF.includes(m.rolle))?.rolle || '',
+      const brauchtCc = !tid || teamSys(tid, 'cc') !== false;
+      return {t, cc: r.c?.teams.has(t) ? true : brauchtCc ? false : null, ohneCc: !brauchtCc, sm: sm.length > 0 ? true : brauchtSm ? false : null, smRolle: sm.find(m => SM_STAFF.includes(m.rolle))?.rolle || '',
         nds: nd, ohneSm: !brauchtSm, ohneJs: !!tid && !brauchtJs};
     });
   });
@@ -6444,7 +6446,7 @@ V.mitgliederabgleich = () => {
   const rows = x.rows.filter(r => (!f.status || r.haupt === f.status) && (!f.team || r.teams.has(f.team)) && (!f.flag || r.flags.some(x => (!f.team || x.t === f.team) && x[f.flag] === false)) && (!f.staff || r.app || r.c?.trainer || r.c?.funktionaer || r.ms.some(m => SM_STAFF.includes(m.rolle))) && (!q || ccNorm(`${r.nachname}${r.vorname}`).includes(q) || ccNorm(`${r.vorname}${r.nachname}`).includes(q)));
   ui.maRows = rows;
   const fl = (on, l, tip) => `<span class="maflag ${on === true ? 'ja' : on === false ? 'nein' : 'leer'}" title="${tip}">${l}</span>`;
-  const teamsZ = r => r.flags.length ? r.flags.map(x => `<div class="mateam"><span>${esc(x.t)}${x.smRolle ? ` <span class="muted">(${esc(SM_ROLLE[x.smRolle])})</span>` : ''}</span><span class="maflags">${fl(x.cc, 'CC', x.cc ? 'In Club Corner' : 'Fehlt in Club Corner')}${fl(x.sm, 'SM', x.sm ? 'In Sportmember' : x.ohneSm ? 'Team ist nicht in Sportmember' : 'Fehlt in Sportmember')}${fl(x.nds, 'NDS', x.nds === true ? 'In der NDS (J+S-Kurs)' : x.nds === false ? 'Fehlt im NDS-Kurs des Teams' : x.ohneJs ? 'Team ohne J+S' : 'Kein NDS-Import für dieses Team')}</span></div>`).join('')
+  const teamsZ = r => r.flags.length ? r.flags.map(x => `<div class="mateam"><span>${esc(x.t)}${x.smRolle ? ` <span class="muted">(${esc(SM_ROLLE[x.smRolle])})</span>` : ''}</span><span class="maflags">${fl(x.cc, 'CC', x.cc ? 'In Club Corner' : x.ohneCc ? 'Team ist nicht in Club Corner' : 'Fehlt in Club Corner')}${fl(x.sm, 'SM', x.sm ? 'In Sportmember' : x.ohneSm ? 'Team ist nicht in Sportmember' : 'Fehlt in Sportmember')}${fl(x.nds, 'NDS', x.nds === true ? 'In der NDS (J+S-Kurs)' : x.nds === false ? 'Fehlt im NDS-Kurs des Teams' : x.ohneJs ? 'Team ohne J+S' : 'Kein NDS-Import für dieses Team')}</span></div>`).join('')
     : `<span class="muted">${r.c ? 'in Club Corner ohne Team' : r.p ? 'in Sportmember ohne Team' : 'kein Team'}</span>`;
   const appZ = r => r.app ? '✓ ' + (esc(r.appTeams.join(', ')) || '<span class="muted">ohne Zuordnung</span>') : '<span class="muted">–</span>';
   const tag = r => { const [, l, c] = MA_ST[r.haupt]; return `<span class="tag ${c}">${l}</span>${r.st.length > 1 ? ` <span class="muted" title="${esc(r.st.slice(1).map(k => MA_ST[k][1]).join(', '))}">+${r.st.length - 1}</span>` : ''}`; };
@@ -6486,7 +6488,7 @@ function maDetail(i){
     ['Adresse', c.adresse || '', p.adresse || '', a.adresse || ''],
     ['PLZ / Ort', [c.plz, c.ort].filter(Boolean).join(' '), [p.plz, p.ort].filter(Boolean).join(' '), [a.plz, a.ort].filter(Boolean).join(' ')],
     ['Kontaktperson', '', [p.kontaktperson, p.kontaktEmail, p.kontaktHandy].filter(Boolean).join(', '), ''],
-    ['Teams (CC · SM · NDS)', r.flags.map(x => `${x.t}: CC ${x.cc ? '✓' : '✗'} · SM ${x.sm ? '✓' : x.sm === false ? '✗' : '–'} · NDS ${x.nds === true ? '✓' : x.nds === false ? '✗' : '–'}`).join('\n'), '', ''],
+    ['Teams (CC · SM · NDS)', r.flags.map(x => `${x.t}: CC ${x.cc ? '✓' : x.cc === false ? '✗' : '–'} · SM ${x.sm ? '✓' : x.sm === false ? '✗' : '–'} · NDS ${x.nds === true ? '✓' : x.nds === false ? '✗' : '–'}`).join('\n'), '', ''],
     ['Teams', r.c ? [...c.teams].join(', ') : '', r.ms.map(m => `${m.team}${m.rolle !== 'spieler' ? ` (${SM_ROLLE[m.rolle] || m.rolle})` : ''}`).join(', '), r.appTeams.join(', ')],
     ['Rolle', [c.trainer && 'Trainer', c.funktionaer && 'Funktionär', c.schiri && 'Schiedsrichter'].filter(Boolean).join(', '), [...new Set(r.ms.map(m => SM_ROLLE[m.rolle] || m.rolle))].join(', '), r.app ? 'Staff' : ''],
     ['ID', c.ccId ? `PersonID ${c.ccId}` : '', p.smId ? `ID ${p.smId}` : '', a.id || ''],
@@ -6503,7 +6505,7 @@ function maDetail(i){
 function maCsv(){
   const rows = ui.maRows || []; if (!rows.length) return toast('Keine Zeilen');
   const z = [['Name', 'Vorname', 'Jahrgang', 'Status', 'Weitere', 'Club Corner', 'CC-PersonID', 'Teams CC', 'Sportmember', 'Sportmember-ID', 'Teams Sportmember', 'FCF Staff', 'Teams FCF Staff', 'Team-Flags (CC/SM/NDS)', 'Abweichungen']];
-  rows.forEach(r => z.push([r.nachname, r.vorname, r.jg, MA_ST[r.haupt][1], r.st.slice(1).map(k => MA_ST[k][1]).join(', '), r.c ? 'ja' : 'nein', r.c?.ccId || '', r.c ? [...r.c.teams].join(', ') : '', r.p ? 'ja' : 'nein', r.p?.smId || '', r.ms.map(m => `${m.team}${m.rolle !== 'spieler' ? ` (${SM_ROLLE[m.rolle] || m.rolle})` : ''}`).join(', '), r.app ? 'ja' : 'nein', r.appTeams.join(', '), r.flags.map(x => `${x.t}: CC ${x.cc ? 'ja' : 'nein'}, SM ${x.sm ? 'ja' : x.sm === false ? 'nein' : 'nicht nötig'}, NDS ${x.nds === true ? 'ja' : x.nds === false ? 'nein' : 'kein Import'}`).join(' | '), r.df.map(f => `${f[0]}: CC ${f[1]} / SM ${f[2]}`).join('; ')]));
+  rows.forEach(r => z.push([r.nachname, r.vorname, r.jg, MA_ST[r.haupt][1], r.st.slice(1).map(k => MA_ST[k][1]).join(', '), r.c ? 'ja' : 'nein', r.c?.ccId || '', r.c ? [...r.c.teams].join(', ') : '', r.p ? 'ja' : 'nein', r.p?.smId || '', r.ms.map(m => `${m.team}${m.rolle !== 'spieler' ? ` (${SM_ROLLE[m.rolle] || m.rolle})` : ''}`).join(', '), r.app ? 'ja' : 'nein', r.appTeams.join(', '), r.flags.map(x => `${x.t}: CC ${x.cc ? 'ja' : x.cc === false ? 'nein' : 'nicht nötig'}, SM ${x.sm ? 'ja' : x.sm === false ? 'nein' : 'nicht nötig'}, NDS ${x.nds === true ? 'ja' : x.nds === false ? 'nein' : 'kein Import'}`).join(' | '), r.df.map(f => `${f[0]}: CC ${f[1]} / SM ${f[2]}`).join('; ')]));
   const csv = '﻿' + z.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const u = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})), l = document.createElement('a');
   l.href = u; l.download = `Mitglieder-Abgleich_${new Date().toISOString().slice(0, 10)}.csv`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
@@ -6685,10 +6687,10 @@ document.addEventListener('change', e => { const el = e.target;
 
 /* Systeme pro Team: braucht das Team J+S/NDS bzw. Sportmember? einstellungen.teamSysteme[teamId] = {js, sm} (true/false),
    ohne Eintrag gilt die Regel: J+S = Kinder- und Juniorenteams, Sportmember = Juniorinnen und Frauen. Nur Admins ändern es. */
-const TEAM_SYS = [['js', 'J+S / NDS', 'Kinder- und Juniorenteams'], ['sm', 'Sportmember', 'Juniorinnen und Frauen']];
-const teamSysStd = (t, k) => { const n = `${t?.name || ''} ${t?.kategorie || ''}`; return k === 'js' ? /junior|kinderfussball/i.test(n) : /juniorinnen|frauen|damen|\bFF\d/i.test(n); };
+const TEAM_SYS = [['cc', 'Club Corner', 'alle Teams'], ['js', 'J+S / NDS', 'Kinder- und Juniorenteams'], ['sm', 'Sportmember', 'Juniorinnen und Frauen']];
+const teamSysStd = (t, k) => { const n = `${t?.name || ''} ${t?.kategorie || ''}`; return k === 'cc' ? true : k === 'js' ? /junior|kinderfussball/i.test(n) : /juniorinnen|frauen|damen|\bFF\d/i.test(n); };
 const teamSys = (tid, k) => { const t = idx.t[tid]; if (!t) return null; const v = D.einstellungen.teamSysteme?.[tid]?.[k]; return typeof v === 'boolean' ? v : teamSysStd(t, k); };
-const teamSysTags = tid => TEAM_SYS.filter(([k]) => teamSys(tid, k)).map(([k, l]) => `<span class="tag ${k === 'js' ? 'pau' : 'eins'}">${k === 'js' ? 'J+S' : 'SM'}</span>`).join(' ');
+const teamSysTags = tid => TEAM_SYS.filter(([k]) => teamSys(tid, k)).map(([k, l]) => `<span class="tag ${k === 'js' ? 'pau' : k === 'cc' ? '' : 'eins'}">${k === 'js' ? 'J+S' : k === 'cc' ? 'CC' : 'SM'}</span>`).join(' ');
 function teamEdit(id){
   const t = id ? idx.t[id] : {id: '', name: '', kategorie: '', aktiv: true};
   dialog(id ? 'Team bearbeiten' : 'Neues Team', `<div class="form">${ff('id', 'Kürzel (eindeutig)', t.id)}${ff('name', 'Name', t.name, 'text', 'w2')}
@@ -6707,7 +6709,7 @@ function teamEdit(id){
         if (id && nid !== id) D.saisons.forEach(s => { s.zuordnungen.forEach(z => { if (z.teamId === id) z.teamId = nid; }); if (s.teamBudget[id]) { s.teamBudget[nid] = s.teamBudget[id]; delete s.teamBudget[id]; } if (s.teamEckdaten[id]) { s.teamEckdaten[nid] = s.teamEckdaten[id]; delete s.teamEckdaten[id]; } });
         Object.assign(t, {id: nid, name: f.name, kategorie: f.kategorie, aktiv: !!f.aktiv});
         if (!id) D.teams.push(t);
-        if (istAdmin() && 'sys_js' in f) {
+        if (istAdmin() && 'sys_cc' in f) {
           const alle = {...(D.einstellungen.teamSysteme || {})}; delete alle[id || nid];
           const e = {}; TEAM_SYS.forEach(([k]) => { if (f['sys_' + k] !== '') e[k] = f['sys_' + k] === '1'; });
           if (Object.keys(e).length) alle[nid] = e;
