@@ -78,6 +78,7 @@ tr.tgrp td,table.fix1 tr.tgrp td:first-child{background:var(--panel2);padding:8p
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 .kpi .s{font-size:12px;color:var(--muted)}
+.smgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.smliste{max-height:75vh;overflow:auto}.smteam{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}.smteam:hover{background:var(--panel2)}.smteam.on{background:var(--accentSoft)}.smteam span{font-size:12px}.smkader a{color:inherit;text-decoration:none}.smkader a:hover{text-decoration:underline}@media(max-width:760px){.smgrid{grid-template-columns:1fr}.smliste{max-height:260px}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .spauf td{white-space:normal}
 @media (max-width:1100px){.grid2{grid-template-columns:1fr}}
@@ -1431,7 +1432,7 @@ const NAV = [
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
   ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
-  ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen']]],
+  ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen'], ['sportmember', '⇄', 'Sportmember-Teams']]],
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
@@ -1464,7 +1465,7 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : []);
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember']);
   return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
 }
 function navListeRoh(){
@@ -6014,6 +6015,7 @@ document.addEventListener('change', e => {
   const el = e.target.closest('select[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
   const k = {per: 'bwPer', team: 'bwTeam', jg: 'bwJg', tf: 'bwTf', sort: 'bwSort'}[el.dataset.bw]; if (k) { ui[k] = el.value; bwRender(); }
 });
+document.addEventListener('input', e => { if (e.target.id === 'smSuche') { ui.smSuche = e.target.value; const p = e.target.selectionStart; render(); const i = $('#smSuche'); if (i) { i.focus(); i.setSelectionRange(p, p); } } });
 document.addEventListener('input', e => { if (e.target.id === 'bwQ') { ui.bwQ = e.target.value; const p = e.target.selectionStart; bwRender(); const i = $('#bwQ'); if (i) { i.focus(); i.setSelectionRange(p, p); } } });
 /* Verwaltbare Auswahllisten (Einstellungen): Bereiche der Funktionen, Kategorien der Teams */
 const LISTEN = {bereiche: {label: 'Bereiche (Funktionen)', used: () => D.funktionen.map(f => f.bereich)}, kategorien: {label: 'Kategorien (Teams)', used: () => D.teams.map(t => t.kategorie)}};
@@ -6227,7 +6229,7 @@ function smCard(){
       <label class="btn" style="cursor:pointer">Club Corner Mitgliederverzeichnis wählen<input type="file" id="smCc" accept=".csv,text/csv" hidden></label>
       ${d || s.cc ? '<button class="btn" data-act="smReset">Zurücksetzen</button>' : ''}</div>`;
   let out = head;
-  if (s.fehler) out += `<div class="notice warn" style="margin-top:10px">${s.mfa ? mfaSchloss('Sportmember liefert Kontaktdaten von Kindern, darum ist die Abfrage gesperrt.') : `<b>Sportmember:</b> ${esc(s.fehler)}${s.setup ? '<br>Im Supabase-Dashboard unter Edge Functions → Secrets die Werte SM_USER (Benutzername oder E-Mail) und SM_PASS (Passwort) eines Sportmember-Logins mit Klub-Admin-Rechten eintragen.' : ''}`}</div>`;
+  out += smFehlerHTML(s);
   const st = [];
   if (d) { const z = d.zusammenfassung; st.push(`<b>Sportmember${d.demo ? ' (Demo-Konto)' : ''}:</b> ${z.teams} Teams, ${z.personen} Personen, ${z.mitgliedschaften} Teammitgliedschaften · Kontaktdaten sichtbar bei ${z.mitKontakt} · Mitgliedsnummer bei ${z.mitMitgliedNr} · Klubfelder bei ${z.mitKlubfeldern}${d.fehler?.length ? ` · <span class="tag red">${d.fehler.length} Teams nicht lesbar</span>` : ''}`); }
   if (s.cc) st.push(`<b>Club Corner:</b> ${s.cc.length} Personen aus ${esc(s.ccDatei)}`);
@@ -6288,6 +6290,43 @@ function smCsv(){
   l.href = u; l.download = `Abgleich_Sportmember_ClubCorner_${new Date().toISOString().slice(0, 10)}.csv`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
 function smTeamSetzen(id, wert){ const m = D.einstellungen.smTeams ||= {}; if (wert) m[id] = wert; else delete m[id]; persist(); render(); }
+
+/* Eigene Seite «Sportmember-Teams» (nur Admin): alle Teams aus Sportmember mit Mitgliedern, Rollen und Notizen.
+   Nutzt dieselbe Abfrage wie die Abgleich-Karte (ui.sm.data), nichts wird gespeichert. */
+const SM_ROLLE_ORD = {trainer: 0, assistenz: 1, teamleiter: 2, spieler: 3, verletzt: 4, inaktiv: 5};
+const smFehlerHTML = s => !s?.fehler ? '' : `<div class="notice warn" style="margin-top:10px">${s.mfa ? mfaSchloss('Sportmember liefert Kontaktdaten von Kindern, darum ist die Abfrage gesperrt.') : `<b>Sportmember:</b> ${esc(s.fehler)}${s.setup ? '<br>Im Supabase-Dashboard unter Edge Functions → Secrets die Werte SM_USER (Benutzername oder E-Mail) und SM_PASS (Passwort) eines Sportmember-Logins mit Klub-Admin-Rechten eintragen.' : ''}`}</div>`;
+V.sportmember = () => {
+  const top = pageTop('Sportmember-Teams', false);
+  if (src?.kind !== 'sb' || !istAdmin() || src.vorschau) return top + '<div class="card empty">Nur für Admins.</div>';
+  const s = ui.sm || {}, d = s.data;
+  const leiste = `<div class="toolbar" style="flex-wrap:wrap;margin-bottom:12px"><button class="btn pri" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : d && !d.demo ? 'Neu laden' : 'Aus Sportmember laden'}</button>
+    <button class="btn" data-act="smDemo" ${s.laden ? 'disabled' : ''}>Mit Demo-Konto testen</button>
+    ${d ? `<span class="muted">${d.demo ? 'Demo-Konto · ' : ''}${d.zeit ? `Stand ${esc(new Date(d.zeit).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))} · ` : ''}${d.teams.length} Teams · ${d.personen.length} Personen</span>` : ''}</div>`;
+  if (!d) return top + `<div class="card">${leiste}<p class="hint">Lädt alle Teams aus Sportmember mit ihren Mitgliedern, Rollen und Notizen. Nur lesen, nichts wird gespeichert.</p>${smFehlerHTML(s)}</div>`;
+  const P = new Map(d.personen.map(p => [p.smId, p])), notiz = d.notizen || [];
+  const q = ccNorm(ui.smSuche || '');
+  const teams = d.teams.filter(t => !q || ccNorm(t.name).includes(q) || d.mitgliedschaften.some(m => m.smTeamId === t.smTeamId && ccNorm(`${P.get(m.smId)?.vorname} ${P.get(m.smId)?.nachname}`).includes(q)));
+  const akt = teams.find(t => t.smTeamId === ui.smTeam) || teams[0];
+  const liste = teams.map(t => { const tr = d.mitgliedschaften.filter(m => m.smTeamId === t.smTeamId && m.rolle !== 'spieler').length, nn = notiz.filter(n => n.smTeamId === t.smTeamId).length;
+    return `<button class="smteam ${t === akt ? 'on' : ''}" data-act="smTeamWahl" data-id="${t.smTeamId}"><b>${esc(t.name)}</b><span class="muted">${t.anzahl} Mitglieder${tr ? ` · ${tr} Staff` : ''}${nn ? ` · ${nn} Notizen` : ''}</span></button>`; }).join('') || '<p class="empty">Kein Team gefunden</p>';
+  let rechts = '<p class="empty">Kein Team gewählt</p>';
+  if (akt) {
+    const ms = d.mitgliedschaften.filter(m => m.smTeamId === akt.smTeamId).map(m => ({m, p: P.get(m.smId) || {}}))
+      .sort((x, y) => (SM_ROLLE_ORD[x.m.rolle] ?? 9) - (SM_ROLLE_ORD[y.m.rolle] ?? 9) || `${x.p.nachname} ${x.p.vorname}`.localeCompare(`${y.p.nachname} ${y.p.vorname}`, 'de'));
+    const zaehl = Object.entries(ms.reduce((o, x) => (o[x.m.rolle] = (o[x.m.rolle] || 0) + 1, o), {})).sort((a, b) => (SM_ROLLE_ORD[a[0]] ?? 9) - (SM_ROLLE_ORD[b[0]] ?? 9)).map(([r, n]) => `${n} ${SM_ROLLE[r] || r}`).join(' · ');
+    const tel = v => v ? `<a href="tel:${esc(String(v).replace(/[^\d+]/g, ''))}">${esc(v)}</a>` : '';
+    const mail = v => v ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : '';
+    const nl = notiz.filter(n => n.smTeamId === akt.smTeamId).sort((x, y) => String(y.zeit).localeCompare(String(x.zeit)));
+    rechts = `<h2>${esc(akt.name)} <small>${zaehl}</small></h2>
+      <div class="tw smkader" style="max-height:560px"><table><thead><tr><th class="ns">Name</th><th class="ns">Rolle</th><th class="ns">Geburtstag</th><th class="ns">E-Mail</th><th class="ns">Handy</th><th class="ns">Kontaktperson</th></tr></thead><tbody>
+      ${ms.map(({m, p}) => `<tr><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${m.rolle === 'spieler' ? '<span class="muted">Spieler</span>' : `<span class="tag ein">${esc(SM_ROLLE[m.rolle] || m.rolle)}</span>`}</td><td>${esc(smDatTxt(p.geburtstag))}</td><td>${mail(p.email)}</td><td>${tel(p.handy)}</td><td style="white-space:normal">${esc(p.kontaktperson || '')}${p.kontaktEmail ? `<br>${mail(p.kontaktEmail)}` : ''}${p.kontaktHandy ? `<br>${tel(p.kontaktHandy)}` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Keine aktiven Mitglieder</td></tr>'}
+      </tbody></table></div>
+      <h3 style="margin-top:16px">Notizen (${nl.length})</h3>
+      ${nl.map(n => `<div style="border-top:1px solid var(--line);padding:8px 0 6px"><b>${esc(n.titel || 'ohne Titel')}</b> <span class="muted">· ${esc(new Date(n.zeit).toLocaleDateString('de-CH'))} · ${esc(n.von)}</span>${n.text ? `<div style="white-space:pre-line;margin-top:3px">${esc(n.text)}</div>` : ''}${/^https:\/\/api\.holdsport\.dk\//.test(n.anhang) ? `<div style="margin-top:3px"><a href="${esc(n.anhang)}" target="_blank" rel="noopener noreferrer">📎 ${esc(n.anhangName || 'Anhang')}</a></div>` : ''}</div>`).join('') || `<p class="muted">${akt.meineRolle === 'admin' ? 'Notizen sieht nur, wer im Team ist. Der Sportmember-Login ist hier nur Admin.' : 'Keine Notizen'}</p>`}`;
+  }
+  return top + `<div class="card">${leiste}${smFehlerHTML(s)}</div>
+    <div class="smgrid"><div class="card smliste"><input type="search" id="smSuche" placeholder="Team oder Person suchen" value="${esc(ui.smSuche || '')}" style="width:100%;margin-bottom:8px">${liste}</div><div class="card">${rechts}</div></div>`;
+};
 
 function teamEdit(id){
   const t = id ? idx.t[id] : {id: '', name: '', kategorie: '', aktiv: true};
@@ -6865,7 +6904,7 @@ document.addEventListener('click', e => {
       else { e.ok = true; e.status = 'bestaetigt'; e.statusAm = new Date().toISOString(); e.statusVon = src?.user || ''; }
       persist(); render(); },
     erKorr: () => { ui.erKorr = !el.textContent.includes('ausblenden'); render(); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, smTeamWahl: () => { ui.smTeam = +id; render(); }, smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
