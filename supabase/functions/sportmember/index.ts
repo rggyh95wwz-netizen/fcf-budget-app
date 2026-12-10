@@ -1,7 +1,7 @@
 // Sportmember (= Holdsport) Abfrage: alle Teams + Mitglieder lesen, für den Abgleich mit Club Corner.
 // Nur Admin/Geschäftsstelle (nicht in der Vorschau), mit 2FA (aal2), weil Kontaktdaten von Kindern drin sind.
 // Secrets: SM_USER, SM_PASS (Sportmember-Login mit Klub-Admin-Rechten). Body {demo:true} = öffentliches Demo-Konto zum Testen.
-// Liest nur, speichert nichts. API-Doku: https://api.holdsport.dk/docs
+// Liest Teams, Mitglieder und Team-Notizen, speichert nichts. API-Doku: https://api.holdsport.dk/docs
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const cors = {
@@ -14,6 +14,13 @@ const antwort = (status: number, body: unknown) =>
 const API = "https://api.holdsport.dk";
 const ROLLE: Record<string, string> = { "1": "spieler", "2": "trainer", "3": "assistenz", "4": "verletzt", "5": "inaktiv", "6": "teamleiter", "null": "admin" };
 const txt = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+/* Notiz-Text: HTML aus dem Web-Editor zu reinem Text (Zeilenumbrüche bleiben), damit die App nie fremdes HTML anzeigt */
+const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
+const ohneHtml = (v: unknown) => String(v ?? "")
+  .replace(/<\s*br\s*\/?>/gi, "\n").replace(/<\/\s*(p|div|li|h[1-6])\s*>/gi, "\n").replace(/<li[^>]*>/gi, "• ")
+  .replace(/<[^>]*>/g, "").replace(/&(#?\w+);/g, (m, k) => ENT[k.toLowerCase()] ?? (k[0] === "#" ? String.fromCharCode(parseInt(k.slice(1).replace(/^x/i, "0x"))) : m))
+  .replace(/\n{3,}/g, "\n\n").trim();
+const dateiName = (p: unknown) => { const n = String(p).split("?")[0].split("/").pop() || ""; try { return decodeURIComponent(n) || "Anhang"; } catch (_) { return n || "Anhang"; } };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -38,13 +45,20 @@ Deno.serve(async (req) => {
     };
 
     const teamsRoh = await hol("/v1/teams");
-    const teams: unknown[] = [], mitgliedschaften: unknown[] = [], fehler: unknown[] = [];
+    const teams: unknown[] = [], mitgliedschaften: unknown[] = [], fehler: unknown[] = [], notizen: unknown[] = [];
+    let ohneNotizen = 0;
     const personen = new Map<number, Record<string, unknown>>();
     for (const t of teamsRoh) {
       let mem: any[] = [];
       try { mem = await hol(`/v1/teams/${t.id}/members`); }
       catch (e) { fehler.push({ teamId: t.id, team: t.name, error: (e as Error).message }); continue; }
       teams.push({ smTeamId: t.id, name: t.name, meineRolle: ROLLE[String(t.role)], anzahl: mem.length });
+      // Notizen sieht nur, wer im Team ist (Klub-Admins ohne Teamrolle bekommen 404)
+      let ns: any[] = [];
+      try { ns = t.role === null ? [] : await hol(`/v1/teams/${t.id}/notes`); } catch (_) { ns = []; }
+      if (t.role === null) ohneNotizen++;
+      for (const n of ns) notizen.push({ smTeamId: t.id, team: t.name, titel: txt(n.title), text: ohneHtml(n.body), zeit: n.created_at, von: txt(n.created_by),
+        anhang: n.attachment_path ? API + n.attachment_path : "", anhangName: n.attachment_path ? dateiName(n.attachment_path) : "" });
       for (const m of mem) {
         const a = (m.addresses || [])[0] || {}, a2 = (m.addresses || [])[1] || {};
         if (!personen.has(m.id)) personen.set(m.id, {
@@ -59,7 +73,7 @@ Deno.serve(async (req) => {
       }
     }
     return antwort(200, {
-      ok: true, demo, zeit: new Date().toISOString(), teams, personen: [...personen.values()], mitgliedschaften, fehler,
+      ok: true, demo, zeit: new Date().toISOString(), teams, personen: [...personen.values()], mitgliedschaften, fehler, notizen, ohneNotizen,
       zusammenfassung: { teams: teams.length, personen: personen.size, mitgliedschaften: mitgliedschaften.length,
         mitKontakt: [...personen.values()].filter((p) => p.kontaktSichtbar).length,
         mitMitgliedNr: [...personen.values()].filter((p) => p.mitgliedNr).length,
