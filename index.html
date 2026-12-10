@@ -78,7 +78,7 @@ tr.tgrp td,table.fix1 tr.tgrp td:first-child{background:var(--panel2);padding:8p
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 .kpi .s{font-size:12px;color:var(--muted)}
-.smgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.smliste{max-height:75vh;overflow:auto}.smteam{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}.smteam:hover{background:var(--panel2)}.smteam.on{background:var(--accentSoft)}.smteam span{font-size:12px}.smkader a{color:inherit;text-decoration:none}.smkader a:hover{text-decoration:underline}@media(max-width:760px){.smgrid{grid-template-columns:1fr}.smliste{max-height:260px}}
+.smgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.smliste{max-height:75vh;overflow:auto}.smteam{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}.smteam:hover{background:var(--panel2)}.smteam.on{background:var(--accentSoft)}.smteam span{font-size:12px}.smkader a{color:inherit;text-decoration:none}.smkader a:hover{text-decoration:underline}.wateams{position:relative}.form .wateams{grid-column:1/-1}.form label.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:inherit}.wateams>summary{list-style:none;display:inline-flex}.wateams>summary::-webkit-details-marker{display:none}.wateamliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;max-height:300px;overflow:auto}.wateamliste .toolbar{grid-column:1/-1;margin-bottom:4px}.wateamliste label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;gap:6px;align-items:center;font-size:13px;text-align:left}.wateamliste label input{width:auto!important;margin:0}.watab a.btn{text-decoration:none}.wabar{height:6px;background:var(--panel2);border-radius:3px;margin:10px 0;overflow:hidden}.wabar i{display:block;height:100%;background:#25d366}.watab tr.wadone td{opacity:.6}.wabubble{white-space:pre-wrap;background:#dcf8c6;color:#111;border-radius:10px 10px 10px 2px;padding:10px 12px;max-width:460px;font-size:14px}@media(max-width:760px){.smgrid{grid-template-columns:1fr}.smliste{max-height:260px}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .spauf td{white-space:normal}
 @media (max-width:1100px){.grid2{grid-template-columns:1fr}}
@@ -1424,6 +1424,7 @@ const ICONS = {
   vorschau: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z'
 };
 ICONS.gutschein = ICONS.einloesen;
+ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
 /* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
@@ -1432,7 +1433,7 @@ const NAV = [
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
   ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
-  ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen'], ['sportmember', '⇄', 'Sportmember-Teams']]],
+  ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen'], ['sportmember', '⇄', 'Sportmember-Teams'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
@@ -1465,11 +1466,11 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember']);
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember'], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp']);
   return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
 }
 function navListeRoh(){
-  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]], ['System', [['hilfe', '?', 'Hilfe']]]];
+  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]], ['System', [['hilfe', '?', 'Hilfe']]]];
   return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Meldungen', [['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']].concat(matChef() ? [['defekte', '📋', 'Defekte']] : [])], ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
@@ -3296,6 +3297,12 @@ const HILFE = [
     'Mitgliederbeitrag im Formular (nur Spielerinnen und Spieler): feste Jahresbeiträge, Junioren G CHF 300, ab Junioren F und alle Juniorinnen CHF 450, Aktive CHF 500, Senioren CHF 400. Mit gewähltem Team sieht man den genauen Betrag, sonst die Übersicht. Die Person bestätigt den Beitrag, die Anmeldung zeigt den Betrag und das Datum.',
     'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
+  ['whatsapp', '💬', 'WhatsApp-Versand', 'whatsapp', 'Pro Mitglied eine WhatsApp-Nachricht (Admin und Geschäftsstelle)', [
+    'Empfänger aus Sportmember (mit Handynummer der Eltern), aus dem Club-Corner-Mitgliederverzeichnis (CSV) oder aus den Personen in FCF Staff (Trainer, Funktionäre). Nach Team und Rolle filtern.',
+    'Text mit Platzhaltern schreiben: {Vorname}, {Nachname}, {Team}, {Kontaktperson}. Die Vorschau zeigt den Text für den ersten Empfänger.',
+    'Pro Person «WhatsApp öffnen» (oder «Nächste öffnen»): WhatsApp öffnet sich mit Nummer und fertigem Text, du tippst Senden. Die Zeile wird als geöffnet markiert, auch nach dem Neuladen.',
+    'Bei Sportmember gehen Nachrichten an unter 18-Jährige standardmässig an die Eltern. Gleiche Nummer (Geschwister) wird nur einmal angeschrieben: «Hallo Anna und Ben».',
+    'Gesendet wird von deiner eigenen WhatsApp-Nummer, ohne Kosten. Gespeichert werden nur Text, Filter und welche Nummern schon geöffnet sind, und zwar nur auf diesem Gerät.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
     'Jeder Zugang hat eine E-Mail, eine Rolle und ist mit einer Person verknüpft. Rollen: Trainer, Funktionär, Sportchef, Vorstand (sieht alles, ändert nichts), Admin, Geschäftsstelle und Shop. Was jede Rolle darf, steht unter «Erste Schritte».',
     'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail als Trainer» legt für alle Personen mit E-Mail auf einmal einen Trainer-Zugang an. Funktionäre stellst du danach in der Spalte Rolle von Hand auf «Funktionär» um. Bestehende Zugänge bleiben, wie sie sind.',
@@ -6328,6 +6335,143 @@ V.sportmember = () => {
     <div class="smgrid"><div class="card smliste"><input type="search" id="smSuche" placeholder="Team oder Person suchen" value="${esc(ui.smSuche || '')}" style="width:100%;margin-bottom:8px">${liste}</div><div class="card">${rechts}</div></div>`;
 };
 
+/* WhatsApp-Versand (Admin und Geschäftsstelle): pro Mitglied ein Link wa.me/<Nummer>?text=<Text>.
+   Gesendet wird von Hand aus dem eigenen WhatsApp (ein Tipp auf Senden pro Person). Kein Versand über Meta, keine Kosten.
+   Empfänger kommen aus Sportmember (ui.sm.data), dem Club-Corner-Mitgliederverzeichnis (ui.sm.cc) oder den Personen in FCF Staff.
+   Gespeichert wird nur im Browser: Text, Filter und welche Nummern (als Prüfsumme) schon geöffnet wurden. */
+const WA_LS = 'fcf_wa';
+const WA_PH = [['{Vorname}', 'Vorname des Mitglieds (bei gleicher Nummer «Anna und Ben»)'], ['{Nachname}', 'Nachname'], ['{Team}', 'Team(s)'], ['{Kontaktperson}', 'Name der Kontaktperson (Eltern), nur Sportmember']];
+const WA_TEXT = 'Hallo {Vorname}\n\n\n\nSportliche Grüsse\nFC Frauenfeld';
+function waState(){
+  if (!ui.wa) { let s = {}; try { s = JSON.parse(localStorage.getItem(WA_LS) || '{}'); } catch(e){}
+    ui.wa = {quelle: 'sm', teams: [], rolle: 'alle', an: 'auto', zusammen: true, text: WA_TEXT, gesendet: {}, ...s}; }
+  return ui.wa;
+}
+function waSave(){ const w = waState(); try { localStorage.setItem(WA_LS, JSON.stringify({quelle: w.quelle, teams: w.teams, rolle: w.rolle, an: w.an, zusammen: w.zusammen, text: w.text, gesendet: w.gesendet})); } catch(e){} }
+/* Nummer international ohne + (z. B. 41791234567). Schweizer Nummern ohne Vorwahl bekommen 41. */
+function waNr(s){
+  let t = String(s || '').trim(); if (!t) return '';
+  const plus = t.startsWith('+'); t = t.replace(/\D/g, '');
+  if (!plus) { if (t.startsWith('00')) t = t.slice(2); else if (/^0\d{9}$/.test(t)) t = '41' + t.slice(1); else if (/^7\d{8}$/.test(t)) t = '41' + t; }
+  if (t.startsWith('410')) t = '41' + t.slice(3);   // +41 (0)79 …
+  return t.length >= 10 && t.length <= 15 ? t : '';
+}
+const waNrTxt = n => n.startsWith('41') && n.length === 11 ? `+41 ${n.slice(2, 4)} ${n.slice(4, 7)} ${n.slice(7, 9)} ${n.slice(9)}` : '+' + n;
+const waMobil = n => !n.startsWith('41') || /^417[5-9]/.test(n);
+const waHash = n => { let h = 5381; for (const c of n) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+const waAlter = g => { const m = String(g || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; const h = new Date(), a = h.getFullYear() - m[1]; return h.getMonth() + 1 < +m[2] || (h.getMonth() + 1 === +m[2] && h.getDate() < +m[3]) ? a - 1 : a; };
+/* Alle Personen der gewählten Quelle in einheitlicher Form */
+function waBasis(){
+  const w = waState();
+  if (w.quelle === 'sm') {
+    const d = ui.sm?.data; if (!d) return null;
+    const mem = new Map(); d.mitgliedschaften.forEach(m => mem.set(m.smId, [...(mem.get(m.smId) || []), m]));
+    return d.personen.map(p => { const ms = mem.get(p.smId) || [];
+      return {id: 'sm' + p.smId, vorname: p.vorname, nachname: p.nachname, geb: p.geburtstag, teams: [...new Set(ms.map(m => smTeamName(m.team) || m.team))], staff: ms.some(m => ['trainer', 'assistenz', 'teamleiter'].includes(m.rolle)), handy: p.handy || p.telefon, kName: p.kontaktperson, kHandy: p.kontaktHandy}; });
+  }
+  if (w.quelle === 'cc') return ui.sm?.cc ? ui.sm.cc.map(c => ({id: 'cc' + c.ccId, vorname: c.vorname, nachname: c.nachname, geb: c.geburtstag, teams: [...c.teams], staff: !!c.trainer, handy: c.handy})) : null;
+  const s = S(), tz = new Map(); s.zuordnungen.forEach(z => { const t = idx.t[z.teamId]?.name; if (t) tz.set(z.personId, [...new Set([...(tz.get(z.personId) || []), t])]); });
+  return D.personen.filter(p => p.aktiv !== false && tz.has(p.id)).map(p => ({id: 'p' + p.id, vorname: p.vorname, nachname: p.nachname, geb: p.geburtsdatum, teams: tz.get(p.id), staff: true, handy: p.telefon}));
+}
+/* Empfängerliste nach Filter, eine Zeile pro Nummer (wenn «zusammen») */
+function waListe(){
+  const w = waState(), b = waBasis(); if (!b) return null;
+  const alleTeams = [...new Set(b.flatMap(x => x.teams))].sort((a, c) => a.localeCompare(c, 'de'));
+  const teams = w.teams.filter(t => alleTeams.includes(t));
+  const pers = b.filter(x => (!teams.length || x.teams.some(t => teams.includes(t))) && (w.rolle === 'alle' || (w.rolle === 'staff') === x.staff))
+    .sort((x, y) => `${x.nachname} ${x.vorname}`.localeCompare(`${y.nachname} ${y.vorname}`, 'de'));
+  const zeilen = [], ohne = [], byNr = new Map();
+  pers.forEach(x => {
+    const alt = waAlter(x.geb), kind = alt !== null && alt < 18, sm = w.quelle === 'sm';
+    const anK = sm && (w.an === 'kontakt' || (w.an === 'auto' && kind && waNr(x.kHandy))) , roh = anK ? x.kHandy : (x.handy || (sm && w.an === 'auto' ? x.kHandy : ''));
+    const an = anK || (!x.handy && roh) ? 'kontakt' : 'mitglied', nr = waNr(roh);
+    if (!nr) { ohne.push({x, roh, an}); return; }
+    const z = w.zusammen && byNr.get(nr);
+    if (z) { z.pers.push(x); return; }
+    const neu = {nr, an, pers: [x]}; zeilen.push(neu); byNr.set(nr, neu);
+  });
+  zeilen.forEach(z => { const tt = teams.length ? z.pers.flatMap(x => x.teams).filter(t => teams.includes(t)) : z.pers.flatMap(x => x.teams);
+    z.teams = [...new Set(tt)]; z.h = waHash(z.nr); z.text = waText(w.text, z); z.link = `https://wa.me/${z.nr}?text=${encodeURIComponent(z.text)}`; });
+  return {zeilen, ohne, alleTeams, teams, n: pers.length};
+}
+function waText(t, z){
+  const vn = z.pers.map(x => x.vorname).filter(Boolean), nn = [...new Set(z.pers.map(x => x.nachname).filter(Boolean))];
+  const und = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || '';
+  const k = z.an === 'kontakt' ? z.pers.map(x => x.kName).find(Boolean) || '' : '';
+  return String(t || '').replace(/\{Vorname\}/gi, und(vn)).replace(/\{Nachname\}/gi, und(nn)).replace(/\{Team\}/gi, z.teams.join(', ')).replace(/\{Kontaktperson\}/gi, k).trim();
+}
+function waOffen(z){ const w = waState(); w.gesendet[z.h] = Date.now(); waSave(); }
+V.whatsapp = () => {
+  const top = pageTop('WhatsApp-Versand', false);
+  if (!src || src.vorschau || (src.kind === 'sb' && !(istAdmin() || istGS()))) return top + '<div class="card empty">Nur für Admin und Geschäftsstelle.</div>';
+  const w = waState(), s = ui.sm || {}, l = waListe();
+  const qBtn = (k, t) => `<button class="${w.quelle === k ? 'on' : ''}" data-act="waQuelle" data-id="${k}">${t}</button>`;
+  let quelle = '';
+  if (w.quelle === 'sm') quelle = src.kind !== 'sb' ? '<p class="hint">Sportmember geht nur mit Login (Supabase).</p>' : `<div class="toolbar" style="flex-wrap:wrap"><button class="btn" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : s.data && !s.data.demo ? 'Sportmember neu laden' : 'Aus Sportmember laden'}</button><button class="btn" data-act="smDemo" ${s.laden ? 'disabled' : ''}>Mit Demo-Konto testen</button>${s.data ? `<span class="muted">${s.data.demo ? 'Demo-Konto · ' : ''}${s.data.personen.length} Personen in ${s.data.teams.length} Teams</span>` : ''}</div>${smFehlerHTML(s)}`;
+  else if (w.quelle === 'cc') quelle = `<div class="toolbar" style="flex-wrap:wrap"><label class="btn" style="cursor:pointer">Club Corner Mitgliederverzeichnis wählen<input type="file" id="smCc" accept=".csv,text/csv" hidden></label>${s.cc ? `<span class="muted">${s.cc.length} Personen aus ${esc(s.ccDatei)}</span>` : ''}</div><p class="hint">Export «Mitgliederverzeichnis» aus Club Corner (CSV). Die Datei wird nur im Browser gelesen. Club Corner hat keine Handynummer der Eltern, es zählt «Tel. Mobil».</p>`;
+  else quelle = '<p class="hint">Alle aktiven Personen mit Zuordnung in der Saison ' + esc(S().id) + ', also Trainer und Funktionäre. Nummer aus dem Feld Handynummer.</p>';
+  let out = top + `<div class="card"><h2>1. Empfänger</h2>
+    <p class="hint">Pro Person öffnet ein Knopf WhatsApp mit Nummer und fertigem Text. Du tippst dort nur noch Senden. Es geht von deiner eigenen WhatsApp-Nummer aus und kostet nichts.</p>
+    <div class="seg etabs" style="margin:6px 0 10px;flex-wrap:wrap">${qBtn('sm', 'Sportmember')}${qBtn('cc', 'Club Corner')}${qBtn('personen', 'Personen in FCF Staff')}</div>${quelle}`;
+  if (l) {
+    const sel = new Set(l.teams);
+    out += `<div class="form" style="margin-top:12px">
+      <details class="wateams w2" ${ui.waTeamsOffen ? 'open' : ''}><summary class="btn">Teams: ${l.teams.length ? esc(l.teams.length > 3 ? `${l.teams.length} gewählt` : l.teams.join(', ')) : 'alle'}</summary><div class="wateamliste">
+        <div class="toolbar"><button class="btn sm" data-act="waTeamsAlle">Alle</button><button class="btn sm" data-act="waTeamsKeine">Keine (= alle)</button></div>
+        ${l.alleTeams.map(t => `<label><input type="checkbox" data-wateam="${esc(t)}" ${sel.has(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('') || '<p class="muted">Keine Teams</p>'}</div></details>
+      <label><span>Wer</span><select data-waf="rolle"><option value="alle">Alle</option><option value="spieler" ${w.rolle === 'spieler' ? 'selected' : ''}>Nur Spielerinnen und Spieler</option><option value="staff" ${w.rolle === 'staff' ? 'selected' : ''}>Nur Trainer und Staff</option></select></label>
+      ${w.quelle === 'sm' ? `<label><span>An welche Nummer</span><select data-waf="an"><option value="auto">Unter 18: Eltern, sonst Mitglied</option><option value="mitglied" ${w.an === 'mitglied' ? 'selected' : ''}>Immer Mitglied</option><option value="kontakt" ${w.an === 'kontakt' ? 'selected' : ''}>Immer Kontaktperson (Eltern)</option></select></label>` : ''}
+      <label class="chk w2"><input type="checkbox" data-waf="zusammen" ${w.zusammen ? 'checked' : ''}> Gleiche Nummer nur einmal anschreiben (z. B. Eltern von Geschwistern)</label></div>`;
+  }
+  out += '</div>';
+  out += `<div class="card"><h2>2. Nachricht</h2>
+    <p class="hint">Platzhalter werden pro Empfänger ersetzt: ${WA_PH.map(([p, t]) => `<button class="btn sm" data-act="waPh" data-id="${p}" title="${esc(t)}">${p}</button>`).join(' ')}</p>
+    <textarea id="waText" rows="8" style="width:100%;font:inherit">${esc(w.text)}</textarea>
+    <div id="waVorschau">${waVorschau(l)}</div></div>`;
+  if (!l) return out + `<div class="card empty">${w.quelle === 'sm' ? 'Zuerst Sportmember laden.' : 'Zuerst das Mitgliederverzeichnis wählen.'}</div>`;
+  const offen = l.zeilen.filter(z => !w.gesendet[z.h]), fertig = l.zeilen.length - offen.length;
+  const zt = t => new Date(t).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
+  out += `<div class="card"><h2>3. Senden <small>${l.zeilen.length} Nummern für ${l.n} Personen</small></h2>
+    <div class="toolbar" style="flex-wrap:wrap"><button class="btn pri" data-act="waNext" ${offen.length && w.text.trim() ? '' : 'disabled'}>${offen.length ? `Nächste öffnen (${esc(offen[0].pers.map(x => x.vorname).join(', '))})` : 'Alle geöffnet'}</button>
+      <span class="muted">${fertig} von ${l.zeilen.length} geöffnet</span><span class="sp"></span>${fertig ? '<button class="btn" data-act="waReset">Markierungen zurücksetzen</button>' : ''}</div>
+    <div class="wabar"><i style="width:${l.zeilen.length ? Math.round(fertig / l.zeilen.length * 100) : 0}%"></i></div>
+    <div class="tw" style="max-height:560px"><table class="watab"><thead><tr><th class="ns">Name</th><th class="ns">Team</th><th class="ns">Nummer</th><th class="ns"></th></tr></thead><tbody>
+    ${l.zeilen.map(z => { const g = w.gesendet[z.h];
+      return `<tr class="${g ? 'wadone' : ''}"><td>${z.pers.map(x => `<b>${esc(x.nachname)}</b> ${esc(x.vorname)}`).join('<br>')}</td><td style="white-space:normal">${esc(z.teams.join(', '))}</td>
+        <td>${esc(waNrTxt(z.nr))}${z.an === 'kontakt' ? `<br><span class="muted">Eltern${z.pers[0].kName ? ': ' + esc(z.pers[0].kName) : ''}</span>` : ''}${waMobil(z.nr) ? '' : ' <span class="tag eins" title="Keine Handynummer, WhatsApp geht evtl. nicht">Festnetz?</span>'}</td>
+        <td style="white-space:nowrap">${g ? `<span class="tag ein">✓ ${esc(zt(g))}</span> <a href="${esc(z.link)}" target="_blank" rel="noopener" data-wa="${z.h}">nochmals</a> · <button class="btn sm" data-act="waUndo" data-id="${z.h}" title="Wieder als offen markieren">↺</button>` : `<a class="btn sm pri" href="${esc(z.link)}" target="_blank" rel="noopener" data-wa="${z.h}">WhatsApp öffnen</a>`}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">Keine Empfänger mit Nummer</td></tr>'}
+    </tbody></table></div>
+    ${l.ohne.length ? `<details style="margin-top:12px"><summary style="cursor:pointer"><b>${l.ohne.length} ohne gültige Handynummer</b> <span class="muted">(nicht in der Liste)</span></summary><div class="tw" style="max-height:300px;margin-top:6px"><table><tbody>${l.ohne.map(o => `<tr><td><b>${esc(o.x.nachname)}</b> ${esc(o.x.vorname)}</td><td>${esc(o.x.teams.join(', '))}</td><td class="muted">${o.roh ? `«${esc(o.roh)}» ungültig` : o.an === 'kontakt' ? 'keine Nummer der Eltern' : 'keine Nummer'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    <p class="hint" style="margin-top:10px">Tipp: Am Computer öffnet sich WhatsApp Web oder die WhatsApp-App. Wer den Verein nicht als Kontakt gespeichert hat, sieht die Nachricht als Anfrage von deiner Nummer. Für viele Nachrichten auf einmal ist der automatische Versand über Meta nötig (siehe Konzept an den Vorstand).</p></div>`;
+  return out;
+};
+function waVorschau(l){
+  const w = waState(), z = l?.zeilen[0] || {pers: [{vorname: 'Anna', nachname: 'Muster', kName: 'Eva Muster'}], teams: ['FF-14'], an: 'mitglied'};
+  return `<div class="muted" style="margin:8px 0 4px">Vorschau${l?.zeilen[0] ? ` für ${esc(z.pers.map(x => x.vorname).join(', '))}` : ' (Beispiel)'}:</div><div class="wabubble">${esc(waText(w.text, z)) || '<span class="muted">Noch kein Text</span>'}</div>`;
+}
+function waPlatzhalter(p){
+  const t = $('#waText'), w = waState(); if (!t) return;
+  const a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
+  w.text = t.value.slice(0, a) + p + t.value.slice(b); waSave(); render();
+  const n = $('#waText'); if (n) { n.focus(); n.setSelectionRange(a + p.length, a + p.length); }
+}
+const WA_ACTS = {
+  waQuelle: id => { waState().quelle = id; waSave(); render(); },
+  waTeamsAlle: () => { const l = waListe(); if (l) { waState().teams = [...l.alleTeams]; waSave(); render(); } },
+  waTeamsKeine: () => { waState().teams = []; waSave(); render(); },
+  waPh: id => waPlatzhalter(id),
+  waUndo: id => { delete waState().gesendet[id]; waSave(); render(); },
+  waReset: () => { const l = waListe(); l?.zeilen.forEach(z => delete waState().gesendet[z.h]); waSave(); render(); },
+  waNext: () => { const w = waState(), z = waListe()?.zeilen.find(z => !w.gesendet[z.h]); if (!z) return; window.open(z.link, '_blank', 'noopener'); waOffen(z); render(); },
+};
+document.addEventListener('click', e => { const a = e.target.closest?.('a[data-wa]'); if (!a) return; const z = waListe()?.zeilen.find(z => z.h === a.dataset.wa); if (z) { a.href = z.link; waOffen(z); setTimeout(render, 0); } });   // href frisch, falls der Text seit dem Zeichnen geändert wurde
+document.addEventListener('toggle', e => { if (e.target.classList?.contains('wateams')) ui.waTeamsOffen = e.target.open; }, true);
+document.addEventListener('input', e => { if (e.target.id !== 'waText') return; waState().text = e.target.value; waSave(); const v = $('#waVorschau'); if (v) v.innerHTML = waVorschau(waListe()); });
+document.addEventListener('change', e => { const el = e.target;
+  if ('waf' in el.dataset) { waState()[el.dataset.waf] = el.type === 'checkbox' ? el.checked : el.value; waSave(); render(); return; }
+  if ('wateam' in el.dataset) { const w = waState(), t = el.dataset.wateam; w.teams = el.checked ? [...new Set([...w.teams, t])] : w.teams.filter(x => x !== t); waSave(); ui.waTeamsOffen = true; render(); }
+});
+
 function teamEdit(id){
   const t = id ? idx.t[id] : {id: '', name: '', kategorie: '', aktiv: true};
   dialog(id ? 'Team bearbeiten' : 'Neues Team', `<div class="form">${ff('id', 'Kürzel (eindeutig)', t.id)}${ff('name', 'Name', t.name, 'text', 'w2')}
@@ -6904,7 +7048,7 @@ document.addEventListener('click', e => {
       else { e.ok = true; e.status = 'bestaetigt'; e.statusAm = new Date().toISOString(); e.statusVon = src?.user || ''; }
       persist(); render(); },
     erKorr: () => { ui.erKorr = !el.textContent.includes('ausblenden'); render(); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, smTeamWahl: () => { ui.smTeam = +id; render(); }, smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, smTeamWahl: () => { ui.smTeam = +id; render(); }, ...Object.fromEntries(Object.entries(WA_ACTS).map(([k, f]) => [k, () => f(id)])), smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
