@@ -6362,6 +6362,11 @@ function maAppTeamRaten(cc){
   const n = maTn(cc); return D.teams.find(t => t.aktiv !== false && (maTn(t.name) === n || maTn(t.id) === n))?.id || '';
 }
 const maAppTeam = cc => { const m = D.einstellungen.ccAppTeams || {}; return cc in m ? m[cc] : maAppTeamRaten(cc); };
+/* Braucht ein Club-Corner-Team Sportmember? Mit FCF-Staff-Team: dessen «Systeme». Ohne: ja, wenn ein Sportmember-Team darauf zeigt,
+   sonst über den Namen (Juniorinnen/Frauen: FF, (F), Frauen, Damen). */
+const ccBrauchtSm = cc => { const a = maAppTeam(cc); if (a) return teamSys(a, 'sm') !== false;
+  if (Object.values(D.einstellungen.smTeams || {}).includes(cc)) return true;
+  return /\bFF\b|FF-?\d|\(F\)|frauen|damen|juniorinnen/i.test(cc); };
 function maNds(){
   const s = S(); if (!s || src?.kind !== 'sb') return null;
   if (!ui.anw || ui.anw.sid !== s.id) { anwLaden(s.id); return null; }
@@ -6387,7 +6392,7 @@ function maDaten(){
     const smStaff = ms.some(m => SM_STAFF.includes(m.rolle));
     const st = [];
     if (wie === 'nur E-Mail' || wie === 'nur Name') st.push('unsicher');
-    if (c && !p && (!c.teams.size || [...c.teams].some(t => { const a = maAppTeam(t); return !a || teamSys(a, 'sm') !== false; }))) st.push('fehltSm');
+    if (c && !p && [...c.teams].some(ccBrauchtSm)) st.push('fehltSm');
     if (p && !c) st.push('fehltCc');
     if (c && teamDiff.has(c.ccId)) st.push('team');
     if (c && p && c.trainer !== smStaff && (c.trainer || ms.some(m => m.rolle === 'trainer'))) st.push('rolle');
@@ -6415,7 +6420,7 @@ function maDaten(){
     if (r.app) (S()?.zuordnungen || []).filter(z => z.personId === r.app.id && z.teamId && idx.t[z.teamId]).forEach(z => r.teams.add(ccVonApp[z.teamId] || idx.t[z.teamId].name));
     r.flags = [...r.teams].sort((a, b) => a.localeCompare(b, 'de')).map(t => {
       const tid = maAppTeam(t) || D.teams.find(x => x.name === t)?.id || '';
-      const sm = r.ms.filter(m => (map[m.smTeamId] || m.team) === t), brauchtSm = !tid || teamSys(tid, 'sm') !== false, brauchtJs = !!tid && teamSys(tid, 'js') !== false;
+      const sm = r.ms.filter(m => (map[m.smTeamId] || m.team) === t), brauchtSm = ccBrauchtSm(t), brauchtJs = !!tid && teamSys(tid, 'js') !== false;
       const nd = !nds ? null : tid && ndsT.has(tid) ? true : tid && nds.teams.has(tid) && brauchtJs ? false : null;
       const brauchtCc = !tid || teamSys(tid, 'cc') !== false;
       return {t, cc: r.c?.teams.has(t) ? true : brauchtCc ? false : null, ohneCc: !brauchtCc, sm: sm.length > 0 ? true : brauchtSm ? false : null, smRolle: sm.find(m => SM_STAFF.includes(m.rolle))?.rolle || '',
@@ -6453,7 +6458,7 @@ V.mitgliederabgleich = () => {
   const MAX = 400;
   return top + `<div class="card">${quelle}</div>
     ${x.unzugeordnet ? `<div class="notice warn" style="margin-top:12px">${x.unzugeordnet} Sportmember-Teams sind noch keinem Club-Corner-Team zugeordnet. Ohne Zuordnung wird «Team verschieden» bei diesen Teams nicht geprüft. Teams, die es in Club Corner bewusst nicht gibt, stellst du dort auf «bewusst nicht in CC». <button class="btn sm" data-act="maTeams">Teams zuordnen</button></div>` : ''}
-    <p class="hint" style="margin:10px 0 0">Pro Team zeigen die Flags, wo das Mitglied steht: <span class="maflag ja">CC</span> Club Corner, <span class="maflag ja">SM</span> Sportmember, <span class="maflag ja">NDS</span> J+S-Kurs der aktuellen Saison (aus dem NDS-Import). Rot = fehlt dort, grau = für dieses Team nicht nötig (Systeme pro Team unter Stammdaten → Teams) oder noch kein NDS-Import. ${x.nds ? '' : x.ndsFehler ? `<span class="neg">NDS nicht geladen: ${esc(x.ndsFehler)}</span>` : 'NDS wird geladen …'} <button class="btn sm" data-act="maNdsTeams">Teams für NDS zuordnen</button></p>
+    <p class="hint" style="margin:10px 0 0">Pro Team zeigen die Flags, wo das Mitglied steht: <span class="maflag ja">CC</span> Club Corner, <span class="maflag ja">SM</span> Sportmember, <span class="maflag ja">NDS</span> J+S-Kurs der aktuellen Saison (aus dem NDS-Import). Rot = fehlt dort, grau = für dieses Team nicht nötig (Systeme pro Team unter Stammdaten → Teams) oder noch kein NDS-Import. ${x.nds ? '' : x.ndsFehler ? `<span class="neg">NDS nicht geladen: ${esc(x.ndsFehler)}</span>` : 'NDS wird geladen …'} <button class="btn sm" data-act="maNdsTeams">Teams FCF Staff zuordnen</button></p>
     <div class="makacheln">${kacheln}</div>
     <div class="card"><div class="toolbar" style="flex-wrap:wrap;margin-bottom:10px">
       <input type="search" id="maSuche" placeholder="Name suchen" value="${esc(f.q)}" style="min-width:200px">
@@ -6468,7 +6473,7 @@ V.mitgliederabgleich = () => {
 function maNdsTeams(){
   const x = maDaten(); if (!x) return;
   const m = D.einstellungen.ccAppTeams || {}, opts = D.teams.filter(t => t.aktiv !== false);
-  dialog('Club-Corner-Teams den FCF-Staff-Teams zuordnen', `<p class="hint">Die NDS-Daten (J+S-Kurse) hängen an den Teams in FCF Staff. Damit das NDS-Flag stimmt, braucht jedes Club-Corner-Team sein Team in FCF Staff. Vorschläge kommen über den Namen.</p>
+  dialog('Club-Corner-Teams den FCF-Staff-Teams zuordnen', `<p class="hint">Die NDS-Daten (J+S-Kurse) und die «Systeme» (Club Corner, J+S, Sportmember) hängen an den Teams in FCF Staff. Damit die Flags stimmen, braucht jedes Club-Corner-Team sein Team in FCF Staff. Ohne Zuordnung gilt Sportmember nur für Juniorinnen und Frauen (FF, (F)) und für Teams, auf die ein Sportmember-Team zeigt. Vorschläge kommen über den Namen.</p>
     <div class="tw" style="max-height:420px"><table><thead><tr><th class="ns">Team in Club Corner</th><th class="ns">Team in FCF Staff</th></tr></thead><tbody>
     ${x.ccTeams.map((t, i) => `<tr><td>${esc(t)}</td><td><select name="t${i}"><option value="">– kein Team –</option>${opts.map(o => `<option value="${esc(o.id)}" ${maAppTeam(t) === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${t in m || !maAppTeamRaten(t) ? '' : ' <small class="muted">Vorschlag</small>'}</td></tr>`).join('')}
     </tbody></table></div>`, '<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>', (rv, v) => {
