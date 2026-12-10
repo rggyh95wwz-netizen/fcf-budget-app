@@ -78,7 +78,7 @@ tr.tgrp td,table.fix1 tr.tgrp td:first-child{background:var(--panel2);padding:8p
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 .kpi .s{font-size:12px;color:var(--muted)}
-.smgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.smliste{max-height:75vh;overflow:auto}.smteam{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}.smteam:hover{background:var(--panel2)}.smteam.on{background:var(--accentSoft)}.smteam span{font-size:12px}.smkader a{color:inherit;text-decoration:none}.smkader a:hover{text-decoration:underline}.wateams{position:relative}.form .wateams{grid-column:1/-1}.form label.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:inherit}.wateams>summary{list-style:none;display:inline-flex}.wateams>summary::-webkit-details-marker{display:none}.wateamliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;max-height:300px;overflow:auto}.wateamliste .toolbar{grid-column:1/-1;margin-bottom:4px}.wateamliste label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;gap:6px;align-items:center;font-size:13px;text-align:left}.wateamliste label input{width:auto!important;margin:0}.watab a.btn{text-decoration:none}.wabar{height:6px;background:var(--panel2);border-radius:3px;margin:10px 0;overflow:hidden}.wabar i{display:block;height:100%;background:#25d366}.watab tr.wadone td{opacity:.6}.wabubble{white-space:pre-wrap;background:#dcf8c6;color:#111;border-radius:10px 10px 10px 2px;padding:10px 12px;max-width:460px;font-size:14px}@media(max-width:760px){.smgrid{grid-template-columns:1fr}.smliste{max-height:260px}}
+.smgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.smliste{max-height:75vh;overflow:auto}.smteam{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}.smteam:hover{background:var(--panel2)}.smteam.on{background:var(--accentSoft)}.smteam span{font-size:12px}.smkader a{color:inherit;text-decoration:none}.smkader a:hover{text-decoration:underline}.wateams{position:relative}.form .wateams{grid-column:1/-1}.form label.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:inherit}.wateams>summary{list-style:none;display:inline-flex}.wateams>summary::-webkit-details-marker{display:none}.wateamliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;max-height:300px;overflow:auto}.wateamliste .toolbar{grid-column:1/-1;margin-bottom:4px}.wateamliste label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;gap:6px;align-items:center;font-size:13px;text-align:left}.wateamliste label input{width:auto!important;margin:0}.watab a.btn{text-decoration:none}.waakt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}@media(max-width:760px){.watw{max-height:none!important;overflow:visible!important}}.wabar{height:6px;background:var(--panel2);border-radius:3px;margin:10px 0;overflow:hidden}.wabar i{display:block;height:100%;background:#25d366}.watab tr.wadone td{opacity:.6}.wabubble{white-space:pre-wrap;background:#dcf8c6;color:#111;border-radius:10px 10px 10px 2px;padding:10px 12px;max-width:460px;font-size:14px}@media(max-width:760px){.smgrid{grid-template-columns:1fr}.smliste{max-height:260px}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .spauf td{white-space:normal}
 @media (max-width:1100px){.grid2{grid-template-columns:1fr}}
@@ -3302,6 +3302,7 @@ const HILFE = [
     'Text mit Platzhaltern schreiben: {Vorname}, {Nachname}, {Team}, {Kontaktperson}. Die Vorschau zeigt den Text für den ersten Empfänger.',
     'Pro Person «WhatsApp öffnen» (oder «Nächste öffnen»): WhatsApp öffnet sich mit Nummer und fertigem Text, du tippst Senden. Die Zeile wird als geöffnet markiert, auch nach dem Neuladen.',
     'Bei Sportmember gehen Nachrichten an unter 18-Jährige standardmässig an die Eltern. Gleiche Nummer (Geschwister) wird nur einmal angeschrieben: «Hallo Anna und Ben».',
+    '«An Teamgruppen»: Pro Team einen WhatsApp-Gruppenlink hinterlegen (in WhatsApp: Gruppe → Über Link einladen → Link kopieren). Der Knopf kopiert den Text und öffnet die Gruppe, dort einfügen und senden. Ohne Gruppenlink öffnet «Teilen» WhatsApp mit dem Text, und du wählst die Gruppe selbst.',
     'Gesendet wird von deiner eigenen WhatsApp-Nummer, ohne Kosten. Gespeichert werden nur Text, Filter und welche Nummern schon geöffnet sind, und zwar nur auf diesem Gerät.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
     'Jeder Zugang hat eine E-Mail, eine Rolle und ist mit einer Person verknüpft. Rollen: Trainer, Funktionär, Sportchef, Vorstand (sieht alles, ändert nichts), Admin, Geschäftsstelle und Shop. Was jede Rolle darf, steht unter «Erste Schritte».',
@@ -6344,10 +6345,10 @@ const WA_PH = [['{Vorname}', 'Vorname des Mitglieds (bei gleicher Nummer «Anna 
 const WA_TEXT = 'Hallo {Vorname}\n\n\n\nSportliche Grüsse\nFC Frauenfeld';
 function waState(){
   if (!ui.wa) { let s = {}; try { s = JSON.parse(localStorage.getItem(WA_LS) || '{}'); } catch(e){}
-    ui.wa = {quelle: 'sm', teams: [], rolle: 'alle', an: 'auto', zusammen: true, text: WA_TEXT, gesendet: {}, ...s}; }
+    ui.wa = {modus: 'personen', quelle: 'sm', teams: [], rolle: 'alle', an: 'auto', zusammen: true, nurLink: false, text: WA_TEXT, gesendet: {}, ...s}; }
   return ui.wa;
 }
-function waSave(){ const w = waState(); try { localStorage.setItem(WA_LS, JSON.stringify({quelle: w.quelle, teams: w.teams, rolle: w.rolle, an: w.an, zusammen: w.zusammen, text: w.text, gesendet: w.gesendet})); } catch(e){} }
+function waSave(){ const w = waState(); try { localStorage.setItem(WA_LS, JSON.stringify({modus: w.modus, nurLink: w.nurLink, quelle: w.quelle, teams: w.teams, rolle: w.rolle, an: w.an, zusammen: w.zusammen, text: w.text, gesendet: w.gesendet})); } catch(e){} }
 /* Nummer international ohne + (z. B. 41791234567). Schweizer Nummern ohne Vorwahl bekommen 41. */
 function waNr(s){
   let t = String(s || '').trim(); if (!t) return '';
@@ -6401,6 +6402,38 @@ function waText(t, z){
   return String(t || '').replace(/\{Vorname\}/gi, und(vn)).replace(/\{Nachname\}/gi, und(nn)).replace(/\{Team\}/gi, z.teams.join(', ')).replace(/\{Kontaktperson\}/gi, k).trim();
 }
 function waOffen(z){ const w = waState(); w.gesendet[z.h] = Date.now(); waSave(); }
+/* Teamgruppen: pro Team ein Gruppenlink (chat.whatsapp.com/…) in einstellungen.waGruppen[teamId].
+   Ein Link kann keinen Text in eine Gruppe schreiben: der Knopf kopiert den Text und öffnet die Gruppe, dort einfügen und senden.
+   Ohne Gruppenlink öffnet «Teilen» WhatsApp mit dem Text, die Gruppe wählt man selbst. */
+const waGrLink = v => { const m = String(v || '').trim().match(/^(?:https?:\/\/)?chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{10,})/); return m ? `https://chat.whatsapp.com/${m[1]}` : ''; };
+function waGruppenListe(){
+  const w = waState(), g = D.einstellungen.waGruppen || {};
+  return D.teams.filter(t => t.aktiv !== false).map(t => { const link = waGrLink(g[t.id]), text = waText(w.text, {pers: [], teams: [t.name], an: 'gruppe'});
+    return {id: t.id, name: t.name, link, h: 'g' + waHash(t.id), text, share: `https://wa.me/?text=${encodeURIComponent(text)}`}; })
+    .filter(z => !w.nurLink || z.link).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+function waGrOeffnen(z){ try { navigator.clipboard?.writeText(z.text); } catch(e){} waOffen(z); if (z.link) toast('Text kopiert: in der Gruppe einfügen und senden'); }
+function waGrSetzen(id, v){
+  const l = waGrLink(v), g = D.einstellungen.waGruppen ||= {};
+  if (v.trim() && !l) { toast('Das ist kein WhatsApp-Gruppenlink (https://chat.whatsapp.com/…)'); render(); return; }
+  if (l) g[id] = l; else delete g[id]; persist(); render(); toast(l ? 'Gruppenlink gespeichert' : 'Gruppenlink entfernt');
+}
+function waGruppenHTML(){
+  const w = waState(), l = waGruppenListe(), offen = l.filter(z => !w.gesendet[z.h]), fertig = l.length - offen.length, ro = readOnly();
+  const zt = t => new Date(t).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
+  const knopf = (z, cls) => z.link ? `<a class="btn sm ${cls}" href="${esc(z.link)}" target="_blank" rel="noopener" data-wag="${esc(z.id)}">Text kopieren und Gruppe öffnen</a>` : `<a class="btn sm ${cls}" href="${esc(z.share)}" target="_blank" rel="noopener" data-wag="${esc(z.id)}" title="WhatsApp öffnet sich mit dem Text, die Gruppe wählst du selbst">Teilen (Gruppe wählen)</a>`;
+  return `<div class="card"><h2>3. Senden <small>${l.length} Teams, ${l.filter(z => z.link).length} mit Gruppenlink</small></h2>
+    <div class="toolbar" style="flex-wrap:wrap"><button class="btn pri" data-act="waNext" ${offen.length && w.text.trim() ? '' : 'disabled'}>${offen.length ? `Nächste öffnen (${esc(offen[0].name)})` : 'Alle geöffnet'}</button>
+      <span class="muted">${fertig} von ${l.length} geöffnet</span><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-waf="nurLink" ${w.nurLink ? 'checked' : ''}> nur Teams mit Gruppenlink</label><span class="sp"></span>${fertig ? '<button class="btn" data-act="waReset">Markierungen zurücksetzen</button>' : ''}</div>
+    <div class="wabar"><i style="width:${l.length ? Math.round(fertig / l.length * 100) : 0}%"></i></div>
+    <div class="tw watw" style="max-height:620px"><table class="watab"><thead><tr><th class="ns">Team</th><th class="ns">Gruppenlink</th><th class="ns"></th></tr></thead><tbody>
+    ${l.map(z => { const g = w.gesendet[z.h];
+      return `<tr class="${g ? 'wadone' : ''}"><td><b>${esc(z.name)}</b></td>
+        <td><input type="url" data-wagr="${esc(z.id)}" value="${esc(z.link)}" placeholder="https://chat.whatsapp.com/…" style="width:100%;min-width:200px" ${ro ? 'disabled' : ''}></td>
+        <td><div class="waakt">${g ? `<span class="tag ein">✓ ${esc(zt(g))}</span> ${knopf(z, '')} <button class="btn sm" data-act="waUndo" data-id="${z.h}" title="Wieder als offen markieren">↺</button>` : knopf(z, 'pri')}</div></td></tr>`; }).join('') || '<tr><td colspan="3" class="empty">Keine Teams</td></tr>'}
+    </tbody></table></div>
+    <p class="hint" style="margin-top:10px">Gruppenlink holen: in WhatsApp die Teamgruppe öffnen, Gruppenname antippen, dann «Über Link einladen» (am Computer: QR-Symbol oben rechts) und «Link kopieren», hier einfügen. Bei Gruppen in einer Community sehen das oft nur Gruppen-Admins. Ein Link kann keinen Text direkt in eine Gruppe schreiben: der Knopf kopiert den Text, du fügst ihn in der Gruppe ein und sendest. Achtung: Wer den Gruppenlink hat, kann der Gruppe beitreten. Die Links sind nur für Admin und Geschäftsstelle sichtbar.</p></div>`;
+}
 V.whatsapp = () => {
   const top = pageTop('WhatsApp-Versand', false);
   if (!src || src.vorschau || (src.kind === 'sb' && !(istAdmin() || istGS()))) return top + '<div class="card empty">Nur für Admin und Geschäftsstelle.</div>';
@@ -6410,7 +6443,12 @@ V.whatsapp = () => {
   if (w.quelle === 'sm') quelle = src.kind !== 'sb' ? '<p class="hint">Sportmember geht nur mit Login (Supabase).</p>' : `<div class="toolbar" style="flex-wrap:wrap"><button class="btn" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : s.data && !s.data.demo ? 'Sportmember neu laden' : 'Aus Sportmember laden'}</button><button class="btn" data-act="smDemo" ${s.laden ? 'disabled' : ''}>Mit Demo-Konto testen</button>${s.data ? `<span class="muted">${s.data.demo ? 'Demo-Konto · ' : ''}${s.data.personen.length} Personen in ${s.data.teams.length} Teams</span>` : ''}</div>${smFehlerHTML(s)}`;
   else if (w.quelle === 'cc') quelle = `<div class="toolbar" style="flex-wrap:wrap"><label class="btn" style="cursor:pointer">Club Corner Mitgliederverzeichnis wählen<input type="file" id="smCc" accept=".csv,text/csv" hidden></label>${s.cc ? `<span class="muted">${s.cc.length} Personen aus ${esc(s.ccDatei)}</span>` : ''}</div><p class="hint">Export «Mitgliederverzeichnis» aus Club Corner (CSV). Die Datei wird nur im Browser gelesen. Club Corner hat keine Handynummer der Eltern, es zählt «Tel. Mobil».</p>`;
   else quelle = '<p class="hint">Alle aktiven Personen mit Zuordnung in der Saison ' + esc(S().id) + ', also Trainer und Funktionäre. Nummer aus dem Feld Handynummer.</p>';
-  let out = top + `<div class="card"><h2>1. Empfänger</h2>
+  const mBtn = (k, t) => `<button class="${w.modus === k ? 'on' : ''}" data-act="waModus" data-id="${k}">${t}</button>`;
+  const modus = `<div class="seg etabs" style="margin-bottom:12px">${mBtn('personen', 'An Personen')}${mBtn('gruppen', 'An Teamgruppen')}</div>`;
+  if (w.modus === 'gruppen') return top + modus + `<div class="card"><h2>1. Teamgruppen</h2><p class="hint">Pro Team aus FCF Staff ein WhatsApp-Gruppenlink. Die Links trägst du unten in der Liste ein, sie werden für alle Admins gespeichert.</p></div>
+    <div class="card"><h2>2. Nachricht</h2><p class="hint">In Gruppen gilt nur der Platzhalter <button class="btn sm" data-act="waPh" data-id="{Team}">{Team}</button>. Andere Platzhalter bleiben leer.</p>
+    <textarea id="waText" rows="8" style="width:100%;font:inherit">${esc(w.text)}</textarea><div id="waVorschau">${waVorschau()}</div></div>` + waGruppenHTML();
+  let out = top + modus + `<div class="card"><h2>1. Empfänger</h2>
     <p class="hint">Pro Person öffnet ein Knopf WhatsApp mit Nummer und fertigem Text. Du tippst dort nur noch Senden. Es geht von deiner eigenen WhatsApp-Nummer aus und kostet nichts.</p>
     <div class="seg etabs" style="margin:6px 0 10px;flex-wrap:wrap">${qBtn('sm', 'Sportmember')}${qBtn('cc', 'Club Corner')}${qBtn('personen', 'Personen in FCF Staff')}</div>${quelle}`;
   if (l) {
@@ -6435,7 +6473,7 @@ V.whatsapp = () => {
     <div class="toolbar" style="flex-wrap:wrap"><button class="btn pri" data-act="waNext" ${offen.length && w.text.trim() ? '' : 'disabled'}>${offen.length ? `Nächste öffnen (${esc(offen[0].pers.map(x => x.vorname).join(', '))})` : 'Alle geöffnet'}</button>
       <span class="muted">${fertig} von ${l.zeilen.length} geöffnet</span><span class="sp"></span>${fertig ? '<button class="btn" data-act="waReset">Markierungen zurücksetzen</button>' : ''}</div>
     <div class="wabar"><i style="width:${l.zeilen.length ? Math.round(fertig / l.zeilen.length * 100) : 0}%"></i></div>
-    <div class="tw" style="max-height:560px"><table class="watab"><thead><tr><th class="ns">Name</th><th class="ns">Team</th><th class="ns">Nummer</th><th class="ns"></th></tr></thead><tbody>
+    <div class="tw watw" style="max-height:560px"><table class="watab"><thead><tr><th class="ns">Name</th><th class="ns">Team</th><th class="ns">Nummer</th><th class="ns"></th></tr></thead><tbody>
     ${l.zeilen.map(z => { const g = w.gesendet[z.h];
       return `<tr class="${g ? 'wadone' : ''}"><td>${z.pers.map(x => `<b>${esc(x.nachname)}</b> ${esc(x.vorname)}`).join('<br>')}</td><td style="white-space:normal">${esc(z.teams.join(', '))}</td>
         <td>${esc(waNrTxt(z.nr))}${z.an === 'kontakt' ? `<br><span class="muted">Eltern${z.pers[0].kName ? ': ' + esc(z.pers[0].kName) : ''}</span>` : ''}${waMobil(z.nr) ? '' : ' <span class="tag eins" title="Keine Handynummer, WhatsApp geht evtl. nicht">Festnetz?</span>'}</td>
@@ -6446,7 +6484,9 @@ V.whatsapp = () => {
   return out;
 };
 function waVorschau(l){
-  const w = waState(), z = l?.zeilen[0] || {pers: [{vorname: 'Anna', nachname: 'Muster', kName: 'Eva Muster'}], teams: ['FF-14'], an: 'mitglied'};
+  const w = waState();
+  if (w.modus === 'gruppen') { const g = waGruppenListe()[0]; return `<div class="muted" style="margin:8px 0 4px">Vorschau${g ? ` für ${esc(g.name)}` : ''}:</div><div class="wabubble">${esc(g ? g.text : waText(w.text, {pers: [], teams: ['FF-14'], an: 'gruppe'})) || '<span class="muted">Noch kein Text</span>'}</div>`; }
+  const z = l?.zeilen[0] || {pers: [{vorname: 'Anna', nachname: 'Muster', kName: 'Eva Muster'}], teams: ['FF-14'], an: 'mitglied'};
   return `<div class="muted" style="margin:8px 0 4px">Vorschau${l?.zeilen[0] ? ` für ${esc(z.pers.map(x => x.vorname).join(', '))}` : ' (Beispiel)'}:</div><div class="wabubble">${esc(waText(w.text, z)) || '<span class="muted">Noch kein Text</span>'}</div>`;
 }
 function waPlatzhalter(p){
@@ -6457,17 +6497,22 @@ function waPlatzhalter(p){
 }
 const WA_ACTS = {
   waQuelle: id => { waState().quelle = id; waSave(); render(); },
+  waModus: id => { waState().modus = id; waSave(); render(); },
   waTeamsAlle: () => { const l = waListe(); if (l) { waState().teams = [...l.alleTeams]; waSave(); render(); } },
   waTeamsKeine: () => { waState().teams = []; waSave(); render(); },
   waPh: id => waPlatzhalter(id),
   waUndo: id => { delete waState().gesendet[id]; waSave(); render(); },
-  waReset: () => { const l = waListe(); l?.zeilen.forEach(z => delete waState().gesendet[z.h]); waSave(); render(); },
-  waNext: () => { const w = waState(), z = waListe()?.zeilen.find(z => !w.gesendet[z.h]); if (!z) return; window.open(z.link, '_blank', 'noopener'); waOffen(z); render(); },
+  waReset: () => { const w = waState(); (w.modus === 'gruppen' ? waGruppenListe() : waListe()?.zeilen || []).forEach(z => delete w.gesendet[z.h]); waSave(); render(); },
+  waNext: () => { const w = waState();
+    if (w.modus === 'gruppen') { const z = waGruppenListe().find(z => !w.gesendet[z.h]); if (!z) return; window.open(z.link || z.share, '_blank', 'noopener'); waGrOeffnen(z); render(); return; }
+    const z = waListe()?.zeilen.find(z => !w.gesendet[z.h]); if (!z) return; window.open(z.link, '_blank', 'noopener'); waOffen(z); render(); },
 };
 document.addEventListener('click', e => { const a = e.target.closest?.('a[data-wa]'); if (!a) return; const z = waListe()?.zeilen.find(z => z.h === a.dataset.wa); if (z) { a.href = z.link; waOffen(z); setTimeout(render, 0); } });   // href frisch, falls der Text seit dem Zeichnen geändert wurde
+document.addEventListener('click', e => { const a = e.target.closest?.('a[data-wag]'); if (!a) return; const z = waGruppenListe().find(z => z.id === a.dataset.wag); if (z) { a.href = z.link || z.share; waGrOeffnen(z); setTimeout(render, 0); } });
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('wateams')) ui.waTeamsOffen = e.target.open; }, true);
 document.addEventListener('input', e => { if (e.target.id !== 'waText') return; waState().text = e.target.value; waSave(); const v = $('#waVorschau'); if (v) v.innerHTML = waVorschau(waListe()); });
 document.addEventListener('change', e => { const el = e.target;
+  if ('wagr' in el.dataset) { waGrSetzen(el.dataset.wagr, el.value); return; }
   if ('waf' in el.dataset) { waState()[el.dataset.waf] = el.type === 'checkbox' ? el.checked : el.value; waSave(); render(); return; }
   if ('wateam' in el.dataset) { const w = waState(), t = el.dataset.wateam; w.teams = el.checked ? [...new Set([...w.teams, t])] : w.teams.filter(x => x !== t); waSave(); ui.waTeamsOffen = true; render(); }
 });
