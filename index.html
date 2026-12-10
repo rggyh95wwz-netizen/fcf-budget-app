@@ -6058,7 +6058,7 @@ async function ccRead(file){
 }
 const ccTel = s => { s = ccClean(s); if (!s) return ''; const m = s.match(/^\+41\s*\((\d+)\)\s*(\d{3})(\d{2})(\d{2})$/); return m ? `0${m[1]} ${m[2]} ${m[3]} ${m[4]}` : s.replace(/[()]/g, ''); };
 async function ccLaden(files){
-  const P = new Map(), arten = [], typen = {};
+  const P = new Map(), arten = [], typen = {}; let mvListe = null;
   const get = (o, k) => ccClean(o[k]);
   const person = o => {
     const key = ccNorm(get(o, 'Name')) + '|' + ccNorm(get(o, 'Vorname')) + '|' + get(o, 'Geburtsdatum');
@@ -6071,7 +6071,7 @@ async function ccLaden(files){
     const {h, rows} = ccParse(await ccRead(file));
     const objs = rows.map(r => { const o = {}; h.forEach((k, i) => { if (!(k in o) || !ccClean(o[k])) o[k] = r[i]; }); return {o, r}; });
     if (h.includes('PersonID')) {
-      arten.push(`Mitgliederverzeichnis (${rows.length})`); typen.mv = rows.length;
+      arten.push(`Mitgliederverzeichnis (${rows.length})`); typen.mv = rows.length; mvListe = smCcAusMv(h, rows);
       const ix = n => h.indexOf(n), ixs = n => h.map((x, i) => x === n ? i : -1).filter(i => i >= 0);
       const [tTeam] = ixs('Teamzugehörigkeit').slice(1), [fFkt] = ixs('Funktion'), [srQ, miniQ] = ixs('Qualifikation');
       objs.forEach(({o, r}) => {
@@ -6111,7 +6111,7 @@ async function ccLaden(files){
     const p = hit.length === 1 ? hit[0] : null; if (p) used.add(p.id);
     return {c, p, kand: hit.length > 1 ? hit : kand};
   });
-  ui.cc = {arten, typen, res, ohne: app.filter(p => !used.has(p.id) && !p.ccId).map(p => p.id)};
+  ui.cc = {arten, typen, mvListe, res, ohne: app.filter(p => !used.has(p.id) && !p.ccId).map(p => p.id)};
   render();
 }
 const ccMask = (k, v) => !v ? '–' : ['iban', 'ahvNr'].includes(k) ? '…' + String(v).slice(-4) : v;
@@ -6156,8 +6156,9 @@ function ccApply(){
   D.einstellungen.ccImport = {zeit: new Date().toISOString(), von: pname(idx.p[src?.personId]) || src?.user || '', arten: x.arten.slice(0, 6), neu: neuN, aktualisiert: upd};
   D.einstellungen.ccDateien = {...(D.einstellungen.ccDateien || {}), ...Object.fromEntries(Object.entries(x.typen || {}).map(([k, n]) => [k, {zeit: D.einstellungen.ccImport.zeit, n, von: D.einstellungen.ccImport.von}]))};
   D.einstellungen.ccImporte = [D.einstellungen.ccImport, ...(D.einstellungen.ccImporte || [])].slice(0, 50);   // Verlauf, neuester zuerst
-  ui.cc = null; reindex(); persist(); render();
+  const mv = x.mvListe; ui.cc = null; reindex(); persist(); render();
   toast(`${neuN} Personen neu, ${upd} aktualisiert`);
+  if (mv) ccMvSpeichern(mv, D.einstellungen.ccImport.zeit);
 }
 
 /* Sportmember (= Holdsport) Abgleich mit Club Corner: Mitglieder und Teammitgliedschaften.
@@ -6184,6 +6185,10 @@ async function smLaden(demo){
 async function smCcLaden(file){
   const {h, rows} = ccParse(await ccRead(file));
   if (!h.includes('PersonID')) return toast('Das ist nicht das Mitgliederverzeichnis (Spalte PersonID fehlt)');
+  ui.sm = {...(ui.sm || {}), cc: smCcAusMv(h, rows), ccDatei: file.name, ccImport: null, tab: ui.sm?.tab || 'teams'}; render();
+}
+/* Mitgliederverzeichnis -> eine Zeile pro PersonID (mit Kontaktdaten, nur im Browser) */
+function smCcAusMv(h, rows){
   const ix = n => h.indexOf(n), teamIx = h.map((x, i) => x === 'Teamzugehörigkeit' ? i : -1).filter(i => i >= 0);
   const P = new Map();
   rows.forEach(r => {
@@ -6193,8 +6198,35 @@ async function smCcLaden(file){
     teamIx.forEach(i => { const t = smTeamName(r[i]); if (t) p.teams.add(t); });
     P.set(id, p);
   });
-  ui.sm = {...(ui.sm || {}), cc: [...P.values()], ccDatei: file.name, tab: ui.sm?.tab || 'teams'}; render();
+  return [...P.values()];
 }
+/* Letzter normaler Club-Corner-Import: schlanke Liste in cc_mitglieder (ohne Kontaktdaten, nur Admin/GS).
+   Der Abgleich nimmt sie, solange keine Datei gewählt ist. «Daten verschieden» braucht die Datei. */
+const CC_MV_SCHLANK = c => ({ccId: c.ccId, nachname: c.nachname, vorname: c.vorname, geburtstag: c.geburtstag || '', teams: [...c.teams], trainer: !!c.trainer, funktionaer: !!c.funktionaer, schiri: !!c.schiri});
+async function ccMvSpeichern(liste, zeit){
+  if (src?.kind !== 'sb' || !liste?.length) return;
+  try {
+    const rows = liste.map(c => ({...CC_MV_SCHLANK(c), importiert: zeit}));
+    for (let i = 0; i < rows.length; i += 500) await sbUpsert('cc_mitglieder', rows.slice(i, i + 500), ['ccId']);
+    await sb(`cc_mitglieder?importiert=lt.${encodeURIComponent(zeit)}`, {method: 'DELETE'});
+    if (ui.sm && (ui.sm.ccImport || !ui.sm.cc)) { ui.sm.cc = null; ui.sm.ccMvGeprueft = false; }
+  } catch(e) { toast(/cc_mitglieder|relation|schema cache/i.test(e.message) ? 'Mitgliederliste nicht gespeichert: Tabelle cc_mitglieder fehlt' : 'Mitgliederliste nicht gespeichert: ' + e.message); }
+}
+async function ccMvLaden(){
+  if (src?.kind !== 'sb' || ui.ccMvLaedt) return;
+  ui.ccMvLaedt = true;
+  try {
+    const r = await sb('cc_mitglieder?select=*&order=nachname,vorname');
+    if (r.length && !ui.sm?.cc) {
+      const cc = r.map(x => ({ccId: x.ccId, nachname: x.nachname, vorname: x.vorname, geburtstag: x.geburtstag, email: '', mails: [], handy: '', adresse: '', plz: '', ort: '', teams: new Set(x.teams || []), trainer: x.trainer, funktionaer: x.funktionaer, schiri: x.schiri}));
+      ui.sm = {...(ui.sm || {}), cc, ccDatei: '', ccImport: r.reduce((a, x) => x.importiert > a ? x.importiert : a, ''), tab: ui.sm?.tab || 'teams'};
+    }
+    (ui.sm ||= {}).ccMvGeprueft = true;
+  } catch(e) { (ui.sm ||= {}).ccMvGeprueft = true; }
+  ui.ccMvLaedt = false; render();
+}
+const ccMvAuto = () => { if (src?.kind === 'sb' && istAdmin() && !src.vorschau && !ui.sm?.cc && !ui.sm?.ccMvGeprueft) ccMvLaden(); };
+const ccMvStand = s => s.ccImport ? `letzter Import ${new Date(s.ccImport).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}` : esc(s.ccDatei || '');
 /* Abgleich: Name + Vorname + Geburtstag, sonst Name + Vorname (eindeutig), sonst E-Mail (= unsicher) */
 function smAbgleich(){
   const s = ui.sm, d = s?.data; if (!d || !s.cc) return null;
@@ -6230,6 +6262,7 @@ function smAbgleich(){
   return {paare, nurSm, nurCc, unsicher, teamDiff, datenDiff, smT, ccTeams: [...new Set(s.cc.flatMap(c => [...c.teams]))].sort((a, b) => a.localeCompare(b, 'de'))};
 }
 function smCard(){
+  ccMvAuto();
   const s = ui.sm || {}, d = s.data;
   const head = `<h2>Sportmember Abgleich <small>Mitglieder und Teams mit Club Corner vergleichen</small></h2>
     <p class="hint">Liest alle Teams, Mitglieder und Team-Notizen aus Sportmember (nur lesen) und vergleicht sie mit dem Club-Corner-Mitgliederverzeichnis. Club Corner ist Master für Personendaten. Es wird nichts gespeichert ausser der Team-Zuordnung. Korrekturen machst du von Hand in Sportmember oder Club Corner.</p>
@@ -6241,7 +6274,7 @@ function smCard(){
   out += smFehlerHTML(s);
   const st = [];
   if (d) { const z = d.zusammenfassung; st.push(`<b>Sportmember${d.demo ? ' (Demo-Konto)' : ''}:</b> ${z.teams} Teams, ${z.personen} Personen, ${z.mitgliedschaften} Teammitgliedschaften · Kontaktdaten sichtbar bei ${z.mitKontakt} · Mitgliedsnummer bei ${z.mitMitgliedNr} · Klubfelder bei ${z.mitKlubfeldern}${d.fehler?.length ? ` · <span class="tag red">${d.fehler.length} Teams nicht lesbar</span>` : ''}`); }
-  if (s.cc) st.push(`<b>Club Corner:</b> ${s.cc.length} Personen aus ${esc(s.ccDatei)}`);
+  if (s.cc) st.push(`<b>Club Corner:</b> ${s.cc.length} Personen aus ${ccMvStand(s)}${s.ccImport ? ' (ohne Kontaktdaten, für «Daten verschieden» die Datei wählen)' : ''}`);
   if (st.length) out += `<p style="margin-top:10px">${st.join('<br>')}</p>`;
   if (!d) return out;
   const a = smAbgleich(), map = D.einstellungen.smTeams || {};
@@ -6390,12 +6423,13 @@ function maDaten(){
 V.mitgliederabgleich = () => {
   const top = pageTop('Mitglieder-Abgleich', false);
   if (src?.kind !== 'sb' || !istAdmin() || src.vorschau) return top + '<div class="card empty">Nur für Admins.</div>';
+  ccMvAuto();
   const s = ui.sm || {}, d = smDaten();
   const quelle = `<div class="toolbar" style="flex-wrap:wrap">
       <button class="btn ${d ? '' : 'pri'}" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : d && !d.demo ? '✓ Sportmember neu laden' : 'Sportmember laden'}</button>
-      <label class="btn ${s.cc ? '' : 'pri'}" style="cursor:pointer">${s.cc ? '✓ Club Corner: anderes Verzeichnis' : 'Club Corner Mitgliederverzeichnis wählen'}<input type="file" id="smCc" accept=".csv,text/csv" hidden></label>
-      <span class="muted">${d ? `Sportmember${d.demo ? ' (Demo)' : ''}: ${d.personen.length} Personen in ${d.teams.length} Teams` : 'Sportmember: noch nicht geladen'} · ${s.cc ? `Club Corner: ${s.cc.length} Personen` : 'Club Corner: noch nicht gewählt'} · FCF Staff: ${D.personen.filter(p => p.aktiv !== false).length} Personen</span></div>
-    <p class="hint" style="margin:6px 0 0">Das Mitgliederverzeichnis exportierst du in <a href="https://www.clubcorner.ch/vereine/1784/mitgliederverzeichnis" target="_blank" rel="noopener">Club Corner ↗</a> als CSV. Es wird nur im Browser gelesen und nicht gespeichert.</p>${smFehlerHTML(s)}`;
+      <label class="btn ${s.cc ? '' : 'pri'}" style="cursor:pointer">${s.cc ? (s.ccImport ? 'Club Corner: Datei wählen (mit Kontaktdaten)' : '✓ Club Corner: anderes Verzeichnis') : 'Club Corner Mitgliederverzeichnis wählen'}<input type="file" id="smCc" accept=".csv,text/csv" hidden></label>
+      <span class="muted">${d ? `Sportmember${d.demo ? ' (Demo)' : ''}: ${d.personen.length} Personen in ${d.teams.length} Teams` : 'Sportmember: noch nicht geladen'} · ${s.cc ? `Club Corner (${ccMvStand(s)}): ${s.cc.length} Personen` : 'Club Corner: noch nicht gewählt'} · FCF Staff: ${D.personen.filter(p => p.aktiv !== false).length} Personen</span></div>
+    <p class="hint" style="margin:6px 0 0">Ohne Datei nimmt der Abgleich die Mitgliederliste vom letzten normalen Club-Corner-Import (ID, Name, Geburtsdatum, Teams, Rollen). Für den Vergleich von E-Mail, Handy und Adresse wählst du das Mitgliederverzeichnis aus <a href="https://www.clubcorner.ch/vereine/1784/mitgliederverzeichnis" target="_blank" rel="noopener">Club Corner ↗</a> als CSV, es wird nur im Browser gelesen.</p>${smFehlerHTML(s)}`;
   const x = maDaten();
   if (!x) return top + `<div class="card">${quelle}<p style="margin-top:12px">Lade Sportmember und wähle das Club-Corner-Mitgliederverzeichnis. Dann erscheint pro Mitglied eine Zeile mit Club Corner, Sportmember und FCF Staff und dem Status.</p></div>`;
   const f = ui.ma ||= {status: '', team: '', q: '', staff: false};
