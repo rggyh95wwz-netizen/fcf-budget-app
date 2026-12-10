@@ -6235,10 +6235,11 @@ function smAbgleich(){
   const byKG = new Map(), byK = new Map(), byMail = new Map();
   s.cc.forEach(c => { const k = key(c.nachname, c.vorname); byKG.set(k + '|' + c.geburtstag, c); byK.set(k, [...(byK.get(k) || []), c]); c.mails.forEach(m => byMail.set(m, [...(byMail.get(m) || []), c])); });
   const map = D.einstellungen.smTeams || {}, smT = new Map(d.teams.map(t => [t.smTeamId, t]));
-  const ccTeamVon = id => map[id] || '';
-  const mem = new Map(); d.mitgliedschaften.forEach(m => mem.set(m.smId, [...(mem.get(m.smId) || []), m]));
+  const ccTeamVon = id => map[id] && map[id] !== SM_AUS ? map[id] : '';
+  // Ausgenommene Sportmember-Teams (kein Club-Corner-Team) zählen im Abgleich nicht; wer nur dort ist, fällt ganz weg
+  const mem = new Map(), nurAus = new Set(); d.mitgliedschaften.forEach(m => { if (map[m.smTeamId] === SM_AUS) { nurAus.add(m.smId); return; } mem.set(m.smId, [...(mem.get(m.smId) || []), m]); });
   const used = new Set(), paare = [], nurSm = [], unsicher = [];
-  d.personen.forEach(p => {
+  d.personen.filter(p => !nurAus.has(p.smId) || mem.has(p.smId)).forEach(p => {
     const k = key(p.nachname, p.vorname);
     let c = p.geburtstag ? byKG.get(k + '|' + p.geburtstag) : null, wie = 'Name + Geburtstag';
     if (!c && byK.get(k)?.length === 1 && !used.has(byK.get(k)[0].ccId)) { c = byK.get(k)[0]; wie = 'nur Name'; }
@@ -6291,8 +6292,8 @@ function smCard(){
   const ccP = c => `<b>${esc(c.nachname)}</b> ${esc(c.vorname)}<br><span class="muted">${esc(smDatTxt(c.geburtstag))} · CC ${esc(c.ccId)}</span>`;
   if (tab === 'teams') {
     const tn = x => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''), auto = t => a?.ccTeams.find(x => tn(x) === tn(smTeamName(t.name))) || '';
-    out += (a ? '<p class="hint">Ordne jedem Sportmember-Team das Team aus Club Corner zu. Ohne Zuordnung wird das Team beim Team-Vergleich nicht berücksichtigt. Gleich heissende Teams sind vorgeschlagen.</p>' : '<p class="hint">Wähle zusätzlich das Club-Corner-Mitgliederverzeichnis, dann erscheinen die Abgleich-Listen.</p>');
-    out += tbl(['Sportmember-Team', 'Mitglieder', 'Rolle des Logins', ...(a ? ['Club-Corner-Team'] : [])], d.teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="n">${t.anzahl}</td><td class="muted">${esc(SM_ROLLE[t.meineRolle] || '')}</td>${a ? `<td><select data-smteam="${t.smTeamId}"><option value="">– nicht zuordnen –</option>${a.ccTeams.map(x => `<option ${(map[t.smTeamId] || '') === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}${!map[t.smTeamId] && auto(t) ? `<option value="${esc(auto(t))}" disabled>Vorschlag: ${esc(auto(t))}</option>` : ''}</select>${!map[t.smTeamId] && auto(t) ? ` <button class="btn sm" data-act="smTeamAuto" data-id="${t.smTeamId}|${esc(auto(t))}">${esc(auto(t))} übernehmen</button>` : ''}</td>` : ''}</tr>`));
+    out += (a ? '<p class="hint">Ordne jedem Sportmember-Team das Team aus Club Corner zu. Ohne Zuordnung wird das Team beim Team-Vergleich nicht berücksichtigt. Teams ohne Club-Corner-Team (z. B. Gruppen für Eltern oder Staff) stellst du auf «ausnehmen»: Ihre Mitglieder zählen dann im Abgleich nicht. Gleich heissende Teams sind vorgeschlagen.</p>' : '<p class="hint">Wähle zusätzlich das Club-Corner-Mitgliederverzeichnis, dann erscheinen die Abgleich-Listen.</p>');
+    out += tbl(['Sportmember-Team', 'Mitglieder', 'Rolle des Logins', ...(a ? ['Club-Corner-Team'] : [])], d.teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="n">${t.anzahl}</td><td class="muted">${esc(SM_ROLLE[t.meineRolle] || '')}</td>${a ? `<td><select data-smteam="${t.smTeamId}"><option value="">– nicht zuordnen –</option><option value="${SM_AUS}" ${map[t.smTeamId] === SM_AUS ? 'selected' : ''}>✕ ausnehmen (kein Club-Corner-Team)</option>${a.ccTeams.map(x => `<option ${(map[t.smTeamId] || '') === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}${!map[t.smTeamId] && auto(t) ? `<option value="${esc(auto(t))}" disabled>Vorschlag: ${esc(auto(t))}</option>` : ''}</select>${!map[t.smTeamId] && auto(t) ? ` <button class="btn sm" data-act="smTeamAuto" data-id="${t.smTeamId}|${esc(auto(t))}">${esc(auto(t))} übernehmen</button>` : ''}</td>` : ''}</tr>`));
   } else if (tab === 'personen') {
     const mem = new Map(); d.mitgliedschaften.forEach(m => mem.set(m.smId, [...(mem.get(m.smId) || []), m]));
     out += tbl(['Person', 'Teams', 'E-Mail', 'Handy'], d.personen.map(p => `<tr><td>${smP(p)}</td><td style="white-space:normal">${smTeams(mem.get(p.smId) || [])}</td><td>${esc(p.email)}</td><td>${esc(p.handy)}</td></tr>`));
@@ -6332,6 +6333,7 @@ function smCsv(){
   const u = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})), l = document.createElement('a');
   l.href = u; l.download = `Abgleich_Sportmember_ClubCorner_${new Date().toISOString().slice(0, 10)}.csv`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
+const SM_AUS = '__aus';   // einstellungen.smTeams[id] = SM_AUS: Team im Abgleich ausnehmen
 function smTeamSetzen(id, wert){ const m = D.einstellungen.smTeams ||= {}; if (wert) m[id] = wert; else delete m[id]; persist(); render(); }
 
 /* Mitglieder-Abgleich (Variante A, Spezifikation https://claude.ai/artifact/TNhX4UuMttgSeQQDJvLWAu):
@@ -6448,7 +6450,7 @@ V.mitgliederabgleich = () => {
   const tag = r => { const [, l, c] = MA_ST[r.haupt]; return `<span class="tag ${c}">${l}</span>${r.st.length > 1 ? ` <span class="muted" title="${esc(r.st.slice(1).map(k => MA_ST[k][1]).join(', '))}">+${r.st.length - 1}</span>` : ''}`; };
   const MAX = 400;
   return top + `<div class="card">${quelle}</div>
-    ${x.unzugeordnet ? `<div class="notice warn" style="margin-top:12px">${x.unzugeordnet} Sportmember-Teams sind noch keinem Club-Corner-Team zugeordnet. Ohne Zuordnung wird «Team verschieden» bei diesen Teams nicht geprüft. <button class="btn sm" data-act="maTeams">Teams zuordnen</button></div>` : ''}
+    ${x.unzugeordnet ? `<div class="notice warn" style="margin-top:12px">${x.unzugeordnet} Sportmember-Teams sind noch keinem Club-Corner-Team zugeordnet. Ohne Zuordnung wird «Team verschieden» bei diesen Teams nicht geprüft. Teams ohne Club-Corner-Team kannst du dort ausnehmen. <button class="btn sm" data-act="maTeams">Teams zuordnen</button></div>` : ''}
     <p class="hint" style="margin:10px 0 0">Pro Team zeigen die Flags, wo das Mitglied steht: <span class="maflag ja">CC</span> Club Corner, <span class="maflag ja">SM</span> Sportmember, <span class="maflag ja">NDS</span> J+S-Kurs der aktuellen Saison (aus dem NDS-Import). Rot = fehlt dort, grau = für dieses Team nicht nötig (Systeme pro Team unter Stammdaten → Teams) oder noch kein NDS-Import. ${x.nds ? '' : x.ndsFehler ? `<span class="neg">NDS nicht geladen: ${esc(x.ndsFehler)}</span>` : 'NDS wird geladen …'} <button class="btn sm" data-act="maNdsTeams">Teams für NDS zuordnen</button></p>
     <div class="makacheln">${kacheln}</div>
     <div class="card"><div class="toolbar" style="flex-wrap:wrap;margin-bottom:10px">
