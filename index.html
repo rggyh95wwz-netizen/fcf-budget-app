@@ -3207,13 +3207,13 @@ const pkVergeben = o => (ui.so?.v || []).filter(v => v.paket === o.id && (!v.end
 const pkFrei = o => o.unbegrenzt !== false ? Infinity : Math.max(0, (+o.anzahl || 0) - pkVergeben(o));
 const pkSlug = t => psuNorm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'option';
 function pkOptZeile(o, i){
-  return `<tr data-pko="${i}"><td><input data-f="name" value="${esc(o.name || '')}" placeholder="z. B. Tenü 1 Front" style="width:100%"><input type="hidden" data-f="id" value="${esc(o.id || '')}"></td>
-    <td><input data-f="betrag" type="number" step="any" value="${esc(o.betrag ?? '')}" style="width:80px"></td>
-    <td><input data-f="preisText" value="${esc(o.preisText || '')}" placeholder="CHF 2'000" style="width:110px"></td>
-    <td><input data-f="aufteilung" value="${esc(o.aufteilung || '')}" placeholder="Verwendung" style="width:100%"><input data-f="hinweis" value="${esc(o.hinweis || '')}" placeholder="Hinweis (freiwillig)" style="width:100%;margin-top:3px"></td>
-    <td><select data-f="rhythmus"><option value="">wie Paket</option>${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${o.rhythmus === k ? 'selected' : ''}>${esc(l.split(' (')[0])}</option>`).join('')}</select></td>
-    <td style="white-space:nowrap"><label class="chk" style="margin:0"><input type="checkbox" data-f="unbegrenzt" ${o.unbegrenzt !== false ? 'checked' : ''}> unbegrenzt</label><input data-f="anzahl" type="number" min="1" value="${esc(o.anzahl ?? 1)}" style="width:52px" title="Anzahl, wenn begrenzt"></td>
-    <td>${o.id && o.unbegrenzt === false ? `<span class="hint">${pkVergeben(o)} vergeben</span>` : ''}<button type="button" class="btn sm" data-pkweg="${i}" title="Option entfernen">✕</button></td></tr>`;
+  const f = (k, l, v, st = '', typ = 'text') => `<label style="display:flex;flex-direction:column;gap:2px;font-size:12px;color:#6b7280;${st}">${l}<input data-f="${k}" type="${typ}" ${typ === 'number' ? 'step="any"' : ''} value="${esc(v ?? '')}" style="width:100%"></label>`;
+  return `<div data-pko="${i}" style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin:0 0 8px;display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 12px;align-items:end"><input type="hidden" data-f="id" value="${esc(o.id || '')}">
+    ${f('name', 'Option', o.name)}${f('betrag', 'CHF', o.betrag, '', 'number')}${f('preisText', 'Preis-Text (z. B. CHF 2\'000 pro Jahr)', o.preisText)}
+    ${f('aufteilung', 'Verwendung (z. B. 500.– Logodruck / 1000.– an FCF)', o.aufteilung, 'grid-column:1/3')}${f('hinweis', 'Hinweis (freiwillig)', o.hinweis)}
+    <label style="display:flex;flex-direction:column;gap:2px;font-size:12px;color:#6b7280">Rhythmus<select data-f="rhythmus"><option value="">wie Paket</option>${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${o.rhythmus === k ? 'selected' : ''}>${esc(l.split(' (')[0])}</option>`).join('')}</select></label>
+    <div style="display:flex;gap:8px;align-items:center"><label class="chk" style="margin:0"><input type="checkbox" data-f="unbegrenzt" ${o.unbegrenzt !== false ? 'checked' : ''}> unbegrenzt</label><span style="font-size:12px;color:#6b7280">sonst Anzahl</span><input data-f="anzahl" type="number" min="1" value="${esc(o.anzahl ?? 1)}" style="width:60px"></div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end">${o.id && o.unbegrenzt === false ? `<span class="tag ${pkFrei(o) ? 'eins' : ''}">${pkVergeben(o)} vergeben</span>` : ''}<button type="button" class="btn sm" data-pkweg="${i}" title="Option entfernen">✕ entfernen</button></div></div>`;
 }
 function pkDialog(p){
   const neu = !p.id, tids = D.teams.filter(t => t.aktiv !== false && !['VORSTAND', 'KOORD', 'EVENTS', 'MATERIAL', 'SPEZIAL', 'MEDIEN', 'SPONSORING', 'SCHIRI', 'MINISCHIRI'].includes(t.id)).map(t => t.id);
@@ -3237,11 +3237,11 @@ function pkDialog(p){
     <div class="full"><b style="font-size:13px">Bild für WhatsApp</b> <span class="hint">z. B. ein Plakat; ohne eigenes Bild erstellt die App eins aus Titel und Preisen</span>
       <div id="pkWa" style="margin-top:4px">${waBild ? `<img src="${esc(pkBild(waBild))}" alt="" style="height:90px;background:#fff;border:1px solid #ddd"> <button type="button" class="btn sm" data-pkwaweg="1">✕ entfernen</button>` : ''}</div><input type="file" id="pkWaNeu" accept="image/*"></div></div>
     <h3 style="margin:14px 0 4px">Optionen</h3><p class="hint" style="margin:0 0 6px">Jede Option ist einzeln buchbar. «unbegrenzt» = beliebig oft (z. B. Gold-Sponsor). Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option aus Prospekt und Formular.</p>
-    <div class="tw"><table><thead><tr><th class="ns">Option</th><th class="ns">CHF</th><th class="ns">Preis-Text</th><th class="ns">Verwendung / Hinweis</th><th class="ns">Rhythmus</th><th class="ns">Menge</th><th></th></tr></thead><tbody id="pkOpt">${opt.map(pkOptZeile).join('')}</tbody></table></div>
+    <div id="pkOpt">${opt.map(pkOptZeile).join('')}</div>
     <button type="button" class="btn sm" data-pkoneu="1" style="margin-top:6px">+ Option</button>`,
     `${neu ? '' : '<button type="button" class="btn gefahr" data-pkdel="1" style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
   const body = $('#dlgBody');
-  const optLesen = () => [...body.querySelectorAll('#pkOpt tr')].map(tr => { const o = {}; tr.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim(); }); return o; });
+  const optLesen = () => [...body.querySelectorAll('#pkOpt [data-pko]')].map(tr => { const o = {}; tr.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim(); }); return o; });
   body.onclick = e => {
     const t = e.target;
     if (t.dataset.pkoneu) { opt = optLesen(); opt.push({unbegrenzt: true}); $('#pkOpt').innerHTML = opt.map(pkOptZeile).join(''); }
@@ -3326,13 +3326,13 @@ function pkListe(){
   const f = ui.pkF || 'aktiv', l = so.p.filter(p => f === 'alle' || (p.status || 'entwurf') === f);
   return `<div class="toolbar" style="margin-bottom:8px;flex-wrap:wrap">${[['aktiv', 'Aktiv'], ['entwurf', 'Entwürfe'], ['archiv', 'Archiv'], ['alle', 'Alle']].map(([k, t]) => `<button class="btn sm ${f === k ? 'pri' : ''}" data-act="pkF" data-id="${k}">${t}</button>`).join('')}
       <span class="sp"></span><a class="btn sm" href="${PK_PROSPEKT}" target="_blank" rel="noopener">📖 Prospekt öffnen</a></div>
-    <div class="card"><div class="tw"><table><thead><tr><th class="ns"></th><th class="ns">Paket</th><th class="ns">Optionen</th><th class="ns">Status</th><th class="ns"></th></tr></thead><tbody>
+    <div class="card"><div class="tw"><table><thead><tr><th class="ns"></th><th class="ns">Paket</th><th class="ns">Optionen</th></tr></thead><tbody>
     ${l.map(p => { const st = PK_STATUS[p.status] || PK_STATUS.entwurf, b = p.waBild || (p.bilder || [])[0];
       return `<tr><td>${b ? `<img src="${esc(pkBild(b))}" alt="" style="height:44px;width:44px;object-fit:cover;border-radius:4px">` : ''}</td>
-        <td data-act="pkEdit" data-id="${esc(p.id)}" style="cursor:pointer"><span class="hint">${esc(p.gruppe || '')}</span><br><b>${esc(p.titel)}</b></td>
+        <td><div data-act="pkEdit" data-id="${esc(p.id)}" style="cursor:pointer"><span class="hint">${esc(p.gruppe || '')}</span><br><b>${esc(p.titel)}</b> <span class="tag ${st[1]}">${st[0]}</span></div>
+          <div style="margin-top:6px;white-space:nowrap"><button class="btn sm" data-act="pkEdit" data-id="${esc(p.id)}">✎ Bearbeiten</button> <button class="btn sm" data-act="pkWa" data-id="${esc(p.id)}" title="WhatsApp-Post mit Bild">💬 WhatsApp</button> <a class="btn sm" href="${PK_PROSPEKT}#${esc(p.id)}" target="_blank" rel="noopener" title="Im Prospekt ansehen (nur aktive Pakete)">👁</a> <button class="btn sm" data-act="pkLink" data-id="${esc(p.id)}" title="Link kopieren">🔗</button></div></td>
         <td style="font-size:13px">${(p.optionen || []).map(o => { const fr = pkFrei(o); return `<div${fr === 0 ? ' style="opacity:.5;text-decoration:line-through"' : ''}>${esc(o.name)} <span class="muted">${esc(o.preisText || '')}</span>${o.unbegrenzt === false ? ` <span class="tag ${fr ? 'eins' : ''}">${fr ? `${fr} frei` : 'vergeben'}</span>` : ''}</div>`; }).join('')}</td>
-        <td><span class="tag ${st[1]}">${st[0]}</span></td>
-        <td style="white-space:nowrap"><button class="btn sm" data-act="pkWa" data-id="${esc(p.id)}" title="WhatsApp-Post mit Bild">💬 WhatsApp</button> <a class="btn sm" href="${PK_PROSPEKT}#${esc(p.id)}" target="_blank" rel="noopener" title="Im Prospekt ansehen (nur aktive Pakete)">👁</a> <button class="btn sm" data-act="pkLink" data-id="${esc(p.id)}" title="Link kopieren">🔗</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Keine Pakete in dieser Auswahl.</td></tr>'}
+</tr>`; }).join('') || '<tr><td colspan="3" class="muted">Keine Pakete in dieser Auswahl.</td></tr>'}
     </tbody></table></div><p class="hint">Aktive Pakete erscheinen im Prospekt und im Formular «Sponsor werden». Begrenzte Optionen verschwinden, sobald alle mit laufendem Vertrag vergeben sind (Vertrag mit dieser Option erfassen).</p></div>`;
 }
 async function soSpeichern(tab, o){
@@ -3775,10 +3775,28 @@ const HILFE = [
     'Danach Bexio-Rechnungsnummer eintragen und den Status auf «In Bexio erstellt» bzw. «Bezahlt» setzen.',
     'Webseite: Logos von Sponsoren mit laufendem Vertrag und «Logo auf der Webseite» erscheinen sofort im Sponsoren-Block der Teamseite bzw. bei den Vereinssponsoren. Kontaktdaten und Beträge sind nie öffentlich.',
     'Sponsoring-Anfragen aus dem Formular: In «Neuanmeldungen» legt «🏢 Als Sponsor übernehmen» den Sponsor mit Logo und Vertragsentwürfen an. Betrag, Rhythmus und Laufzeit danach prüfen.',
-    'Pakete: Unter «Pakete» erfasst du Sponsoring-Angebote mit Titel, Rubrik, Beschreibung, «Das erhalten Sie», Laufzeit, Bildern und Optionen (Name, Betrag, Preis-Text, Verwendung, Hinweis, Rhythmus). Aktive Pakete erscheinen im Prospekt zum Durchblättern und im Formular «Sponsor werden».',
-    'Optionen: Mit Haken «unbegrenzt» kann die Option beliebig oft gebucht werden (z. B. Gold-Sponsor, Matchball). Ohne Haken gilt die Anzahl: Sobald so viele laufende Verträge mit dieser Option erfasst sind, verschwindet sie aus Prospekt und Formular.',
-    '«💬 WhatsApp» erstellt Bild und Text für einen Post. Ist kein eigenes WhatsApp-Bild hinterlegt, gestaltet die App eins aus Titel und Preisen. Auf dem Handy öffnet «Teilen» direkt WhatsApp, am Computer Bild herunterladen und Text kopieren. Der Link im Text führt auf das Paket im Prospekt, dort führt «Jetzt buchen» ins Formular mit der Option vorgewählt.',
-    'Beim Vertrag wählst du oben «Paket / Option»: Leistung, Betrag, Rhythmus, Laufzeit und Teams werden ausgefüllt. Anfragen aus dem Formular übernehmen das Paket genau so, wie es bei der Anfrage angeboten war.',
+    'Sponsoring-Pakete (Prospekt, WhatsApp-Post, Buchung über die Webseite): siehe Abschnitt «Sponsoring-Pakete».',
+    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.']],
+  ['sponsoringpakete', '📦', 'Sponsoring-Pakete', 'sponsoren', 'Pakete erfassen, als WhatsApp-Post teilen, über die Webseite buchen lassen', [
+    'Unter Sponsoren › «Pakete» pflegst du alle Sponsoring-Angebote des Vereins an einem Ort. Aktive Pakete erscheinen automatisch an drei Stellen: im Sponsoring-Prospekt zum Durchblättern, auf der Webseite-Seite «Sponsoring» und im Formular «Sponsor werden».',
+    'img:hilfe/pakete_1_liste.png|Die Liste: pro Paket die Optionen mit Preis. Bei begrenzten Optionen steht «1 frei» oder durchgestrichen «vergeben».',
+    'Oben filterst du nach Aktiv, Entwürfe oder Archiv. «+ Paket» legt ein neues Paket an, «✎ Bearbeiten» öffnet ein bestehendes. «📖 Prospekt öffnen» zeigt den Prospekt so, wie Sponsoren ihn sehen.',
+    'Paket bearbeiten: Titel und Gruppe (Rubrik im Prospekt, z. B. «Frauen und Juniorinnen»), Untertitel, Beschreibung (eine Leerzeile beginnt einen neuen Absatz) und «Das erhalten Sie» (Gegenleistungen). Laufzeit als Text für den Prospekt, Beginn und Ende für die Verträge.',
+    'img:hilfe/pakete_2_editor.png|Paket bearbeiten: Texte, Laufzeit, Status, Teams und Bilder',
+    'Status: «Entwurf» ist nur in der App sichtbar, «Aktiv» erscheint öffentlich, «Archiv» blendet ein Paket aus, ohne es zu löschen. «Reihenfolge» bestimmt die Position im Prospekt und auf der Webseite (kleinste Zahl zuerst).',
+    'Teams: werden beim Buchen in den Vertrag übernommen (z. B. FF-11, FF-14, FF-17 beim Mädchenfussball). «Team im Formular wählen lassen» fragt den Sponsor nach dem Team, «Spieler/in im Formular angeben» zeigt die Liste der freien Spieler-Patronate.',
+    'Bilder im Prospekt: eines oder mehrere Bilder hochladen (z. B. die Tenüs). Bild für WhatsApp: z. B. ein Plakat. Ohne eigenes Bild gestaltet die App beim WhatsApp-Post eins aus Titel und Preisen.',
+    'img:hilfe/pakete_3_optionen.png|Eine Option: Name, Betrag, Preis-Text, Verwendung, Hinweis, Rhythmus und Menge',
+    'Optionen sind das, was ein Sponsor bucht (z. B. «Tenü 1 Front» oder «Gold-Sponsor»). CHF ist der Betrag für den Vertrag, Preis-Text steht so im Prospekt (z. B. «ab CHF 2\'200 einmalig»). Rhythmus «wie Paket» übernimmt den Rhythmus des Pakets.',
+    'Menge: Mit Haken «unbegrenzt» kann die Option beliebig oft gebucht werden (Platin, Gold, Matchball …). Ohne Haken gilt die Anzahl: Sobald so viele laufende Verträge mit dieser Option erfasst sind, verschwindet sie aus Prospekt, Webseite und Formular. Läuft ein Vertrag ab, ist die Option wieder frei.',
+    'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: Bild und Text, vor dem Teilen anpassbar',
+    '«💬 WhatsApp» erstellt einen Post: links das Bild, rechts der Text mit Beschreibung, Optionen, Gegenleistungen und Link aufs Paket im Prospekt. Den Text kannst du vor dem Teilen ändern. Auf dem Handy öffnet «Teilen» direkt WhatsApp mit Bild und Text. Am Computer «⬇ Bild» herunterladen, «⧉ Text kopieren» und beides in WhatsApp einfügen.',
+    '«👁» öffnet das Paket im Prospekt (nur aktive Pakete), «🔗» kopiert den Link darauf, z. B. für eine Mail.',
+    'img:hilfe/pakete_6_webseite.png|So erscheint ein Paket auf der Webseite-Seite «Sponsoring»',
+    'Buchen: Auf der Webseite und im Prospekt hat jede Option einen Knopf «Buchen» bzw. «Jetzt buchen». Er führt ins Formular «Sponsor werden», die Option ist schon angekreuzt. Die Anfrage landet wie bisher unter «Neuanmeldungen» und zeigt das Paket genau so, wie der Sponsor es gesehen hat.',
+    '«🏢 Als Sponsor übernehmen» in der Neuanmeldung legt den Sponsor und pro gebuchte Option einen Vertrag an: Leistung, Betrag, Rhythmus, Laufzeit, Teams und die Option sind schon ausgefüllt. Bitte trotzdem kurz prüfen.',
+    'img:hilfe/pakete_5_vertrag.png|Vertrag: «Paket / Option» wählen füllt die Felder aus',
+    'Vertrag von Hand: Unter «Verträge» › «+ Vertrag» oben «Paket / Option» wählen. Leistung, Betrag, Rhythmus, Beginn, Ende und Teams werden ausgefüllt. Bei begrenzten Optionen zählt dieser Vertrag als vergeben (die Auswahl zeigt, wie viele noch frei sind).',
     'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.']],
   ['kontakte', '☎', 'Kontakte Webseite', 'kontakte', 'Vorstand, Funktionäre, Schiedsrichter und Trainer auf der Webseite', [
     'Die Webseite zeigt Vorstand, Funktionäre, Schiedsrichter und die Trainer pro Team direkt aus FCF Staff. Grundlage sind die Zuordnungen der laufenden Saison: Wer unter Personen einem Team zugeordnet ist, erscheint automatisch, wer nicht mehr zugeordnet ist, verschwindet.',
@@ -4025,7 +4043,12 @@ const HILFE_TR = [
     '«+ Sponsor»: Firma, Kontaktperson, Adresse, E-Mail, Telefon, Webseite und Logo. Im selben Fenster «+ Vertrag».',
     'Vertrag: Leistung, Betrag, Rhythmus (Saison, Jahr, Halbjahr, einmalig), Beginn und Ende, Teams. Ohne Team = Vereinssponsor.',
     'Logos von laufenden Verträgen mit «Logo auf der Webseite» erscheinen sofort auf der Teamseite. Abgelaufene verschwinden automatisch.',
-    'Rechnungen: Periode wählen, «+ fällige Rechnungen erfassen», dann «📒 Liste für Bexio» herunterladen und die Rechnungen in Bexio erstellen. Bexio-Nummer und Status hier nachtragen.']],
+    'Rechnungen: Periode wählen, «+ fällige Rechnungen erfassen», dann «📒 Liste für Bexio» herunterladen und die Rechnungen in Bexio erstellen. Bexio-Nummer und Status hier nachtragen.',
+    'Pakete: Sponsoring-Angebote mit Optionen und Bildern. Aktive Pakete erscheinen im Prospekt, auf der Seite «Sponsoring» und im Formular. «💬 WhatsApp» erstellt Bild und Text für einen Post.',
+    'img:hilfe/pakete_1_liste.png|Pakete: Optionen mit Preis, «frei» oder «vergeben»',
+    'Optionen mit Haken «unbegrenzt» kann man beliebig oft buchen. Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option von der Webseite.',
+    'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: auf dem Handy «Teilen», am Computer Bild herunterladen und Text kopieren',
+    'Beim Vertrag oben «Paket / Option» wählen, dann sind Leistung, Betrag, Rhythmus, Laufzeit und Teams ausgefüllt.']],
   ['kontakte', '☎', 'Kontakte Webseite', 'kontakte', 'Für Koordination: Kontakte auf der Webseite pflegen', [
     'Im Menü unter «Webseite» → «Kontakte Webseite». Oben Vorstand, Funktionäre, Schiedsrichter oder Trainer wählen.',
     'Wer in der Saison einem Team zugeordnet ist, steht automatisch in der Liste. «👁 sichtbar» / «— verborgen» schaltet die Person auf der Webseite ein oder aus.',
@@ -4064,6 +4087,7 @@ const HILFE_ZWECK = {
 "statistik": "Für Auswertungen und Entscheide: Wohin geht das Geld, welches Team kostet wie viel, kommen die budgetierten J+S-Beiträge wirklich herein, und wer braucht bald einen J+S-Wiederholungskurs?",
 "teamseite": "Alles zu einem Team an einem Ort, statt in mehreren Listen zu suchen. Praktisch fürs Gespräch mit dem Trainer oder um ein Team schnell zu prüfen.",
 "spesen": "Trainer bekommen hier Auslagen fürs Team zurück, zum Beispiel für Schiri oder Turniere. Statt Quittungen auf Papier gibt es eine digitale Abrechnung mit Foto, die der Sportchef prüft und freigibt.",
+"sponsoringpakete": "Ein Ort für alle Sponsoring-Angebote: einmal erfassen, dann erscheinen sie im Prospekt, auf der Webseite und im Formular und lassen sich als WhatsApp-Post teilen. Vergebene Plätze verschwinden von selbst, und eine Buchung wird ohne Abtippen zum Vertrag.",
 "material": "Hält fest, welches Material der Verein hat und welches Team was bekommen hat. So ist der Bestand bekannt und die Kosten landen im richtigen Teambudget.",
 "ausstattung": "Trainer bekommen ihre Vereinskleider über einen Gutschein statt über Bargeld oder Rückerstattung. Der Verein behält Betrag und Budget im Griff, der Shop rechnet direkt mit dem Verein ab.",
 "einloesen": "Damit der Shop einen Gutschein sicher prüfen und einlösen kann. Jeder Code gilt nur einmal, und der bezogene Betrag fliesst automatisch ins Teambudget.",
