@@ -3,11 +3,11 @@
    <div class="fcf-sponsoren" data-team="DAMEN1" data-titel="Unsere Sponsoren"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoren-widget.js"></script>
    data-team = Team-ID in FCF Staff (leer = Vereinssponsoren, also Verträge ohne Team). data-verein="ja" zeigt zusätzlich die Vereinssponsoren.
-   data-link = Ziel für «Sponsor werden» (leer = kein Link). Öffentlich sind nur Name, Webseite und Logo (Funktion sponsoren_web). */
+   data-link = Ziel für «Sponsor werden» (leer = kein Link). Logo darf ein Speicherpfad oder eine volle https-URL sein. Öffentlich sind nur Name, Webseite und Logo (Funktion sponsoren_web). */
 (function () {
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', RED = '#dc2626';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function bild(p) { return p ? SB + '/storage/v1/object/public/patronate/' + String(p).split('/').map(encodeURIComponent).join('/') : ''; }
+  function bild(p) { if (/^https:\/\//i.test(p || '')) return p; return p ? SB + '/storage/v1/object/public/patronate/' + String(p).split('/').map(encodeURIComponent).join('/') : ''; }
   function sicher(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
   function ini(s) { return String(s || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
   if (!document.getElementById('fcf-spo-css')) {
