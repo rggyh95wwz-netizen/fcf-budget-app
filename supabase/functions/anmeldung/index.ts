@@ -165,8 +165,8 @@ async function mails(db: SupabaseClient, ein: Record<string, any>, d: Record<str
 }
 
 // ---------- Sponsoring- und Patronats-Anfragen (Formular-Widget sponsoring-formular.js auf der Vereinswebseite) ----------
-// Pakete gemäss Sponsoring-Dossier des Vereins (Januar 2024), Spieler-Patronat seit Dez. 2026 CHF 500 für Herren und Frauen. Preise und Texte nur hier ändern, Formular und App lesen sie von hier.
-export const PAKETE: { id: string; gruppe: string; label: string; preis: string; team?: boolean; spieler?: boolean }[] = [
+// Ersatzliste, falls die Pakete aus FCF Staff nicht geladen werden können (Stand Dossier Januar 2024, Spieler-Patronat CHF 500). Gepflegt werden die Pakete in der App unter Sponsoren › Pakete.
+export const PAKETE: Paket[] = [
   { id: "platin", gruppe: "Aktive (Herren, Frauen, Senioren), Vertrag 3 Jahre", label: "Platin-Sponsor", preis: "CHF 15'000 pro Jahr" },
   { id: "gold", gruppe: "Aktive (Herren, Frauen, Senioren), Vertrag 3 Jahre", label: "Gold-Sponsor", preis: "CHF 5'000 pro Jahr" },
   { id: "silber", gruppe: "Aktive (Herren, Frauen, Senioren), Vertrag 3 Jahre", label: "Silber-Sponsor", preis: "CHF 3'000 pro Jahr" },
@@ -194,12 +194,25 @@ async function freieKarten(db: SupabaseClient) {
     .sort((a: any, b: any) => (a.teamId || "").localeCompare(b.teamId || "") || (a.pos ?? 999) - (b.pos ?? 999) || String(a.name).localeCompare(String(b.name)))
     .map((x: any) => ({ id: x.id, teamId: x.teamId, team: tn.get(x.teamId) || x.teamId, name: x.name, nummer: x.nummer || "", position: x.position || "" }));
 }
+// Pakete aus FCF Staff (Sponsoren › Pakete): nur aktive Pakete und freie Optionen (Funktion sponsor_pakete_web, öffentlich). Fällt auf PAKETE zurück, wenn nichts kommt.
+type Paket = { id: string; gruppe: string; label: string; preis: string; team?: boolean; spieler?: boolean; paketId?: string; betrag?: number | null; rhythmus?: string; beginn?: string | null; ende?: string | null; teams?: string[]; hinweis?: string; aufteilung?: string };
+async function paketeLaden(): Promise<Paket[]> {
+  try {
+    const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
+    const { data, error } = await anon.rpc("sponsor_pakete_web");
+    if (error || !Array.isArray(data) || !data.length) return PAKETE;
+    const l: Paket[] = [];
+    for (const p of data) for (const o of (p.optionen || [])) l.push({ id: String(o.id), gruppe: String(p.titel || ""), label: String(o.name || ""), preis: String(o.preisText || (o.betrag ? `CHF ${o.betrag}` : "")), team: !!p.teamWahl, spieler: !!p.spieler,
+      paketId: String(p.id), betrag: o.betrag ?? null, rhythmus: o.rhythmus || p.rhythmus || "einmalig", beginn: p.beginn || null, ende: p.ende || null, teams: p.teams || [], hinweis: o.hinweis || "", aufteilung: o.aufteilung || "" });
+    return l.length ? l : PAKETE;
+  } catch { return PAKETE; }
+}
 async function sponsoringInfo(db: SupabaseClient) {
-  const [ein, karten, ts] = await Promise.all([einstellungen(db), freieKarten(db), teams(db)]);
-  return { verein: ein.verein?.name || "FC Frauenfeld", pakete: PAKETE, karten, teams: ts.map((t) => ({ id: t.id, name: t.name, kategorie: t.kategorie })), datenschutz: SPONS_DS };
+  const [ein, karten, ts, pakete] = await Promise.all([einstellungen(db), freieKarten(db), teams(db), paketeLaden()]);
+  return { verein: ein.verein?.name || "FC Frauenfeld", pakete, karten, teams: ts.map((t) => ({ id: t.id, name: t.name, kategorie: t.kategorie })), datenschutz: SPONS_DS };
 }
 
-function sponsPruefen(d: Record<string, any>) {
+function sponsPruefen(d: Record<string, any>, pakete: Paket[]) {
   const o: Record<string, any> = {};
   for (const [k, l, n] of [["firma", "Firma bzw. Name", 120], ["vorname", "Vorname der Kontaktperson", 60], ["nachname", "Nachname der Kontaktperson", 60], ["telefon", "Telefonnummer", 30], ["adresse", "Adresse", 120], ["plz", "Postleitzahl", 10], ["ort", "Ort", 60]] as const) {
     o[k] = txt(d[k], n); if (!o[k]) throw new Fehler(400, `Bitte ${l} angeben`, k);
@@ -209,9 +222,11 @@ function sponsPruefen(d: Record<string, any>) {
   if (o.webseite && !/^https?:\/\/[^\s"'<>]+\.[a-z]{2,}[^\s"'<>]*$/i.test(o.webseite)) throw new Fehler(400, "Webseite bitte als Adresse angeben, z. B. www.firma.ch", "webseite");
   o.logoText = txt(d.logoText, 120);
   const ids = Array.isArray(d.pakete) ? [...new Set(d.pakete.map((x: unknown) => String(x)))].slice(0, 8) : [];
-  const pk = PAKETE.filter((p) => ids.includes(p.id));
-  if (!pk.length) throw new Fehler(400, "Bitte mindestens ein Sponsoring-Paket wählen", "pakete");
+  const pk = pakete.filter((p) => ids.includes(p.id));
+  if (!pk.length) throw new Fehler(400, ids.length ? "Das gewählte Paket ist leider nicht mehr verfügbar. Bitte Seite neu laden." : "Bitte mindestens ein Sponsoring-Paket wählen", "pakete");
   o.pakete = pk.map((p) => p.id); o.paketeText = pk.map((p) => p.label + (p.preis ? ` (${p.preis})` : ""));
+  // Stand des Pakets bei der Anfrage, damit die App den Vertrag genau so anlegen kann
+  o.paketeDetails = pk.map((p) => ({ id: p.id, paketId: p.paketId || "", paket: p.gruppe, option: p.label, preis: p.preis, betrag: p.betrag ?? null, rhythmus: p.rhythmus || "", beginn: p.beginn || null, ende: p.ende || null, teams: p.teams || [], team: !!p.team, spieler: !!p.spieler }));
   o.bemerkung = txt(d.bemerkung, 1500);
   if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
   o.zustimmung = new Date().toISOString();
@@ -224,15 +239,15 @@ async function sponsoringSenden(db: SupabaseClient, body: Record<string, any>, i
     db.from("anmeldungen").select("id", { count: "exact", head: true }).eq("ip", ip).gte("erstellt", seit),
     db.from("anmeldungen").select("id", { count: "exact", head: true }).gte("erstellt", seit)]);
   if ((proIp || 0) >= 5 || (total || 0) >= 60) throw new Fehler(429, "Zu viele Anfragen in kurzer Zeit. Bitte später nochmals versuchen.");
-  const d = sponsPruefen(body.daten || {}), ts = await teams(db);
+  const pakete = await paketeLaden(), d = sponsPruefen(body.daten || {}, pakete), ts = await teams(db);
   // Spieler-Patronat: gewählte Karte muss sichtbar und noch frei sein. Ohne Wahl schlägt der Verein eine Person vor.
   d.patronatId = ""; d.spieler = ""; d.teamId = "";
-  if (d.pakete.includes("spieler") && body.daten?.patronatId) {
+  if (pakete.some((p) => p.spieler && d.pakete.includes(p.id)) && body.daten?.patronatId) {
     const k = (await freieKarten(db)).find((x) => x.id === String(body.daten.patronatId));
     if (!k) throw new Fehler(409, "Diese Spielerin bzw. dieser Spieler hat inzwischen ein Patronat. Bitte eine andere Person wählen.", "patronatId");
     d.patronatId = k.id; d.spieler = `${k.name}${k.nummer ? " #" + k.nummer : ""}`; d.teamId = k.teamId;
   }
-  if (!d.teamId && PAKETE.some((p) => p.team && d.pakete.includes(p.id))) { const t = txt(body.daten?.teamId, 40); if (ts.some((x) => x.id === t)) d.teamId = t; }
+  if (!d.teamId && pakete.some((p) => p.team && d.pakete.includes(p.id))) { const t = txt(body.daten?.teamId, 40); if (ts.some((x) => x.id === t)) d.teamId = t; }
   const v = String(body.dateien?.logo || "");
   if (!v) throw new Fehler(400, "Bitte das Logo hochladen", "f_logo");
   const m = v.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);

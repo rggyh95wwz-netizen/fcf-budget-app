@@ -3132,8 +3132,8 @@ function soStatus(v){
 const soLaeuft = v => ['läuft', 'endet bald'].includes(soStatus(v)[0]);
 async function soLaden(){
   const so = ui.so ||= {}; if (so.laden) return; so.laden = true;
-  try { const [s, v, r] = await Promise.all([sb('sponsoren?select=*&order=firma.asc'), sb('sponsor_vertraege?select=*&order=beginn.desc.nullslast'), sb('sponsor_rechnungen?select=*&order=erstelltAm.desc')]); Object.assign(so, {s, v, r, err: ''}); }
-  catch(e){ Object.assign(so, {s: [], v: [], r: [], err: e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message}); }
+  try { const [s, v, r, p] = await Promise.all([sb('sponsoren?select=*&order=firma.asc'), sb('sponsor_vertraege?select=*&order=beginn.desc.nullslast'), sb('sponsor_rechnungen?select=*&order=erstelltAm.desc'), sb('sponsor_pakete?select=*&order=pos.asc').catch(() => null)]); Object.assign(so, {s, v, r, p, err: ''}); }
+  catch(e){ Object.assign(so, {s: [], v: [], r: [], p: null, err: e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message}); }
   so.laden = false; if (ui.view === 'sponsoren') render();
 }
 const soS = id => ui.so?.s?.find(x => x.id === id);
@@ -3164,7 +3164,7 @@ V.sponsoren = () => {
   if (so.err === 'fehlt') return top + '<div class="notice warn">Sponsoren sind noch nicht eingerichtet: Der Admin muss einmal das SQL «sponsoren.sql» im Supabase SQL Editor ausführen.</div>';
   if (so.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(so.err)}</div>`;
   const tab = ui.soTab || 'sponsoren', q = (ui.soQ || '').toLowerCase();
-  const tabs = `<div class="seg etabs">${[['sponsoren', `Sponsoren (${so.s.length})`], ['vertraege', `Verträge (${so.v.filter(soLaeuft).length} laufend)`], ['rechnungen', 'Rechnungen']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="soTab" data-id="${k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg etabs">${[['sponsoren', `Sponsoren (${so.s.length})`], ['vertraege', `Verträge (${so.v.filter(soLaeuft).length} laufend)`], ['rechnungen', 'Rechnungen'], ['pakete', `Pakete${so.p ? ` (${so.p.filter(p => p.status === 'aktiv').length} aktiv)` : ''}`]].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="soTab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let html = '';
   if (tab === 'sponsoren') {
     const l = so.s.filter(s => !q || `${s.firma} ${s.kontakt} ${s.ort} ${s.email}`.toLowerCase().includes(q));
@@ -3193,14 +3193,152 @@ V.sponsoren = () => {
       </tbody></table></div>
       ${rs.length ? `<p class="hint">Total CHF ${chf(rs.filter(r => r.status !== 'storniert').reduce((a, r) => a + (+r.betrag || 0), 0))} · offen ${rs.filter(r => r.status === 'offen').length} · in Bexio ${rs.filter(r => r.status === 'bexio').length} · bezahlt ${rs.filter(r => r.status === 'bezahlt').length}</p>` : ''}</div>`;
   }
+  if (tab === 'pakete') html = pkListe();
   return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap">${tabs}<span class="sp"></span>
-      ${tab !== 'rechnungen' ? `<input type="search" id="soQ" placeholder="Suchen" value="${esc(ui.soQ || '')}" style="width:170px">` : ''}<button class="btn" data-act="soNeuLaden">↻</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soCode">⧉ Code für Webseite</button>' : ''}
-      ${tab === 'vertraege' ? '<button class="btn pri" data-act="soVNeu">+ Vertrag</button>' : '<button class="btn pri" data-act="soNeu">+ Sponsor</button>'}</div>${html}`;
+      ${!['rechnungen', 'pakete'].includes(tab) ? `<input type="search" id="soQ" placeholder="Suchen" value="${esc(ui.soQ || '')}" style="width:170px">` : ''}<button class="btn" data-act="soNeuLaden">↻</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soCode">⧉ Code für Webseite</button>' : ''}
+      ${tab === 'vertraege' ? '<button class="btn pri" data-act="soVNeu">+ Vertrag</button>' : tab === 'pakete' ? (so.p ? '<button class="btn pri" data-act="pkNeu">+ Paket</button>' : '') : '<button class="btn pri" data-act="soNeu">+ Sponsor</button>'}</div>${html}`;
 };
+/* Sponsoring-Pakete: Paket mit Optionen (Betrag, Verwendung, unbegrenzt oder Anzahl), Bildern und WhatsApp-Bild. Öffentlich: Prospekt sponsoring.html und Formular (Funktion sponsor_pakete_web). */
+const PK_PROSPEKT = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoring.html';
+const PK_FORM = 'https://www.holdsport.net/klub/fc-frauenfeld--2/sider/sponsoring';
+const PK_STATUS = {entwurf: ['Entwurf', ''], aktiv: ['Aktiv', 'pau'], archiv: ['Archiv', '']};
+const pkBild = p => /^https:\/\//i.test(p || '') ? p : ptBild(p);
+const pkVergeben = o => (ui.so?.v || []).filter(v => v.paket === o.id && (!v.ende || v.ende >= soHeute())).length;
+const pkFrei = o => o.unbegrenzt !== false ? Infinity : Math.max(0, (+o.anzahl || 0) - pkVergeben(o));
+const pkSlug = t => psuNorm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'option';
+function pkOptZeile(o, i){
+  return `<tr data-pko="${i}"><td><input data-f="name" value="${esc(o.name || '')}" placeholder="z. B. Tenü 1 Front" style="width:100%"><input type="hidden" data-f="id" value="${esc(o.id || '')}"></td>
+    <td><input data-f="betrag" type="number" step="any" value="${esc(o.betrag ?? '')}" style="width:80px"></td>
+    <td><input data-f="preisText" value="${esc(o.preisText || '')}" placeholder="CHF 2'000" style="width:110px"></td>
+    <td><input data-f="aufteilung" value="${esc(o.aufteilung || '')}" placeholder="Verwendung" style="width:100%"><input data-f="hinweis" value="${esc(o.hinweis || '')}" placeholder="Hinweis (freiwillig)" style="width:100%;margin-top:3px"></td>
+    <td><select data-f="rhythmus"><option value="">wie Paket</option>${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${o.rhythmus === k ? 'selected' : ''}>${esc(l.split(' (')[0])}</option>`).join('')}</select></td>
+    <td style="white-space:nowrap"><label class="chk" style="margin:0"><input type="checkbox" data-f="unbegrenzt" ${o.unbegrenzt !== false ? 'checked' : ''}> unbegrenzt</label><input data-f="anzahl" type="number" min="1" value="${esc(o.anzahl ?? 1)}" style="width:52px" title="Anzahl, wenn begrenzt"></td>
+    <td>${o.id && o.unbegrenzt === false ? `<span class="hint">${pkVergeben(o)} vergeben</span>` : ''}<button type="button" class="btn sm" data-pkweg="${i}" title="Option entfernen">✕</button></td></tr>`;
+}
+function pkDialog(p){
+  const neu = !p.id, tids = D.teams.filter(t => t.aktiv !== false && !['VORSTAND', 'KOORD', 'EVENTS', 'MATERIAL', 'SPEZIAL', 'MEDIEN', 'SPONSORING', 'SCHIRI', 'MINISCHIRI'].includes(t.id)).map(t => t.id);
+  const gruppen = [...new Set((ui.so.p || []).map(x => x.gruppe).filter(Boolean))];
+  let opt = (p.optionen || []).map(o => ({...o})), bilder = [...(p.bilder || [])], waBild = p.waBild || null;
+  const bilderHtml = () => bilder.map((b, i) => `<span style="display:inline-block;position:relative;margin:0 6px 6px 0"><img src="${esc(pkBild(b))}" alt="" style="height:70px;background:#fff;border:1px solid #ddd"><button type="button" class="btn sm" data-pkbweg="${i}" style="position:absolute;top:2px;right:2px;padding:0 5px">✕</button></span>`).join('');
+  dialog(neu ? 'Neues Sponsoring-Paket' : p.titel, `<div class="grid2">
+    ${ff('titel', 'Titel', p.titel)}<label>Gruppe (Rubrik im Prospekt)<input name="gruppe" list="pkGr" value="${esc(p.gruppe || '')}"><datalist id="pkGr">${gruppen.map(g => `<option value="${esc(g)}">`).join('')}</datalist></label>
+    ${ff('untertitel', 'Untertitel', p.untertitel, 'text', 'full')}
+    <label class="full">Beschreibung (Leerzeile = neuer Absatz)<textarea name="beschreibung" rows="5">${esc(p.beschreibung || '')}</textarea></label>
+    <label class="full">Das erhalten Sie (Gegenleistungen)<textarea name="leistungen" rows="2">${esc(p.leistungen || '')}</textarea></label>
+    ${ff('laufzeit', 'Laufzeit (Text)', p.laufzeit, 'text', 'full')}
+    ${ff('beginn', 'Beginn (für Verträge)', p.beginn, 'date')}${ff('ende', 'Ende (leer = offen)', p.ende, 'date')}
+    <label>Rhythmus<select name="rhythmus">${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${(p.rhythmus || 'einmalig') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${fs('status', 'Status', p.status || 'entwurf', Object.entries(PK_STATUS).map(([k, [l]]) => [k, l]))}
+    ${ff('pos', 'Reihenfolge im Prospekt', p.pos ?? ((ui.so.p || []).length + 1) * 10, 'number')}
+    <div><label class="chk"><input type="checkbox" name="teamWahl" ${p.teamWahl ? 'checked' : ''}> Team im Formular wählen lassen</label><label class="chk"><input type="checkbox" name="spieler" ${p.spieler ? 'checked' : ''}> Spieler/in im Formular angeben</label></div>
+    <div class="full"><b style="font-size:13px">Teams</b> <span class="hint">werden in die Verträge übernommen; keins = Verein</span>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${tids.map(id => `<label class="chk" style="margin:0"><input type="checkbox" data-pkteam="${esc(id)}" ${(p.teams || []).includes(id) ? 'checked' : ''}> ${esc(tname(id))}</label>`).join('')}</div></div>
+    <div class="full"><b style="font-size:13px">Bilder im Prospekt</b><div id="pkBilder" style="margin-top:4px">${bilderHtml()}</div><input type="file" id="pkBildNeu" accept="image/*" multiple></div>
+    <div class="full"><b style="font-size:13px">Bild für WhatsApp</b> <span class="hint">z. B. ein Plakat; ohne eigenes Bild erstellt die App eins aus Titel und Preisen</span>
+      <div id="pkWa" style="margin-top:4px">${waBild ? `<img src="${esc(pkBild(waBild))}" alt="" style="height:90px;background:#fff;border:1px solid #ddd"> <button type="button" class="btn sm" data-pkwaweg="1">✕ entfernen</button>` : ''}</div><input type="file" id="pkWaNeu" accept="image/*"></div></div>
+    <h3 style="margin:14px 0 4px">Optionen</h3><p class="hint" style="margin:0 0 6px">Jede Option ist einzeln buchbar. «unbegrenzt» = beliebig oft (z. B. Gold-Sponsor). Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option aus Prospekt und Formular.</p>
+    <div class="tw"><table><thead><tr><th class="ns">Option</th><th class="ns">CHF</th><th class="ns">Preis-Text</th><th class="ns">Verwendung / Hinweis</th><th class="ns">Rhythmus</th><th class="ns">Menge</th><th></th></tr></thead><tbody id="pkOpt">${opt.map(pkOptZeile).join('')}</tbody></table></div>
+    <button type="button" class="btn sm" data-pkoneu="1" style="margin-top:6px">+ Option</button>`,
+    `${neu ? '' : '<button type="button" class="btn gefahr" data-pkdel="1" style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
+  const body = $('#dlgBody');
+  const optLesen = () => [...body.querySelectorAll('#pkOpt tr')].map(tr => { const o = {}; tr.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim(); }); return o; });
+  body.onclick = e => {
+    const t = e.target;
+    if (t.dataset.pkoneu) { opt = optLesen(); opt.push({unbegrenzt: true}); $('#pkOpt').innerHTML = opt.map(pkOptZeile).join(''); }
+    else if (t.dataset.pkweg != null) { opt = optLesen(); opt.splice(+t.dataset.pkweg, 1); $('#pkOpt').innerHTML = opt.map(pkOptZeile).join(''); }
+    else if (t.dataset.pkbweg != null) { bilder.splice(+t.dataset.pkbweg, 1); $('#pkBilder').innerHTML = bilderHtml(); }
+    else if (t.dataset.pkwaweg) { waBild = null; $('#pkWa').innerHTML = ''; }
+  };
+  const hoch = async (file, art) => { const blob = await ptBlob(file, art === 'wa' ? 1600 : 1400), pfad = `pakete/${p.id || 'neu'}-${art}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.jpg`;
+    await sbStorage('POST', `object/${PT_BUCKET}/${pfad}`, blob, {'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000'}); return pfad; };
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), b = e.currentTarget;
+    if (!f.titel.trim()) return toast('Titel fehlt');
+    const id = p.id || pkSlug(f.titel), ids = new Set((ui.so.p || []).filter(x => x.id !== p.id).flatMap(x => (x.optionen || []).map(o => o.id)));
+    if (neu && (ui.so.p || []).some(x => x.id === id)) return toast('Ein Paket mit diesem Titel gibt es schon');
+    const os = optLesen().filter(o => o.name);
+    if (!os.length) return toast('Mindestens eine Option erfassen');
+    for (const o of os) { if (!o.id) { let k = `${id}-${pkSlug(o.name)}`, n = 2; while (ids.has(k)) k = `${id}-${pkSlug(o.name)}-${n++}`; o.id = k; } if (ids.has(o.id)) return toast(`Options-Kennung ${o.id} gibt es schon in einem anderen Paket`); ids.add(o.id);
+      o.betrag = o.betrag === '' ? null : +o.betrag; o.anzahl = o.unbegrenzt ? null : Math.max(1, +o.anzahl || 1); if (!o.preisText && o.betrag) o.preisText = `CHF ${chf0(o.betrag)}`;
+      for (const k of ['rhythmus', 'aufteilung', 'hinweis']) if (!o[k]) delete o[k]; if (o.anzahl == null) delete o.anzahl; }
+    if (f.beginn && f.ende && f.ende < f.beginn) return toast('Ende liegt vor dem Beginn');
+    b.disabled = true; b.textContent = 'Speichere …';
+    try {
+      p = {...p, id};
+      for (const file of $('#pkBildNeu').files) bilder.push(await hoch(file, 'bild'));
+      if ($('#pkWaNeu').files[0]) waBild = await hoch($('#pkWaNeu').files[0], 'wa');
+      await soSpeichern('sponsor_pakete', {id, titel: f.titel.trim(), untertitel: f.untertitel.trim() || null, gruppe: f.gruppe.trim() || null, beschreibung: f.beschreibung.trim() || null, leistungen: f.leistungen.trim() || null,
+        laufzeit: f.laufzeit.trim() || null, beginn: f.beginn || null, ende: f.ende || null, rhythmus: f.rhythmus, status: f.status, pos: f.pos === '' ? 0 : +f.pos, teamWahl: f.teamWahl, spieler: f.spieler,
+        teams: [...body.querySelectorAll('[data-pkteam]:checked')].map(x => x.dataset.pkteam), bilder, waBild, optionen: os});
+      ui.so.p.sort((a, c) => (a.pos || 0) - (c.pos || 0));
+      $('#dlg').close('cancel'); toast('Paket gespeichert'); render();
+    } catch(err){ b.disabled = false; b.textContent = 'Speichern'; toast('Nicht gespeichert: ' + err.message); } };
+  const del = $('#dlgFoot [data-pkdel]'); if (del) del.onclick = async () => { $('#dlg').close('cancel');
+    if (!await frage(`Paket «${p.titel}» löschen? Besser auf «Archiv» stellen, dann bleibt es erhalten. Verträge bleiben in jedem Fall bestehen.`, 'Löschen', true)) return pkDialog(p);
+    try { await sbDelete('sponsor_pakete', ['id'], {id: p.id}); ui.so.p = ui.so.p.filter(x => x.id !== p.id); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
+}
+function pkText(p){
+  const os = (p.optionen || []).filter(o => pkFrei(o) > 0), rh = {jahr: 'pro Jahr', saison: 'pro Saison', halbjahr: 'pro Halbjahr'};
+  return [`*${p.titel}*`, p.untertitel ? `_${p.untertitel}_` : '', (p.beschreibung || '').trim(), os.length ? os.map(o => `• ${o.name}${o.preisText || o.betrag ? ': ' + (o.preisText || 'CHF ' + chf0(o.betrag)) : ''}${o.rhythmus && rh[o.rhythmus] && !/(pro|einmalig)/.test(o.preisText || '') ? ' ' + rh[o.rhythmus] : ''}`).join('\n') : '',
+    p.leistungen ? `*Das erhalten Sie:*\n${p.leistungen.trim()}` : '', p.laufzeit ? `Laufzeit: ${p.laufzeit}` : '', `👉 Alle Details und direkt buchen:\n${PK_PROSPEKT}#${p.id}`].filter(Boolean).join('\n\n');
+}
+function pkBildMachen(p){
+  return new Promise(res => { const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(W * .4, H * .25, 50, W * .5, H * .5, H * .8); gr.addColorStop(0, '#e04a43'); gr.addColorStop(1, '#9e1d18'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 3; for (let x = -H; x < W; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + H * .6, H); g.stroke(); }
+    const zeilen = (t, max, font) => { g.font = font; const w = String(t || '').split(/\s+/), l = []; let z = ''; for (const x of w) { const n = z ? z + ' ' + x : x; if (g.measureText(n).width > max && z) { l.push(z); z = x; } else z = n; } if (z) l.push(z); return l; };
+    const fertig = () => {
+      g.save(); g.translate(0, 470); g.rotate(-0.02); g.fillStyle = '#f1f1f1'; g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 24;
+      const tl = zeilen(String(p.titel).toUpperCase(), W - 190, 'italic 800 76px "Barlow Condensed", Arial Narrow, sans-serif'), bh = 120 + tl.length * 76; g.fillRect(-20, 0, W + 40, bh); g.shadowBlur = 0;
+      g.fillStyle = '#222'; g.font = 'italic 300 46px "Barlow Condensed", Arial Narrow, sans-serif'; g.fillText(p.gruppe || 'FC Frauenfeld', 110, 70);
+      g.fillStyle = '#d0312d'; g.font = 'italic 800 76px "Barlow Condensed", Arial Narrow, sans-serif'; tl.forEach((z, i) => g.fillText(z, 110, 146 + i * 76)); g.restore();
+      let y = 470 + bh + 70; g.fillStyle = '#fff';
+      if (p.untertitel) { zeilen(p.untertitel, W - 160, 'italic 700 40px "Barlow Condensed", Arial, sans-serif').slice(0, 2).forEach(z => { g.fillText(z, 80, y); y += 48; }); y += 20; }
+      for (const o of (p.optionen || []).filter(o => pkFrei(o) > 0).slice(0, 6)) { if (y > H - 200) break; g.font = '600 36px Barlow, Arial, sans-serif'; const pr = o.preisText || (o.betrag ? 'CHF ' + chf0(o.betrag) : ''), pw = g.measureText(pr).width;
+        const nl = zeilen('• ' + o.name, W - 200 - pw, '600 36px Barlow, Arial, sans-serif'); nl.slice(0, 2).forEach((z, i) => g.fillText(z, 80, y + i * 42)); g.font = '700 36px Barlow, Arial, sans-serif'; g.fillText(pr, W - 80 - pw, y); y += nl.slice(0, 2).length * 42 + 18; }
+      g.fillStyle = '#111'; g.fillRect(0, H - 110, W, 110); g.fillStyle = '#fff'; g.font = '700 38px Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('Jetzt Sponsor werden · sponsoring@fcf.ch', W / 2, H - 45);
+      c.toBlob(b => res(b), 'image/jpeg', 0.9); };
+    const logo = new Image(); logo.onload = () => { g.drawImage(logo, W / 2 - 150, 60, 300, 300 * logo.height / logo.width); fertig(); }; logo.onerror = fertig; logo.src = 'logo.png'; });
+}
+async function pkWhatsapp(p){
+  const text = pkText(p);
+  dialog('WhatsApp-Post', `<div style="display:flex;gap:14px;flex-wrap:wrap"><div id="pkWaVor" style="flex:0 0 200px"><p class="muted">Bild wird erstellt …</p></div>
+    <label style="flex:1;min-width:240px">Text<textarea id="pkWaText" rows="14" style="width:100%;font-size:14px">${esc(text)}</textarea></label></div>
+    <p class="hint">«Teilen» öffnet auf dem Handy direkt WhatsApp mit Bild und Text. Am Computer: Bild herunterladen, Text kopieren und beides in WhatsApp einfügen.${p.status !== 'aktiv' ? ' <b>Achtung: Das Paket ist noch nicht aktiv, der Link zeigt es erst, wenn es aktiv ist.</b>' : ''}</p>`,
+    `<button class="btn" value="cancel">Schliessen</button><button type="button" class="btn" data-pkw="bild">⬇ Bild</button><button type="button" class="btn" data-pkw="text">⧉ Text kopieren</button><button type="button" class="btn pri" data-pkw="teilen">Teilen</button>`);
+  let blob = null;
+  try { if (p.waBild || (p.bilder || [])[0]) { const r = await fetch(pkBild(p.waBild || p.bilder[0])); if (r.ok) blob = await r.blob(); } } catch(e){}
+  if (!blob) { if (!$('#pkFont')) { const l = document.createElement('link'); l.id = 'pkFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,300;1,700;1,800&family=Barlow:wght@600;700&display=swap'; document.head.append(l); await new Promise(r => { l.onload = r; l.onerror = r; setTimeout(r, 3000); }); }
+    try { await Promise.all(['italic 800 76px "Barlow Condensed"', 'italic 700 40px "Barlow Condensed"', 'italic 300 46px "Barlow Condensed"', '600 36px Barlow', '700 36px Barlow'].map(f => document.fonts.load(f))); } catch(e){} blob = await pkBildMachen(p); }
+  const datei = new File([blob], `FCF-${p.id}.jpg`, {type: blob.type || 'image/jpeg'}), url = URL.createObjectURL(blob);
+  const vor = $('#pkWaVor'); if (vor) vor.innerHTML = `<img src="${url}" alt="" style="width:200px;border:1px solid #ddd">`;
+  $('#dlgFoot').onclick = async e => { const w = e.target.dataset.pkw; if (!w) return; const t = $('#pkWaText').value;
+    if (w === 'bild') { const a = document.createElement('a'); a.href = url; a.download = datei.name; a.click(); }
+    if (w === 'text') { try { await navigator.clipboard.writeText(t); toast('Text kopiert'); } catch(err){ $('#pkWaText').select(); toast('Text markiert, mit Ctrl+C kopieren'); } }
+    if (w === 'teilen') { try { if (navigator.canShare?.({files: [datei]})) await navigator.share({files: [datei], text: t}); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch(err){ if (err.name !== 'AbortError') toast('Teilen ging nicht: ' + err.message); } } };
+}
+async function pkLink(p){
+  const url = `${PK_PROSPEKT}#${p.id}`;
+  try { await navigator.clipboard.writeText(url); toast('Link zum Paket kopiert'); } catch(e){ dialog('Link zum Paket', `<input readonly value="${esc(url)}" style="width:100%" onfocus="this.select()">`, '<button class="btn pri" value="cancel">Schliessen</button>'); }
+}
+function pkListe(){
+  const so = ui.so;
+  if (so.p == null) return '<div class="notice warn">Pakete sind noch nicht eingerichtet: Der Admin muss einmal das SQL «sponsor_pakete.sql» im Supabase SQL Editor ausführen.</div>';
+  const f = ui.pkF || 'aktiv', l = so.p.filter(p => f === 'alle' || (p.status || 'entwurf') === f);
+  return `<div class="toolbar" style="margin-bottom:8px;flex-wrap:wrap">${[['aktiv', 'Aktiv'], ['entwurf', 'Entwürfe'], ['archiv', 'Archiv'], ['alle', 'Alle']].map(([k, t]) => `<button class="btn sm ${f === k ? 'pri' : ''}" data-act="pkF" data-id="${k}">${t}</button>`).join('')}
+      <span class="sp"></span><a class="btn sm" href="${PK_PROSPEKT}" target="_blank" rel="noopener">📖 Prospekt öffnen</a></div>
+    <div class="card"><div class="tw"><table><thead><tr><th class="ns"></th><th class="ns">Paket</th><th class="ns">Optionen</th><th class="ns">Status</th><th class="ns"></th></tr></thead><tbody>
+    ${l.map(p => { const st = PK_STATUS[p.status] || PK_STATUS.entwurf, b = p.waBild || (p.bilder || [])[0];
+      return `<tr><td>${b ? `<img src="${esc(pkBild(b))}" alt="" style="height:44px;width:44px;object-fit:cover;border-radius:4px">` : ''}</td>
+        <td data-act="pkEdit" data-id="${esc(p.id)}" style="cursor:pointer"><span class="hint">${esc(p.gruppe || '')}</span><br><b>${esc(p.titel)}</b></td>
+        <td style="font-size:13px">${(p.optionen || []).map(o => { const fr = pkFrei(o); return `<div${fr === 0 ? ' style="opacity:.5;text-decoration:line-through"' : ''}>${esc(o.name)} <span class="muted">${esc(o.preisText || '')}</span>${o.unbegrenzt === false ? ` <span class="tag ${fr ? 'eins' : ''}">${fr ? `${fr} frei` : 'vergeben'}</span>` : ''}</div>`; }).join('')}</td>
+        <td><span class="tag ${st[1]}">${st[0]}</span></td>
+        <td style="white-space:nowrap"><button class="btn sm" data-act="pkWa" data-id="${esc(p.id)}" title="WhatsApp-Post mit Bild">💬 WhatsApp</button> <a class="btn sm" href="${PK_PROSPEKT}#${esc(p.id)}" target="_blank" rel="noopener" title="Im Prospekt ansehen (nur aktive Pakete)">👁</a> <button class="btn sm" data-act="pkLink" data-id="${esc(p.id)}" title="Link kopieren">🔗</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">Keine Pakete in dieser Auswahl.</td></tr>'}
+    </tbody></table></div><p class="hint">Aktive Pakete erscheinen im Prospekt und im Formular «Sponsor werden». Begrenzte Optionen verschwinden, sobald alle mit laufendem Vertrag vergeben sind (Vertrag mit dieser Option erfassen).</p></div>`;
+}
 async function soSpeichern(tab, o){
   const r = await sb(`${tab}?on_conflict=id`, {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=representation'}, body: JSON.stringify({...o, geaendertAm: new Date().toISOString(), geaendertVon: src.user})});
   if (!r?.length) throw new Error('Keine Berechtigung');
-  const key = {sponsoren: 's', sponsor_vertraege: 'v', sponsor_rechnungen: 'r'}[tab], l = ui.so[key], i = l.findIndex(x => x.id === r[0].id); if (i < 0) l.push(r[0]); else l[i] = r[0];
+  const key = {sponsoren: 's', sponsor_vertraege: 'v', sponsor_rechnungen: 'r', sponsor_pakete: 'p'}[tab], l = ui.so[key], i = l.findIndex(x => x.id === r[0].id); if (i < 0) l.push(r[0]); else l[i] = r[0];
   return r[0];
 }
 async function soLogoHoch(s, file){
@@ -3235,6 +3373,7 @@ function soDialog(s){
 function soVDialog(v){
   const neu = !v.id, so = ui.so, tids = D.teams.filter(t => t.aktiv !== false && !['VORSTAND', 'KOORD', 'EVENTS', 'MATERIAL', 'SPEZIAL', 'MEDIEN', 'SPONSORING', 'SCHIRI', 'MINISCHIRI'].includes(t.id)).map(t => t.id);
   dialog(neu ? 'Neuer Vertrag' : 'Vertrag bearbeiten', `<div class="grid2">
+    <label class="full">Paket / Option <span class="hint">füllt die Felder aus; begrenzte Optionen gelten damit als vergeben</span><select name="paketOpt"><option value="">– ohne Paket –</option>${(so.p || []).map(p => `<optgroup label="${esc(p.titel)}${p.status !== 'aktiv' ? ' (' + esc(PK_STATUS[p.status]?.[0] || p.status) + ')' : ''}">${(p.optionen || []).map(o => { const fr = pkFrei(o); return `<option value="${esc(o.id)}" ${v.paket === o.id ? 'selected' : ''}>${esc(o.name)}${o.preisText ? ' · ' + esc(o.preisText) : ''}${fr === Infinity ? '' : fr ? ` · ${fr} frei` : ' · vergeben'}</option>`; }).join('')}</optgroup>`).join('')}</select></label>
     <label class="full">Sponsor<select name="sponsorId">${so.s.filter(s => s.aktiv !== false || s.id === v.sponsorId).map(s => `<option value="${esc(s.id)}" ${s.id === v.sponsorId ? 'selected' : ''}>${esc(s.firma)}</option>`).join('')}</select></label>
     <label>Leistung<input name="leistung" list="soLeist" value="${esc(v.leistung || '')}"><datalist id="soLeist">${SO_LEISTUNGEN.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
     ${ff('betrag', 'Betrag CHF (pro Rhythmus)', v.betrag, 'number')}
@@ -3245,11 +3384,16 @@ function soVDialog(v){
       <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${tids.map(id => `<label class="chk" style="margin:0"><input type="checkbox" data-soteam="${esc(id)}" ${(v.teams || []).includes(id) ? 'checked' : ''}> ${esc(tname(id))}</label>`).join('')}</div></div>
     <label class="full">Notiz (z. B. Kündigungsfrist, Gegenleistung)<textarea name="notiz" rows="2">${esc(v.notiz || '')}</textarea></label></div>`,
     `${neu ? '' : '<button type="button" class="btn gefahr" data-sovdel="1" style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
+  const pkVon = id => { for (const p of so.p || []) { const o = (p.optionen || []).find(x => x.id === id); if (o) return [p, o]; } return []; };
+  $('#dlgBody [name=paketOpt]').onchange = e => { const [p, o] = pkVon(e.target.value), F = n => $(`#dlgBody [name=${n}]`); if (!o) return;
+    F('leistung').value = `${o.name}${p.titel !== o.name ? ' · ' + p.titel : ''}`; if (o.betrag != null) F('betrag').value = o.betrag; F('rhythmus').value = o.rhythmus || p.rhythmus || 'einmalig';
+    if (!F('beginn').value) F('beginn').value = p.beginn && p.beginn > soHeute() ? p.beginn : soHeute(); if (p.ende) F('ende').value = p.ende;
+    if ((p.teams || []).length) $('#dlgBody').querySelectorAll('[data-soteam]').forEach(x => { x.checked = p.teams.includes(x.dataset.soteam); }); };
   $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), b = e.currentTarget;
     if (!f.sponsorId) return toast('Zuerst einen Sponsor erfassen'); if (!f.leistung.trim()) return toast('Leistung fehlt');
     if (f.beginn && f.ende && f.ende < f.beginn) return toast('Ende liegt vor dem Beginn');
     b.disabled = true;
-    try { await soSpeichern('sponsor_vertraege', {id: v.id || uid('sv'), sponsorId: f.sponsorId, leistung: f.leistung.trim(), paket: v.paket || null, betrag: f.betrag === '' ? null : +f.betrag, rhythmus: f.rhythmus, aufWebseite: f.aufWebseite, beginn: f.beginn || null, ende: f.ende || null, notiz: f.notiz.trim() || null,
+    try { await soSpeichern('sponsor_vertraege', {id: v.id || uid('sv'), sponsorId: f.sponsorId, leistung: f.leistung.trim(), paket: f.paketOpt || null, paketId: (f.paketOpt && pkVon(f.paketOpt)[0]?.id) || null, betrag: f.betrag === '' ? null : +f.betrag, rhythmus: f.rhythmus, aufWebseite: f.aufWebseite, beginn: f.beginn || null, ende: f.ende || null, notiz: f.notiz.trim() || null,
         teams: [...$('#dlgBody').querySelectorAll('[data-soteam]:checked')].map(x => x.dataset.soteam)});
       $('#dlg').close('cancel'); toast('Vertrag gespeichert'); render(); } catch(err){ b.disabled = false; toast('Nicht gespeichert: ' + err.message); } };
   const del = $('#dlgFoot [data-sovdel]'); if (del) del.onclick = async () => { $('#dlg').close('cancel');
@@ -3287,7 +3431,10 @@ async function soAusAnfrage(a){
     if (f) s.logo = await soLogoHoch(s, await (await fetch(await anmDateiUrl(f.pfad))).blob());
     await soSpeichern('sponsoren', s);
     const start = soHeute();
-    for (const t of (d.paketeText || [])) { const m = t.match(/CHF ([\d']+)/), betrag = m ? +m[1].replace(/'/g, '') : null, lst = t.replace(/\s*\(.*\)$/, '').split(':')[0];
+    for (const x of (d.paketeDetails || [])) await soSpeichern('sponsor_vertraege', {id: uid('sv'), sponsorId: s.id, leistung: `${x.option}${x.paket && x.paket !== x.option ? ' · ' + x.paket : ''}${x.spieler && d.spieler ? ' ' + d.spieler : ''}`, paket: x.id, paketId: x.paketId || null,
+      betrag: x.betrag ?? null, rhythmus: SO_RHYTHMUS[x.rhythmus] ? x.rhythmus : 'einmalig', aufWebseite: !x.spieler, beginn: x.beginn && x.beginn > start ? x.beginn : start, ende: x.ende || null,
+      teams: (x.teams || []).length ? x.teams : a.teamId && x.team ? [a.teamId] : [], notiz: `Aus Online-Anfrage (${x.preis || 'Preis offen'}), Betrag und Laufzeit prüfen`});
+    if (!(d.paketeDetails || []).length) for (const t of (d.paketeText || [])) { const m = t.match(/CHF ([\d']+)/), betrag = m ? +m[1].replace(/'/g, '') : null, lst = t.replace(/\s*\(.*\)$/, '').split(':')[0];
       await soSpeichern('sponsor_vertraege', {id: uid('sv'), sponsorId: s.id, leistung: lst + (d.spieler && /Spieler/.test(lst) ? ' ' + d.spieler : ''), betrag, rhythmus: /pro Jahr/.test(t) ? 'jahr' : /einmalig|ab CHF|Heimspiel/.test(t) && !/Saison/.test(t) ? 'einmalig' : 'saison', aufWebseite: !/Spieler/.test(lst), beginn: start, ende: null, teams: a.teamId && !/Spieler/.test(lst) ? [a.teamId] : [], notiz: 'Aus Online-Anfrage, Betrag und Laufzeit prüfen'}); }
     await anmPatch(a, {checkliste: anmHaken(a, 'sponsor')}).catch(() => {});
     anmZu(); toast(`${s.firma} als Sponsor angelegt, Verträge prüfen`); ui.view = 'sponsoren'; ui.soTab = 'sponsoren'; render(); soDialog(s);
@@ -3313,6 +3460,11 @@ const SO_ACTS = {
   soRechnen: id => soRechnen(id),
   soCsv: id => soCsv(id),
   soCode: () => soCode(),
+  pkF: id => { ui.pkF = id; render(); },
+  pkNeu: () => pkDialog({status: 'entwurf', rhythmus: 'einmalig', optionen: [{unbegrenzt: true}], teams: []}),
+  pkEdit: id => { const p = ui.so.p.find(x => x.id === id); if (p) pkDialog(p); },
+  pkWa: id => { const p = ui.so.p.find(x => x.id === id); if (p) pkWhatsapp(p); },
+  pkLink: id => { const p = ui.so.p.find(x => x.id === id); if (p) pkLink(p); },
 };
 /* Rückmeldung (Fehler, Vorschlag, Frage) per Mail an die Admins */
 const feedbackMoeglich = () => src?.kind === 'sb' && !src.vorschau;
@@ -5875,11 +6027,12 @@ function anmSpDetail(a){
   anmZu(); const d = a.daten || {}, st = ANM_STATUS[a.status] || [a.status, ''], ch = a.checkliste || {};
   const zeile = (l, v) => v ? `<tr><td class="muted">${esc(l)}</td><td>${esc(v)}</td><td><button type="button" class="btn sm ghost" data-kopie="${esc(v)}" title="Kopieren">📋</button></td></tr>` : '';
   const block = (t, z) => { const h = z.join(''); return h ? `<tr><td colspan="3" class="anmblock">${t}</td></tr>${h}` : ''; };
-  const spieler = (d.pakete || []).includes('spieler'), karte = d.patronatId && (ui.pt?.l || []).find(p => p.id === d.patronatId);
+  const spieler = (d.paketeDetails || []).some(x => x.spieler) || (d.pakete || []).includes('spieler'), karte = d.patronatId && (ui.pt?.l || []).find(p => p.id === d.patronatId);
   dialog(`Sponsoring: ${d.firma || a.nachname}`, `<div class="anmdetail">
-    <p class="hint" style="margin:0 0 10px"><span class="tag ${st[1]}">${esc(st[0])}</span> Eingang ${esc(new Date(a.erstellt).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}${a.quelle === 'patronat' ? ' · über «Patronat übernehmen» auf einer Spielerkarte' : ' · Formular Webseite'}</p>
+    <p class="hint" style="margin:0 0 10px"><span class="tag ${st[1]}">${esc(st[0])}</span> Eingang ${esc(new Date(a.erstellt).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}${a.quelle === 'patronat' ? ' · über «Patronat übernehmen» auf einer Spielerkarte' : a.quelle === 'prospekt' ? ' · aus dem Prospekt («Jetzt buchen»)' : ' · Formular Webseite'}</p>
     <div class="anmcols"><div><h3>Anfrage</h3><table class="anmtab"><tbody>
-      ${block('Gewünscht', [...(d.paketeText || []).map((t, i) => zeile(i ? '' : 'Pakete', t).replace('<td class="muted"></td>', '<td></td>')), zeile('Spieler-Patronat für', d.spieler || (spieler ? 'Verein soll vorschlagen' : '')), zeile('Team', a.teamId ? tname(a.teamId) : '')])}
+      ${block('Gewünscht', [...(d.paketeDetails || []).length ? d.paketeDetails.map((x, i) => zeile(i ? '' : 'Pakete', `${x.paket} › ${x.option}${x.preis ? ` (${x.preis})` : ''}`).replace('<td class="muted"></td>', '<td></td>')) : (d.paketeText || []).map((t, i) => zeile(i ? '' : 'Pakete', t).replace('<td class="muted"></td>', '<td></td>')),
+        ...[...new Set((d.paketeDetails || []).map(x => x.paketId).filter(Boolean))].map(id => `<tr><td></td><td><a href="${PK_PROSPEKT}#${encodeURIComponent(id)}" target="_blank" rel="noopener">📖 Paket im Prospekt ansehen</a></td><td></td></tr>`), zeile('Spieler-Patronat für', d.spieler || (spieler ? 'Verein soll vorschlagen' : '')), zeile('Team', a.teamId ? tname(a.teamId) : '')])}
       ${block('Firma und Kontaktperson', [zeile('Firma', d.firma), zeile('Name unter dem Logo', d.logoText), zeile('Vorname', d.vorname), zeile('Nachname', d.nachname), zeile('E-Mail', d.email), zeile('Telefon', d.telefon), zeile('Adresse', d.adresse), zeile('PLZ', d.plz), zeile('Ort', d.ort), zeile('Webseite', d.webseite)])}
       ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung), zeile('Datenschutz bestätigt', d.zustimmung ? new Date(d.zustimmung).toLocaleDateString('de-CH') : '')])}
     </tbody></table></div>

@@ -3,10 +3,11 @@
    <div class="fcf-sponsoring"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoring-formular.js"></script>
    Als Fenster (z. B. aus dem Patronate-Widget): FCFSponsoring.oeffnen({patronatId: 'pt…', paket: 'spieler'}).
-   Pakete, Preise und freie Spieler-Patronate kommen aus FCF Staff (Edge Function «anmeldung», Aktion sponsoring_info). Das Logo ist Pflicht. */
+   Pakete, Preise und freie Spieler-Patronate kommen aus FCF Staff (Edge Function «anmeldung», Aktion sponsoring_info). Das Logo ist Pflicht.
+   Vorauswahl per Link: …/sider/sponsoring?paket=<Options-ID> (aus dem Prospekt sponsoring.html, Knopf «Jetzt buchen»). */
 (function () {
   if (window.FCFSponsoring) { window.FCFSponsoring.init(); return; }
-  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', RED = '#dc2626';
+  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', RED = '#dc2626', PROSPEKT = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoring.html';
   var MAXB64 = 3900000, MAXPX = 1600;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function api(body) {
@@ -85,8 +86,10 @@
     return '<form class="fcf-sp" novalidate>' +
       '<h3>Sponsoring-Paket</h3><p style="margin:0 0 6px;font-size:14px;color:#6b7280">Mehrere Pakete möglich. Wir melden uns persönlich und besprechen die Details.</p>' +
       '<div data-feld="pakete">' + gruppen.map(function (gr) {
-        return '<div class="fcf-sp-gruppe">' + esc(gr) + '</div>' + g[gr].map(function (p) {
-          return '<label class="fcf-sp-paket"><input type="checkbox" name="paket" value="' + esc(p.id) + '"' + (vor.paket === p.id ? ' checked' : '') + '><span><b>' + esc(p.label) + '</b>' + (p.preis ? '<span class="p">' + esc(p.preis) + '</span>' : '') + '</span></label>';
+        var pid = g[gr][0].paketId;
+        return '<div class="fcf-sp-gruppe">' + esc(gr) + (pid ? ' <a href="' + PROSPEKT + '#' + encodeURIComponent(pid) + '" target="_blank" rel="noopener" style="color:' + RED + ';text-transform:none;letter-spacing:0;font-size:13px;margin-left:6px">Details ansehen ›</a>' : '') + '</div>' + g[gr].map(function (p) {
+          return '<label class="fcf-sp-paket"><input type="checkbox" name="paket" value="' + esc(p.id) + '"' + (vor.paket === p.id ? ' checked' : '') + '><span><b>' + esc(p.label) + '</b>' + (p.preis ? '<span class="p">' + esc(p.preis) + '</span>' : '') +
+            (p.aufteilung || p.hinweis ? '<span class="p" style="display:block;font-size:12px">' + esc([p.aufteilung, p.hinweis].filter(Boolean).join(' · ')) + '</span>' : '') + '</span></label>';
         }).join('');
       }).join('') + '</div>' +
       '<div class="fcf-sp-grid" style="margin-top:12px">' +
@@ -115,14 +118,16 @@
     vor = vor || {};
     box.innerHTML = '<p style="color:#6b7280">Formular wird geladen …</p>';
     info().then(function (I) {
-      if (vor.patronatId && !vor.paket) vor.paket = 'spieler';
+      var sp = I.pakete.filter(function (p) { return p.spieler; }).map(function (p) { return p.id; });
+      if (vor.patronatId && !vor.paket) vor.paket = sp[0] || 'spieler';
+      var mitSpieler = function (an) { return an.some(function (x) { return sp.indexOf(x) >= 0; }); };
       box.innerHTML = formHTML(I, vor);
       var f = box.querySelector('form'), t0 = Date.now(), logo = '', fehlerEl = f.querySelector('.fcf-sp-fehler');
       function sicht() {
         var an = [].slice.call(f.querySelectorAll('input[name=paket]:checked')).map(function (x) { return x.value; });
         [].forEach.call(f.querySelectorAll('.fcf-sp-paket'), function (l) { l.classList.toggle('an', l.querySelector('input').checked); });
         var team = I.pakete.some(function (p) { return p.team && an.indexOf(p.id) >= 0; });
-        f.querySelector('[data-zeige=spieler]').style.display = an.indexOf('spieler') >= 0 ? '' : 'none';
+        f.querySelector('[data-zeige=spieler]').style.display = mitSpieler(an) ? '' : 'none';
         f.querySelector('[data-zeige=team]').style.display = team ? '' : 'none';
       }
       function fehler(msg, feld) {
@@ -132,6 +137,7 @@
         if (el) { el.classList.add('falsch'); el.scrollIntoView({behavior: 'smooth', block: 'center'}); if (el.focus && el.tagName !== 'DIV' && el.tagName !== 'LABEL') el.focus(); }
       }
       sicht();
+      if (vor.paket && vor.scroll) { var gew = f.querySelector('input[name=paket]:checked'); if (gew) setTimeout(function () { gew.closest('label').scrollIntoView({behavior: 'smooth', block: 'center'}); }, 300); }
       f.addEventListener('change', function (e) {
         if (e.target.name === 'paket') sicht();
         if (e.target.name === 'logo') {
@@ -145,7 +151,7 @@
         var v = function (n) { var x = f.elements[n]; return x ? String(x.value || '').trim() : ''; };
         var pakete = [].slice.call(f.querySelectorAll('input[name=paket]:checked')).map(function (x) { return x.value; });
         var d = {firma: v('firma'), vorname: v('vorname'), nachname: v('nachname'), email: v('email'), telefon: v('telefon'), adresse: v('adresse'), plz: v('plz'), ort: v('ort'),
-          webseite: v('webseite'), logoText: v('logoText'), bemerkung: v('bemerkung'), pakete: pakete, patronatId: pakete.indexOf('spieler') >= 0 ? v('patronatId') : '', teamId: v('teamId'), zustimmung: f.elements.zustimmung.checked};
+          webseite: v('webseite'), logoText: v('logoText'), bemerkung: v('bemerkung'), pakete: pakete, patronatId: mitSpieler(pakete) ? v('patronatId') : '', teamId: v('teamId'), zustimmung: f.elements.zustimmung.checked};
         if (!pakete.length) return fehler('Bitte mindestens ein Sponsoring-Paket wählen', 'pakete');
         var pflicht = [['firma', 'Firma bzw. Name'], ['vorname', 'Vorname'], ['nachname', 'Nachname'], ['email', 'E-Mail'], ['telefon', 'Telefon'], ['adresse', 'Adresse'], ['plz', 'PLZ'], ['ort', 'Ort']];
         for (var i = 0; i < pflicht.length; i++) if (!d[pflicht[i][0]]) return fehler('Bitte ' + pflicht[i][1] + ' angeben', pflicht[i][0]);
@@ -175,8 +181,8 @@
     aufbauen(m.querySelector('.fcf-sp-fenster > div'), vor, vor && vor.patronatId ? 'patronat' : 'webseite');
   }
   function init() {
-    var q = (location.search + '&' + location.hash.slice(1)).match(/[?&#]patronat=([\w-]+)/), boxen = document.querySelectorAll('.fcf-sponsoring:not([data-fertig])');
-    for (var i = 0; i < boxen.length; i++) { boxen[i].setAttribute('data-fertig', '1'); aufbauen(boxen[i], {patronatId: q ? q[1] : '', paket: boxen[i].getAttribute('data-paket') || ''}, 'webseite'); }
+    var s = location.search + '&' + location.hash.slice(1), q = s.match(/[?&#]patronat=([\w-]+)/), pk = s.match(/[?&#]paket=([\w-]+)/), boxen = document.querySelectorAll('.fcf-sponsoring:not([data-fertig])');
+    for (var i = 0; i < boxen.length; i++) { boxen[i].setAttribute('data-fertig', '1'); aufbauen(boxen[i], {patronatId: q ? q[1] : '', paket: (pk && pk[1]) || boxen[i].getAttribute('data-paket') || '', scroll: !!pk}, pk ? 'prospekt' : 'webseite'); }
   }
   window.FCFSponsoring = {oeffnen: oeffnen, init: init};
   init();
