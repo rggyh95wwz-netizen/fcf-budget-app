@@ -197,6 +197,8 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .form label.w2{grid-column:span 2}.form label.full,.form p.full,.form div.full{grid-column:1/-1}
 .form input,.form select,.form textarea{color:var(--text);font-size:14px}
+#hilfeRoot [hidden]{display:none!important}.hsuche input{width:100%;box-sizing:border-box;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}.hsuche .hint{min-height:1em;padding:3px 2px 0}mark.hsm{background:#ffd54a;color:#000;border-radius:3px;padding:0 1px}
+.hnav a.hnl{display:flex;gap:8px;padding:5px 8px;border-radius:8px;color:var(--text);text-decoration:none}.hnav a.hnl:hover{background:var(--panel2)}.hnav a.hnl>span{width:20px;text-align:center;color:var(--muted)}.hnav a.hnl.b{font-weight:600}.hgt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 8px 4px}.hgh{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 4px 8px;font-weight:600}section[data-hgrp]:first-of-type .hgh{margin-top:4px}
 .hilfezweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px;line-height:1.5}
 .form .formsek{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--text);border-bottom:1px solid var(--line);padding:6px 0 3px;margin-top:4px}.form .formsek:first-child{margin-top:0}
 .form .calc{grid-column:1/-1;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13px}
@@ -1429,6 +1431,8 @@ const ICONS = {
 };
 ICONS.gutschein = ICONS.einloesen;
 ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
+ICONS.kontakte = 'M4 5h16v14H4zM9 12a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM5.8 16.5c.5-1.6 1.7-2.5 3.2-2.5s2.7.9 3.2 2.5M14.5 9.5h3.5M14.5 13h3.5';
+ICONS.sponsoringpakete = 'M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-2 0zM8 8h.01';
 /* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
@@ -3966,7 +3970,8 @@ const HILFE = [
     'Auf dem Handy ist das Menü unten, «Mehr» zeigt alles andere inkl. Hell/Dunkel und Abmelden.',
     'Rote Balken oben (nur Admins): «Club Corner Import» wenn ein Export älter als 7 Tage ist oder fehlt, und «Mails nicht verschickt» wenn Gmail eine Mail abgelehnt hat. Beide haben einen Knopf direkt zur richtigen Stelle.',
     'Das Dashboard zeigt oben unter «Für dich zu tun» alles, was du erledigen musst, mit «Prüfen ›» direkt zur Stelle.',
-    '«💬 Rückmeldung» (unten links, am Handy unter «Mehr»): Fehler und Vorschläge aller Benutzer kommen per Mail an alle Admins. Mit «Antworten» schreibst du direkt zurück.']],
+    '«💬 Rückmeldung» (unten links, am Handy unter «Mehr»): Fehler und Vorschläge aller Benutzer kommen per Mail an alle Admins. Mit «Antworten» schreibst du direkt zurück.',
+    'Hilfe: Die Themen sind gleich gruppiert wie das Menü. Das Suchfeld oben durchsucht alle Themen und markiert die Treffer gelb, Enter springt zum ersten Treffer.']],
 ];
 const HILFE_TR = [
   ['start', '👋', 'So startest du', '', 'Einmal lesen, dann kannst du alles', [
@@ -4222,7 +4227,7 @@ function ueberblickZeigen(){
   $('#dlg').style.width = 'min(900px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
 }
 const ueberblickPdf = () => pdfZeigen(ueberblickHTML(), `FCF Staff Ueberblick ${new Date().toISOString().slice(0, 10)}`);
-const ueberblickKarte = () => ueberblickDarf() ? `<div class="card" id="h-ueberblick" style="scroll-margin-top:16px;border:2px solid var(--accent)"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico('ueberblick', '📋', true)} FCF Staff auf einen Blick <small>Management Summary für den Vorstand</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="ueberblick">🔗 Link</button><button class="btn sm" data-act="ueberblickPdf">📄 PDF</button><button class="btn pri sm" data-act="ueberblick">Ansehen</button></div>
+const ueberblickKarte = () => ueberblickDarf() ? `<div class="card" id="h-ueberblick" data-hcard="ueberblick" style="scroll-margin-top:16px;border:2px solid var(--accent)"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico('ueberblick', '📋', true)} FCF Staff auf einen Blick <small>Management Summary für den Vorstand</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="ueberblick">🔗 Link</button><button class="btn sm" data-act="ueberblickPdf">📄 PDF</button><button class="btn pri sm" data-act="ueberblick">Ansehen</button></div>
   <p style="margin:0">Zwei Seiten zum Weitergeben: was die App dem Verein bringt, alle Funktionen, wer was sieht, Ablauf im Jahr und Datenschutz. Ideal für neue Vorstandsmitglieder oder als Beilage. «📄 PDF» erstellt die Datei zum Versenden.</p></div>` : '';
 /* Technische Dokumentation (docs/technik.html) für Entwickler: nur Admin. Eine Quelle für Webseite und PDF, jede section.tdoc = neue PDF-Seite */
 const technikDarf = () => src?.kind !== 'sb' || (istAdmin() && !src?.vorschau);
@@ -4233,23 +4238,66 @@ async function technikPdf(){
   const html = [...d.querySelectorAll('section.tdoc')].map((s, i) => `<div class="tdoc">${i ? '' : `<style>${css}</style>`}${s.innerHTML}</div>`).join('');
   pdfZeigen(html, `FCF Staff Technische Dokumentation ${new Date().toISOString().slice(0, 10)}`);
 }
-const technikKarte = () => technikDarf() ? `<div class="card" id="h-technik" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">🛠 Technische Dokumentation <small>für Entwickler</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="technik">🔗 Link</button><button class="btn sm" data-act="technikPdf">📄 PDF</button><a class="btn pri sm" href="docs/technik.html" target="_blank" rel="noopener" style="text-decoration:none">Öffnen ↗</a></div>
+const technikKarte = () => technikDarf() ? `<div class="card" id="h-technik" data-hcard="technik" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">🛠 Technische Dokumentation <small>für Entwickler</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="technik">🔗 Link</button><button class="btn sm" data-act="technikPdf">📄 PDF</button><a class="btn pri sm" href="docs/technik.html" target="_blank" rel="noopener" style="text-decoration:none">Öffnen ↗</a></div>
   <p style="margin:0">Vier Seiten für eine Entwicklerin oder einen Entwickler: Architekturbild, wo was läuft (GitHub Pages, Supabase, Edge Functions, Gmail, Sicherung), Secrets, Datenmodell, Datenfluss, Abläufe, Rollen in der Datenbank, nötige Zugänge, wie man ändert und testet. Enthält keine Passwörter oder Schlüssel. Wer die Doku nachführt: Datei docs/technik.html im Repo.</p></div>` : '';
+/* Hilfe nach Menügruppen: ein Thema kommt in die Gruppe seines Menüpunkts (Reihenfolge wie im Menü), Themen ohne Menüpunkt oben unter «Allgemein» */
+function hilfeGruppen(l){
+  const rest = new Set(l), out = [], nimm = th => { th.forEach(x => rest.delete(x)); return th; };
+  const allg = nimm(l.filter(x => !x[3])); if (allg.length) out.push(['Allgemein', allg]);
+  navListe().forEach(([g, items]) => { const th = nimm(items.flatMap(([v]) => l.filter(x => x[3] === v && rest.has(x)))); if (th.length) out.push([g, th]); });
+  if (rest.size) out.push(['Weitere', [...rest]]);
+  return out;
+}
+/* Suche in der Hilfe: filtert Themen (alle Wörter müssen vorkommen), markiert Treffer, Enter springt zum ersten */
+const hilfeSuchFeld = () => `<div class="hsuche"><input type="search" id="hilfeQ" placeholder="🔍 Hilfe durchsuchen" aria-label="Hilfe durchsuchen" autocomplete="off" value="${esc(ui.hilfeQ || '')}" oninput="hilfeSuche(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();hilfeErster()}"><div class="hint" id="hilfeTreffer"></div></div>`;
+const hilfeText = c => { const k = c.cloneNode(true); k.querySelectorAll('button,.btn,svg').forEach(x => x.remove()); return k.textContent.replace(/\s+/g, ' ').toLowerCase(); };
+function hilfeMark(el, w){
+  const re = new RegExp(w.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi');
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {acceptNode: t => t.parentElement.closest('button,.btn,mark,svg,style,script') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+  nodes.forEach(t => { const s = t.nodeValue; re.lastIndex = 0; if (!re.test(s)) return;
+    const f = document.createDocumentFragment(); let i = 0;
+    s.replace(re, (m, o) => { f.append(s.slice(i, o)); const mk = document.createElement('mark'); mk.className = 'hsm'; mk.textContent = m; f.append(mk); i = o + m.length; return m; });
+    f.append(s.slice(i)); t.replaceWith(f); });
+}
+function hilfeSuche(q){
+  ui.hilfeQ = q = String(q || ''); const root = $('#hilfeRoot'); if (!root) return;
+  root.querySelectorAll('mark.hsm').forEach(m => { const p = m.parentNode; m.replaceWith(m.textContent); p.normalize(); });
+  const w = q.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+  root.querySelectorAll('[data-hcard]').forEach(c => {
+    const ok = !w.length || w.every(x => (c._hs ??= hilfeText(c)).includes(x));
+    c.hidden = !ok; if (ok) n++;
+    root.querySelectorAll(`[data-hl="${c.dataset.hcard}"]`).forEach(a => a.hidden = !ok);
+    if (ok && w.length) hilfeMark(c, w);
+  });
+  root.querySelectorAll('[data-hgrp]').forEach(g => g.hidden = !g.querySelector('[data-hcard]:not([hidden]),[data-hl]:not([hidden])'));
+  const tr = $('#hilfeTreffer'); if (tr) tr.textContent = w.length ? (n ? `${n} ${n === 1 ? 'Thema' : 'Themen'} gefunden` : 'Nichts gefunden') : '';
+  const leer = $('#hilfeLeer'); if (leer) leer.hidden = !(w.length && !n);
+}
+function hilfeGeh(id){ const el = document.getElementById('h-' + id); if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+function hilfeErster(){ const c = document.querySelector('#hilfeRoot [data-hcard]:not([hidden])'); if (c) hilfeGeh(c.dataset.hcard); }
+const hilfeLeer = () => `<div class="card" id="hilfeLeer" hidden><b>Nichts gefunden.</b> Versuch ein anderes Wort, z. B. «Spesen», «Quittung» oder «Budget».</div>`;
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
-    const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v));
-    return pageTop('Hilfe', false) + `<div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${l.map(([id, ic, t]) => `<button class="btn" onclick="document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})">${ico(id, ic, true)} ${esc(t)}</button>`).join('')}</div></div>` +
-      l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
-        ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>');
+    const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v)), gr = hilfeGruppen(l);
+    const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
+        ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`;
+    return pageTop('Hilfe', false) + `<div id="hilfeRoot"><div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema, suche oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="margin-top:10px">${hilfeSuchFeld()}</div>`
+      + gr.map(([g, th]) => `<div data-hgrp><div class="hgt" style="padding-left:2px">${esc(g)}</div><div style="display:flex;flex-wrap:wrap;gap:8px">${th.map(([id, ic, t]) => `<button class="btn" data-hl="${id}" onclick="hilfeGeh('${id}')">${ico(id, ic, true)} ${esc(t)}</button>`).join('')}</div></div>`).join('') + `</div>${hilfeLeer()}`
+      + gr.map(([g, th]) => `<section data-hgrp><h3 class="hgh">${esc(g)}</h3>${th.map(karte).join('')}</section>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deinen Sportchef.</p>') + '</div>';
   }
   const l = HILFE.filter(([id, , , v]) => hilfeOk(id, v));
-  const menu = l.map(([id, ic, t]) => `<a href="#h-${id}" onclick="event.preventDefault();document.getElementById('h-${id}').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center;color:var(--muted)">${ico(id, ic, true)}</span>${esc(t)}</a>`).join('');
-  const teile = l.map(([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
-    ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`).join('');
-  return pageTop('Hilfe', false) + `<div style="display:grid;grid-template-columns:minmax(180px,230px) 1fr;gap:16px;align-items:start" class="hilfegrid">
-    <nav class="card" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto"><div class="hint" style="padding:0 8px 6px">Funktionen</div>${ueberblickDarf() ? `<a href="#h-ueberblick" onclick="event.preventDefault();document.getElementById('h-ueberblick').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:600"><span style="width:20px;text-align:center;color:var(--muted)">${ico('ueberblick', '📋', true)}</span>Auf einen Blick</a>` : ''}${menu}${technikDarf() ? `<a href="#h-technik" onclick="event.preventDefault();document.getElementById('h-technik').scrollIntoView({behavior:'smooth',block:'start'})" style="display:flex;gap:8px;padding:6px 8px;border-radius:8px;color:var(--text);text-decoration:none"><span style="width:20px;text-align:center">🛠</span>Technik (Entwickler)</a>` : ''}<div style="padding:8px 8px 2px;border-top:1px solid var(--line);margin-top:6px"><button class="btn sm" data-act="hilfePdf" style="width:100%">📄 Ganze Hilfe als PDF</button></div></nav><div>${ueberblickKarte()}${teile}${technikKarte()}
+  const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
+    ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`;
+  const gr = hilfeGruppen(l).map(([g, th]) => [g, th.map(x => [x[0], x[1], x[2], karte(x)])]);
+  if (ueberblickDarf()) { if (gr[0]?.[0] !== 'Allgemein') gr.unshift(['Allgemein', []]); gr[0][1].unshift(['ueberblick', '📋', 'Auf einen Blick', ueberblickKarte(), 1]); }
+  if (technikDarf()) { let sy = gr.find(g => g[0] === 'System'); if (!sy) gr.push(sy = ['System', []]); sy[1].push(['technik', '🛠', 'Technik (Entwickler)', technikKarte()]); }
+  const menu = gr.map(([g, it]) => `<div data-hgrp><div class="hgt">${esc(g)}</div>${it.map(([id, ic, t, , fett]) => `<a href="#h-${id}" data-hl="${id}" class="hnl${fett ? ' b' : ''}" onclick="event.preventDefault();hilfeGeh('${id}')"><span>${ico(id, ic, true)}</span>${esc(t)}</a>`).join('')}</div>`).join('');
+  const teile = gr.map(([g, it]) => `<section data-hgrp><h3 class="hgh">${esc(g)}</h3>${it.map(x => x[3]).join('')}</section>`).join('');
+  return pageTop('Hilfe', false) + `<div id="hilfeRoot" style="display:grid;grid-template-columns:minmax(190px,240px) 1fr;gap:16px;align-items:start" class="hilfegrid">
+    <nav class="card hnav" style="position:sticky;top:12px;padding:10px;align-self:start;height:auto;max-height:calc(100vh - 24px);overflow:auto">${hilfeSuchFeld()}${menu}<div style="padding:8px 8px 2px;border-top:1px solid var(--line);margin-top:6px"><button class="btn sm" data-act="hilfePdf" style="width:100%">📄 Ganze Hilfe als PDF</button></div></nav><div>${hilfeLeer()}${teile}
     ${feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen oder Ideen? Melde dich beim Admin.</p>'}</div></div>
-    <style>@media (max-width:760px){.hilfegrid{grid-template-columns:1fr!important}.hilfegrid nav{position:static!important}}</style>`;
+    <style>@media (max-width:760px){.hilfegrid{grid-template-columns:1fr!important}.hilfegrid nav{position:static!important;max-height:none!important}}</style>`;
 };
 
 /* ---------- Trainer: Mein Bereich, Mein Profil, Meine Belege ---------- */
@@ -7886,6 +7934,7 @@ function render(){
   ccStandBalken(); mailWarnung();
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
   if (ui.view === 'bewertung' && bwDarf()) bwLaden(ui.bwVorher !== 'bewertung'); ui.bwVorher = ui.view;
+  if (ui.view === 'hilfe' && ui.hilfeQ && !ui.hilfeZiel) hilfeSuche(ui.hilfeQ);
   if (ui.hilfeZiel && src && !ui.mfa && D && ui.view === 'hilfe') { const z = ui.hilfeZiel; ui.hilfeZiel = null; const el = z !== '-' && document.getElementById('h-' + z);
     if (el) setTimeout(() => { el.scrollIntoView({block: 'start'}); el.classList.add('hblink'); setTimeout(() => el.classList.remove('hblink'), 2200); }, 60); }
 }
