@@ -30,6 +30,7 @@ create policy lesen on patronate for select to authenticated using (true);
 drop policy if exists schreiben on patronate;
 create policy schreiben on patronate for all to authenticated using ((select ist_leitung()) or (select ist_sponsoring())) with check ((select ist_leitung()) or (select ist_sponsoring()));
 grant select on patronate to anon;
+grant select on patronate to service_role;   -- Edge Function anmeldung (Sponsoring-Formular: freie Spieler-Patronate)
 grant select, insert, update, delete on patronate to authenticated;
 drop trigger if exists protokoll_trg on patronate;
 create trigger protokoll_trg after insert or update or delete on patronate for each row execute function protokolliere();
