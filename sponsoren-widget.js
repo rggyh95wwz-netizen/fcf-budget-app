@@ -3,7 +3,7 @@
    <div class="fcf-sponsoren" data-team="DAMEN1" data-titel="Unsere Sponsoren"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoren-widget.js"></script>
    data-team = Team-ID in FCF Staff (leer = Vereinssponsoren, also Verträge ohne Team). data-verein="ja" zeigt zusätzlich die Vereinssponsoren.
-   data-link = Ziel für «Sponsor werden» (leer = kein Link). Logo darf ein Speicherpfad oder eine volle https-URL sein. Öffentlich sind nur Name, Webseite und Logo (Funktion sponsoren_web). */
+   data-link = Ziel für «Sponsor werden», erscheint nur solange keine Sponsoren hinterlegt sind (leer = kein Link). Logo darf ein Speicherpfad oder eine volle https-URL sein. Öffentlich sind nur Name, Webseite und Logo (Funktion sponsoren_web). */
 (function () {
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', RED = '#dc2626';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -41,7 +41,7 @@
             (s.logo ? '<img src="' + esc(bild(s.logo)) + '" alt="' + esc(s.firma) + '" loading="lazy">' : '<div class="fcf-spo-mono">' + esc(ini(s.firma)) + '</div>') +
             '</div><div class="fcf-spo-name">' + esc(s.firma) + '</div></' + tag + '>';
         }).join('') + '</div>' : '') +
-        (link ? '<a class="fcf-spo-werden" href="' + esc(link) + '">Sponsor werden</a>' : '');
+        (link && !l.length ? '<a class="fcf-spo-werden" href="' + esc(link) + '">Sponsor werden</a>' : '');
     }).catch(function () { box.style.display = 'none'; });
   }
   var boxen = document.querySelectorAll('.fcf-sponsoren:not([data-fertig])');
