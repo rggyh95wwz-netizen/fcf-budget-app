@@ -2,8 +2,10 @@
    Einbinden:
    <div class="fcf-patronate" data-team="H1" data-kontakt="sponsoring@fcf.ch" data-intro="Text über den Karten"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/patronate-widget.js"></script>
-   data-team = Team-ID in FCF Staff (z. B. DAMEN1, H1). data-kontakt: Mail für «Patronat übernehmen» (leer = kein Button). */
+   data-team = Team-ID in FCF Staff (z. B. DAMEN1, H1). data-kontakt: Mail für «Patronat übernehmen» (leer = kein Button).
+   «Patronat übernehmen» öffnet das Sponsoring-Formular (sponsoring-formular.js) mit der Person vorgewählt; der Mail-Link bleibt als Ersatz. */
 (function () {
+  var BASIS = (document.currentScript && document.currentScript.src || 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/patronate-widget.js').replace(/[^/]*$/, '');
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', RED = '#dc2626';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function ini(s) { return String(s || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
@@ -36,7 +38,7 @@
       (p.nummer ? '<div class="fcf-pat-badge">' + esc(p.nummer) + '</div>' : '') + '</div>' +
       '<div class="fcf-pat-head"><div class="fcf-pat-name">' + esc(p.name) + '</div>' + (p.position ? '<div class="fcf-pat-pos">' + esc(p.position) + '</div>' : '') + '</div>' +
       '<div class="fcf-pat-body"><div class="fcf-pat-label">Patronat</div>';
-    if (frei) h += '<div class="fcf-pat-patron" style="color:#6b7280">Noch frei</div>' + (kontakt ? '<a class="fcf-pat-cta" href="mailto:' + esc(kontakt) + '?subject=' + encodeURIComponent('Patronat für ' + p.name) + '">Patronat übernehmen</a>' : '');
+    if (frei) h += '<div class="fcf-pat-patron" style="color:#6b7280">Noch frei</div>' + (kontakt ? '<a class="fcf-pat-cta" data-patronat="' + esc(p.id) + '" href="mailto:' + esc(kontakt) + '?subject=' + encodeURIComponent('Patronat für ' + p.name) + '">Patronat übernehmen</a>' : '');
     else {
       var link = sicher(p.link), logo = p.logo ? '<img src="' + esc(bild(p.logo)) + '" alt="' + esc(p.patron) + '" loading="lazy">' : '<div class="fcf-pat-mono">' + esc(ini(p.patron)) + '</div>';
       var a = function (x) { return link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + x + '</a>' : x; };
@@ -44,11 +46,27 @@
     }
     return h + '</div></div>';
   }
+  // Klick auf «Patronat übernehmen»: Formular laden und als Fenster öffnen (klappt das nicht, geht der Mail-Link auf)
+  function formular(id, a) {
+    if (window.FCFSponsoring) return window.FCFSponsoring.oeffnen({patronatId: id, paket: 'spieler'});
+    var s = document.createElement('script'); s.src = BASIS + 'sponsoring-formular.js';
+    s.onload = function () { window.FCFSponsoring ? window.FCFSponsoring.oeffnen({patronatId: id, paket: 'spieler'}) : (location.href = a.href); };
+    s.onerror = function () { location.href = a.href; };
+    document.head.appendChild(s);
+  }
+  if (!window.__fcfPatKlick) {
+    window.__fcfPatKlick = true;
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('.fcf-pat-cta[data-patronat]');
+      if (!a || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); formular(a.getAttribute('data-patronat'), a);
+    });
+  }
   function laden(box) {
     box.setAttribute('data-fertig', '1');
     var team = box.getAttribute('data-team') || '', kontakt = box.getAttribute('data-kontakt') || '', intro = box.getAttribute('data-intro') || '';
     box.innerHTML = '<p style="color:#6b7280">Patronate werden geladen …</p>';
-    fetch(SB + '/rest/v1/patronate?select=name,nummer,position,patron,link,foto,logo&teamId=eq.' + encodeURIComponent(team) + '&order=pos.asc.nullslast,name.asc', {headers: {apikey: KEY}})
+    fetch(SB + '/rest/v1/patronate?select=id,name,nummer,position,patron,link,foto,logo&teamId=eq.' + encodeURIComponent(team) + '&order=pos.asc.nullslast,name.asc', {headers: {apikey: KEY}})
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (l) {
         box.innerHTML = (intro ? '<p style="margin:0 0 14px;color:#6b7280">' + esc(intro) + '</p>' : '') +

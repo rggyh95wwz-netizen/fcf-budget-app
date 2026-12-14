@@ -4,6 +4,8 @@
 //                                                  Bestätigung an die angegebene E-Mail, Info an alle aktiven Admins und die Geschäftsstelle.
 // POST {aktion: 'aufraeumen', token}              → täglicher Datenschutz-Lauf (nur mit Schlüssel aus dem Vault, siehe schema.sql),
 //                                                  danach Erinnerung an die Admins, wenn ein Club Corner Pflicht-Export fehlt oder älter als 7 Tage ist.
+// POST {aktion: 'sponsoring_info'}               → Sponsoring-Pakete, freie Spieler-Patronate, Teams (für sponsoring-formular.js)
+// POST {aktion: 'sponsoring', daten, dateien:{logo}, hp, ms} → Sponsoring-Anfrage als Neuanmeldung mit Rolle «sponsoring», Logo Pflicht
 // Schutz: Honeypot-Feld, Mindest-Ausfüllzeit, max. 5 Anmeldungen pro Stunde und Anschluss, 60 pro Stunde gesamt, Grössen- und Typprüfung.
 // Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt nie Daten zurück.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -162,6 +164,124 @@ async function mails(db: SupabaseClient, ein: Record<string, any>, d: Record<str
   } catch (e) { await log("anmeldung_info", admins.join(", "), b2, false, String((e as Error).message).slice(0, 300)); }
 }
 
+// ---------- Sponsoring- und Patronats-Anfragen (Formular-Widget sponsoring-formular.js auf der Vereinswebseite) ----------
+// Pakete gemäss Sponsoring-Dossier des Vereins (Januar 2024), Spieler-Patronat seit Dez. 2026 CHF 500 für Herren und Frauen. Preise und Texte nur hier ändern, Formular und App lesen sie von hier.
+export const PAKETE: { id: string; gruppe: string; label: string; preis: string; team?: boolean; spieler?: boolean }[] = [
+  { id: "platin", gruppe: "Aktive (Herren, Frauen, Senioren), Vertrag 3 Jahre", label: "Platin-Sponsor", preis: "CHF 15'000 pro Jahr" },
+  { id: "gold", gruppe: "Aktive (Herren, Frauen, Senioren), Vertrag 3 Jahre", label: "Gold-Sponsor", preis: "CHF 5'000 pro Jahr" },
+  { id: "silber", gruppe: "Aktive (Herren, Frauen, Senioren), Vertrag 3 Jahre", label: "Silber-Sponsor", preis: "CHF 3'000 pro Jahr" },
+  { id: "spieler", gruppe: "Spieler-Patronat (Herren und Frauen)", label: "Spieler-Patronat: Logo neben dem Bild einer Spielerin oder eines Spielers", preis: "CHF 500 pro Saison", spieler: true },
+  { id: "junioren", gruppe: "Nachwuchs und Teamsponsoring, Vertrag 2 Jahre", label: "Teampatronat Junior*innen (Junioren A–C, FF15/FF19)", preis: "ab CHF 2'200 einmalig", team: true },
+  { id: "kinderfussball", gruppe: "Nachwuchs und Teamsponsoring, Vertrag 2 Jahre", label: "Teampatronat Kinderfussball (G–D, FF12)", preis: "CHF 1'300–1'900 einmalig", team: true },
+  { id: "tenue", gruppe: "Nachwuchs und Teamsponsoring, Vertrag 2 Jahre", label: "Tenuesponsor Aktive, Frauen oder Senioren", preis: "ab CHF 2'600 einmalig", team: true },
+  { id: "trainingslager", gruppe: "1. Mannschaft", label: "Trainingslager", preis: "ab CHF 1'000" },
+  { id: "matchball1", gruppe: "Matchball (Nennung durch den Speaker an einem Heimspiel der 1. Mannschaft)", label: "Matchball für ein Heimspiel", preis: "CHF 150" },
+  { id: "matchballRunde", gruppe: "Matchball (Nennung durch den Speaker an einem Heimspiel der 1. Mannschaft)", label: "Matchball Hin- oder Rückrunde inkl. Cup", preis: "CHF 500" },
+  { id: "matchballSaison", gruppe: "Matchball (Nennung durch den Speaker an einem Heimspiel der 1. Mannschaft)", label: "Matchball ganze Saison", preis: "CHF 800" },
+  { id: "programmRunde", gruppe: "Matchprogramm", label: "Matchprogramm-Sponsor Hin- oder Rückrunde", preis: "CHF 700" },
+  { id: "programmSaison", gruppe: "Matchprogramm", label: "Matchprogramm-Sponsor ganze Saison", preis: "CHF 1'200" },
+  { id: "turnierSach", gruppe: "Nachwuchsturnier im Juni", label: "Sachpreis, Inserat oder Werbeauftritt", preis: "ab CHF 100" },
+  { id: "turnierName", gruppe: "Nachwuchsturnier im Juni", label: "Namensgebung des Turniers", preis: "ab CHF 3'000" },
+  { id: "screen", gruppe: "Weitere", label: "Sponsoring-Screen im FCF-Beizli", preis: "ab CHF 200" },
+  { id: "beratung", gruppe: "Weitere", label: "Anderes oder persönliche Beratung gewünscht", preis: "" },
+];
+const SPONS_DS = "Wir verwenden die Angaben nur für die Bearbeitung der Anfrage und die Sponsoring-Partnerschaft (Vertrag, Rechnung, Logo auf Webseite und Werbemitteln). Die Daten liegen auf Servern in der Schweiz (Zürich); Bestätigungsmails versenden wir über Google (Gmail). Kommt keine Partnerschaft zustande, löschen wir die Anfrage spätestens 90 Tage nach Abschluss. Auskunft und Löschung: sponsoring@fcf.ch";
+
+async function freieKarten(db: SupabaseClient) {
+  const [{ data: p }, ts] = await Promise.all([db.from("patronate").select("id,teamId,name,nummer,position,patron,sichtbar,pos").eq("sichtbar", true), teams(db)]);
+  const tn = new Map(ts.map((t) => [t.id, t.name]));
+  return (p || []).filter((x: any) => !String(x.patron || "").trim() && x.name)
+    .sort((a: any, b: any) => (a.teamId || "").localeCompare(b.teamId || "") || (a.pos ?? 999) - (b.pos ?? 999) || String(a.name).localeCompare(String(b.name)))
+    .map((x: any) => ({ id: x.id, teamId: x.teamId, team: tn.get(x.teamId) || x.teamId, name: x.name, nummer: x.nummer || "", position: x.position || "" }));
+}
+async function sponsoringInfo(db: SupabaseClient) {
+  const [ein, karten, ts] = await Promise.all([einstellungen(db), freieKarten(db), teams(db)]);
+  return { verein: ein.verein?.name || "FC Frauenfeld", pakete: PAKETE, karten, teams: ts.map((t) => ({ id: t.id, name: t.name, kategorie: t.kategorie })), datenschutz: SPONS_DS };
+}
+
+function sponsPruefen(d: Record<string, any>) {
+  const o: Record<string, any> = {};
+  for (const [k, l, n] of [["firma", "Firma bzw. Name", 120], ["vorname", "Vorname der Kontaktperson", 60], ["nachname", "Nachname der Kontaktperson", 60], ["telefon", "Telefonnummer", 30], ["adresse", "Adresse", 120], ["plz", "Postleitzahl", 10], ["ort", "Ort", 60]] as const) {
+    o[k] = txt(d[k], n); if (!o[k]) throw new Fehler(400, `Bitte ${l} angeben`, k);
+  }
+  o.email = txt(d.email, 120).toLowerCase(); if (!mailOk(o.email)) throw new Fehler(400, "Bitte eine gültige E-Mail angeben", "email");
+  o.webseite = txt(d.webseite, 200).replace(/^(?!https?:\/\/)(?=\S)/i, "https://");
+  if (o.webseite && !/^https?:\/\/[^\s"'<>]+\.[a-z]{2,}[^\s"'<>]*$/i.test(o.webseite)) throw new Fehler(400, "Webseite bitte als Adresse angeben, z. B. www.firma.ch", "webseite");
+  o.logoText = txt(d.logoText, 120);
+  const ids = Array.isArray(d.pakete) ? [...new Set(d.pakete.map((x: unknown) => String(x)))].slice(0, 8) : [];
+  const pk = PAKETE.filter((p) => ids.includes(p.id));
+  if (!pk.length) throw new Fehler(400, "Bitte mindestens ein Sponsoring-Paket wählen", "pakete");
+  o.pakete = pk.map((p) => p.id); o.paketeText = pk.map((p) => p.label + (p.preis ? ` (${p.preis})` : ""));
+  o.bemerkung = txt(d.bemerkung, 1500);
+  if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
+  o.zustimmung = new Date().toISOString();
+  return o;
+}
+
+async function sponsoringSenden(db: SupabaseClient, body: Record<string, any>, ip: string, origin: string) {
+  const seit = new Date(Date.now() - 3600_000).toISOString();
+  const [{ count: proIp }, { count: total }] = await Promise.all([
+    db.from("anmeldungen").select("id", { count: "exact", head: true }).eq("ip", ip).gte("erstellt", seit),
+    db.from("anmeldungen").select("id", { count: "exact", head: true }).gte("erstellt", seit)]);
+  if ((proIp || 0) >= 5 || (total || 0) >= 60) throw new Fehler(429, "Zu viele Anfragen in kurzer Zeit. Bitte später nochmals versuchen.");
+  const d = sponsPruefen(body.daten || {}), ts = await teams(db);
+  // Spieler-Patronat: gewählte Karte muss sichtbar und noch frei sein. Ohne Wahl schlägt der Verein eine Person vor.
+  d.patronatId = ""; d.spieler = ""; d.teamId = "";
+  if (d.pakete.includes("spieler") && body.daten?.patronatId) {
+    const k = (await freieKarten(db)).find((x) => x.id === String(body.daten.patronatId));
+    if (!k) throw new Fehler(409, "Diese Spielerin bzw. dieser Spieler hat inzwischen ein Patronat. Bitte eine andere Person wählen.", "patronatId");
+    d.patronatId = k.id; d.spieler = `${k.name}${k.nummer ? " #" + k.nummer : ""}`; d.teamId = k.teamId;
+  }
+  if (!d.teamId && PAKETE.some((p) => p.team && d.pakete.includes(p.id))) { const t = txt(body.daten?.teamId, 40); if (ts.some((x) => x.id === t)) d.teamId = t; }
+  const v = String(body.dateien?.logo || "");
+  if (!v) throw new Fehler(400, "Bitte das Logo hochladen", "f_logo");
+  const m = v.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) throw new Fehler(400, "Logo: Datei nicht lesbar (PNG, JPG oder SVG)", "f_logo");
+  if (m[2].length > 4_000_000) throw new Fehler(413, "Logo ist zu gross (max. 3 MB)", "f_logo");
+  const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+  const id = "s" + Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+  const ext = m[1].split("/")[1].replace("jpeg", "jpg"), pfad = `${id}/logo.${ext}`;
+  const { error: e1 } = await db.storage.from("anmeldungen").upload(pfad, bytes, { contentType: m[1], upsert: false });
+  if (e1) throw new Fehler(500, "Upload fehlgeschlagen, bitte nochmals versuchen");
+  const dateien = [{ typ: "logo", pfad, mime: m[1], kb: Math.round(bytes.length / 1024) }];
+  const { error } = await db.from("anmeldungen").insert({ id, rolle: "sponsoring", vorname: d.vorname, nachname: d.firma, geburtsdatum: null, teamId: d.teamId || null, email: d.email, daten: d, dateien, quelle: txt(body.quelle, 40) || "webseite", ip });
+  if (error) { await db.storage.from("anmeldungen").remove([pfad]); throw new Fehler(500, "Speichern fehlgeschlagen, bitte nochmals versuchen"); }
+  await sponsMails(db, d, id, ts.find((t) => t.id === d.teamId)?.name || "", origin).catch(() => {});
+  return { ok: true, id };
+}
+
+async function sponsMails(db: SupabaseClient, d: Record<string, any>, id: string, team: string, origin: string) {
+  const pass = Deno.env.get("SMTP_PASS"); if (!pass) return;
+  const ein = await einstellungen(db);
+  const user = Deno.env.get("SMTP_USER") || "appfcfrauenfeld@gmail.com", verein = ein.verein?.name || "FC Frauenfeld";
+  const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +(Deno.env.get("SMTP_PORT") || 465), secure: (Deno.env.get("SMTP_PORT") || "465") === "465", auth: { user, pass } });
+  const from = `"${Deno.env.get("SMTP_NAME") || verein}" <${user}>`;
+  const log = (typ: string, an: string, betreff: string, ok: boolean, fehler?: string) => db.from("mail_log").insert({ typ, an, betreff, von: "formular", ok, fehler: fehler || null, ref: id });
+  const was = d.paketeText.join(", ") + (d.spieler ? `, für ${d.spieler}` : "") + (team && !d.spieler ? `, ${team}` : "");
+  const satz = `Vielen Dank für Ihr Interesse an einem Sponsoring beim ${verein}. Wir haben Ihre Anfrage erhalten (${was}) und melden uns in den nächsten Tagen persönlich bei Ihnen.`;
+  const betreff = `Ihre Sponsoring-Anfrage beim ${verein}`;
+  try {
+    await tr.sendMail({ from, to: d.email, replyTo: "sponsoring@fcf.ch", subject: betreff,
+      text: [`Guten Tag ${d.vorname} ${d.nachname}`, "", satz, "", "Sportliche Grüsse", verein].join("\n"),
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p>Guten Tag ${esc(d.vorname)} ${esc(d.nachname)}</p><p>${esc(satz)}</p><p>Sportliche Grüsse<br>${esc(verein)}</p></div>` });
+    await log("sponsoring_bestaetigung", d.email, betreff, true);
+  } catch (e) { await log("sponsoring_bestaetigung", d.email, betreff, false, String((e as Error).message).slice(0, 300)); }
+  // Info an Admins, Geschäftsstelle und alle Personen im Team «SPONSORING» mit FCF-Staff-Login
+  const [{ data: ad }, { data: zu }] = await Promise.all([
+    db.from("benutzer").select("email,rolle,personId").eq("aktiv", true),
+    db.from("zuordnungen").select("personId").eq("teamId", "SPONSORING")]);
+  const sp = new Set((zu || []).map((z: any) => z.personId).filter(Boolean));
+  const an = [...new Set((ad || []).filter((b: any) => ["admin", "geschaeftsstelle"].includes(b.rolle) || sp.has(b.personId)).map((b: any) => String(b.email).toLowerCase()))];
+  if (!an.length) return;
+  const b2 = `Neue Sponsoring-Anfrage: ${d.firma}`, link = origin + "?v=anmeldungen";
+  try {
+    await tr.sendMail({ from, to: an.join(", "), subject: b2,
+      text: [`${d.firma}, ${d.vorname} ${d.nachname}`, was, "", `In der App unter «Neuanmeldungen»: ${link}`].join("\n"),
+      html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p><b>${esc(d.firma)}</b>, ${esc(d.vorname)} ${esc(d.nachname)}<br>${esc(was)}</p><p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">In FCF Staff öffnen</a></p></div>` });
+    await log("sponsoring_info", an.join(", "), b2, true);
+  } catch (e) { await log("sponsoring_info", an.join(", "), b2, false, String((e as Error).message).slice(0, 300)); }
+}
+
 // Täglich per pg_cron (Job «datenschutz-dateien»): Ausweis und Foto 90 Tage nach der Anmeldung löschen, bei abgelehnten nach 14 Tagen.
 // Der Aufruf braucht den Schlüssel aus dem Vault (aufraeumen_ok), sonst passiert nichts.
 async function aufraeumen(db: SupabaseClient, token: string) {
@@ -236,12 +356,13 @@ Deno.serve(async (req) => {
       return antwort(200, { verein: ein.verein?.name || "FC Frauenfeld", offen: anm.offen !== false, datenschutz: String(anm.datenschutz || ""), hinweis: String(anm.hinweis || ""), teams: ts.map((t) => ({ ...t, beitrag: beitrag(t) })), kategorien: ein.einstellungen?.kategorien || [] });
     }
     if (body.aktion === "aufraeumen") return antwort(200, await aufraeumen(db, body.token));
-    if (body.aktion !== "senden") throw new Fehler(400, "Unbekannte Aktion");
+    if (body.aktion === "sponsoring_info") return antwort(200, await sponsoringInfo(db));
+    if (body.aktion !== "senden" && body.aktion !== "sponsoring") throw new Fehler(400, "Unbekannte Aktion");
     if (body.hp || +body.ms < 3000) return antwort(200, { ok: true });   // Bot: still verwerfen
     const roh = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
     const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(roh + "|" + Deno.env.get("SUPABASE_URL")));
     const ip = [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
-    return antwort(200, await senden(db, body, ip, appBasis(req)));
+    return antwort(200, body.aktion === "sponsoring" ? await sponsoringSenden(db, body, ip, appBasis(req)) : await senden(db, body, ip, appBasis(req)));
   } catch (err) {
     const f = err instanceof Fehler ? err : new Fehler(500, "Unerwarteter Fehler, bitte später nochmals versuchen");
     if (!(err instanceof Fehler)) console.error(err);

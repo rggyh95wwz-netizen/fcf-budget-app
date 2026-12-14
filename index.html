@@ -3309,7 +3309,7 @@ const HILFE = [
   ['patronate', '🤝', 'Patronate', 'patronate', 'Spieler-Patronate für die Webseite pflegen', [
     'Unter Stammdaten → «Patronate» oben das Team wählen. Jede Karte zeigt Foto, Nummer, Name, Position und den Patron mit Logo, so wie auf der Webseite.',
     '«✎ Bearbeiten» öffnet die Karte: Name, Nummer, Position, Reihenfolge, Patron und Webseite des Patrons. Bei Foto und Logo eine Bilddatei wählen oder am Handy direkt fotografieren. Die App verkleinert die Bilder (Logos am besten als PNG mit transparentem Hintergrund).',
-    'Patron leer lassen: Die Karte zeigt auf der Webseite «Noch frei» mit dem Knopf «Patronat übernehmen» (Mail an die Adresse im Webseiten-Code, z. B. sponsoring@fcf.ch).',
+    'Patron leer lassen: Die Karte zeigt auf der Webseite «Noch frei» mit dem Knopf «Patronat übernehmen». Er öffnet das Sponsoring-Formular mit dieser Person vorgewählt (Logo ist Pflicht). Die Anfrage landet unter «Neuanmeldungen», von dort überträgt «🤝 Als Patronat übernehmen» Logo und Patron auf die Karte.',
     '«+ Karte» legt eine neue Spielerin oder einen neuen Spieler an. Bei einem Abgang das Häkchen «Auf der Webseite zeigen» entfernen, statt die Karte zu löschen. Ausgeblendete Karten sind in der App blass.',
     'Gespeichert ist sofort auch auf der Webseite sichtbar (Holdsport lädt die Karten live). Öffentlich sind nur Karten mit «Auf der Webseite zeigen».',
     'Nur Admin und Geschäftsstelle: «⧉ Code für Webseite» zeigt den Code für einen Einbettungs-Block auf der Webseite, nur nötig, wenn ein weiteres Team auf die Webseite kommt.',
@@ -3438,7 +3438,9 @@ const HILFE = [
     'Früherer Verein: Spielerinnen und Spieler geben an, ob sie schon in einem Verein im In- oder Ausland aktiv waren. Bei «Ja» braucht es letzten Verein und Land, und in der Checkliste erscheint «Transfer mit dem alten Verein geklärt». Bei «Nein» bestätigen sie das ausdrücklich (sonst drohen Bussen).',
     'Mitgliederbeitrag im Formular (nur Spielerinnen und Spieler): feste Jahresbeiträge, Junioren G CHF 300, ab Junioren F und alle Juniorinnen CHF 450, Aktive CHF 500, Senioren CHF 400. Mit gewähltem Team sieht man den genauen Betrag, sonst die Übersicht. Die Person bestätigt den Beitrag, die Anmeldung zeigt den Betrag und das Datum.',
     'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
-    '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.']],
+    '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.',
+    'Sponsoring: Firmen fragen über das Sponsoring-Formular auf der Vereinswebseite an (auch über «Patronat übernehmen» auf einer freien Spielerkarte). Die Anfrage erscheint hier mit Rolle «Sponsoring»: gewünschte Pakete mit Preis, Firma, Kontaktperson und Logo. Info-Mail an Admins, Geschäftsstelle und das Team «Sponsoring».',
+    'Bei einem Spieler-Patronat überträgt «🤝 Als Patronat übernehmen» Logo, Name und Webseite auf die Spielerkarte; das ist sofort auf der Webseite sichtbar. Checkliste Sponsoring: Kontakt, Vereinbarung, Rechnung, bezahlt, Logo auf der Webseite, Dankesmail («✉ Danke»).']],
   ['whatsapp', '💬', 'WhatsApp-Versand', 'whatsapp', 'Pro Mitglied eine WhatsApp-Nachricht (Admin und Geschäftsstelle)', [
     'Empfänger aus Sportmember (mit Handynummer der Eltern), aus dem Club-Corner-Mitgliederverzeichnis (CSV) oder aus den Personen in FCF Staff (Trainer, Funktionäre). Nach Team und Rolle filtern.',
     'Text mit Platzhaltern schreiben: {Vorname}, {Nachname}, {Team}, {Kontaktperson}. Die Vorschau zeigt den Text für den ersten Empfänger.',
@@ -5187,20 +5189,29 @@ const fi = (k, l, v, type = 'text') => `<label>${esc(l)}<input type="${type}" ${
    Erledigte und abgelehnte Anmeldungen löscht der Server 90 Tage nach Abschluss ganz (datenschutz_aufraeumen). Felder wie Club Corner «Ich bin Mitglied». */
 const ANM = (() => { const q = new URLSearchParams(location.search); return q.has('anmeldung') ? (q.get('anmeldung') || '') : null; })();
 const ANM_ROLLEN = {mitglied: 'Mitglied (Spieler/in)', funktionaer: 'Funktionär/in', trainer: 'Trainer/in'};
-const ANM_ROLLEN_ALLE = {...ANM_ROLLEN, assistent2: '2. Assistent/in', assistent: 'Assistent/in'}; /* alte Werte nur zur Anzeige */
+const ANM_ROLLEN_ALLE = {...ANM_ROLLEN, sponsoring: 'Sponsoring', assistent2: '2. Assistent/in', assistent: 'Assistent/in'}; /* alte Werte nur zur Anzeige */
+const anmSp = a => a?.rolle === 'sponsoring';   /* Sponsoring-Anfrage aus sponsoring-formular.js (Vereinswebseite) */
 const ANM_STAFF = ['funktionaer', 'trainer', 'assistent2', 'assistent'];
 const ANM_STATUS = {neu: ['Neu', 'red'], in_arbeit: ['In Arbeit', 'eins'], rueckfrage: ['Rückfrage offen', 'eins'], erledigt: ['Erledigt', 'pau'], abgelehnt: ['Abgelehnt', '']};
 const ANM_CHECK = [
-  ['geprueft', 'Angaben und Ausweis geprüft'],
-  ['cc', 'In Club Corner erfasst'],
+  ['geprueft', 'Angaben und Ausweis geprüft', a => !anmSp(a)],
+  ['cc', 'In Club Corner erfasst', a => !anmSp(a)],
   ['transfer', 'Transfer mit dem alten Verein geklärt', a => a.rolle === 'mitglied' && a.daten?.transfer === 'ja'],
   ['pass', 'Spielerpass beantragt', a => a.rolle === 'mitglied'],
   ['nds', 'In NDS-Kurs aufgenommen (J+S)', a => a.rolle === 'mitglied' && anmAlter(a.daten?.geburtsdatum || a.geburtsdatum) >= 0 && anmAlter(a.daten?.geburtsdatum || a.geburtsdatum) < 18],
-  ['team', 'Trainer bzw. Sportchef informiert'],
+  ['team', 'Trainer bzw. Sportchef informiert', a => !anmSp(a)],
   ['beitrag', 'Mitgliederbeitrag verrechnet', a => a.rolle === 'mitglied'],
   ['app', 'In FCF Staff als Person übernommen', a => ANM_STAFF.includes(a.rolle)],
-  ['willkommen', 'Begrüssungsmail gesendet'],
-  ['geloescht', 'Ausweis und Foto gelöscht'],
+  ['willkommen', 'Begrüssungsmail gesendet', a => !anmSp(a)],
+  ['geloescht', 'Ausweis und Foto gelöscht', a => !anmSp(a)],
+  /* Sponsoring */
+  ['kontakt', 'Kontakt aufgenommen, Details besprochen', anmSp],
+  ['vertrag', 'Vereinbarung bzw. Vertrag abgeschlossen', anmSp],
+  ['rechnung', 'Rechnung gestellt', anmSp],
+  ['bezahlt', 'Bezahlt', anmSp],
+  ['webseite', 'Logo auf der Webseite (Patronat übernommen)', a => anmSp(a) && (a.daten?.pakete || []).includes('spieler')],
+  ['willkommen', 'Dankesmail gesendet', anmSp],
+  ['geloescht', 'Logo-Datei der Anfrage gelöscht', anmSp],
 ];
 const ANM_DATEI = {ausweisVorne: ['Ausweis Vorderseite', true, 'Pass oder ID-Karte, gut lesbar'], ausweisHinten: ['Ausweis Rückseite', false, 'nur bei ID-Karte'], foto: ['Profilfoto', true, 'Porträt, Gesicht gut erkennbar (für Spielerpass)']};
 const ANM_DS = [
@@ -5451,9 +5462,9 @@ function anmListe(){
     ${D.einstellungen.anmeldung?.offen === false ? '<div class="notice">Das Formular ist zurzeit geschlossen (⚙ Formular).</div>' : ''}
     ${liste.length ? `<div class="tw"><table><thead><tr><th class="ns">Eingang</th><th class="ns">Name</th><th class="ns">Jahrgang</th><th class="ns">Rolle</th><th class="ns">Team</th><th class="ns">E-Mail</th><th class="ns">Checkliste</th><th class="ns">Status</th></tr></thead><tbody>
       ${liste.map(a => { const [x, y] = anmFortschritt(a), st = ANM_STATUS[a.status] || [a.status, '']; return `<tr data-anm="open" data-id="${esc(a.id)}" style="cursor:pointer">
-        <td>${esc(new Date(a.erstellt).toLocaleDateString('de-CH'))}</td><td><span><b>${esc(a.nachname)}</b> ${esc(a.vorname)}${a.daten?.ausgefuelltVon === 'eltern' ? ' <span class="hint">· Eltern</span>' : ''}</span></td><td>${esc(String(a.geburtsdatum || '').slice(0, 4))}</td>
-        <td>${esc(ANM_ROLLEN_ALLE[a.rolle] || a.rolle || '')}</td><td>${esc(a.teamId ? tname(a.teamId) : '–')}</td><td>${esc(a.email || '')}</td>
-        <td><span class="minibar"><i style="width:${y ? x / y * 100 : 0}%"></i></span>${x}/${y}</td><td><span class="tag ${st[1]}">${esc(st[0])}</span>${(a.dateien || []).length ? ' <span title="Ausweis/Foto vorhanden">🪪</span>' : ''}</td></tr>`; }).join('')}
+        <td>${esc(new Date(a.erstellt).toLocaleDateString('de-CH'))}</td><td><span><b>${esc(a.nachname)}</b> ${esc(a.vorname)}${a.daten?.ausgefuelltVon === 'eltern' ? ' <span class="hint">· Eltern</span>' : ''}</span></td><td>${anmSp(a) ? '–' : esc(String(a.geburtsdatum || '').slice(0, 4))}</td>
+        <td>${esc(ANM_ROLLEN_ALLE[a.rolle] || a.rolle || '')}${anmSp(a) && a.daten?.spieler ? ` <span class="hint">· ${esc(a.daten.spieler)}</span>` : ''}</td><td>${esc(a.teamId ? tname(a.teamId) : '–')}</td><td>${esc(a.email || '')}</td>
+        <td><span class="minibar"><i style="width:${y ? x / y * 100 : 0}%"></i></span>${x}/${y}</td><td><span class="tag ${st[1]}">${esc(st[0])}</span>${(a.dateien || []).length ? (anmSp(a) ? ' <span title="Logo vorhanden">🖼️</span>' : ' <span title="Ausweis/Foto vorhanden">🪪</span>') : ''}</td></tr>`; }).join('')}
       </tbody></table></div>` : `<p class="muted">${rows.length ? 'Keine Anmeldungen in dieser Auswahl.' : 'Noch keine Anmeldungen. Mit «📱 QR-Code & Aushang» kannst du den Link verteilen.'}</p>`}
     <p class="hint">Link zum Formular: <a href="${esc(anmLink())}" target="_blank" rel="noopener">${esc(anmLink())}</a>. Ausweis und Foto werden gelöscht, sobald du sie nicht mehr brauchst, spätestens nach 90 Tagen. Erledigte und abgelehnte Anmeldungen löscht der Server 90 Tage nach Abschluss.</p>`;
   $('#anmQ').oninput = e => { ui.anmQ = e.target.value; const p = e.target.selectionStart; anmListe(); const i = $('#anmQ'); i.focus(); i.setSelectionRange(p, p); };
@@ -5474,6 +5485,7 @@ async function anmDateienLoeschen(a, still){
 }
 function anmDetail(id){
   const a = (ui.anmRows || []).find(x => x.id === id); if (!a) return;
+  if (anmSp(a)) return anmSpDetail(a);
   anmZu(); const d = a.daten || {}, k = d.kontakt || {}, st = ANM_STATUS[a.status] || [a.status, ''];
   const zeile = (l, v) => v ? `<tr><td class="muted">${esc(l)}</td><td>${esc(v)}</td><td><button type="button" class="btn sm ghost" data-kopie="${esc(v)}" title="Kopieren">📋</button></td></tr>` : '';
   const block = (t, z) => { const h = z.join(''); return h ? `<tr><td colspan="3" class="anmblock">${t}</td></tr>${h}` : ''; };
@@ -5526,14 +5538,90 @@ function anmDetail(id){
     if (ab === 'rueckfrage' || ab === 'willkommen') return anmMail(a, ab);
   };
 }
+/* Sponsoring-Anfrage: eigene Ansicht mit Paketen, Logo und Übernahme ins Patronat */
+function anmSpDetail(a){
+  anmZu(); const d = a.daten || {}, st = ANM_STATUS[a.status] || [a.status, ''], ch = a.checkliste || {};
+  const zeile = (l, v) => v ? `<tr><td class="muted">${esc(l)}</td><td>${esc(v)}</td><td><button type="button" class="btn sm ghost" data-kopie="${esc(v)}" title="Kopieren">📋</button></td></tr>` : '';
+  const block = (t, z) => { const h = z.join(''); return h ? `<tr><td colspan="3" class="anmblock">${t}</td></tr>${h}` : ''; };
+  const spieler = (d.pakete || []).includes('spieler'), karte = d.patronatId && (ui.pt?.l || []).find(p => p.id === d.patronatId);
+  dialog(`Sponsoring: ${d.firma || a.nachname}`, `<div class="anmdetail">
+    <p class="hint" style="margin:0 0 10px"><span class="tag ${st[1]}">${esc(st[0])}</span> Eingang ${esc(new Date(a.erstellt).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}${a.quelle === 'patronat' ? ' · über «Patronat übernehmen» auf einer Spielerkarte' : ' · Formular Webseite'}</p>
+    <div class="anmcols"><div><h3>Anfrage</h3><table class="anmtab"><tbody>
+      ${block('Gewünscht', [...(d.paketeText || []).map((t, i) => zeile(i ? '' : 'Pakete', t).replace('<td class="muted"></td>', '<td></td>')), zeile('Spieler-Patronat für', d.spieler || (spieler ? 'Verein soll vorschlagen' : '')), zeile('Team', a.teamId ? tname(a.teamId) : '')])}
+      ${block('Firma und Kontaktperson', [zeile('Firma', d.firma), zeile('Name unter dem Logo', d.logoText), zeile('Vorname', d.vorname), zeile('Nachname', d.nachname), zeile('E-Mail', d.email), zeile('Telefon', d.telefon), zeile('Adresse', d.adresse), zeile('PLZ', d.plz), zeile('Ort', d.ort), zeile('Webseite', d.webseite)])}
+      ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung), zeile('Datenschutz bestätigt', d.zustimmung ? new Date(d.zustimmung).toLocaleDateString('de-CH') : '')])}
+    </tbody></table></div>
+    <div><h3>Logo</h3><div class="anmbilder" id="anmBilder">${(a.dateien || []).length ? a.dateien.map(f => `<a class="anmbild" data-pfad="${esc(f.pfad)}" target="_blank" rel="noopener" title="In voller Grösse öffnen"><span>⏳</span><small>Logo</small></a>`).join('') : `<p class="muted">${a.dateienGeloescht ? 'Gelöscht am ' + esc(new Date(a.dateienGeloescht).toLocaleDateString('de-CH')) : 'Kein Logo'}</p>`}</div>
+      ${karte?.logo ? `<p class="hint">Im Patronat von ${esc(karte.name)} gespeichert, bleibt dort auch nach dem Löschen der Anfrage.</p>` : ''}
+      <h3>Checkliste</h3><div class="anmcheckl">${anmCheckListe(a).map(([key, l]) => `<label><input type="checkbox" data-haken="${key}" ${ch[key] ? 'checked' : ''} ${key === 'geloescht' && (a.dateien || []).length ? 'disabled' : ''}><span>${esc(l)}${ch[key] ? `<small class="hint"> · ${esc(new Date(ch[key].am).toLocaleDateString('de-CH'))} ${esc(String(ch[key].von || '').split('@')[0])}</small>` : ''}</span></label>`).join('')}</div>
+      <div class="form" style="margin-top:12px"><label>Status<select name="status">${Object.entries(ANM_STATUS).map(([s2, [l]]) => `<option value="${s2}" ${a.status === s2 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="full">Notiz (intern)<textarea name="notiz" rows="2">${esc(a.notiz || '')}</textarea></label></div>
+    </div></div></div>`,
+    `<button type="button" class="btn gefahr" data-ab="loeschen" style="margin-right:auto">Anfrage löschen</button>
+     ${(a.dateien || []).length ? '<button type="button" class="btn" data-ab="dateien">🗑 Logo-Datei löschen</button>' : ''}
+     <button type="button" class="btn" data-ab="rueckfrage">✉ Rückfrage</button><button type="button" class="btn" data-ab="willkommen">✉ Danke</button>
+     ${spieler && (a.dateien || []).length && ptDarf() ? `<button type="button" class="btn" data-ab="patronat">🤝 ${ch.webseite ? 'Nochmals ins Patronat' : 'Als Patronat übernehmen'}</button>` : ''}
+     <button class="btn pri" value="cancel">Fertig</button>`);
+  const dlg = $('#dlg'); dlg.classList.add('breit'); dlg.addEventListener('close', () => dlg.classList.remove('breit'), {once: true});
+  (a.dateien || []).forEach(async f => { const el = $(`#anmBilder [data-pfad="${CSS.escape(f.pfad)}"]`); try { const u = await anmDateiUrl(f.pfad); el.href = u; el.querySelector('span').innerHTML = `<img src="${esc(u)}" alt="" style="object-fit:contain;background:#fff">`; } catch(e){ el.querySelector('span').textContent = '⚠️'; } });
+  if (d.patronatId && !ui.pt?.l) ptLaden().then(() => { if ($('#dlg').open && $('#dlgBody .anmdetail')) anmSpDetail(a); });
+  const B = $('#dlgBody'), fehler = e => toast('Nicht gespeichert: ' + e.message);
+  B.onclick = e => { const c = e.target.closest('[data-kopie]'); if (c) navigator.clipboard?.writeText(c.dataset.kopie).then(() => toast('Kopiert: ' + c.dataset.kopie), () => toast('Kopieren nicht möglich')); };
+  B.onchange = async e => {
+    const t = e.target;
+    if (t.dataset.haken) { const c = {...(a.checkliste || {})}; if (t.checked) c[t.dataset.haken] = {am: new Date().toISOString(), von: src.user}; else delete c[t.dataset.haken];
+      const vorher = a.status; await anmPatch(a, {checkliste: c}).catch(fehler); B.querySelector('[name=status]').value = a.status;
+      toast(a.status === 'erledigt' && vorher !== 'erledigt' ? 'Alles erledigt 🎉' : 'Gespeichert'); return; }
+    if (['notiz', 'status'].includes(t.name)) { await anmPatch(a, {[t.name]: t.value.trim(), ...(t.name === 'status' ? {status: t.value} : {})}).catch(fehler); toast('Gespeichert'); }
+  };
+  $('#dlgFoot').onclick = async e => {
+    const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
+    if (ab === 'dateien') { anmZu(); if (!await frage(`Logo-Datei der Anfrage löschen?${ch.webseite ? ' Das Logo im Patronat bleibt.' : ' Sie ist noch nicht im Patronat gespeichert.'}`, 'Löschen', true)) return anmSpDetail(a); await anmDateienLoeschen(a, true).catch(fehler); toast('Logo-Datei gelöscht'); return anmSpDetail(a); }
+    if (ab === 'loeschen') { anmZu(); if (!await frage(`Sponsoring-Anfrage von ${d.firma || a.nachname} endgültig löschen?`, 'Löschen', true)) return anmSpDetail(a);
+      try { if ((a.dateien || []).length) await sbStorage('DELETE', 'object/anmeldungen', JSON.stringify({prefixes: a.dateien.map(f => f.pfad)}), {'Content-Type': 'application/json'}); await sbDelete('anmeldungen', ['id'], {id: a.id}); ui.anmRows = ui.anmRows.filter(x => x !== a); src.anmOffen = ui.anmRows.filter(anmOffen).length; renderNav(); anmListe(); toast('Anfrage gelöscht'); } catch(err){ toast('Nicht gelöscht: ' + err.message); }
+      return; }
+    if (ab === 'patronat') return anmPatronat(a);
+    if (ab === 'rueckfrage' || ab === 'willkommen') return anmMail(a, ab);
+  };
+}
+/* Logo, Name und Webseite der Anfrage auf eine Spielerkarte im Patronat übertragen (Logo wird in den öffentlichen Bucket «patronate» kopiert) */
+async function anmPatronat(a){
+  const d = a.daten || {};
+  anmZu();
+  try { (ui.pt ||= {}).l = await sb('patronate?select=*&order=pos.asc.nullslast,name.asc&limit=2000'); } catch(e){ toast('Patronate nicht geladen: ' + e.message); return anmSpDetail(a); }
+  const l = ui.pt.l, frei = l.filter(p => !p.patron || p.id === d.patronatId);
+  const wahl = await new Promise(res => {
+    dialog('Als Patronat übernehmen', `<div class="form"><label class="full">Spielerkarte<select name="karte">${ptTeams().map(t => { const k = frei.filter(p => p.teamId === t); return k.length ? `<optgroup label="${esc(tname(t) || t)}">${k.map(p => `<option value="${esc(p.id)}" ${p.id === d.patronatId ? 'selected' : ''}>${esc(p.name)}${p.nummer ? ' #' + esc(p.nummer) : ''}${p.patron ? ' (Patron: ' + esc(p.patron) + ')' : ''}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label>
+      ${ff('patron', 'Patron (so steht es auf der Webseite)', d.logoText || d.firma)}${ff('link', 'Webseite des Patrons', d.webseite || '', 'url')}
+      <p class="hint full">Das Logo der Anfrage wird ins Patronat kopiert und ist sofort auf der Webseite sichtbar.</p></div>`,
+      `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Übernehmen</button>`);
+    $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); anmZu(); res(f); };
+    $('#dlg').addEventListener('close', () => res(null), {once: true});
+  });
+  if (!wahl?.karte) return anmSpDetail(a);
+  const k = l.find(p => p.id === wahl.karte); if (!k) return anmSpDetail(a);
+  if (k.patron && k.id !== d.patronatId && !await frage(`${k.name} hat schon ein Patronat (${k.patron}). Ersetzen?`, 'Ersetzen', true)) return anmSpDetail(a);
+  try {
+    const f = (a.dateien || []).find(x => x.typ === 'logo'); if (!f) throw new Error('Logo-Datei fehlt');
+    const blob = await (await fetch(await anmDateiUrl(f.pfad))).blob();
+    const logo = await ptHochladen(k, 'logo', blob);
+    await ptSpeichern({...k, patron: wahl.patron.trim() || d.firma, link: wahl.link.trim() || null, logo});
+    await anmPatch(a, {teamId: k.teamId, daten: {...d, patronatId: k.id, spieler: `${k.name}${k.nummer ? ' #' + k.nummer : ''}`}, checkliste: anmHaken(a, 'webseite')});
+    toast(`Patronat für ${k.name} übernommen, auf der Webseite sichtbar`);
+  } catch(e){ toast('Nicht übernommen: ' + e.message); }
+  anmSpDetail(a);
+}
 function anmMail(a, art){
   anmZu();
   const d = a.daten || {}, kind = d.ausgefuelltVon === 'eltern' || (d.alter ?? 99) < 18, an = kind && d.kontakt?.name ? d.kontakt.name.split(' ')[0] : a.vorname, name = `${a.vorname} ${a.nachname}`;
-  const team = a.teamId ? tname(a.teamId) : '';
-  const vorlage = art === 'willkommen'
+  const team = a.teamId ? tname(a.teamId) : '', sp = anmSp(a), verein = D.verein.name || 'FC Frauenfeld';
+  const vorlage = sp ? (art === 'willkommen'
+    ? `Guten Tag ${d.vorname} ${d.nachname}\n\nHerzlichen Dank, dass ${d.firma || 'Sie'} den ${verein} unterstützt${d.spieler ? ` und das Patronat für ${d.spieler} übernimmt` : ''}! ${(d.pakete || []).includes('spieler') ? 'Ihr Logo ist ab sofort auf unserer Webseite zu sehen.' : 'Wir freuen uns auf die Zusammenarbeit.'}\n\nDie Rechnung erhalten Sie separat. Bei Fragen antworten Sie einfach auf diese Mail.`
+    : `Guten Tag ${d.vorname} ${d.nachname}\n\nVielen Dank für Ihre Sponsoring-Anfrage. Damit wir alles vorbereiten können, brauchen wir noch:\n\n- \n\nBitte antworten Sie einfach auf diese Mail.`)
+    : art === 'willkommen'
     ? `Hallo ${an}\n\nHerzlich willkommen beim ${D.verein.name || 'FC Frauenfeld'}! ${kind ? name : 'Du'} ${kind ? 'ist' : 'bist'} jetzt als Mitglied erfasst${team ? ` (${team})` : ''}${a.ccNr ? `, Mitgliedsnummer ${a.ccNr}` : ''}.\n\n${a.rolle === 'mitglied' ? 'Der Trainer meldet sich mit den Trainingszeiten. Den Mitgliederbeitrag erhältst du separat als Rechnung.' : 'Wir melden uns mit den nächsten Schritten.'}\n\nBei Fragen antworte einfach auf diese Mail.`
     : `Hallo ${an}\n\nVielen Dank für die Anmeldung von ${name}. Damit wir sie abschliessen können, fehlt uns noch:\n\n- \n\nBitte antworte einfach auf diese Mail.`;
-  dialog(art === 'willkommen' ? 'Begrüssungsmail' : 'Rückfrage per Mail', `<div class="form"><p class="hint full" style="margin:0">An ${esc([a.email, kind ? d.kontakt?.email : ''].filter(Boolean).join(', '))}. Antworten kommen direkt zu dir.</p>
+  dialog(art === 'willkommen' ? (sp ? 'Dankesmail' : 'Begrüssungsmail') : 'Rückfrage per Mail', `<div class="form"><p class="hint full" style="margin:0">An ${esc([a.email, kind ? d.kontakt?.email : ''].filter(Boolean).join(', '))}. Antworten kommen direkt zu dir.</p>
     <label class="full">Text<textarea id="anmMailText" rows="11" style="font-size:15px">${esc(vorlage)}</textarea></label></div>`,
     `<button type="button" class="btn" data-ab="zurueck">Zurück</button><button type="button" class="btn pri" data-ab="senden">Senden</button>`);
   const ta = $('#anmMailText'); setTimeout(() => { ta.focus(); const p = vorlage.indexOf('- \n'); if (p > 0) ta.setSelectionRange(p + 2, p + 2); }, 50);
@@ -5541,11 +5629,12 @@ function anmMail(a, art){
     const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
     if (ab === 'zurueck') return anmDetail(a.id);
     const b = e.target.closest('button'); b.disabled = true; b.textContent = 'Sende …';
-    const j = await mailSenden('anmeldung', {id: a.id, art, text: ta.value, absender: pname(idx.p[src.personId]) || src.user});
+    const betreff = sp ? (art === 'willkommen' ? `Herzlichen Dank für Ihr Sponsoring beim ${verein}` : `Ihre Sponsoring-Anfrage beim ${verein}`) : undefined;
+    const j = await mailSenden('anmeldung', {id: a.id, art, text: ta.value, betreff, absender: pname(idx.p[src.personId]) || src.user});
     if (!j.ok) { b.disabled = false; b.textContent = 'Senden'; return toast(j.status === 503 ? 'Mailversand ist noch nicht eingerichtet' : 'Nicht gesendet: ' + j.error); }
     const heute = new Date().toLocaleDateString('de-CH');
     await anmPatch(a, art === 'willkommen' ? {checkliste: anmHaken(a, 'willkommen')} : {status: 'rueckfrage', notiz: [a.notiz, `Rückfrage gesendet ${heute}`].filter(Boolean).join('\n')}).catch(() => {});
-    toast(art === 'willkommen' ? 'Begrüssung gesendet' : 'Rückfrage gesendet'); anmDetail(a.id);
+    toast(art === 'willkommen' ? (sp ? 'Dankesmail gesendet' : 'Begrüssung gesendet') : 'Rückfrage gesendet'); anmDetail(a.id);
   };
 }
 async function anmPerson(a){
