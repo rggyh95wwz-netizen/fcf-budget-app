@@ -1395,6 +1395,7 @@ const ICONS = {
   zahlungslauf: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM6 10v4M18 10v4',
   auszahlung: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   abschluss: 'M5 21V4M5 4h11l-2 3.5 2 3.5H5M9 15.5l2 2 4-4',
+  sponsoren: 'M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3',
   material: 'M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9',
   ausstattung: 'M8 3 4 5.5 2.5 10l3 1.2V21h13V11.2l3-1.2L20 5.5 16 3c-.5 1.7-2 2.8-4 2.8S8.5 4.7 8 3z',
   einloesen: 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v2M14 11v2M14 16v2',
@@ -1436,14 +1437,14 @@ const NAV = [
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
   ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
-  ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen'], ['patronate', '🤝', 'Patronate'], ['mitgliederabgleich', '⇆', 'Mitglieder-Abgleich'], ['sportmember', '⇄', 'Sportmember-Teams'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
+  ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen'], ['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren'], ['mitgliederabgleich', '⇆', 'Mitglieder-Abgleich'], ['sportmember', '⇄', 'Sportmember-Teams'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand (nur lesen)'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
-const TRAINER_VIEWS = ['patronate', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['patronate', 'sponsoren', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['patronate', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['patronate', 'sponsoren', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){
@@ -1469,12 +1470,12 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich'], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp']);
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich'], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren']);
   return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
 }
 function navListeRoh(){
-  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]], ['System', [['hilfe', '?', 'Hilfe']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Meldungen', [['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']].concat(matChef() ? [['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate']]]] : []), ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
+  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoren'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]], ['System', [['hilfe', '?', 'Hilfe']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Meldungen', [['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']].concat(matChef() ? [['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
 const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Dokumente']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Dokumente']]};
@@ -3014,6 +3015,205 @@ const PT_ACTS = {
   ptEdit: id => { const p = ui.pt?.l?.find(x => x.id === id); if (p) ptDialog(p); },
   ptCode: id => ptCode(id),
 };
+/* Sponsoren: Sponsoren mit Kontakt, Verträge mit Laufzeit, Rechnungsliste pro Periode für Bexio (Rechnung selbst in Bexio). Logos öffentlich (Bucket patronate, Ordner sponsoren/). */
+const SO_RHYTHMUS = {saison: 'pro Saison (Juli–Juni)', jahr: 'pro Kalenderjahr', halbjahr: 'pro Halbjahr (Hin- / Rückrunde)', einmalig: 'einmalig'};
+const SO_RSTATUS = {offen: ['Offen', 'red'], bexio: ['In Bexio erstellt', 'eins'], bezahlt: ['Bezahlt', 'pau'], storniert: ['Storniert', '']};
+const SO_LEISTUNGEN = ['Platin-Sponsor', 'Gold-Sponsor', 'Silber-Sponsor', 'Spieler-Patronat', 'Teampatronat Junior*innen', 'Teampatronat Kinderfussball', 'Tenuesponsor', 'Trainingslager', 'Matchball', 'Matchprogramm-Sponsor', 'Nachwuchsturnier', 'Sponsoring-Screen Beizli', 'Bandenwerbung', 'Donator'];
+const soDarf = () => ptDarf();
+const soHeute = () => new Date().toISOString().slice(0, 10);
+const soDatum = d => d ? new Date(d + 'T12:00').toLocaleDateString('de-CH') : '';
+function soStatus(v){
+  const h = soHeute();
+  if (v.beginn && v.beginn > h) return ['künftig', ''];
+  if (v.ende && v.ende < h) return ['abgelaufen', ''];
+  if (v.ende && (new Date(v.ende) - new Date(h)) / 864e5 <= 90) return ['endet bald', 'eins'];
+  return ['läuft', 'pau'];
+}
+const soLaeuft = v => ['läuft', 'endet bald'].includes(soStatus(v)[0]);
+async function soLaden(){
+  const so = ui.so ||= {}; if (so.laden) return; so.laden = true;
+  try { const [s, v, r] = await Promise.all([sb('sponsoren?select=*&order=firma.asc'), sb('sponsor_vertraege?select=*&order=beginn.desc.nullslast'), sb('sponsor_rechnungen?select=*&order=erstelltAm.desc')]); Object.assign(so, {s, v, r, err: ''}); }
+  catch(e){ Object.assign(so, {s: [], v: [], r: [], err: e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message}); }
+  so.laden = false; if (ui.view === 'sponsoren') render();
+}
+const soS = id => ui.so?.s?.find(x => x.id === id);
+const soTeams = v => (v.teams || []).length ? v.teams.map(tname).join(', ') : 'Verein';
+const soJahr = v => { const b = +v.betrag || 0; return v.rhythmus === 'halbjahr' ? b * 2 : v.rhythmus === 'einmalig' ? 0 : b; };
+
+/* Perioden: Saison 2026/27 (1.7.–30.6.), Hinrunde (1.7.–31.12.), Rückrunde (1.1.–30.6.), Kalenderjahr */
+function soPerioden(){
+  const j = new Date().getFullYear(), m = new Date().getMonth() + 1, s0 = m >= 7 ? j : j - 1, l = [];
+  for (const s of [s0 + 1, s0, s0 - 1]) { const k = `${s}/${String(s + 1).slice(2)}`;
+    l.push([`S ${k}`, `Saison ${k}`, `${s}-07-01`, `${s + 1}-06-30`, 'saison'], [`H ${k}`, `Hinrunde ${k}`, `${s}-07-01`, `${s}-12-31`, 'halbjahr'], [`R ${k}`, `Rückrunde ${k}`, `${s + 1}-01-01`, `${s + 1}-06-30`, 'halbjahr']); }
+  for (const y of [j + 1, j, j - 1]) l.push([`J ${y}`, `Jahr ${y}`, `${y}-01-01`, `${y}-12-31`, 'jahr']);
+  return l;
+}
+const soPeriode = id => { const l = soPerioden(), j = new Date().getFullYear(), s0 = new Date().getMonth() >= 6 ? j : j - 1; return l.find(p => p[0] === id) || l.find(p => p[0] === `S ${s0}/${String(s0 + 1).slice(2)}`); };
+function soFaellig(pid){
+  const [id, , von, bis, art] = soPeriode(pid), so = ui.so, schon = new Set(so.r.filter(r => r.status !== 'storniert').map(r => r.vertragId + '|' + r.periode));
+  const einmalSchon = new Set(so.r.filter(r => r.status !== 'storniert').map(r => r.vertragId));
+  return so.v.filter(v => soS(v.sponsorId)?.aktiv !== false && +v.betrag > 0 && (!v.beginn || v.beginn <= bis) && (!v.ende || v.ende >= von))
+    .filter(v => v.rhythmus === 'einmalig' ? !einmalSchon.has(v.id) : v.rhythmus === art && !schon.has(v.id + '|' + id));
+}
+
+V.sponsoren = () => {
+  const so = ui.so ||= {}, top = pageTop('Sponsoren', false);
+  if (src?.kind !== 'sb') return top + '<div class="card empty">Nur mit Anmeldung.</div>';
+  if (!soDarf()) return top + '<div class="card empty">Nur für Admin, Geschäftsstelle, Sportchef und das Team «Sponsoring».</div>';
+  if (!so.s) { setTimeout(soLaden, 0); return top + '<div class="card"><p class="muted">Lade …</p></div>'; }
+  if (so.err === 'fehlt') return top + '<div class="notice warn">Sponsoren sind noch nicht eingerichtet: Der Admin muss einmal das SQL «sponsoren.sql» im Supabase SQL Editor ausführen.</div>';
+  if (so.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(so.err)}</div>`;
+  const tab = ui.soTab || 'sponsoren', q = (ui.soQ || '').toLowerCase();
+  const tabs = `<div class="seg etabs">${[['sponsoren', `Sponsoren (${so.s.length})`], ['vertraege', `Verträge (${so.v.filter(soLaeuft).length} laufend)`], ['rechnungen', 'Rechnungen']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="soTab" data-id="${k}">${l}</button>`).join('')}</div>`;
+  let html = '';
+  if (tab === 'sponsoren') {
+    const l = so.s.filter(s => !q || `${s.firma} ${s.kontakt} ${s.ort} ${s.email}`.toLowerCase().includes(q));
+    html = `<div class="card"><div class="tw"><table><thead><tr><th class="ns">Logo</th><th class="ns">Firma</th><th class="ns">Kontakt</th><th class="ns">Ort</th><th class="ns">Laufende Verträge</th><th class="ns n">CHF pro Jahr</th></tr></thead><tbody>
+      ${l.map(s => { const vs = so.v.filter(v => v.sponsorId === s.id && soLaeuft(v)); return `<tr data-act="soEdit" data-id="${esc(s.id)}" style="cursor:pointer${s.aktiv === false ? ';opacity:.5' : ''}"><td>${s.logo ? `<img src="${esc(ptBild(s.logo))}" alt="" style="height:30px;max-width:90px;object-fit:contain;background:#fff">` : ''}</td><td><b>${esc(s.firma)}</b>${s.aktiv === false ? ' <span class="hint">inaktiv</span>' : ''}</td><td>${esc(s.kontakt || '')}</td><td>${esc(s.ort || '')}</td><td>${vs.map(v => esc(v.leistung)).join(', ') || '<span class="muted">–</span>'}</td><td class="n">${chf0(vs.reduce((a, v) => a + soJahr(v), 0))}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Noch keine Sponsoren.</td></tr>'}
+      </tbody></table></div></div>`;
+  }
+  if (tab === 'vertraege') {
+    const f = ui.soVf || 'laufend', l = so.v.filter(v => f === 'alle' || (f === 'laufend' ? soLaeuft(v) : soStatus(v)[0] === f)).filter(v => !q || `${soS(v.sponsorId)?.firma} ${v.leistung} ${soTeams(v)}`.toLowerCase().includes(q));
+    html = `<div class="toolbar" style="margin-bottom:8px">${[['laufend', 'Laufend'], ['endet bald', 'Endet in 90 Tagen'], ['künftig', 'Künftig'], ['abgelaufen', 'Abgelaufen'], ['alle', 'Alle']].map(([k, t]) => `<button class="btn sm ${f === k ? 'pri' : ''}" data-act="soVf" data-id="${k}">${t}</button>`).join('')}</div>
+      <div class="card"><div class="tw"><table><thead><tr><th class="ns">Sponsor</th><th class="ns">Leistung</th><th class="ns">Team</th><th class="ns n">CHF</th><th class="ns">Rhythmus</th><th class="ns">Laufzeit</th><th class="ns">Webseite</th><th class="ns">Status</th></tr></thead><tbody>
+      ${l.map(v => { const st = soStatus(v); return `<tr data-act="soVEdit" data-id="${esc(v.id)}" style="cursor:pointer"><td><b>${esc(soS(v.sponsorId)?.firma || '?')}</b></td><td>${esc(v.leistung)}</td><td>${esc(soTeams(v))}</td><td class="n">${v.betrag != null ? chf(v.betrag) : ''}</td><td>${esc((SO_RHYTHMUS[v.rhythmus] || '').split(' (')[0])}</td><td>${esc(soDatum(v.beginn) || 'offen')} – ${esc(soDatum(v.ende) || 'unbefristet')}</td><td>${v.aufWebseite ? '✓' : ''}</td><td><span class="tag ${st[1]}">${st[0]}</span></td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">Keine Verträge in dieser Auswahl.</td></tr>'}
+      </tbody></table></div><p class="hint">Summe laufend pro Jahr: CHF ${chf0(so.v.filter(soLaeuft).reduce((a, v) => a + soJahr(v), 0))}</p></div>`;
+  }
+  if (tab === 'rechnungen') {
+    const p = soPeriode(ui.soPer), fa = soFaellig(p[0]), rs = so.r.filter(r => r.periode === p[0]);
+    html = `<div class="card"><div class="toolbar" style="flex-wrap:wrap">Periode <select data-act="soPer">${soPerioden().map(x => `<option value="${esc(x[0])}" ${x[0] === p[0] ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>
+        <span class="sp"></span>${fa.length ? `<button class="btn pri" data-act="soRechnen" data-id="${esc(p[0])}">+ ${fa.length} fällige Rechnung${fa.length > 1 ? 'en' : ''} erfassen</button>` : '<span class="hint">Keine neuen fälligen Verträge</span>'}
+        ${rs.length ? `<button class="btn" data-act="soCsv" data-id="${esc(p[0])}">📒 Liste für Bexio (CSV)</button>` : ''}</div>
+      <p class="hint">Fällig sind Verträge mit Betrag, deren Laufzeit die Periode berührt und deren Rhythmus passt (Saison, Halbjahr, Jahr; einmalige nur einmal). Die Rechnung selbst erstellst du in Bexio, hier hältst du fest, was verrechnet und bezahlt ist.</p>
+      <div class="tw"><table><thead><tr><th class="ns">Sponsor</th><th class="ns">Text</th><th class="ns n">CHF</th><th class="ns">Bexio-Nr.</th><th class="ns">Status</th><th></th></tr></thead><tbody>
+      ${rs.map(r => `<tr><td><b>${esc(soS(r.sponsorId)?.firma || '?')}</b></td><td>${esc(r.text || '')}</td><td class="n">${chf(r.betrag)}</td>
+        <td><input data-sor="bexioNr" data-id="${esc(r.id)}" value="${esc(r.bexioNr || '')}" style="width:110px" placeholder="z. B. RE-00123"></td>
+        <td><select data-sor="status" data-id="${esc(r.id)}">${Object.entries(SO_RSTATUS).map(([k, [l]]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+        <td><span class="tag ${SO_RSTATUS[r.status]?.[1] || ''}">${esc(SO_RSTATUS[r.status]?.[0] || r.status)}</span></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Für diese Periode ist noch nichts erfasst.</td></tr>'}
+      </tbody></table></div>
+      ${rs.length ? `<p class="hint">Total CHF ${chf(rs.filter(r => r.status !== 'storniert').reduce((a, r) => a + (+r.betrag || 0), 0))} · offen ${rs.filter(r => r.status === 'offen').length} · in Bexio ${rs.filter(r => r.status === 'bexio').length} · bezahlt ${rs.filter(r => r.status === 'bezahlt').length}</p>` : ''}</div>`;
+  }
+  return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap">${tabs}<span class="sp"></span>
+      ${tab !== 'rechnungen' ? `<input type="search" id="soQ" placeholder="Suchen" value="${esc(ui.soQ || '')}" style="width:170px">` : ''}<button class="btn" data-act="soNeuLaden">↻</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soCode">⧉ Code für Webseite</button>' : ''}
+      ${tab === 'vertraege' ? '<button class="btn pri" data-act="soVNeu">+ Vertrag</button>' : '<button class="btn pri" data-act="soNeu">+ Sponsor</button>'}</div>${html}`;
+};
+async function soSpeichern(tab, o){
+  const r = await sb(`${tab}?on_conflict=id`, {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=representation'}, body: JSON.stringify({...o, geaendertAm: new Date().toISOString(), geaendertVon: src.user})});
+  if (!r?.length) throw new Error('Keine Berechtigung');
+  const key = {sponsoren: 's', sponsor_vertraege: 'v', sponsor_rechnungen: 'r'}[tab], l = ui.so[key], i = l.findIndex(x => x.id === r[0].id); if (i < 0) l.push(r[0]); else l[i] = r[0];
+  return r[0];
+}
+async function soLogoHoch(s, file){
+  const blob = await ptBlob(file, 600, true), pfad = `sponsoren/${s.id}-${Date.now().toString(36)}.png`;
+  await sbStorage('POST', `object/${PT_BUCKET}/${pfad}`, blob, {'Content-Type': 'image/png', 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000'});
+  if (s.logo && s.logo.startsWith('sponsoren/')) sbStorage('DELETE', `object/${PT_BUCKET}/${s.logo}`).catch(() => {});
+  return pfad;
+}
+function soDialog(s){
+  const neu = !s.id, vs = neu ? [] : ui.so.v.filter(v => v.sponsorId === s.id);
+  dialog(neu ? 'Neuer Sponsor' : s.firma, `<div class="grid2">
+    ${ff('firma', 'Firma bzw. Name', s.firma)}${ff('logoText', 'Name auf der Webseite (falls anders)', s.logoText)}
+    ${ff('kontakt', 'Kontaktperson', s.kontakt)}${ff('email', 'E-Mail', s.email, 'email')}
+    ${ff('telefon', 'Telefon', s.telefon)}${ff('webseite', 'Webseite', s.webseite, 'url')}
+    ${ff('adresse', 'Adresse', s.adresse)}<div class="grid2" style="gap:8px">${ff('plz', 'PLZ', s.plz)}${ff('ort', 'Ort', s.ort)}</div>
+    ${ff('bexioNr', 'Kontakt-Nr. in Bexio', s.bexioNr)}<label>Logo${s.logo ? ` <img src="${esc(ptBild(s.logo))}" alt="" style="height:26px;vertical-align:middle;background:#fff">` : ''}<input type="file" name="logoDatei" accept="image/*"></label>
+    <label class="full">Notiz<textarea name="notiz" rows="2">${esc(s.notiz || '')}</textarea></label>
+    <label class="chk"><input type="checkbox" name="aktiv" ${s.aktiv !== false ? 'checked' : ''}> Aktiv (inaktive erscheinen nie auf der Webseite)</label></div>
+    ${neu ? '' : `<h3 style="margin:14px 0 6px">Verträge</h3><div class="tw"><table><tbody>${vs.map(v => { const st = soStatus(v); return `<tr><td>${esc(v.leistung)}</td><td>${esc(soTeams(v))}</td><td class="n">${v.betrag != null ? chf(v.betrag) : ''}</td><td>${esc(soDatum(v.beginn) || 'offen')} – ${esc(soDatum(v.ende) || 'unbefristet')}</td><td><span class="tag ${st[1]}">${st[0]}</span></td><td><button type="button" class="btn sm" data-sov="${esc(v.id)}">✎</button></td></tr>`; }).join('') || '<tr><td class="muted">Noch kein Vertrag.</td></tr>'}</tbody></table></div><button type="button" class="btn sm" data-sov="neu" style="margin-top:6px">+ Vertrag</button>`}`,
+    `${neu ? '' : '<button type="button" class="btn gefahr" data-sodel="1" style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Schliessen</button><button class="btn pri" value="ok">Speichern</button>`);
+  const speichern = async () => { const f = formData(); if (!f.firma.trim()) { toast('Firma fehlt'); return null; }
+    const o = {id: s.id || uid('so'), firma: f.firma.trim(), logoText: f.logoText.trim() || null, kontakt: f.kontakt.trim() || null, email: f.email.trim() || null, telefon: f.telefon.trim() || null, webseite: f.webseite.trim() || null, adresse: f.adresse.trim() || null, plz: f.plz.trim() || null, ort: f.ort.trim() || null, bexioNr: f.bexioNr.trim() || null, notiz: f.notiz.trim() || null, aktiv: f.aktiv, logo: s.logo || null, anmeldungId: s.anmeldungId || null};
+    const file = $('#dlgBody [name=logoDatei]').files[0]; if (file) o.logo = await soLogoHoch(o, file);
+    return soSpeichern('sponsoren', o); };
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const b = e.currentTarget; b.disabled = true; b.textContent = 'Speichere …';
+    try { const r = await speichern(); if (!r) { b.disabled = false; b.textContent = 'Speichern'; return; } $('#dlg').close('cancel'); toast('Gespeichert'); render(); } catch(err){ b.disabled = false; b.textContent = 'Speichern'; toast('Nicht gespeichert: ' + err.message); } };
+  $('#dlgBody').onclick = async e => { const v = e.target.closest('[data-sov]')?.dataset.sov; if (!v) return; $('#dlg').close('cancel'); soVDialog(v === 'neu' ? {sponsorId: s.id, rhythmus: 'saison', aufWebseite: true, teams: []} : ui.so.v.find(x => x.id === v)); };
+  const del = $('#dlgFoot [data-sodel]'); if (del) del.onclick = async () => { $('#dlg').close('cancel');
+    if (!await frage(`${s.firma} mit allen Verträgen und Rechnungseinträgen endgültig löschen? Besser «Aktiv» ausschalten, dann bleibt die Geschichte erhalten.`, 'Löschen', true)) return soDialog(s);
+    try { await sbDelete('sponsoren', ['id'], {id: s.id}); ui.so.s = ui.so.s.filter(x => x.id !== s.id); ui.so.v = ui.so.v.filter(x => x.sponsorId !== s.id); ui.so.r = ui.so.r.filter(x => x.sponsorId !== s.id); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
+}
+function soVDialog(v){
+  const neu = !v.id, so = ui.so, tids = D.teams.filter(t => t.aktiv !== false && !['VORSTAND', 'KOORD', 'EVENTS', 'MATERIAL', 'SPEZIAL', 'MEDIEN', 'SPONSORING', 'SCHIRI', 'MINISCHIRI'].includes(t.id)).map(t => t.id);
+  dialog(neu ? 'Neuer Vertrag' : 'Vertrag bearbeiten', `<div class="grid2">
+    <label class="full">Sponsor<select name="sponsorId">${so.s.filter(s => s.aktiv !== false || s.id === v.sponsorId).map(s => `<option value="${esc(s.id)}" ${s.id === v.sponsorId ? 'selected' : ''}>${esc(s.firma)}</option>`).join('')}</select></label>
+    <label>Leistung<input name="leistung" list="soLeist" value="${esc(v.leistung || '')}"><datalist id="soLeist">${SO_LEISTUNGEN.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+    ${ff('betrag', 'Betrag CHF (pro Rhythmus)', v.betrag, 'number')}
+    <label>Rhythmus<select name="rhythmus">${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${v.rhythmus === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="chk"><input type="checkbox" name="aufWebseite" ${v.aufWebseite !== false ? 'checked' : ''}> Logo auf der Webseite zeigen</label>
+    ${ff('beginn', 'Beginn', v.beginn, 'date')}${ff('ende', 'Ende (leer = unbefristet)', v.ende, 'date')}
+    <div class="full"><b style="font-size:13px">Teams</b> <span class="hint">keins gewählt = Vereinssponsor (Seite «Sponsoren»)</span>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${tids.map(id => `<label class="chk" style="margin:0"><input type="checkbox" data-soteam="${esc(id)}" ${(v.teams || []).includes(id) ? 'checked' : ''}> ${esc(tname(id))}</label>`).join('')}</div></div>
+    <label class="full">Notiz (z. B. Kündigungsfrist, Gegenleistung)<textarea name="notiz" rows="2">${esc(v.notiz || '')}</textarea></label></div>`,
+    `${neu ? '' : '<button type="button" class="btn gefahr" data-sovdel="1" style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), b = e.currentTarget;
+    if (!f.sponsorId) return toast('Zuerst einen Sponsor erfassen'); if (!f.leistung.trim()) return toast('Leistung fehlt');
+    if (f.beginn && f.ende && f.ende < f.beginn) return toast('Ende liegt vor dem Beginn');
+    b.disabled = true;
+    try { await soSpeichern('sponsor_vertraege', {id: v.id || uid('sv'), sponsorId: f.sponsorId, leistung: f.leistung.trim(), paket: v.paket || null, betrag: f.betrag === '' ? null : +f.betrag, rhythmus: f.rhythmus, aufWebseite: f.aufWebseite, beginn: f.beginn || null, ende: f.ende || null, notiz: f.notiz.trim() || null,
+        teams: [...$('#dlgBody').querySelectorAll('[data-soteam]:checked')].map(x => x.dataset.soteam)});
+      $('#dlg').close('cancel'); toast('Vertrag gespeichert'); render(); } catch(err){ b.disabled = false; toast('Nicht gespeichert: ' + err.message); } };
+  const del = $('#dlgFoot [data-sovdel]'); if (del) del.onclick = async () => { $('#dlg').close('cancel');
+    if (!await frage(`Vertrag «${v.leistung}» löschen? Erfasste Rechnungen bleiben ohne Vertragsbezug erhalten.`, 'Löschen', true)) return soVDialog(v);
+    try { await sbDelete('sponsor_vertraege', ['id'], {id: v.id}); ui.so.v = ui.so.v.filter(x => x.id !== v.id); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
+}
+async function soRechnen(pid){
+  const p = soPeriode(pid), fa = soFaellig(pid);
+  if (!fa.length) return toast('Nichts fällig');
+  if (!await frage(`${fa.length} Rechnung(en) für ${p[1]} erfassen, total CHF ${chf(fa.reduce((a, v) => a + (+v.betrag || 0), 0))}? Danach in Bexio erstellen.`, 'Erfassen')) return;
+  try { for (const v of fa) await soSpeichern('sponsor_rechnungen', {id: uid('sr'), vertragId: v.id, sponsorId: v.sponsorId, periode: p[0], betrag: +v.betrag, status: 'offen', text: `${v.leistung}${(v.teams || []).length ? ' ' + soTeams(v) : ''}, ${p[1]}`});
+    toast(`${fa.length} Rechnung(en) erfasst`); } catch(e){ toast('Fehler: ' + e.message); }
+  render();
+}
+function soCsv(pid){
+  const p = soPeriode(pid), rs = ui.so.r.filter(r => r.periode === p[0] && r.status !== 'storniert');
+  const rows = [['Bexio-Kontakt-Nr', 'Firma', 'Kontaktperson', 'Adresse', 'PLZ', 'Ort', 'E-Mail', 'Text', 'Betrag', 'Periode', 'Status', 'Bexio-Rechnungs-Nr', 'Referenz']]
+    .concat(rs.map(r => { const s = soS(r.sponsorId) || {}; return [s.bexioNr, s.firma, s.kontakt, s.adresse, s.plz, s.ort, s.email, r.text, (+r.betrag || 0).toFixed(2), p[1], SO_RSTATUS[r.status]?.[0], r.bexioNr, r.id]; }));
+  download(`Sponsoring_Rechnungen_${p[1].replace(/[^\w]+/g, '_')}.csv`, csv(rows), 'text/csv'); toast(`${rs.length} Zeilen exportiert`);
+}
+async function soRPatch(id, feld, wert){
+  const r = ui.so.r.find(x => x.id === id); if (!r) return;
+  try { await soSpeichern('sponsor_rechnungen', {...r, [feld]: wert || null, ...(feld === 'status' ? {status: wert} : {})}); toast('Gespeichert'); if (feld === 'status') render(); } catch(e){ toast('Nicht gespeichert: ' + e.message); }
+}
+/* Aus einer Sponsoring-Anfrage (Neuanmeldungen) einen Sponsor mit Vertragsentwürfen anlegen; Logo wird ins öffentliche Logo-Verzeichnis kopiert */
+async function soAusAnfrage(a){
+  const d = a.daten || {};
+  if (!ui.so?.s) { ui.so = {}; await soLaden(); }
+  if (ui.so.err) return toast(ui.so.err === 'fehlt' ? 'Sponsoren sind noch nicht eingerichtet' : ui.so.err);
+  const da = ui.so.s.find(s => s.anmeldungId === a.id) || ui.so.s.find(s => s.firma.trim().toLowerCase() === String(d.firma || '').trim().toLowerCase());
+  if (da) { anmZu(); toast(`${da.firma} gibt es schon`); ui.view = 'sponsoren'; ui.soTab = 'sponsoren'; render(); return soDialog(da); }
+  const s = {id: uid('so'), firma: d.firma || a.nachname, logoText: d.logoText || null, kontakt: `${d.vorname || ''} ${d.nachname || ''}`.trim() || null, email: d.email || a.email, telefon: d.telefon || null, webseite: d.webseite || null, adresse: d.adresse || null, plz: d.plz || null, ort: d.ort || null, aktiv: true, anmeldungId: a.id, notiz: d.bemerkung ? 'Anfrage: ' + d.bemerkung : null, logo: null};
+  try {
+    const f = (a.dateien || []).find(x => x.typ === 'logo');
+    if (f) s.logo = await soLogoHoch(s, await (await fetch(await anmDateiUrl(f.pfad))).blob());
+    await soSpeichern('sponsoren', s);
+    const start = soHeute();
+    for (const t of (d.paketeText || [])) { const m = t.match(/CHF ([\d']+)/), betrag = m ? +m[1].replace(/'/g, '') : null, lst = t.replace(/\s*\(.*\)$/, '').split(':')[0];
+      await soSpeichern('sponsor_vertraege', {id: uid('sv'), sponsorId: s.id, leistung: lst + (d.spieler && /Spieler/.test(lst) ? ' ' + d.spieler : ''), betrag, rhythmus: /pro Jahr/.test(t) ? 'jahr' : /einmalig|ab CHF|Heimspiel/.test(t) && !/Saison/.test(t) ? 'einmalig' : 'saison', aufWebseite: !/Spieler/.test(lst), beginn: start, ende: null, teams: a.teamId && !/Spieler/.test(lst) ? [a.teamId] : [], notiz: 'Aus Online-Anfrage, Betrag und Laufzeit prüfen'}); }
+    await anmPatch(a, {checkliste: anmHaken(a, 'sponsor')}).catch(() => {});
+    anmZu(); toast(`${s.firma} als Sponsor angelegt, Verträge prüfen`); ui.view = 'sponsoren'; ui.soTab = 'sponsoren'; render(); soDialog(s);
+  } catch(e){ toast('Nicht übernommen: ' + e.message); }
+}
+function soCode(){
+  const code = t => `<div class="fcf-sponsoren" data-team="${t}" data-titel="Unsere Sponsoren" data-link="https://www.holdsport.net/klub/fc-frauenfeld--2/sider/sponsoring"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoren-widget.js"><\/script>`;
+  dialog('Code für die Webseite', `<p class="hint" style="margin-top:0">In Holdsport einen Einbettungs-Block einfügen. data-team = Team-ID (leer = Vereinssponsoren ohne Team). Es erscheinen nur Sponsoren mit laufendem Vertrag und «Logo auf der Webseite». data-verein="ja" zeigt zusätzlich die Vereinssponsoren, data-link den Knopf «Sponsor werden».</p><textarea rows="4" style="width:100%;font-family:monospace;font-size:12px" readonly>${esc(code('DAMEN1'))}</textarea>`, '<button class="btn pri" value="cancel">OK</button>');
+}
+document.addEventListener('change', e => { const t = e.target;
+  if (t.matches?.('select[data-act=soPer]')) { ui.soPer = t.value; render(); }
+  else if (t.dataset?.sor) soRPatch(t.dataset.id, t.dataset.sor, t.value.trim());
+});
+document.addEventListener('input', e => { if (e.target.id === 'soQ') { ui.soQ = e.target.value; const p = e.target.selectionStart; render(); const i = $('#soQ'); if (i) { i.focus(); i.setSelectionRange(p, p); } } });
+const SO_ACTS = {
+  soTab: id => { ui.soTab = id; render(); },
+  soVf: id => { ui.soVf = id; render(); },
+  soNeuLaden: () => { if (ui.so) ui.so.s = null; render(); },
+  soNeu: () => soDialog({aktiv: true}),
+  soEdit: id => { const s = soS(id); if (s) soDialog(s); },
+  soVNeu: () => { if (!ui.so.s.length) return toast('Zuerst einen Sponsor erfassen'); soVDialog({sponsorId: ui.so.s[0].id, rhythmus: 'saison', aufWebseite: true, teams: []}); },
+  soVEdit: id => { const v = ui.so.v.find(x => x.id === id); if (v) soVDialog(v); },
+  soRechnen: id => soRechnen(id),
+  soCsv: id => soCsv(id),
+  soCode: () => soCode(),
+};
 /* Rückmeldung (Fehler, Vorschlag, Frage) per Mail an die Admins */
 const feedbackMoeglich = () => src?.kind === 'sb' && !src.vorschau;
 function bildVerkleinern(file, max = 1600){
@@ -3315,6 +3515,15 @@ const HILFE = [
     'Nur Admin und Geschäftsstelle: «⧉ Code für Webseite» zeigt den Code für einen Einbettungs-Block auf der Webseite, nur nötig, wenn ein weiteres Team auf die Webseite kommt.',
     'Nur Admin und Geschäftsstelle: «📁 Ordner wählen» übernimmt Karten aus einem Ordner (pro Team ein Ordner Frauen/Herren, darin pro Person ein Ordner mit spieler.md, foto und logo). Karten mit gleichem Namen werden aktualisiert.',
     'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist (unter Personen zuordnen). Der Vorstand sieht die Seite nur.']],
+  ['sponsoren', '🏢', 'Sponsoren', 'sponsoren', 'Sponsoren, Verträge und Rechnungsliste für Bexio', [
+    'Unter «Sponsoren» erfasst du jeden Sponsor mit Kontaktperson, Adresse, E-Mail, Telefon, Webseite, Logo und der Kontakt-Nr. in Bexio. Inaktive Sponsoren erscheinen nie auf der Webseite.',
+    'Verträge: Leistung (z. B. Gold-Sponsor, Matchball), Betrag, Rhythmus (pro Saison, Kalenderjahr, Halbjahr oder einmalig), Beginn und Ende sowie ein oder mehrere Teams. Ohne Team ist es ein Vereinssponsor.',
+    'Die Liste «Verträge» zeigt den Status: läuft, endet in 90 Tagen, künftig oder abgelaufen. So siehst du rechtzeitig, welche Verträge zu verlängern sind.',
+    'Rechnungen: Periode wählen (Saison, Hin- oder Rückrunde, Jahr). «+ fällige Rechnungen erfassen» legt für jeden passenden Vertrag einen Eintrag an. Die Rechnung selbst erstellst du in Bexio; «📒 Liste für Bexio» lädt die Einträge mit Adresse, Text und Betrag als CSV herunter.',
+    'Danach Bexio-Rechnungsnummer eintragen und den Status auf «In Bexio erstellt» bzw. «Bezahlt» setzen.',
+    'Webseite: Logos von Sponsoren mit laufendem Vertrag und «Logo auf der Webseite» erscheinen sofort im Sponsoren-Block der Teamseite bzw. bei den Vereinssponsoren. Kontaktdaten und Beträge sind nie öffentlich.',
+    'Sponsoring-Anfragen aus dem Formular: In «Neuanmeldungen» legt «🏢 Als Sponsor übernehmen» den Sponsor mit Logo und Vertragsentwürfen an. Betrag, Rhythmus und Laufzeit danach prüfen.',
+    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.']],
   ['material', '📦', 'Materiallager', 'material', 'Mini-Lager für Bälle, Leibchen usw.', [
     'Eingang: Einkauf mit Quittungsfoto einbuchen. Häkchen «Schenkung» für Gratismaterial: Es zählt zum Bestand, beeinflusst aber den Preis nicht.',
     'Abgabe: Material an ein Team abgeben. Die Kosten gehen ins Teambudget (z. B. Position Material), es gibt keine Auszahlung. Ist das Budget schon aufgebraucht, musst du das bestätigen.',
@@ -3548,6 +3757,11 @@ const HILFE_TR = [
     'Patron leer = auf der Webseite «Noch frei» mit Knopf «Patronat übernehmen».',
     '«+ Karte» für neue Spielerinnen und Spieler. Bei einem Abgang das Häkchen «Auf der Webseite zeigen» entfernen.',
     'Alles, was du speicherst, ist sofort auf der Webseite sichtbar. Auf der Webseite selbst musst du nichts ändern.']],
+  ['sponsoren', '🏢', 'Sponsoren', 'sponsoren', 'Für Sponsoring: Sponsoren, Verträge, Rechnungen', [
+    '«+ Sponsor»: Firma, Kontaktperson, Adresse, E-Mail, Telefon, Webseite und Logo. Im selben Fenster «+ Vertrag».',
+    'Vertrag: Leistung, Betrag, Rhythmus (Saison, Jahr, Halbjahr, einmalig), Beginn und Ende, Teams. Ohne Team = Vereinssponsor.',
+    'Logos von laufenden Verträgen mit «Logo auf der Webseite» erscheinen sofort auf der Teamseite. Abgelaufene verschwinden automatisch.',
+    'Rechnungen: Periode wählen, «+ fällige Rechnungen erfassen», dann «📒 Liste für Bexio» herunterladen und die Rechnungen in Bexio erstellen. Bexio-Nummer und Status hier nachtragen.']],
   ['personenbudget', '👤', 'Mein Budget', 'personenbudget', 'Was du verdienen kannst', [
     'Hier siehst du dein Budget für die Saison und wie es berechnet ist.']],
   ['erfassung', '✎', 'Meine Einsätze', 'erfassung', 'Trainings und Spiele', [
@@ -3606,7 +3820,8 @@ const HILFE_ZWECK = {
 "defekt": "Defekte an Material und Anlage kommen schnell und mit Foto bei der richtigen Stelle an, statt per WhatsApp verloren zu gehen.",
 "abmelden": "Fällt ein Training aus, erfährt die Anlage es sofort. So werden Platz und Licht frei, ohne Telefon und WhatsApp.",
 "defekte": "Damit keine Meldung verloren geht: Alle Defekte an einem Ort, mit Status, bis sie erledigt sind. Wer gemeldet hat, erfährt auf Wunsch, dass es erledigt ist.",
-"patronate": "Die Patronate auf der Webseite sind immer aktuell: Wer etwas ändert, macht es hier, und die Webseite zeigt es sofort, ohne Webmaster."
+"patronate": "Die Patronate auf der Webseite sind immer aktuell: Wer etwas ändert, macht es hier, und die Webseite zeigt es sofort, ohne Webmaster.",
+"sponsoren": "Alle Sponsoren und Verträge an einem Ort: Wer wie lange was bezahlt, was verrechnet ist und welche Logos auf der Webseite stehen."
 };
 const HILFE_ZWECK_TR = {
 "lohnausweis": "Den Lohnausweis brauchst du für die Steuererklärung. Hier holst du ihn selbst, ohne beim Verein nachzufragen.",
@@ -3625,7 +3840,8 @@ const HILFE_ZWECK_TR = {
 "personen": "Deine Kontakt- und Bankdaten. Ohne IBAN kann dir der Verein nichts auszahlen.",
 "abmelden": "Fällt ein Training aus, melde es hier ab. So weiss die Anlage Bescheid und Platz und Licht werden frei.",
 "defekt": "Ein kaputtes Tor, ein gerissenes Netz oder kein Licht? Mit Foto melden, und die Meldung landet sofort bei der richtigen Person.",
-"patronate": "Du pflegst die Patronate direkt hier. Was du speicherst, steht sofort auf der Webseite."
+"patronate": "Du pflegst die Patronate direkt hier. Was du speicherst, steht sofort auf der Webseite.",
+"sponsoren": "Du pflegst Sponsoren und Verträge hier. Laufende Verträge zeigen das Logo automatisch auf der Webseite."
 };
 // Hilfe zeigt nur Themen, deren Menüpunkt die Person auch hat
 const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => id === v));
@@ -5206,6 +5422,7 @@ const ANM_CHECK = [
   ['geloescht', 'Ausweis und Foto gelöscht', a => !anmSp(a)],
   /* Sponsoring */
   ['kontakt', 'Kontakt aufgenommen, Details besprochen', anmSp],
+  ['sponsor', 'In FCF Staff als Sponsor mit Vertrag erfasst', anmSp],
   ['vertrag', 'Vereinbarung bzw. Vertrag abgeschlossen', anmSp],
   ['rechnung', 'Rechnung gestellt', anmSp],
   ['bezahlt', 'Bezahlt', anmSp],
@@ -5560,6 +5777,7 @@ function anmSpDetail(a){
     `<button type="button" class="btn gefahr" data-ab="loeschen" style="margin-right:auto">Anfrage löschen</button>
      ${(a.dateien || []).length ? '<button type="button" class="btn" data-ab="dateien">🗑 Logo-Datei löschen</button>' : ''}
      <button type="button" class="btn" data-ab="rueckfrage">✉ Rückfrage</button><button type="button" class="btn" data-ab="willkommen">✉ Danke</button>
+     ${soDarf() ? `<button type="button" class="btn" data-ab="sponsor">🏢 ${ch.sponsor ? 'Sponsor öffnen' : 'Als Sponsor übernehmen'}</button>` : ''}
      ${spieler && (a.dateien || []).length && ptDarf() ? `<button type="button" class="btn" data-ab="patronat">🤝 ${ch.webseite ? 'Nochmals ins Patronat' : 'Als Patronat übernehmen'}</button>` : ''}
      <button class="btn pri" value="cancel">Fertig</button>`);
   const dlg = $('#dlg'); dlg.classList.add('breit'); dlg.addEventListener('close', () => dlg.classList.remove('breit'), {once: true});
@@ -5581,6 +5799,7 @@ function anmSpDetail(a){
       try { if ((a.dateien || []).length) await sbStorage('DELETE', 'object/anmeldungen', JSON.stringify({prefixes: a.dateien.map(f => f.pfad)}), {'Content-Type': 'application/json'}); await sbDelete('anmeldungen', ['id'], {id: a.id}); ui.anmRows = ui.anmRows.filter(x => x !== a); src.anmOffen = ui.anmRows.filter(anmOffen).length; renderNav(); anmListe(); toast('Anfrage gelöscht'); } catch(err){ toast('Nicht gelöscht: ' + err.message); }
       return; }
     if (ab === 'patronat') return anmPatronat(a);
+    if (ab === 'sponsor') return soAusAnfrage(a);
     if (ab === 'rueckfrage' || ab === 'willkommen') return anmMail(a, ab);
   };
 }
@@ -7398,6 +7617,7 @@ document.addEventListener('click', e => {
     spBeleg: () => spBelegOeffnen(id),
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(PT_ACTS).map(([k, f]) => [k, () => f(id)])),
+    ...Object.fromEntries(Object.entries(SO_ACTS).map(([k, f]) => [k, () => f(id)])),
     mailTest: async () => { toast('Testmail wird verschickt …'); const j = await mailSenden('test'); toast(j.ok ? `Testmail an ${j.an || src.user} gesendet` : 'Fehler: ' + j.error); mailLaden(); },
     ...Object.fromEntries(Object.entries(GS_ACTS).map(([k, f]) => [k, () => f(id)])),
     spDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
