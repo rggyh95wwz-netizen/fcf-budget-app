@@ -3306,6 +3306,15 @@ const HILFE = [
     'Status pro Meldung setzen: Offen, In Arbeit, Erledigt, Verworfen. «Notiz» ist nur intern sichtbar. «📷 Foto» zeigt das Foto gross.',
     'Bei «Erledigt» oder «Verworfen» fragt die App: «Soll … eine E-Mail bekommen?» Mit «✉ E-Mail senden» geht eine kurze Mail mit deiner Nachricht an die meldende Person. Später geht das noch mit «✉ Melder informieren».',
     'Ändern dürfen Admin, Geschäftsstelle, Sportchef und der Materialchef. Der Vorstand sieht die Liste nur. Trainer sehen ihre eigenen Meldungen unter «Defekt melden».']],
+  ['patronate', '🤝', 'Patronate', 'patronate', 'Spieler-Patronate für die Webseite pflegen', [
+    'Unter Stammdaten → «Patronate» oben das Team wählen. Jede Karte zeigt Foto, Nummer, Name, Position und den Patron mit Logo, so wie auf der Webseite.',
+    '«✎ Bearbeiten» öffnet die Karte: Name, Nummer, Position, Reihenfolge, Patron und Webseite des Patrons. Bei Foto und Logo eine Bilddatei wählen oder am Handy direkt fotografieren. Die App verkleinert die Bilder (Logos am besten als PNG mit transparentem Hintergrund).',
+    'Patron leer lassen: Die Karte zeigt auf der Webseite «Noch frei» mit dem Knopf «Patronat übernehmen» (Mail an die Adresse im Webseiten-Code, z. B. sponsoring@fcf.ch).',
+    '«+ Karte» legt eine neue Spielerin oder einen neuen Spieler an. Bei einem Abgang das Häkchen «Auf der Webseite zeigen» entfernen, statt die Karte zu löschen. Ausgeblendete Karten sind in der App blass.',
+    'Gespeichert ist sofort auch auf der Webseite sichtbar (Holdsport lädt die Karten live). Öffentlich sind nur Karten mit «Auf der Webseite zeigen».',
+    '«⧉ Code für Webseite» zeigt den Code für einen Einbettungs-Block auf der Webseite, z. B. für ein weiteres Team. Er muss nur einmal eingefügt werden.',
+    '«📁 Ordner wählen» übernimmt Karten aus einem Ordner (pro Team ein Ordner Frauen/Herren, darin pro Person ein Ordner mit spieler.md, foto und logo). Karten mit gleichem Namen werden aktualisiert.',
+    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist (unter Personen zuordnen). Der Vorstand sieht die Seite nur.']],
   ['material', '📦', 'Materiallager', 'material', 'Mini-Lager für Bälle, Leibchen usw.', [
     'Eingang: Einkauf mit Quittungsfoto einbuchen. Häkchen «Schenkung» für Gratismaterial: Es zählt zum Bestand, beeinflusst aber den Preis nicht.',
     'Abgabe: Material an ein Team abgeben. Die Kosten gehen ins Teambudget (z. B. Position Material), es gibt keine Auszahlung. Ist das Budget schon aufgebraucht, musst du das bestätigen.',
@@ -3530,6 +3539,13 @@ const HILFE_TR = [
     'Hier stehen alle gemeldeten Defekte. Oben «Offen», «Abgeschlossen» oder «Alle» wählen.',
     'Status setzen: Offen, In Arbeit, Erledigt oder Verworfen. In «Notiz» hältst du intern fest, was gemacht wurde.',
     'Setzt du «Erledigt» oder «Verworfen», fragt die App, ob die meldende Person eine Mail bekommen soll. Eine kurze Nachricht kannst du dazuschreiben.']],
+  ['patronate', '🤝', 'Patronate', 'patronate', 'Für Sponsoring: Patronate für die Webseite pflegen', [
+    'Im Menü unter «Sponsoring» → «Patronate» oben das Team wählen.',
+    'Bei der Karte «✎ Bearbeiten»: Patron eintragen, optional die Webseite des Patrons, und bei «Logo» das Logo wählen (am besten PNG mit transparentem Hintergrund). «Speichern».',
+    'Foto, Nummer und Position änderst du im selben Fenster. Fotos kannst du am Handy direkt aufnehmen, die App verkleinert sie.',
+    'Patron leer = auf der Webseite «Noch frei» mit Knopf «Patronat übernehmen».',
+    '«+ Karte» für neue Spielerinnen und Spieler. Bei einem Abgang das Häkchen «Auf der Webseite zeigen» entfernen.',
+    'Alles, was du speicherst, ist sofort auf der Webseite sichtbar. Auf der Webseite selbst musst du nichts ändern.']],
   ['personenbudget', '👤', 'Mein Budget', 'personenbudget', 'Was du verdienen kannst', [
     'Hier siehst du dein Budget für die Saison und wie es berechnet ist.']],
   ['erfassung', '✎', 'Meine Einsätze', 'erfassung', 'Trainings und Spiele', [
@@ -3587,7 +3603,8 @@ const HILFE_ZWECK = {
 "menue": "Tipps, wie du dich in der App schnell zurechtfindest, am Computer und am Handy.",
 "defekt": "Defekte an Material und Anlage kommen schnell und mit Foto bei der richtigen Stelle an, statt per WhatsApp verloren zu gehen.",
 "abmelden": "Fällt ein Training aus, erfährt die Anlage es sofort. So werden Platz und Licht frei, ohne Telefon und WhatsApp.",
-"defekte": "Damit keine Meldung verloren geht: Alle Defekte an einem Ort, mit Status, bis sie erledigt sind. Wer gemeldet hat, erfährt auf Wunsch, dass es erledigt ist."
+"defekte": "Damit keine Meldung verloren geht: Alle Defekte an einem Ort, mit Status, bis sie erledigt sind. Wer gemeldet hat, erfährt auf Wunsch, dass es erledigt ist.",
+"patronate": "Die Patronate auf der Webseite sind immer aktuell: Wer etwas ändert, macht es hier, und die Webseite zeigt es sofort, ohne Webmaster."
 };
 const HILFE_ZWECK_TR = {
 "lohnausweis": "Den Lohnausweis brauchst du für die Steuererklärung. Hier holst du ihn selbst, ohne beim Verein nachzufragen.",
@@ -3605,7 +3622,8 @@ const HILFE_ZWECK_TR = {
 "auszahlung": "Alle Dokumente, die dich betreffen, an einem Ort: Auszahlungsbelege, Lohnausweis, Teamspesen und Materialquittungen. Einzeln als PDF oder ein ganzes Jahr als ZIP, zum Beispiel für die Steuererklärung.",
 "personen": "Deine Kontakt- und Bankdaten. Ohne IBAN kann dir der Verein nichts auszahlen.",
 "abmelden": "Fällt ein Training aus, melde es hier ab. So weiss die Anlage Bescheid und Platz und Licht werden frei.",
-"defekt": "Ein kaputtes Tor, ein gerissenes Netz oder kein Licht? Mit Foto melden, und die Meldung landet sofort bei der richtigen Person."
+"defekt": "Ein kaputtes Tor, ein gerissenes Netz oder kein Licht? Mit Foto melden, und die Meldung landet sofort bei der richtigen Person.",
+"patronate": "Du pflegst die Patronate direkt hier. Was du speicherst, steht sofort auf der Webseite."
 };
 // Hilfe zeigt nur Themen, deren Menüpunkt die Person auch hat
 const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => id === v));
