@@ -3205,7 +3205,7 @@ V.platzplan = () => {
   if (pp.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(pp.err)}</div>`;
   const tab = PP_TABS.some(t => t[0] === ui.ppTab) ? ui.ppTab : 'tag';
   return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg etabs">${PP_TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="ppTab" data-id="${k}">${l}</button>`).join('')}</div>
-    <span class="sp"></span><button class="btn" data-act="ppNeuLaden">↻ Neu laden</button></div>` + ({tag: ppTagView, grundplan: ppGrundView, plaetze: ppPlaetzeView, garderoben: ppGardView, spiele: ppSpieleView}[tab])();
+    <span class="sp"></span><a class="btn" href="infoscreen.html${ui.ppDatum ? '?datum=' + ui.ppDatum : ''}" target="_blank" rel="noopener" title="Infoscreen 16:9 in neuem Fenster (zeigt nur bestätigte Tage)">📺 Infoscreen</a><button class="btn" data-act="ppNeuLaden">↻ Neu laden</button></div>` + ({tag: ppTagView, grundplan: ppGrundView, plaetze: ppPlaetzeView, garderoben: ppGardView, spiele: ppSpieleView}[tab])();
 };
 function ppTagView(){
   const pp = ui.pp, datum = ui.ppDatum ||= (() => { const d = new Date(); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); return ppIso(d); })();
