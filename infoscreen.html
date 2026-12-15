@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FCF Infoscreen – Platzeinteilung</title>
+<link rel="icon" href="favicon.png">
+<style>html,body{margin:0;background:#14181f;overflow:hidden}</style>
+</head>
+<body>
+<!-- Infoscreen 16:9 im Vollbild. Optionen in der Adresse: ?ansicht=wechsel|tabelle|schema&wechsel=40,15 (Sekunden Tabelle,Schema) -->
+<div class="fcf-infoscreen" data-vollbild="1"></div>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search), b = document.querySelector('.fcf-infoscreen');
+    ['ansicht', 'wechsel', 'datum'].forEach(function (k) { if (q.get(k)) b.setAttribute('data-' + k, q.get(k)); });
+  })();
+</script>
+<script src="infoscreen-widget.js"></script>
+</body>
+</html>
