@@ -2896,7 +2896,7 @@ const PT_POS = ['Tor', 'Verteidigung', 'Mittelfeld', 'Sturm', 'Staff'];
 const PT_BUCKET = 'patronate';
 const ptChef = () => spLeitung() || (!!src?.personId && D.saisons.some(s => s.zuordnungen.some(z => z.teamId === 'SPONSORING' && z.personId === src.personId)));
 const ptDarf = () => src?.kind === 'sb' && !src?.vorschau && !istVorstand() && (rolle() === 'admin' || rolle() === 'sportchef' || istGS() || ptChef());
-const ptBild = p => p ? `${sbCfg().url}/storage/v1/object/public/${PT_BUCKET}/${String(p).split('/').map(encodeURIComponent).join('/')}` : '';
+const ptBild = p => /^https:\/\//i.test(p || '') ? p : p ? `${sbCfg().url}/storage/v1/object/public/${PT_BUCKET}/${String(p).split('/').map(encodeURIComponent).join('/')}` : '';
 const ptSlug = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const ptIni = s => String(s || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 async function ptLaden(){
@@ -3168,12 +3168,12 @@ V.sponsoren = () => {
   if (so.err === 'fehlt') return top + '<div class="notice warn">Sponsoren sind noch nicht eingerichtet: Der Admin muss einmal das SQL «sponsoren.sql» im Supabase SQL Editor ausführen.</div>';
   if (so.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(so.err)}</div>`;
   const tab = ui.soTab || 'sponsoren', q = (ui.soQ || '').toLowerCase();
-  const tabs = `<div class="seg etabs">${[['sponsoren', `Sponsoren (${so.s.length})`], ['vertraege', `Verträge (${so.v.filter(soLaeuft).length} laufend)`], ['rechnungen', 'Rechnungen'], ['pakete', `Pakete${so.p ? ` (${so.p.filter(p => p.status === 'aktiv').length} aktiv)` : ''}`]].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="soTab" data-id="${k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg etabs">${[['sponsoren', `Sponsoren (${so.s.length})`], ['vertraege', `Verträge (${so.v.filter(soLaeuft).length} laufend)`], ['rechnungen', 'Rechnungen'], ['pakete', `Pakete${so.p ? ` (${so.p.filter(p => p.status === 'aktiv').length} aktiv)` : ''}`], ['startseite', 'Startseite']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="soTab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let html = '';
   if (tab === 'sponsoren') {
     const l = so.s.filter(s => !q || `${s.firma} ${s.kontakt} ${s.ort} ${s.email}`.toLowerCase().includes(q));
     html = `<div class="card"><div class="tw"><table><thead><tr><th class="ns">Logo</th><th class="ns">Firma</th><th class="ns">Kontakt</th><th class="ns">Ort</th><th class="ns">Laufende Verträge</th><th class="ns n">CHF pro Jahr</th></tr></thead><tbody>
-      ${l.map(s => { const vs = so.v.filter(v => v.sponsorId === s.id && soLaeuft(v)); return `<tr data-act="soEdit" data-id="${esc(s.id)}" style="cursor:pointer${s.aktiv === false ? ';opacity:.5' : ''}"><td>${s.logo ? `<img src="${esc(ptBild(s.logo))}" alt="" style="height:30px;max-width:90px;object-fit:contain;background:#fff">` : ''}</td><td><b>${esc(s.firma)}</b>${s.aktiv === false ? ' <span class="hint">inaktiv</span>' : ''}</td><td>${esc(s.kontakt || '')}</td><td>${esc(s.ort || '')}</td><td>${vs.map(v => esc(v.leistung)).join(', ') || '<span class="muted">–</span>'}</td><td class="n">${chf0(vs.reduce((a, v) => a + soJahr(v), 0))}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Noch keine Sponsoren.</td></tr>'}
+      ${l.map(s => { const vs = so.v.filter(v => v.sponsorId === s.id && soLaeuft(v)); return `<tr data-act="soEdit" data-id="${esc(s.id)}" style="cursor:pointer${s.aktiv === false ? ';opacity:.5' : ''}"><td>${s.logo ? `<img src="${esc(ptBild(s.logo))}" alt="" referrerpolicy="no-referrer" style="height:30px;max-width:90px;object-fit:contain;background:#fff">` : ''}</td><td><b>${esc(s.firma)}</b>${s.aktiv === false ? ' <span class="hint">inaktiv</span>' : ''}</td><td>${esc(s.kontakt || '')}</td><td>${esc(s.ort || '')}</td><td>${vs.map(v => esc(v.leistung)).join(', ') || '<span class="muted">–</span>'}</td><td class="n">${chf0(vs.reduce((a, v) => a + soJahr(v), 0))}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">Noch keine Sponsoren.</td></tr>'}
       </tbody></table></div></div>`;
   }
   if (tab === 'vertraege') {
@@ -3198,8 +3198,9 @@ V.sponsoren = () => {
       ${rs.length ? `<p class="hint">Total CHF ${chf(rs.filter(r => r.status !== 'storniert').reduce((a, r) => a + (+r.betrag || 0), 0))} · offen ${rs.filter(r => r.status === 'offen').length} · in Bexio ${rs.filter(r => r.status === 'bexio').length} · bezahlt ${rs.filter(r => r.status === 'bezahlt').length}</p>` : ''}</div>`;
   }
   if (tab === 'pakete') html = pkListe();
+  if (tab === 'startseite') html = soStartListe();
   return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap">${tabs}<span class="sp"></span>
-      ${!['rechnungen', 'pakete'].includes(tab) ? `<input type="search" id="soQ" placeholder="Suchen" value="${esc(ui.soQ || '')}" style="width:170px">` : ''}<button class="btn" data-act="soNeuLaden">↻</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soCode">⧉ Code für Webseite</button>' : ''}
+      ${!['rechnungen', 'pakete', 'startseite'].includes(tab) ? `<input type="search" id="soQ" placeholder="Suchen" value="${esc(ui.soQ || '')}" style="width:170px">` : ''}<button class="btn" data-act="soNeuLaden">↻</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soCode">⧉ Code für Webseite</button>' : ''}
       ${tab === 'vertraege' ? '<button class="btn pri" data-act="soVNeu">+ Vertrag</button>' : tab === 'pakete' ? (so.p ? '<button class="btn pri" data-act="pkNeu">+ Paket</button>' : '') : '<button class="btn pri" data-act="soNeu">+ Sponsor</button>'}</div>${html}`;
 };
 /* Sponsoring-Pakete: Paket mit Optionen (Betrag, Verwendung, unbegrenzt oder Anzahl), Bildern und WhatsApp-Bild. Öffentlich: Prospekt sponsoring.html und Formular (Funktion sponsor_pakete_web). */
@@ -3453,6 +3454,59 @@ document.addEventListener('change', e => { const t = e.target;
   else if (t.dataset?.sor) soRPatch(t.dataset.id, t.dataset.sor, t.value.trim());
 });
 document.addEventListener('input', e => { if (e.target.id === 'soQ') { ui.soQ = e.target.value; const p = e.target.selectionStart; render(); const i = $('#soQ'); if (i) { i.focus(); i.setSelectionRange(p, p); } } });
+/* Startseite: Stufe pro Sponsor (Hauptsponsor, Goldpartner, Partner), leer = automatisch aus dem laufenden Vertrag (Platin, Gold, Silber), und Reihenfolge.
+   Öffentlich über sponsoren_start() und das Widget sponsoren-widget.js mit data-ansicht="start". Sponsor ohne jeden Vertrag erscheint nur mit gesetzter Stufe. */
+const SO_STUFEN = {haupt: 'Hauptsponsor', gold: 'Goldpartner', partner: 'Partner', aus: 'nicht auf Startseite'};
+const SO_STUFE_ORD = ['haupt', 'gold', 'partner', 'aus'];
+const soLaufendWeb = s => ui.so.v.filter(v => v.sponsorId === s.id && v.aufWebseite && soLaeuft(v));
+function soAutoStufe(s){
+  const r = Math.max(0, ...soLaufendWeb(s).map(v => v.paket === 'platin' || /^platin/i.test(v.leistung) ? 3 : v.paket === 'gold' || /^gold/i.test(v.leistung) ? 2 : v.paket === 'silber' || /^silber/i.test(v.leistung) ? 1 : 0));
+  return ['aus', 'partner', 'gold', 'haupt'][r];
+}
+const soStartMoeglich = s => s.aktiv !== false && (soLaufendWeb(s).length > 0 || !ui.so.v.some(v => v.sponsorId === s.id));
+const soStufe = s => soStartMoeglich(s) ? s.startStufe || soAutoStufe(s) : 'aus';
+const soStartSort = l => l.slice().sort((a, b) => (a.startPos ?? 999) - (b.startPos ?? 999) || String(a.firma).localeCompare(String(b.firma), 'de'));
+function soStartListe(){
+  const so = ui.so, gr = SO_STUFE_ORD.map(k => [k, soStartSort(so.s.filter(s => soStufe(s) === k))]);
+  const zeile = (s, i, n) => { const vs = soLaufendWeb(s), auto = soAutoStufe(s), ok = soStartMoeglich(s);
+    return `<tr${ok ? '' : ' style="opacity:.55"'}><td style="white-space:nowrap">${soStufe(s) !== 'aus' ? `<button class="btn sm" data-act="soStartPos" data-id="${esc(s.id)}|-1" ${i ? '' : 'disabled'} title="nach vorne">↑</button><button class="btn sm" data-act="soStartPos" data-id="${esc(s.id)}|1" ${i < n - 1 ? '' : 'disabled'} title="nach hinten">↓</button>` : ''}</td>
+      <td>${s.logo ? `<img src="${esc(ptBild(s.logo))}" alt="" referrerpolicy="no-referrer" style="height:30px;max-width:90px;object-fit:contain;background:#fff">` : ''}</td>
+      <td><a data-act="soEdit" data-id="${esc(s.id)}" style="cursor:pointer"><b>${esc(s.firma)}</b></a></td>
+      <td>${vs.length ? esc(vs.map(v => v.leistung + (v.ende ? ` · bis ${soDatum(v.ende)}` : '')).join(', ')) : ok ? '<span class="hint">ohne Vertrag</span>' : s.aktiv === false ? '<span class="hint">inaktiv</span>' : '<span class="hint">kein laufender Vertrag mit Logo auf der Webseite</span>'}</td>
+      <td>${ok ? `<select data-sostufe="${esc(s.id)}"><option value="">automatisch (${esc(SO_STUFEN[auto])})</option>${SO_STUFE_ORD.map(k => `<option value="${k}" ${s.startStufe === k ? 'selected' : ''}>${esc(SO_STUFEN[k])}</option>`).join('')}</select>` : ''}</td></tr>`; };
+  return `<div class="card"><div class="toolbar" style="flex-wrap:wrap;margin-bottom:6px"><b>Sponsoren auf der Startseite</b><span class="sp"></span><button class="btn" data-act="soStartVorschau">👁 Vorschau</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soStartCode">⧉ Code</button>' : ''}</div>
+    <p class="hint" style="margin-top:0">Hauptsponsoren erscheinen gross, Goldpartner mittel, Partner als Band, das bei vielen Logos langsam durchläuft. «automatisch» nimmt die Stufe aus dem laufenden Vertrag (Platin → Hauptsponsor, Gold → Goldpartner, Silber → Partner). Ein Sponsor ohne Vertrag (z. B. Donatoren) erscheint, sobald du eine Stufe wählst. Abgelaufene Verträge verschwinden von selbst. Mit ↑ ↓ legst du die Reihenfolge fest.</p>
+    <div class="tw"><table><thead><tr><th class="ns" style="width:76px"></th><th class="ns">Logo</th><th class="ns">Sponsor</th><th class="ns">Laufender Vertrag</th><th class="ns">Stufe auf der Startseite</th></tr></thead>
+    ${gr.map(([k, l]) => `<tbody><tr><td colspan="5" style="background:var(--panel2);font-weight:700">${esc(k === 'aus' ? 'Nicht auf der Startseite' : SO_STUFEN[k])} <span class="hint">(${l.length})</span></td></tr>${l.map((s, i) => zeile(s, i, k === 'aus' ? 0 : l.length)).join('') || '<tr><td colspan="5" class="muted">keine</td></tr>'}</tbody>`).join('')}</table></div></div>`;
+}
+async function soPatch(id, o){
+  const r = await sb(`sponsoren?id=eq.${encodeURIComponent(id)}`, {method: 'PATCH', headers: {Prefer: 'return=representation'}, body: JSON.stringify({...o, geaendertAm: new Date().toISOString(), geaendertVon: src.user})});
+  if (!r?.length) throw new Error('Keine Berechtigung');
+  const l = ui.so.s, i = l.findIndex(x => x.id === id); if (i >= 0) l[i] = r[0]; return r[0];
+}
+async function soStufeSetzen(id, v){
+  const s = soS(id); if (!s) return;
+  const st = v || null, neu = st || soAutoStufe(s), pos = soStartSort(ui.so.s.filter(x => x.id !== id && soStufe(x) === neu)).reduce((m, x) => Math.max(m, x.startPos || 0), 0) + 1;
+  try { await soPatch(id, {startStufe: st, startPos: pos}); toast(`${s.firma}: ${SO_STUFEN[soStufe(soS(id))]}`); } catch(e){ toast('Nicht gespeichert: ' + e.message); }
+  render();
+}
+async function soStartPos(id, dir){
+  const s = soS(id), l = soStartSort(ui.so.s.filter(x => soStufe(x) === soStufe(s))), i = l.indexOf(s), j = i + dir;
+  if (!s || j < 0 || j >= l.length) return;
+  [l[i], l[j]] = [l[j], l[i]];
+  try { for (const [k, x] of l.entries()) if (x.startPos !== k + 1) await soPatch(x.id, {startPos: k + 1}); } catch(e){ toast('Nicht gespeichert: ' + e.message); }
+  render();
+}
+const SO_START_CODE = '<div class="fcf-sponsoren" data-ansicht="start" data-link="https://www.holdsport.net/klub/fc-frauenfeld--2/sider/sponsoring"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoren-widget.js"><\/script>';
+function soStartVorschau(){
+  dialog('Vorschau Startseite', '<div style="background:#fff;color:#111;padding:16px;border-radius:8px"><div class="fcf-sponsoren" data-ansicht="start" data-link="#"></div></div><p class="hint">So erscheinen die Sponsoren auf der Startseite der Webseite. Änderungen sind sofort live.</p>', '<button class="btn pri" value="cancel">Schliessen</button>');
+  $('#dlg').style.width = 'min(1000px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
+  const sc = document.createElement('script'); sc.src = 'sponsoren-widget.js?v=' + Date.now(); document.body.appendChild(sc);
+}
+function soStartCode(){
+  dialog('Code für die Startseite', `<p class="hint" style="margin-top:0">In Holdsport auf der Startseite einen Einbettungs-Block einfügen und diesen Code einsetzen. Die Logos kommen live aus diesem Tab.</p><textarea readonly rows="4" style="width:100%;font-family:monospace;font-size:12px" onfocus="this.select()">${esc(SO_START_CODE)}</textarea>`, '<button class="btn pri" value="cancel">Schliessen</button>');
+}
+document.addEventListener('change', e => { const t = e.target; if (t.dataset?.sostufe) soStufeSetzen(t.dataset.sostufe, t.value); });
 const SO_ACTS = {
   soTab: id => { ui.soTab = id; render(); },
   soVf: id => { ui.soVf = id; render(); },
@@ -3464,6 +3518,9 @@ const SO_ACTS = {
   soRechnen: id => soRechnen(id),
   soCsv: id => soCsv(id),
   soCode: () => soCode(),
+  soStartPos: x => { const [id, d] = String(x).split('|'); soStartPos(id, +d); },
+  soStartVorschau: () => soStartVorschau(),
+  soStartCode: () => soStartCode(),
   pkF: id => { ui.pkF = id; render(); },
   pkNeu: () => pkDialog({status: 'entwurf', rhythmus: 'einmalig', optionen: [{unbegrenzt: true}], teams: []}),
   pkEdit: id => { const p = ui.so.p.find(x => x.id === id); if (p) pkDialog(p); },
@@ -3780,7 +3837,8 @@ const HILFE = [
     'Webseite: Logos von Sponsoren mit laufendem Vertrag und «Logo auf der Webseite» erscheinen sofort im Sponsoren-Block der Teamseite bzw. bei den Vereinssponsoren. Kontaktdaten und Beträge sind nie öffentlich.',
     'Sponsoring-Anfragen aus dem Formular: In «Neuanmeldungen» legt «🏢 Als Sponsor übernehmen» den Sponsor mit Logo und Vertragsentwürfen an. Betrag, Rhythmus und Laufzeit danach prüfen.',
     'Sponsoring-Pakete (Prospekt, WhatsApp-Post, Buchung über die Webseite): siehe Abschnitt «Sponsoring-Pakete».',
-    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.']],
+    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.',
+    'Tab «Startseite»: legt fest, welche Sponsoren oben auf der Startseite der Webseite stehen. Hauptsponsor (gross), Goldpartner (mittel) oder Partner (Band). «automatisch» nimmt die Stufe aus dem laufenden Vertrag (Platin, Gold, Silber). Sponsoren ohne Vertrag wie die Donatoren erscheinen, sobald du eine Stufe wählst. ↑ ↓ ändert die Reihenfolge, «👁 Vorschau» zeigt das Ergebnis.']],
   ['sponsoringpakete', '📦', 'Sponsoring-Pakete', 'sponsoren', 'Pakete erfassen, als WhatsApp-Post teilen, über die Webseite buchen lassen', [
     'Unter Sponsoren › «Pakete» pflegst du alle Sponsoring-Angebote des Vereins an einem Ort. Aktive Pakete erscheinen automatisch an drei Stellen: im Sponsoring-Prospekt zum Durchblättern, auf der Webseite-Seite «Sponsoring» und im Formular «Sponsor werden».',
     'img:hilfe/pakete_1_liste.png|Die Liste: pro Paket die Optionen mit Preis. Bei begrenzten Optionen steht «1 frei» oder durchgestrichen «vergeben».',
