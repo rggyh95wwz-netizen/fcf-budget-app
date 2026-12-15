@@ -454,6 +454,27 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   .beleg{margin:0;page-break-after:always;box-shadow:none}
   .printlist{page-break-after:always}
 }
+/* Platzplanung */
+.ppgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr);gap:12px;align-items:start}
+@media (max-width:1100px){.ppgrid{grid-template-columns:1fr}}
+.ppplan{display:block;margin:0 auto}
+.ppspiele{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+tr.ppwarn td{background:rgba(230,160,0,.10)}
+.ppw{color:#b26a00;font-size:12px;font-weight:600}
+.pptag.ok{background:#2f8a4a;color:#fff}.pptag.warn{background:#e6a000;color:#1c2230}
+.ppzelle{min-width:120px;vertical-align:top}
+.ppchip{display:inline-flex;align-items:center;gap:4px;margin:2px;padding:2px 4px 2px 8px;border-radius:12px;font-size:12px;font-weight:600;color:#fff;background:#4a5568}
+.ppchip button{border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:50%;width:18px;height:18px;line-height:16px;padding:0;cursor:pointer;font-size:12px}
+.ppchip.pp-frauen{background:#c8102e}.ppchip.pp-herren{background:#1f4e8c}.ppchip.pp-kinder{background:#2f8a4a}
+.ppadd{font-size:12px;max-width:100%;margin-top:2px}
+.ppbar{height:6px;border-radius:3px;background:var(--line,#ddd);overflow:hidden;margin-top:3px}.ppbar i{display:block;height:100%;background:#c8102e}
+table.ppgp{table-layout:fixed;min-width:980px}.ppgp th:first-child{width:96px}.ppgp td{vertical-align:top;white-space:normal!important;overflow:hidden}.ppgp .ppchip{white-space:nowrap}.ppgp .ppadd{width:100%}
+.ppfg td{text-align:center;padding:3px!important}
+.ppst{display:inline-block;min-width:54px;padding:3px 6px;border-radius:6px;border:0;font-size:12px;font-weight:700;cursor:pointer;color:#fff}
+button.ppst:disabled{cursor:default;opacity:.85}
+.ppst.st-voll{background:#2f8a4a}.ppst.st-eins{background:#1f4e8c}.ppst.st-leicht{background:#e6a000;color:#1c2230}.ppst.st-gesperrt{background:#8a919c}
+.ppleg{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:12px}
+.ppgsel{display:flex;flex-wrap:wrap;gap:4px 12px}
 </style>
 </head>
 <body>
@@ -1382,6 +1403,7 @@ function jsAuswertung(s){
 
 /* ---------- Symbole: eigene Linien-Icons (24×24), Schlüssel = Ansicht bzw. Hilfe-Thema ---------- */
 const ICONS = {
+  platzplan: 'M3 5h18v14H3zM12 5v14M3 9.5h3v5H3M21 9.5h-3v5h3M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   mein: 'M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5M10 20v-6h4v6',
   dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
   statistik: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
@@ -1442,14 +1464,15 @@ const NAV = [
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein prüfen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
   ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
+  ['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]],
   ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionen'], ['anmeldungen', '📝', 'Neuanmeldungen'], ['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren'], ['kontakte', '☎', 'Kontakte Webseite'], ['mitgliederabgleich', '⇆', 'Mitglieder-Abgleich'], ['sportmember', '⇄', 'Sportmember-Teams'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
   ['System', [['benutzer', '👥', 'Benutzer & Einladungen'], ['einstellungen', '⚒', 'Einstellungen & Daten'], ['hilfe', '?', 'Hilfe']]],
 ];
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand (nur lesen)'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
-const TRAINER_VIEWS = ['patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){
@@ -1480,7 +1503,7 @@ function navListe(){
 }
 function navListeRoh(){
   if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoren'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]], ['System', [['hilfe', '?', 'Hilfe']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Meldungen', [['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']].concat(matChef() ? [['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Meldungen', [['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']].concat(matChef() ? [['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
 const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Dokumente']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Dokumente']]};
@@ -3020,6 +3043,378 @@ const PT_ACTS = {
   ptEdit: id => { const p = ui.pt?.l?.find(x => x.id === id); if (p) ptDialog(p); },
   ptCode: id => ptCode(id),
 };
+/* Platz- und Trainingsplanung (supabase/platzplanung.sql, Konzept im Vault 03_Zielplattform/konzept-platz-und-trainingsplanung.md).
+   Etappe 1: Plätze mit Freigabe-Stufen, Grundplan der Teams, Garderoben mit Perioden, Heimspiele, Tagesplan mit einfachem Vorschlag und Bestätigung.
+   Bearbeiten: Leitung (Admin, Sportchef) alles; Personen im Team PLATZWART (Funktion) Tagesplan, Ausnahmen, Heimspiele und Bestätigung. Lesen: alle Angemeldeten. */
+const PP_SLOTS = [['S1', '17:50', '19:00'], ['S2', '19:00', '20:30'], ['S3', '20:30', '22:00']];
+const PP_TAGE = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const PP_STUFEN = {voll: ['voll belastbar', 'voll'], eins: ['nur 1 Training pro Tag', '1×'], leicht: ['nur leichte Spieler', 'leicht'], gesperrt: ['gesperrt', '–']};
+const PP_STUFE_NEXT = {voll: 'eins', eins: 'leicht', leicht: 'gesperrt', gesperrt: 'voll'};
+const PP_TEILE = {ganz: ['ganz', 1, [1, 2, 3, 4]], H1: ['½ Hälfte 1', .5, [1, 2]], H2: ['½ Hälfte 2', .5, [3, 4]], V1: ['¼ Viertel 1', .25, [1]], V2: ['¼ Viertel 2', .25, [2]], V3: ['¼ Viertel 3', .25, [3]], V4: ['¼ Viertel 4', .25, [4]]};
+const PP_BEDARF = {1: 'ganz', 0.5: '½', 0.25: '¼'};
+const PP_GRUPPEN = {frauen: 'Frauen/Juniorinnen', herren: 'Herren/Junioren', kinder: 'Kinder'};
+const PP_TABS = [['tag', 'Tagesplan'], ['grundplan', 'Grundplan'], ['plaetze', 'Plätze & Freigabe'], ['garderoben', 'Garderoben'], ['spiele', 'Heimspiele']];
+/* Schema Kleine Allmend (vom Nutzer bestätigt): x, y, Breite, Höhe in Metern, Ausrichtung v = Tore oben/unten, h = Tore links/rechts */
+const PP_GEO = {P6: [0, 15, 65, 100, 'v'], P1: [125, 15, 65, 100, 'v'], P5: [232, 0, 60, 45, 'h'], P4: [310, 0, 65, 90, 'v'], P2: [230, 58, 65, 100, 'v'], P3: [310, 103, 65, 100, 'v'], P7: [108, 150, 100, 65, 'h']};
+const ppWart = () => !!src?.personId && D.saisons.some(s => s.zuordnungen.some(z => z.teamId === 'PLATZWART' && z.personId === src.personId));
+const ppLeitung = () => src?.kind === 'sb' && !src?.vorschau && ['admin', 'sportchef'].includes(rolle());
+const ppTagDarf = () => ppLeitung() || (src?.kind === 'sb' && !src?.vorschau && ppWart());
+const ppSicht = () => src?.kind === 'sb' && (spLeitung() || ppWart());
+const ppIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const ppDat = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const ppWt = s => { const w = ppDat(s).getDay(); return w === 0 ? 7 : w; };
+const ppDatTxt = s => `${PP_TAGE[ppWt(s)]} ${ppDat(s).toLocaleDateString('de-CH', {day: '2-digit', month: '2-digit', year: 'numeric'})}`;
+const ppPlatz = id => ui.pp?.plaetze?.find(p => p.id === id);
+const ppPName = id => ppPlatz(id)?.name || id || '–';
+const ppKurz = id => String(ppPName(id)).replace(/^Platz\s*/, '').replace(/\s.*$/, '');
+const ppProfil = tid => ui.pp?.profil?.find(p => p.teamId === tid) || {teamId: tid, spielform: '11', bedarf: 1, belastung: 'normal', garderoben: 1, gruppe: 'herren', kunstrasen: true};
+const ppTeams = () => D.teams.filter(t => t.aktiv !== false && !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie)).sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9));
+async function ppLaden(){
+  const pp = ui.pp ||= {}; if (pp.laden) return; pp.laden = true;
+  const q = {plaetze: 'pp_plaetze?select=*&order=pos.asc', perioden: 'pp_perioden?select=*&order=von.asc', freigabe: 'pp_freigabe?select=*', ausnahmen: 'pp_ausnahmen?select=*&order=datum.asc',
+    profil: 'pp_team_profil?select=*', grundplan: 'pp_grundplan?select=*', garderoben: 'pp_garderoben?select=*&order=pos.asc', gper: 'pp_garderoben_perioden?select=*&order=von.asc',
+    spiele: 'pp_heimspiele?select=*&order=datum.asc,anstoss.asc'};
+  try { const r = await Promise.all(Object.values(q).map(x => sb(x))); Object.keys(q).forEach((k, i) => { pp[k] = r[i]; }); pp.err = ''; pp.tp = {}; pp.st = {}; }
+  catch(e){ pp.err = e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message; }
+  pp.ok = true; pp.laden = false; if (ui.view === 'platzplan') render();
+}
+async function ppTagLaden(datum, neu){
+  const pp = ui.pp; if (!pp || (!neu && pp.tp[datum]) || pp['l' + datum]) return; pp['l' + datum] = true;
+  try { const [tp, st] = await Promise.all([sb(`pp_tagesplan?select=*&datum=eq.${datum}`), sb(`pp_tag_status?select=*&datum=eq.${datum}`)]); pp.tp[datum] = tp; pp.st[datum] = st[0] || null; }
+  catch(e){ pp.tp[datum] = []; toast('Tagesplan nicht geladen: ' + e.message); }
+  pp['l' + datum] = false; if (ui.view === 'platzplan') render();
+}
+async function ppUp(table, rows, conflict){
+  const r = await sb(`${table}${conflict ? `?on_conflict=${conflict}` : ''}`, {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=representation'}, body: JSON.stringify(rows)});
+  if (!r?.length) throw new Error('Keine Berechtigung'); return r;
+}
+async function ppDel(table, filter){ const r = await sb(`${table}?${filter}`, {method: 'DELETE', headers: {Prefer: 'return=representation'}}); if (!r?.length) throw new Error('Keine Berechtigung'); return r; }
+const ppErsetzen = (liste, neu, key = r => r.id) => { for (const n of neu) { const i = liste.findIndex(x => key(x) === key(n)); if (i < 0) liste.push(n); else liste[i] = n; } };
+/* Periode, Stufe, Grundplan und Garderoben für ein Datum */
+const ppPeriode = datum => [...(ui.pp.perioden || [])].reverse().find(p => p.von <= datum && p.bis >= datum) || null;
+function ppStufe(platzId, datum, slot){
+  const a = [...ui.pp.ausnahmen].reverse().find(x => x.datum === datum && x.platzId === platzId && (!x.slot || x.slot === slot)); if (a) return [a.stufe, a];
+  const per = ppPeriode(datum); if (!per) return ['voll', null];
+  const f = ui.pp.freigabe.find(x => x.periodeId === per.id && x.platzId === platzId && x.wochentag === ppWt(datum) && x.slot === slot); return [f?.stufe || 'voll', null];
+}
+const ppGrund = (datum, slot) => { const per = ppPeriode(datum); return per ? ui.pp.grundplan.filter(g => g.periodeId === per.id && g.wochentag === ppWt(datum) && g.slot === slot) : []; };
+function ppGardFrei(gid, datum){
+  const g = ui.pp.garderoben.find(x => x.id === gid); if (!g || g.aktiv === false) return false;
+  let v = g.standard; for (const p of ui.pp.gper) if (p.garderoben.includes(gid) && p.von <= datum && p.bis >= datum) v = p.verfuegbar; return v;
+}
+const ppSpielSlot = (sp) => { const [h, m] = sp.anstoss.split(':').map(Number), a = h * 60 + m - (sp.vorher ?? 60), e = h * 60 + m + (sp.dauer ?? 90) + (sp.nachher ?? 30), mn = t => { const [x, y] = t.split(':').map(Number); return x * 60 + y; };
+  return PP_SLOTS.filter(([, v, b]) => a < mn(b) && e > mn(v)).map(s => s[0]); };
+/* Belegung eines Slots: Einträge aus dem Tagesplan plus Heimspiele (ganzer Platz) */
+function ppBelegung(datum, slot){
+  const tp = (ui.pp.tp[datum] || []).filter(x => x.slot === slot && x.platzId);
+  const sp = ui.pp.spiele.filter(s => s.datum === datum && s.platzId && ppSpielSlot(s).includes(slot)).map(s => ({id: 'sp-' + s.id, spiel: s, teamId: s.teamId, platzId: s.platzId, teil: 'ganz', garderoben: s.garderoben || []}));
+  return [...sp, ...tp];
+}
+function ppPruefen(datum, slot){
+  const bel = ppBelegung(datum, slot), w = {};
+  const add = (id, t) => (w[id] ||= []).push(t);
+  for (const e of bel) {
+    const p = ppPlatz(e.platzId), [st] = ppStufe(e.platzId, datum, slot), pr = ppProfil(e.teamId);
+    if (st === 'gesperrt') add(e.id, `${ppPName(e.platzId)} ist gesperrt`);
+    if (st === 'leicht' && pr.belastung !== 'leicht' && !e.spiel) add(e.id, 'Platz nur für leichte Spieler');
+    if (p && p.teilbar < 4 && /^V/.test(e.teil) || p && p.teilbar < 2 && e.teil !== 'ganz') add(e.id, `${ppPName(e.platzId)} ist nicht so teilbar`);
+    if (!e.spiel && p && !p.eignung?.[pr.spielform]) add(e.id, `${pr.spielform}er passt nicht auf ${ppPName(e.platzId)}`);
+    if (!e.spiel && ui.pp.spiele.some(s => s.datum === datum && s.teamId === e.teamId)) add(e.id, 'Team hat heute ein Heimspiel');
+    if (!e.spiel && p?.belag === 'Kunstrasen' && pr.kunstrasen === false) add(e.id, 'Team will nicht auf Kunstrasen');
+    for (const o of bel) if (o !== e && o.platzId === e.platzId && PP_TEILE[o.teil][2].some(x => PP_TEILE[e.teil][2].includes(x))) add(e.id, `überschneidet sich mit ${tname(o.teamId)}`);
+    for (const g of e.garderoben || []) {
+      if (!ppGardFrei(g, datum)) add(e.id, `Garderobe ${g} ist nicht verfügbar`);
+      for (const o of bel) if (o !== e && (o.garderoben || []).includes(g) && ppProfil(o.teamId).gruppe !== pr.gruppe) add(e.id, `Garderobe ${g} gemischt mit ${tname(o.teamId)}`);
+    }
+  }
+  for (const pl of ui.pp.plaetze) {   // Höchstzahl pro Tag und «nur 1 Training»
+    const tag = [...new Map(PP_SLOTS.flatMap(([s]) => ppBelegung(datum, s).filter(e => e.platzId === pl.id)).map(e => [e.id, e])).values()], last = tag.reduce((m, e) => m + PP_TEILE[e.teil][1], 0);
+    if (last > pl.maxTag) tag.forEach(e => add(e.id, `${pl.name}: ${last} von max. ${pl.maxTag} Einheiten heute`));
+    const eins = PP_SLOTS.some(([s]) => ppStufe(pl.id, datum, s)[0] === 'eins');
+    if (eins && new Set(tag.map(e => e.slot || 'sp')).size > 1) tag.forEach(e => add(e.id, `${pl.name}: heute nur 1 Training`));
+  }
+  return w;
+}
+/* Einfacher Vorschlag: freie Teams des Grundplans auf den bestgeeigneten freien Platzteil, Belastung gleichmässig verteilen, Garderoben nach Gruppe */
+function ppVorschlag(datum){
+  const neu = [], tp = ui.pp.tp[datum] || [], last = {};
+  const gezaehlt = new Set();   // Heimspiele über mehrere Slots nur einmal zählen
+  for (const [slot] of PP_SLOTS) for (const e of ppBelegung(datum, slot)) if (!gezaehlt.has(e.id)) { gezaehlt.add(e.id); last[e.platzId] = (last[e.platzId] || 0) + PP_TEILE[e.teil][1]; }
+  const spielt = tid => ui.pp.spiele.some(s => s.datum === datum && s.teamId === tid);
+  for (const [slot] of PP_SLOTS) {
+    const offen = ppGrund(datum, slot).filter(g => !spielt(g.teamId) && !tp.some(x => x.slot === slot && x.teamId === g.teamId && x.platzId)).sort((a, b) => (b.bedarf ?? ppProfil(b.teamId).bedarf) - (a.bedarf ?? ppProfil(a.teamId).bedarf));
+    const bel = () => [...ppBelegung(datum, slot), ...neu.filter(n => n.slot === slot)];
+    for (const g of offen) {
+      const pr = ppProfil(g.teamId), bedarf = +(g.bedarf ?? pr.bedarf), teile = bedarf === 1 ? ['ganz'] : bedarf === .5 ? ['H1', 'H2'] : ['V1', 'V2', 'V3', 'V4'];
+      let best = null;
+      for (const p of ui.pp.plaetze.filter(p => p.aktiv !== false)) {
+        const [st] = ppStufe(p.id, datum, slot), eig = p.eignung?.[pr.spielform];
+        if (!eig || st === 'gesperrt' || (st === 'leicht' && pr.belastung !== 'leicht') || (p.belag === 'Kunstrasen' && pr.kunstrasen === false)) continue;
+        if (st === 'eins' && (last[p.id] || 0) > 0) continue;
+        if ((last[p.id] || 0) + bedarf > p.maxTag) continue;
+        for (const t of teile) {
+          if ((p.teilbar < 2 && t !== 'ganz') || (p.teilbar < 4 && /^V/.test(t))) continue;
+          if (bel().some(o => o.platzId === p.id && PP_TEILE[o.teil][2].some(x => PP_TEILE[t][2].includes(x)))) continue;
+          const score = eig * 10 + (last[p.id] || 0) * 3 / p.maxTag * 3 + (p.belag === 'Kunstrasen' ? 1 : 0);
+          if (!best || score < best.score) best = {score, p, t, eig};
+          break;
+        }
+      }
+      const alt = tp.find(x => x.slot === slot && x.teamId === g.teamId);
+      if (!best) { neu.push({...(alt || {}), id: alt?.id || uid('tp'), datum, slot, teamId: g.teamId, platzId: null, teil: 'ganz', garderoben: alt?.garderoben || [], quelle: 'auto', begruendung: 'Kein passender Platz frei'}); continue; }
+      last[best.p.id] = (last[best.p.id] || 0) + bedarf;
+      const belegtG = bel().flatMap(o => o.garderoben || []), gard = [];
+      if (pr.fixGarderobe && ppGardFrei(pr.fixGarderobe, datum) && !belegtG.includes(pr.fixGarderobe)) gard.push(pr.fixGarderobe);
+      for (const gg of ui.pp.garderoben) { if (gard.length >= pr.garderoben) break; if (!gard.includes(gg.id) && !belegtG.includes(gg.id) && ppGardFrei(gg.id, datum)) gard.push(gg.id); }
+      neu.push({...(alt || {}), id: alt?.id || uid('tp'), datum, slot, teamId: g.teamId, platzId: best.p.id, teil: best.t, garderoben: gard, quelle: 'auto',
+        begruendung: `Eignung ${best.eig} für ${pr.spielform}er · ${best.p.name} heute ${last[best.p.id]} von ${best.p.maxTag} Einheiten`});
+    }
+  }
+  return neu;
+}
+/* Lageplan (Schema) mit Belegung eines Slots */
+function ppPlan(datum, slot, klein){
+  const S = 2.75, OX = 8, OY = 8, R = v => v * S, W = R(375) + 16, H = R(215) + 16, bel = ppBelegung(datum, slot);
+  const box = (x, y, w, h, o, t) => { const k = PP_TEILE[t][2]; if (t === 'ganz') return [x, y, w, h];
+    if (k.length === 2) return o === 'v' ? [x, y + (k[0] === 1 ? 0 : h / 2), w, h / 2] : [x + (k[0] === 1 ? 0 : w / 2), y, w / 2, h];
+    const i = k[0] - 1; return [x + (i % 2) * w / 2, y + Math.floor(i / 2) * h / 2, w / 2, h / 2]; };
+  let s = `<rect x="${OX + R(113)}" y="${OY + R(3)}" width="${R(89)}" height="${R(124)}" rx="${R(44)}" fill="#e8b7a8"/>`;
+  for (const [id, [x0, y0, w0, h0, o]] of Object.entries(PP_GEO)) {
+    const p = ppPlatz(id); if (!p) continue;
+    const [st] = ppStufe(id, datum, slot), x = OX + R(x0), y = OY + R(y0), w = R(w0), h = R(h0);
+    const fill = st === 'gesperrt' ? '#a9b0ba' : p.belag === 'Kunstrasen' ? '#2f8a6a' : '#5a9e55';
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${fill}"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.4"/>`;
+    s += o === 'v' ? `<line x1="${x + 3}" y1="${y + h / 2}" x2="${x + w - 3}" y2="${y + h / 2}" stroke="rgba(255,255,255,.7)" stroke-width="1.4"/>` : `<line x1="${x + w / 2}" y1="${y + 3}" x2="${x + w / 2}" y2="${y + h - 3}" stroke="rgba(255,255,255,.7)" stroke-width="1.4"/>`;
+    for (const e of bel.filter(e => e.platzId === id)) { const [a, b, c, d] = box(x, y, w, h, o, e.teil), fs = c > 120 ? 30 : 22;
+      s += `<rect x="${a + 3}" y="${b + 3}" width="${c - 6}" height="${d - 6}" rx="5" fill="${e.spiel ? '#1c2230' : '#c8102e'}" opacity=".9"/><text x="${a + c / 2}" y="${b + d / 2 + 4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff">${esc(((e.spiel ? '⚽ ' : '') + tname(e.teamId)).slice(0, c > 200 ? 22 : c > 120 ? 12 : 7))}</text>${(e.garderoben || []).length ? `<text x="${a + c / 2}" y="${b + d / 2 + 30}" text-anchor="middle" font-size="19" fill="#fff">${esc(e.garderoben.join('+'))}</text>` : ''}`; }
+    s += `<circle cx="${x + 22}" cy="${y + 22}" r="17" fill="#fff"/><text x="${x + 22}" y="${y + 30}" text-anchor="middle" font-size="22" font-weight="800" fill="#1c2230">${esc(ppKurz(id))}</text>`;
+    if (st !== 'voll') s += `<text x="${x + w - 6}" y="${y + h - 10}" text-anchor="end" font-size="20" font-weight="700" fill="#fff">${esc(PP_STUFEN[st][1])}</text>`;
+  }
+  return `<svg class="ppplan" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${klein ? 520 : 760}px;height:auto" font-family="system-ui,sans-serif">${s}</svg>`;
+}
+const ppSel = (attr, val, opts, leer = '') => `<select ${attr}>${leer !== null ? `<option value="">${esc(leer)}</option>` : ''}${opts.map(([k, l]) => `<option value="${esc(k)}" ${String(val ?? '') === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+function ppStatusTag(st){
+  const s = st?.status || 'entwurf', l = {entwurf: ['Entwurf', ''], vorschlag: ['Vorschlag', 'warn'], bestaetigt: ['Bestätigt', 'ok'], geaendert: ['Geändert nach Bestätigung', 'warn']}[s];
+  return `<span class="tag pptag ${l[1]}">${l[0]}${st?.bestaetigtVon && s === 'bestaetigt' ? ` · ${esc(st.bestaetigtVon)}` : ''}</span>`;
+}
+V.platzplan = () => {
+  const pp = ui.pp ||= {}, top = pageTop('Platzplanung', false);
+  if (src?.kind !== 'sb') return top + '<div class="card empty">Nur mit Anmeldung.</div>';
+  if (!pp.ok) { setTimeout(ppLaden, 0); return top + '<div class="card"><p class="muted">Lade …</p></div>'; }
+  if (pp.err === 'fehlt') return top + '<div class="notice warn">Die Platzplanung ist noch nicht eingerichtet: Der Admin muss einmal das SQL «platzplanung.sql» im Supabase SQL Editor ausführen.</div>';
+  if (pp.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(pp.err)}</div>`;
+  const tab = PP_TABS.some(t => t[0] === ui.ppTab) ? ui.ppTab : 'tag';
+  return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg etabs">${PP_TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-act="ppTab" data-id="${k}">${l}</button>`).join('')}</div>
+    <span class="sp"></span><button class="btn" data-act="ppNeuLaden">↻ Neu laden</button></div>` + ({tag: ppTagView, grundplan: ppGrundView, plaetze: ppPlaetzeView, garderoben: ppGardView, spiele: ppSpieleView}[tab])();
+};
+function ppTagView(){
+  const pp = ui.pp, datum = ui.ppDatum ||= (() => { const d = new Date(); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); return ppIso(d); })();
+  if (!pp.tp[datum]) { setTimeout(() => ppTagLaden(datum), 0); return '<div class="card"><p class="muted">Lade Tagesplan …</p></div>'; }
+  const slot = PP_SLOTS.some(s => s[0] === ui.ppSlot) ? ui.ppSlot : 'S1', darf = ppTagDarf(), tp = pp.tp[datum], st = pp.st[datum], per = ppPeriode(datum), warn = ppPruefen(datum, slot);
+  const spiele = pp.spiele.filter(s => s.datum === datum);
+  const teams = [...new Set([...ppGrund(datum, slot).map(g => g.teamId), ...tp.filter(x => x.slot === slot).map(x => x.teamId)])];
+  const gards = pp.garderoben.filter(g => g.aktiv !== false).map(g => [g.id, g.id + (ppGardFrei(g.id, datum) ? '' : ' (nicht verfügbar)')]);
+  const pl = pp.plaetze.filter(p => p.aktiv !== false).map(p => [p.id, `${p.name} · ${PP_STUFEN[ppStufe(p.id, datum, slot)[0]][1]}`]);
+  const zeile = tid => { const e = tp.find(x => x.slot === slot && x.teamId === tid), g = ppGrund(datum, slot).find(x => x.teamId === tid), pr = ppProfil(tid), w = e ? warn[e.id] || [] : [];
+    const k = `${datum}|${slot}|${tid}`, dis = darf ? '' : 'disabled', teilOpt = Object.entries(PP_TEILE).filter(([t]) => { const p = ppPlatz(e?.platzId); return !p || (p.teilbar >= 4 || !/^V/.test(t)) && (p.teilbar >= 2 || t === 'ganz'); }).map(([t, [l]]) => [t, l]);
+    return `<tr class="${w.length ? 'ppwarn' : ''}"><td><b>${esc(tname(tid))}</b><div class="hint">${pr.spielform}er · ${PP_BEDARF[+(g?.bedarf ?? pr.bedarf)] || ''}${pr.belastung === 'leicht' ? ' · leicht' : ''}${g ? '' : ' · nicht im Grundplan'}${spiele.some(s => s.teamId === tid) ? ' · ⚽ Heimspiel heute' : ''}</div></td>
+      <td>${ppSel(`data-pptp="${k}|platzId" ${dis}`, e?.platzId, pl, 'noch kein Platz')}</td><td>${ppSel(`data-pptp="${k}|teil" ${dis}`, e?.teil || 'ganz', teilOpt, null)}</td>
+      <td>${[0, 1].map(i => ppSel(`data-pptp="${k}|g${i}" ${dis}`, e?.garderoben?.[i], gards, '–')).join(' ')}</td>
+      <td>${w.map(x => `<div class="ppw">⚠ ${esc(x)}</div>`).join('')}${e?.begruendung ? `<div class="hint">${esc(e.begruendung)}</div>` : ''}${e?.quelle === 'auto' ? '<span class="tag">Vorschlag</span>' : ''}</td>
+      <td>${darf && e ? `<button class="btn sm" data-act="ppTpDel" data-id="${esc(e.id)}" title="Eintrag entfernen">✕</button>` : ''}</td></tr>`; };
+  const frei = ppTeams().filter(t => !teams.includes(t.id)).map(t => [t.id, t.name]);
+  return `<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:8px">
+      <button class="btn" data-act="ppTagPlus" data-id="-1">‹</button><input type="date" value="${datum}" data-ppdatum style="font-size:15px"><button class="btn" data-act="ppTagPlus" data-id="1">›</button>
+      <b>${ppDatTxt(datum)}</b> ${ppStatusTag(st)} <span class="hint">${per ? 'Periode ' + esc(per.name) : 'Keine Periode für dieses Datum, Grundplan leer'}</span><span class="sp"></span>
+      ${darf ? `<button class="btn" data-act="ppVorschlag" title="Teams ohne Platz automatisch einteilen">⚙ Vorschlag erstellen</button><button class="btn pri" data-act="ppBestaetigen">✓ Tag bestätigen</button>` : ''}</div>
+    ${spiele.length ? `<div class="ppspiele">${spiele.map(s => `<span class="tag">⚽ ${esc(s.anstoss.slice(0, 5))} ${esc(tname(s.teamId))}${s.gegner ? ' – ' + esc(s.gegner) : ''} · ${esc(ppPName(s.platzId))}${s.garderoben?.length ? ' · ' + esc(s.garderoben.join(', ')) : ''}</span>`).join(' ')}</div>` : ''}</div>
+    <div class="seg etabs" style="margin-bottom:12px">${PP_SLOTS.map(([s, v, b]) => `<button class="${s === slot ? 'on' : ''}" data-act="ppSlot" data-id="${s}">${v}–${b} · ${new Set([...ppGrund(datum, s).map(g => g.teamId), ...tp.filter(x => x.slot === s).map(x => x.teamId)]).size} Teams${Object.keys(ppPruefen(datum, s)).length ? ' ⚠' : ''}</button>`).join('')}</div>
+    <div class="ppgrid"><div class="card">${ppPlan(datum, slot)}<p class="hint">Rot = Training, dunkel = Heimspiel, grau = gesperrt. Hälfte 1 = oben bzw. links, Viertel 1–4 = oben links, oben rechts, unten links, unten rechts.</p></div>
+    <div class="card"><div class="tw" style="max-height:none"><table><thead><tr><th>Team</th><th>Platz</th><th>Teil</th><th>Garderoben</th><th>Hinweise</th><th></th></tr></thead>
+      <tbody>${teams.map(zeile).join('') || '<tr><td colspan="6" class="empty">Kein Team im Grundplan für diesen Slot.</td></tr>'}</tbody></table></div>
+      ${darf ? `<div style="margin-top:10px">${ppSel(`data-ppplus="${datum}|${slot}"`, '', frei, '+ weiteres Team einteilen')}</div>` : ''}</div></div>`;
+}
+function ppPerSel(){
+  const pers = ui.pp.perioden, id = pers.some(p => p.id === ui.ppPer) ? ui.ppPer : (ppPeriode(ppIso(new Date())) || pers[pers.length - 1])?.id;
+  ui.ppPer = id; return `${ppSel('data-ppper', id, pers.map(p => [p.id, `${p.name} (${ppDat(p.von).toLocaleDateString('de-CH')}–${ppDat(p.bis).toLocaleDateString('de-CH')})`]), null)}${ppLeitung() ? ` <button class="btn" data-act="ppPerNeu">+ Periode</button>` : ''}`;
+}
+function ppGrundView(){
+  const pp = ui.pp; if (!pp.perioden.length) return `<div class="card">Noch keine Periode. ${ppLeitung() ? '<button class="btn pri" data-act="ppPerNeu">+ Periode</button>' : ''}</div>`;
+  const per = ppPerSel(), pid = ui.ppPer, darf = ppLeitung(), teams = ppTeams();
+  const kap = (d, s) => pp.plaetze.filter(p => p.aktiv !== false).reduce((m, p) => { const st = pp.freigabe.find(f => f.periodeId === pid && f.platzId === p.id && f.wochentag === d && f.slot === s)?.stufe || 'voll'; return m + (st === 'gesperrt' ? 0 : 1); }, 0);
+  const zelle = (d, s) => { const l = pp.grundplan.filter(g => g.periodeId === pid && g.wochentag === d && g.slot === s).sort((a, b) => (idx.t[a.teamId]?.pos ?? 99) - (idx.t[b.teamId]?.pos ?? 99));
+    const n = l.reduce((m, g) => m + +(g.bedarf ?? ppProfil(g.teamId).bedarf), 0), k = kap(d, s), pc = k ? Math.min(100, n / k * 100) : 100;
+    return `<td class="ppzelle">${l.map(g => `<span class="ppchip pp-${ppProfil(g.teamId).gruppe}">${esc(tname(g.teamId))} <small>${PP_BEDARF[+(g.bedarf ?? ppProfil(g.teamId).bedarf)]}</small>${darf ? `<button data-act="ppGpDel" data-id="${esc(g.id)}" title="entfernen">×</button>` : ''}</span>`).join('')}
+      ${darf ? ppSel(`data-ppgp="${d}|${s}" class="ppadd"`, '', teams.filter(t => !l.some(g => g.teamId === t.id)).map(t => [t.id, t.name]), '+ Team') : ''}
+      <div class="ppbar"><i style="width:${pc}%;background:${n > k ? 'var(--accent)' : n > k * .85 ? 'var(--warn)' : 'var(--ok)'}"></i></div><div class="hint">${n} / ${k} Plätze</div></td>`; };
+  const prof = t => { const p = ppProfil(t.id), k = f => `data-ppprof="${t.id}|${f}" ${darf ? '' : 'disabled'}`;
+    return `<tr><td>${esc(t.name)}</td><td>${ppSel(k('spielform'), p.spielform, [['11', '11er'], ['9', '9er'], ['7', '7er'], ['5', '5er']], null)}</td><td>${ppSel(k('bedarf'), p.bedarf, [[1, 'ganz'], [0.5, '½'], [0.25, '¼']], null)}</td>
+      <td>${ppSel(k('belastung'), p.belastung, [['normal', 'normal'], ['leicht', 'leicht']], null)}</td><td>${ppSel(k('gruppe'), p.gruppe, Object.entries(PP_GRUPPEN), null)}</td><td>${ppSel(k('garderoben'), p.garderoben, [[0, '0'], [1, '1'], [2, '2'], [3, '3']], null)}</td>
+      <td>${ppSel(k('fixGarderobe'), p.fixGarderobe, pp.garderoben.map(g => [g.id, g.id]), '–')}</td><td>${ppSel(k('kunstrasen'), String(p.kunstrasen !== false), [['true', 'ja'], ['false', 'nein']], null)}</td></tr>`; };
+  return `<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:8px"><b>Periode</b> ${per}<span class="sp"></span><span class="hint">Wer trainiert wann. Balken = Platzbedarf gegenüber freien Plätzen (aus der Freigabe).</span></div></div>
+    <div class="card"><div class="tw" style="max-height:none"><table class="ppgp"><thead><tr><th></th>${[1, 2, 3, 4, 5].map(d => `<th>${PP_TAGE[d]}</th>`).join('')}</tr></thead>
+      <tbody>${PP_SLOTS.map(([s, v, b]) => `<tr><th>${s}<div class="hint">${v}–${b}</div></th>${[1, 2, 3, 4, 5].map(d => zelle(d, s)).join('')}</tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Team-Profile <small>Vorgaben für Grundplan und Vorschlag. Leicht = darf auf Plätze «nur leichte Spieler».</small></h2><div class="tw" style="max-height:none"><table><thead><tr><th>Team</th><th>Spielform</th><th>Bedarf</th><th>Belastung</th><th>Garderoben-Gruppe</th><th>Anz. Garderoben</th><th>Fixe Garderobe</th><th>Kunstrasen ok</th></tr></thead>
+      <tbody>${teams.map(prof).join('')}</tbody></table></div></div>`;
+}
+function ppPlaetzeView(){
+  const pp = ui.pp, darf = ppLeitung(), wart = ppTagDarf();
+  if (!pp.perioden.length) return `<div class="card">Noch keine Periode. ${darf ? '<button class="btn pri" data-act="ppPerNeu">+ Periode</button>' : ''}</div>`;
+  const per = ppPerSel(), pid = ui.ppPer;
+  const matrix = `<table class="ppfg"><thead><tr><th rowspan="2">Platz</th>${[1, 2, 3, 4, 5].map(d => `<th colspan="3" style="text-align:center">${PP_TAGE[d]}</th>`).join('')}</tr><tr>${[1, 2, 3, 4, 5].map(() => PP_SLOTS.map(([s]) => `<th>${s}</th>`).join('')).join('')}</tr></thead>
+    <tbody>${pp.plaetze.map(p => `<tr><td><b>${esc(p.name)}</b></td>${[1, 2, 3, 4, 5].map(d => PP_SLOTS.map(([s]) => { const st = pp.freigabe.find(f => f.periodeId === pid && f.platzId === p.id && f.wochentag === d && f.slot === s)?.stufe || 'voll';
+      return `<td><button class="ppst st-${st}" ${darf ? `data-act="ppStufe" data-id="${esc(p.id)}|${d}|${s}"` : 'disabled'} title="${PP_STUFEN[st][0]}">${PP_STUFEN[st][1]}</button></td>`; }).join('')).join('')}</tr>`).join('')}</tbody></table>`;
+  const aus = pp.ausnahmen.filter(a => a.datum >= ppIso(new Date(Date.now() - 864e5 * 7)));
+  const pz = p => { const k = f => `data-pppl="${p.id}|${f}" ${darf ? '' : 'disabled'}`;
+    return `<tr><td><input ${k('name')} value="${esc(p.name)}"></td><td>${ppSel(k('belag'), p.belag, [['Naturrasen', 'Naturrasen'], ['Kunstrasen', 'Kunstrasen']], null)}</td><td><input ${k('groesse')} value="${esc(p.groesse || '')}"></td>
+      <td>${ppSel(k('teilbar'), p.teilbar, [[1, 'nur ganz'], [2, 'ganz, ½'], [4, 'ganz, ½, ¼']], null)}</td><td><input ${k('maxTag')} type="number" step="0.25" min="0" value="${p.maxTag}" style="width:70px"></td>
+      ${['11', '9', '7', '5'].map(f => `<td>${ppSel(`data-ppeig="${p.id}|${f}" ${darf ? '' : 'disabled'}`, p.eignung?.[f] ?? '', [[1, '1 ideal'], [2, '2 geht'], [3, '3 Notfall']], '– nie')}</td>`).join('')}</tr>`; };
+  return `<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:8px"><b>Periode</b> ${per}<span class="sp"></span>
+      <span class="ppleg">${Object.entries(PP_STUFEN).map(([k, [l]]) => `<span class="ppst st-${k}">${l}</span>`).join(' ')}</span></div>
+      <p class="hint">${darf ? 'Klick auf ein Feld wechselt die Stufe: voll → 1 Training → leicht → gesperrt.' : 'Nur Admin und Sportchef ändern die Freigabe.'} Leicht = G, F, E, D-7, FF-9, FF-11, FF-14 (Team-Profil).</p>
+      <div class="tw" style="max-height:none">${matrix}</div></div>
+    <div class="card"><h2>Ausnahmen <small>einzelne Tage, z. B. Nässe, Pflege, Match</small>${wart ? '<button class="btn sm pri" data-act="ppAusNeu">+ Ausnahme</button>' : ''}</h2>
+      <div class="tw" style="max-height:none"><table><thead><tr><th>Datum</th><th>Platz</th><th>Slot</th><th>Stufe</th><th>Grund</th><th>von</th><th></th></tr></thead><tbody>
+      ${aus.map(a => `<tr><td>${ppDatTxt(a.datum)}</td><td>${esc(ppPName(a.platzId))}</td><td>${esc(a.slot || 'ganzer Tag')}</td><td><span class="ppst st-${a.stufe}">${PP_STUFEN[a.stufe][0]}</span></td><td>${esc(a.grund || '')}</td><td class="hint">${esc(a.von || '')}</td><td>${wart ? `<button class="btn sm" data-act="ppAusDel" data-id="${esc(a.id)}">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Keine Ausnahmen.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h2>Plätze und Eignung <small>Eignung nach Toren und Grösse: 1 = ideal, 3 = Notfall</small>${darf ? '<button class="btn sm" data-act="ppPlatzNeu">+ Platz</button>' : ''}</h2>
+      <div class="tw" style="max-height:none"><table><thead><tr><th>Name</th><th>Belag</th><th>Grösse</th><th>Teilbar</th><th>Max. Einheiten/Tag</th><th>11er</th><th>9er</th><th>7er</th><th>5er</th></tr></thead><tbody>${pp.plaetze.map(pz).join('')}</tbody></table></div></div>`;
+}
+function ppGardView(){
+  const pp = ui.pp, darf = ppLeitung(), datum = ui.ppDatum || ppIso(new Date());
+  return `<div class="card"><h2>Garderoben <small>Verfügbar am ${ppDatTxt(datum)}: ${pp.garderoben.filter(g => ppGardFrei(g.id, datum)).map(g => g.id).join(', ') || 'keine'}</small></h2>
+      <div class="tw" style="max-height:none"><table><thead><tr><th>ID</th><th>Name</th><th>Ort</th><th>Grundsätzlich verfügbar</th><th>Aktiv</th></tr></thead><tbody>
+      ${pp.garderoben.map(g => `<tr><td><b>${esc(g.id)}</b></td><td><input data-ppgd="${g.id}|name" value="${esc(g.name)}" ${darf ? '' : 'disabled'}></td><td><input data-ppgd="${g.id}|ort" value="${esc(g.ort)}" ${darf ? '' : 'disabled'}></td>
+        <td><input type="checkbox" data-ppgd="${g.id}|standard" ${g.standard ? 'checked' : ''} ${darf ? '' : 'disabled'}></td><td><input type="checkbox" data-ppgd="${g.id}|aktiv" ${g.aktiv !== false ? 'checked' : ''} ${darf ? '' : 'disabled'}></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><h2>Perioden <small>übersteuern «grundsätzlich verfügbar», z. B. Eishockey oder Eishalle ausserhalb der Eissaison</small>${darf ? '<button class="btn sm pri" data-act="ppGperNeu">+ Periode</button>' : ''}</h2>
+      <div class="tw" style="max-height:none"><table><thead><tr><th>Garderoben</th><th>von</th><th>bis</th><th>Status</th><th>Grund</th><th></th></tr></thead><tbody>
+      ${pp.gper.map(p => `<tr><td>${esc(p.garderoben.join(', '))}</td><td>${ppDatTxt(p.von)}</td><td>${ppDatTxt(p.bis)}</td><td>${p.verfuegbar ? '<span class="tag ok">verfügbar</span>' : '<span class="tag">nicht verfügbar</span>'}</td><td>${esc(p.grund || '')}</td>
+        <td>${darf ? `<button class="btn sm" data-act="ppGperEdit" data-id="${esc(p.id)}">✎</button> <button class="btn sm" data-act="ppGperDel" data-id="${esc(p.id)}">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Keine Perioden.</td></tr>'}</tbody></table></div></div>`;
+}
+function ppSpieleView(){
+  const pp = ui.pp, darf = ppTagDarf(), heute = ppIso(new Date()), alle = ui.ppSpAlle, l = pp.spiele.filter(s => alle || s.datum >= heute);
+  return `<div class="card"><h2>Heimspiele <small>blockieren Platz und Garderoben (60 min vor bis 30 min nach dem Spiel), bevor Trainings verteilt werden</small>
+      <span><label class="chk" style="display:inline-flex"><input type="checkbox" data-ppspalle ${alle ? 'checked' : ''}> auch vergangene</label> ${darf ? '<button class="btn sm pri" data-act="ppSpNeu">+ Heimspiel</button>' : ''}</span></h2>
+    <div class="tw" style="max-height:none"><table><thead><tr><th>Datum</th><th>Anstoss</th><th>Team</th><th>Gegner</th><th>Platz</th><th>Garderoben</th><th>Slots</th><th></th></tr></thead><tbody>
+    ${l.map(s => `<tr><td>${ppDatTxt(s.datum)}</td><td>${esc(s.anstoss.slice(0, 5))}</td><td>${esc(tname(s.teamId))}</td><td>${esc(s.gegner || '')}</td><td>${esc(ppPName(s.platzId))}</td><td>${esc((s.garderoben || []).join(', '))}</td><td class="hint">${ppSpielSlot(s).join(', ') || 'ausserhalb'}</td>
+      <td>${darf ? `<button class="btn sm" data-act="ppSpEdit" data-id="${esc(s.id)}">✎</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Keine Heimspiele erfasst.</td></tr>'}</tbody></table></div></div>`;
+}
+/* Speichern */
+async function ppTpSetzen(datum, slot, teamId, feld, wert){
+  const pp = ui.pp, l = pp.tp[datum] ||= [], alt = l.find(x => x.slot === slot && x.teamId === teamId);
+  const e = {...(alt || {id: uid('tp'), datum, slot, teamId, teil: 'ganz', garderoben: []}), quelle: 'manuell', begruendung: null, geaendertAm: new Date().toISOString(), geaendertVon: src.user};
+  if (feld === 'platzId') e.platzId = wert || null; else if (feld === 'teil') e.teil = wert; else { const g = [...(e.garderoben || [])], i = +feld.slice(1); g[i] = wert; e.garderoben = g.filter(Boolean); }
+  if (!alt && !e.platzId && !e.garderoben.length && feld !== 'teil') return;
+  if (e.platzId && ppPlatz(e.platzId)) { const p = ppPlatz(e.platzId); if (p.teilbar < 2) e.teil = 'ganz'; else if (p.teilbar < 4 && /^V/.test(e.teil)) e.teil = 'H1'; }
+  try { const r = await ppUp('pp_tagesplan', [e], 'datum,slot,teamId'); ppErsetzen(l, r); await ppStatusNachAenderung(datum); render(); }
+  catch(err){ toast('Nicht gespeichert: ' + err.message); render(); }
+}
+async function ppStatusNachAenderung(datum){
+  const st = ui.pp.st[datum]; if (st?.status !== 'bestaetigt') return;
+  try { const r = await ppUp('pp_tag_status', [{...st, status: 'geaendert', geaendertAm: new Date().toISOString()}], 'datum'); ui.pp.st[datum] = r[0]; } catch(e){}
+}
+function ppPerDialog(){
+  const pp = ui.pp; dialog('Neue Periode', `<div class="grid2">${ff('name', 'Name', '')}<span></span>${ff('von', 'von', '', 'date')}${ff('bis', 'bis', '', 'date')}
+    ${fs('kopie', 'Freigabe und Grundplan übernehmen von', ui.ppPer || '', [['', '– leer (alle voll belastbar)'], ...pp.perioden.map(p => [p.id, p.name])])}</div>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.name.trim() || !f.von || !f.bis || f.bis < f.von) { toast('Name, von und bis angeben'); return; }
+    try { const id = uid('per'), [per] = await ppUp('pp_perioden', [{id, name: f.name.trim(), von: f.von, bis: f.bis}]);
+      const fg = f.kopie ? pp.freigabe.filter(x => x.periodeId === f.kopie).map(x => ({...x, periodeId: id})) : pp.plaetze.flatMap(p => [1, 2, 3, 4, 5].flatMap(d => PP_SLOTS.map(([s]) => ({periodeId: id, platzId: p.id, wochentag: d, slot: s, stufe: 'voll'}))));
+      const gp = f.kopie ? pp.grundplan.filter(x => x.periodeId === f.kopie).map(x => ({...x, id: uid('gp'), periodeId: id})) : [];
+      pp.perioden.push(per); if (fg.length) pp.freigabe.push(...await ppUp('pp_freigabe', fg, 'periodeId,platzId,wochentag,slot')); if (gp.length) pp.grundplan.push(...await ppUp('pp_grundplan', gp));
+      pp.perioden.sort((a, b) => a.von.localeCompare(b.von)); ui.ppPer = id; $('#dlg').close('cancel'); render(); toast('Periode angelegt');
+    } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
+}
+function ppAusDialog(){
+  const pp = ui.pp; dialog('Ausnahme für einen Tag', `<div class="grid2">${ff('datum', 'Datum', ui.ppDatum || ppIso(new Date()), 'date')}${fs('platzId', 'Platz', '', pp.plaetze.map(p => [p.id, p.name]))}
+    ${fs('slot', 'Slot', '', [['', 'ganzer Tag'], ...PP_SLOTS.map(([s, v, b]) => [s, `${s} ${v}–${b}`])])}${fs('stufe', 'Stufe', 'gesperrt', Object.entries(PP_STUFEN).map(([k, [l]]) => [k, l]))}
+    ${fs('grund', 'Grund', 'Nässe', [['Nässe', 'Nässe'], ['Pflege', 'Pflege'], ['Match', 'Match'], ['Anlass', 'Anlass'], ['Andere', 'Andere']])}</div>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData();
+    try { const r = await ppUp('pp_ausnahmen', [{id: uid('aus'), datum: f.datum, platzId: f.platzId, slot: f.slot || null, stufe: f.stufe, grund: f.grund, von: src.user}]); pp.ausnahmen.push(...r);
+      pp.ausnahmen.sort((a, b) => a.datum.localeCompare(b.datum)); await ppStatusNachAenderung(f.datum); $('#dlg').close('cancel'); render();
+      const betroffen = PP_SLOTS.filter(([s]) => !f.slot || s === f.slot).flatMap(([s]) => (pp.tp[f.datum] || []).filter(x => x.slot === s && x.platzId === f.platzId));
+      toast(betroffen.length ? `${betroffen.length} Team(s) auf diesem Platz: im Tagesplan neu einteilen` : 'Ausnahme gespeichert');
+    } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
+}
+function ppGperDialog(p = {garderoben: [], verfuegbar: false}){
+  const pp = ui.pp, neu = !p.id;
+  dialog(neu ? 'Garderoben-Periode' : 'Periode bearbeiten', `<div class="ppgsel">${pp.garderoben.map(g => `<label class="chk"><input type="checkbox" name="g_${g.id}" ${p.garderoben.includes(g.id) ? 'checked' : ''}> ${esc(g.id)}</label>`).join('')}</div>
+    <div class="grid2">${ff('von', 'von', p.von, 'date')}${ff('bis', 'bis', p.bis, 'date')}${fs('verfuegbar', 'In dieser Zeit', String(!!p.verfuegbar), [['false', 'nicht verfügbar'], ['true', 'verfügbar']])}${ff('grund', 'Grund', p.grund)}</div>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), g = pp.garderoben.filter(x => f['g_' + x.id]).map(x => x.id);
+    if (!g.length || !f.von || !f.bis) { toast('Garderoben, von und bis angeben'); return; }
+    try { const r = await ppUp('pp_garderoben_perioden', [{id: p.id || uid('gp'), garderoben: g, von: f.von, bis: f.bis, verfuegbar: f.verfuegbar === 'true', grund: f.grund.trim() || null}], 'id'); ppErsetzen(pp.gper, r);
+      $('#dlg').close('cancel'); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
+}
+function ppSpielDialog(s = {}){
+  const pp = ui.pp, neu = !s.id, g = pp.garderoben.map(x => [x.id, x.id]);
+  dialog(neu ? 'Heimspiel erfassen' : 'Heimspiel bearbeiten', `<div class="grid2">${ff('datum', 'Datum', s.datum || ui.ppDatum, 'date')}${ff('anstoss', 'Anstoss', s.anstoss?.slice(0, 5) || '19:30', 'time')}
+    ${fs('teamId', 'Team', s.teamId || '', ppTeams().map(t => [t.id, t.name]))}${ff('gegner', 'Gegner', s.gegner)}
+    ${fs('platzId', 'Platz', s.platzId || 'P1', pp.plaetze.map(p => [p.id, p.name]))}${ff('dauer', 'Spieldauer (min)', s.dauer ?? 90, 'number')}
+    ${fs('gh', 'Garderobe Heim', s.garderoben?.[0] || '', [['', '–'], ...g])}${fs('gg', 'Garderobe Gast', s.garderoben?.[1] || '', [['', '–'], ...g])}${fs('gs', 'Garderobe Schiedsrichter', s.garderoben?.[2] || '', [['', '–'], ...g])}${ff('notiz', 'Notiz', s.notiz)}</div>`,
+    `${neu ? '' : '<button class="btn" value="del" formnovalidate style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.datum || !f.anstoss || !f.teamId) { toast('Datum, Anstoss und Team angeben'); return; }
+    try { const r = await ppUp('pp_heimspiele', [{id: s.id || uid('sp'), datum: f.datum, anstoss: f.anstoss, teamId: f.teamId, gegner: f.gegner.trim() || null, platzId: f.platzId || null,
+        garderoben: [f.gh, f.gg, f.gs].filter(Boolean), dauer: +f.dauer || 90, vorher: s.vorher ?? 60, nachher: s.nachher ?? 30, notiz: f.notiz.trim() || null}], 'id');
+      ppErsetzen(pp.spiele, r); pp.spiele.sort((a, b) => (a.datum + a.anstoss).localeCompare(b.datum + b.anstoss)); await ppStatusNachAenderung(f.datum); $('#dlg').close('cancel'); render(); toast('Heimspiel gespeichert');
+    } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
+  const del = $('#dlgFoot [value=del]'); if (del) del.onclick = async e => { e.preventDefault(); if (!confirm('Heimspiel löschen?')) return;
+    try { await ppDel('pp_heimspiele', `id=eq.${encodeURIComponent(s.id)}`); pp.spiele = pp.spiele.filter(x => x.id !== s.id); $('#dlg').close('cancel'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
+}
+function ppPlatzDialog(){
+  dialog('Neuer Platz', `<div class="grid2">${ff('name', 'Name', '')}${fs('belag', 'Belag', 'Naturrasen', ['Naturrasen', 'Kunstrasen'])}${ff('groesse', 'Grösse', '')}${fs('teilbar', 'Teilbar', '4', [['1', 'nur ganz'], ['2', 'ganz, ½'], ['4', 'ganz, ½, ¼']])}</div>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.name.trim()) { toast('Name fehlt'); return; }
+    try { const id = uid('P'), r = await ppUp('pp_plaetze', [{id, name: f.name.trim(), belag: f.belag, groesse: f.groesse.trim() || null, teilbar: +f.teilbar, maxTag: 3, eignung: {'11': 2, '9': 2, '7': 2, '5': 2}, pos: ui.pp.plaetze.length + 1}]);
+      ui.pp.plaetze.push(...r); const fg = ui.pp.perioden.flatMap(per => [1, 2, 3, 4, 5].flatMap(d => PP_SLOTS.map(([s]) => ({periodeId: per.id, platzId: id, wochentag: d, slot: s, stufe: 'voll'}))));
+      if (fg.length) ui.pp.freigabe.push(...await ppUp('pp_freigabe', fg, 'periodeId,platzId,wochentag,slot')); $('#dlg').close('cancel'); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
+}
+const PP_ACTS = {
+  ppTab: id => { ui.ppTab = id; render(); },
+  ppSlot: id => { ui.ppSlot = id; render(); },
+  ppNeuLaden: () => { ui.pp = null; render(); },
+  ppTagPlus: id => { const d = ppDat(ui.ppDatum); do d.setDate(d.getDate() + +id); while ([0, 6].includes(d.getDay()) && !ui.pp.spiele.some(s => s.datum === ppIso(d))); ui.ppDatum = ppIso(d); render(); },
+  ppTpDel: async id => { const d = ui.ppDatum, l = ui.pp.tp[d] || []; try { await ppDel('pp_tagesplan', `id=eq.${encodeURIComponent(id)}`); ui.pp.tp[d] = l.filter(x => x.id !== id); await ppStatusNachAenderung(d); render(); } catch(e){ toast('Nicht gelöscht: ' + e.message); } },
+  ppVorschlag: async () => { const d = ui.ppDatum, neu = ppVorschlag(d); if (!neu.length) { toast('Alle Teams sind schon eingeteilt'); return; }
+    try { ppErsetzen(ui.pp.tp[d], await ppUp('pp_tagesplan', neu.map(n => ({...n, geaendertAm: new Date().toISOString(), geaendertVon: src.user})), 'datum,slot,teamId'));
+      const st = ui.pp.st[d]; if (!st || st.status === 'entwurf') ui.pp.st[d] = (await ppUp('pp_tag_status', [{datum: d, status: 'vorschlag', geaendertAm: new Date().toISOString()}], 'datum'))[0];
+      render(); const ohne = neu.filter(n => !n.platzId).length; toast(`${neu.length - ohne} Teams eingeteilt${ohne ? `, ${ohne} ohne Platz` : ''}`); } catch(e){ toast('Vorschlag nicht gespeichert: ' + e.message); } },
+  ppBestaetigen: async () => { const d = ui.ppDatum, w = PP_SLOTS.reduce((m, [s]) => m + Object.keys(ppPruefen(d, s)).length, 0), ohne = PP_SLOTS.reduce((m, [s]) => m + ppGrund(d, s).filter(g => !(ui.pp.tp[d] || []).some(x => x.slot === s && x.teamId === g.teamId && x.platzId)).length, 0);
+    if ((w || ohne) && !confirm(`${w ? w + ' Einträge mit Hinweis' : ''}${w && ohne ? ' und ' : ''}${ohne ? ohne + ' Teams ohne Platz' : ''}. Trotzdem bestätigen?`)) return;
+    try { ui.pp.st[d] = (await ppUp('pp_tag_status', [{datum: d, status: 'bestaetigt', bestaetigtVon: src.user, bestaetigtAm: new Date().toISOString(), geaendertAm: new Date().toISOString()}], 'datum'))[0]; render(); toast('Tag bestätigt'); }
+    catch(e){ toast('Nicht bestätigt: ' + e.message); } },
+  ppGpDel: async id => { try { await ppDel('pp_grundplan', `id=eq.${encodeURIComponent(id)}`); ui.pp.grundplan = ui.pp.grundplan.filter(x => x.id !== id); render(); } catch(e){ toast('Nicht gelöscht: ' + e.message); } },
+  ppStufe: async id => { const [platzId, d, slot] = id.split('|'), pid = ui.ppPer, f = ui.pp.freigabe.find(x => x.periodeId === pid && x.platzId === platzId && x.wochentag === +d && x.slot === slot);
+    const neu = {periodeId: pid, platzId, wochentag: +d, slot, stufe: PP_STUFE_NEXT[f?.stufe || 'voll']};
+    try { ppErsetzen(ui.pp.freigabe, await ppUp('pp_freigabe', [neu], 'periodeId,platzId,wochentag,slot'), r => [r.periodeId, r.platzId, r.wochentag, r.slot].join('|')); render(); } catch(e){ toast('Nicht gespeichert: ' + e.message); } },
+  ppPerNeu: () => ppPerDialog(),
+  ppAusNeu: () => ppAusDialog(),
+  ppAusDel: async id => { try { const r = await ppDel('pp_ausnahmen', `id=eq.${encodeURIComponent(id)}`); ui.pp.ausnahmen = ui.pp.ausnahmen.filter(x => x.id !== id); await ppStatusNachAenderung(r[0].datum); render(); } catch(e){ toast('Nicht gelöscht: ' + e.message); } },
+  ppPlatzNeu: () => ppPlatzDialog(),
+  ppGperNeu: () => ppGperDialog(),
+  ppGperEdit: id => { const p = ui.pp.gper.find(x => x.id === id); if (p) ppGperDialog(p); },
+  ppGperDel: async id => { if (!confirm('Periode löschen?')) return; try { await ppDel('pp_garderoben_perioden', `id=eq.${encodeURIComponent(id)}`); ui.pp.gper = ui.pp.gper.filter(x => x.id !== id); render(); } catch(e){ toast('Nicht gelöscht: ' + e.message); } },
+  ppSpNeu: () => ppSpielDialog(),
+  ppSpEdit: id => { const s = ui.pp.spiele.find(x => x.id === id); if (s) ppSpielDialog(s); },
+};
+document.addEventListener('change', async e => { const t = e.target, pp = ui.pp; if (!pp || ui.view !== 'platzplan') return;
+  const d = t.dataset || {};
+  if ('ppdatum' in d) { if (t.value) { ui.ppDatum = t.value; render(); } }
+  else if ('ppper' in d) { ui.ppPer = t.value; render(); }
+  else if ('ppspalle' in d) { ui.ppSpAlle = t.checked; render(); }
+  else if (d.pptp) { const [datum, slot, teamId, feld] = d.pptp.split('|'); ppTpSetzen(datum, slot, teamId, feld, t.value); }
+  else if (d.ppplus) { const [datum, slot] = d.ppplus.split('|'); if (!t.value) return; const tid = t.value;
+    try { ppErsetzen(pp.tp[datum] ||= [], await ppUp('pp_tagesplan', [{id: uid('tp'), datum, slot, teamId: tid, teil: ppProfil(tid).bedarf == 1 ? 'ganz' : ppProfil(tid).bedarf == .5 ? 'H1' : 'V1', garderoben: [], quelle: 'manuell', geaendertAm: new Date().toISOString(), geaendertVon: src.user}], 'datum,slot,teamId')); render(); }
+    catch(err){ toast('Nicht gespeichert: ' + err.message); render(); } }
+  else if (d.ppgp) { const [w, slot] = d.ppgp.split('|'); if (!t.value) return;
+    try { pp.grundplan.push(...await ppUp('pp_grundplan', [{id: uid('gp'), periodeId: ui.ppPer, wochentag: +w, slot, teamId: t.value}])); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); render(); } }
+  else if (d.ppprof) { const [tid, f] = d.ppprof.split('|'), p = {...ppProfil(tid)}, v = t.value;
+    p[f] = f === 'bedarf' ? +v : f === 'garderoben' ? +v : f === 'kunstrasen' ? v === 'true' : f === 'fixGarderobe' ? v || null : v;
+    try { ppErsetzen(pp.profil, await ppUp('pp_team_profil', [p], 'teamId'), r => r.teamId); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); render(); } }
+  else if (d.pppl || d.ppeig) { const [id, f] = (d.pppl || d.ppeig).split('|'), p = {...ppPlatz(id)};
+    if (d.ppeig) { const eg = {...(p.eignung || {})}; if (t.value) eg[f] = +t.value; else delete eg[f]; p.eignung = eg; }
+    else p[f] = f === 'teilbar' || f === 'maxTag' ? +t.value : t.value.trim();
+    try { ppErsetzen(pp.plaetze, await ppUp('pp_plaetze', [p], 'id')); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); render(); } }
+  else if (d.ppgd) { const [id, f] = d.ppgd.split('|'), g = {...pp.garderoben.find(x => x.id === id)}; g[f] = t.type === 'checkbox' ? t.checked : t.value.trim();
+    try { ppErsetzen(pp.garderoben, await ppUp('pp_garderoben', [g], 'id')); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); render(); } }
+});
+
 /* Kontakte für die Webseite: Vorstand, Funktionäre, Schiedsrichter und Trainer aus den Zuordnungen der laufenden Saison (supabase/kontakte.sql).
    Pro Person und Team: sichtbar, Titel, Reihenfolge, Funktionsadresse (Mail/Telefon). Private Nummer/Mail nur mit Einwilligung der Person.
    Die Webseite (Holdsport) lädt die sichtbaren Kontakte öffentlich über kontakte-widget.js.
@@ -8049,6 +8444,7 @@ document.addEventListener('click', e => {
     spBeleg: () => spBelegOeffnen(id),
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(PT_ACTS).map(([k, f]) => [k, () => f(id)])),
+    ...Object.fromEntries(Object.entries(PP_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(SO_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(KX_ACTS).map(([k, f]) => [k, () => f(id)])),
     mailTest: async () => { toast('Testmail wird verschickt …'); const j = await mailSenden('test'); toast(j.ok ? `Testmail an ${j.an || src.user} gesendet` : 'Fehler: ' + j.error); mailLaden(); },
