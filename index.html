@@ -1433,6 +1433,7 @@ ICONS.gutschein = ICONS.einloesen;
 ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
 ICONS.kontakte = 'M4 5h16v14H4zM9 12a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM5.8 16.5c.5-1.6 1.7-2.5 3.2-2.5s2.7.9 3.2 2.5M14.5 9.5h3.5M14.5 13h3.5';
 ICONS.sponsoringpakete = 'M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-2 0zM8 8h.01';
+ICONS.sponsorenstart = 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20';
 /* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
@@ -3860,6 +3861,19 @@ const HILFE = [
     'img:hilfe/pakete_5_vertrag.png|Vertrag: «Paket / Option» wählen füllt die Felder aus',
     'Vertrag von Hand: Unter «Verträge» › «+ Vertrag» oben «Paket / Option» wählen. Leistung, Betrag, Rhythmus, Beginn, Ende und Teams werden ausgefüllt. Bei begrenzten Optionen zählt dieser Vertrag als vergeben (die Auswahl zeigt, wie viele noch frei sind).',
     'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.']],
+  ['sponsorenstart', '🏠', 'Sponsoren auf der Startseite', 'sponsoren', 'Hauptsponsoren, Goldpartner und Partner oben auf der Webseite steuern', [
+    'Sponsoren öffnen und den Tab «Startseite» wählen. Die Liste ist nach Stufen gruppiert: Hauptsponsor, Goldpartner, Partner und «Nicht auf der Startseite».',
+    'img:hilfe/startseite_1_tab.png|Tab «Startseite»: Sponsoren nach Stufen, mit Reihenfolge und Stufe',
+    'Stufe wählen: «automatisch» nimmt die Stufe aus dem laufenden Vertrag (Platin → Hauptsponsor, Gold → Goldpartner, Silber → Partner). Willst du es anders, wähl die Stufe fest. «nicht auf Startseite» blendet den Sponsor aus.',
+    'Sponsoren ohne Vertrag (z. B. Donatoren oder ein Partner per Handschlag) erscheinen, sobald du eine Stufe wählst. Hat ein Sponsor nur abgelaufene Verträge, erscheint er nicht mehr, egal welche Stufe gesetzt ist.',
+    'Reihenfolge: Mit ↑ und ↓ verschiebst du einen Sponsor innerhalb seiner Stufe. Wer oben steht, erscheint auf der Webseite zuerst (links).',
+    'img:hilfe/startseite_2_stufe.png|Stufe fest gewählt oder «automatisch», Reihenfolge mit ↑ ↓',
+    '«👁 Vorschau» zeigt das Widget so, wie es auf der Webseite erscheint. Jede Änderung ist sofort live, Speichern ist nicht nötig.',
+    'img:hilfe/startseite_3_vorschau.png|Vorschau: Hauptsponsoren gross, Goldpartner mittel, Partner als Band',
+    'Auf der Webseite stehen die Hauptsponsoren gross mit dem Titel «Hauptsponsor», darunter die Goldpartner und die Partner. Passen nicht alle Partner in eine Zeile, läuft das Band langsam durch und hält an, wenn man mit der Maus darüberfährt. Jedes Logo führt auf die Webseite des Sponsors.',
+    'img:hilfe/startseite_4_webseite.png|So sieht es auf der Startseite der Webseite aus',
+    'Logo und Webseite pflegst du beim Sponsor selbst (Tab «Sponsoren», Sponsor antippen). Ohne Logo erscheint der Name.',
+    '«⧉ Code» (Admin, Geschäftsstelle) gibt den Einbettungscode für Holdsport. Er steht schon oben auf der Startseite und muss nur neu eingefügt werden, wenn der Block gelöscht wurde.']],
   ['kontakte', '☎', 'Kontakte Webseite', 'kontakte', 'Vorstand, Funktionäre, Schiedsrichter und Trainer auf der Webseite', [
     'Die Webseite zeigt Vorstand, Funktionäre, Schiedsrichter und die Trainer pro Team direkt aus FCF Staff. Grundlage sind die Zuordnungen der laufenden Saison: Wer unter Personen einem Team zugeordnet ist, erscheint automatisch, wer nicht mehr zugeordnet ist, verschwindet.',
     'Oben Vorstand, Funktionäre, Schiedsrichter oder Trainer wählen. «👁 sichtbar» bzw. «— verborgen» schaltet eine Person auf der Webseite ein oder aus. Mini-Schiris, Wäschedienst und Event-Helfer sind von Anfang an verborgen.',
@@ -4112,6 +4126,19 @@ const HILFE_TR = [
     'Optionen mit Haken «unbegrenzt» kann man beliebig oft buchen. Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option von der Webseite.',
     'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: auf dem Handy «Teilen», am Computer Bild herunterladen und Text kopieren',
     'Beim Vertrag oben «Paket / Option» wählen, dann sind Leistung, Betrag, Rhythmus, Laufzeit und Teams ausgefüllt.']],
+  ['sponsorenstart', '🏠', 'Sponsoren auf der Startseite', 'sponsoren', 'Hauptsponsoren, Goldpartner und Partner oben auf der Webseite steuern', [
+    'Sponsoren öffnen und den Tab «Startseite» wählen. Die Liste ist nach Stufen gruppiert: Hauptsponsor, Goldpartner, Partner und «Nicht auf der Startseite».',
+    'img:hilfe/startseite_1_tab.png|Tab «Startseite»: Sponsoren nach Stufen, mit Reihenfolge und Stufe',
+    'Stufe wählen: «automatisch» nimmt die Stufe aus dem laufenden Vertrag (Platin → Hauptsponsor, Gold → Goldpartner, Silber → Partner). Willst du es anders, wähl die Stufe fest. «nicht auf Startseite» blendet den Sponsor aus.',
+    'Sponsoren ohne Vertrag (z. B. Donatoren oder ein Partner per Handschlag) erscheinen, sobald du eine Stufe wählst. Hat ein Sponsor nur abgelaufene Verträge, erscheint er nicht mehr, egal welche Stufe gesetzt ist.',
+    'Reihenfolge: Mit ↑ und ↓ verschiebst du einen Sponsor innerhalb seiner Stufe. Wer oben steht, erscheint auf der Webseite zuerst (links).',
+    'img:hilfe/startseite_2_stufe.png|Stufe fest gewählt oder «automatisch», Reihenfolge mit ↑ ↓',
+    '«👁 Vorschau» zeigt das Widget so, wie es auf der Webseite erscheint. Jede Änderung ist sofort live, Speichern ist nicht nötig.',
+    'img:hilfe/startseite_3_vorschau.png|Vorschau: Hauptsponsoren gross, Goldpartner mittel, Partner als Band',
+    'Auf der Webseite stehen die Hauptsponsoren gross mit dem Titel «Hauptsponsor», darunter die Goldpartner und die Partner. Passen nicht alle Partner in eine Zeile, läuft das Band langsam durch und hält an, wenn man mit der Maus darüberfährt. Jedes Logo führt auf die Webseite des Sponsors.',
+    'img:hilfe/startseite_4_webseite.png|So sieht es auf der Startseite der Webseite aus',
+    'Logo und Webseite pflegst du beim Sponsor selbst (Tab «Sponsoren», Sponsor antippen). Ohne Logo erscheint der Name.',
+    '«⧉ Code» (Admin, Geschäftsstelle) gibt den Einbettungscode für Holdsport. Er steht schon oben auf der Startseite und muss nur neu eingefügt werden, wenn der Block gelöscht wurde.']],
   ['kontakte', '☎', 'Kontakte Webseite', 'kontakte', 'Für Koordination: Kontakte auf der Webseite pflegen', [
     'Im Menü unter «Webseite» → «Kontakte Webseite». Oben Vorstand, Funktionäre, Schiedsrichter oder Trainer wählen.',
     'Wer in der Saison einem Team zugeordnet ist, steht automatisch in der Liste. «👁 sichtbar» / «— verborgen» schaltet die Person auf der Webseite ein oder aus.',
@@ -4145,6 +4172,7 @@ const HILFE_TR = [
 ];
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
 const HILFE_ZWECK = {
+"sponsorenstart": "Du bestimmst, welche Sponsoren oben auf der Startseite der Webseite stehen und wie gross. Was du änderst, ist sofort live.",
 "start": "FCF Staff ist die gemeinsame App des Vereins für Budget, Spesen und Auszahlungen der Trainer und Funktionäre sowie für neue Mitglieder. Sie ersetzt die Excel-Listen: Alle arbeiten auf demselben Stand, und jede Person sieht nur, was sie für ihre Rolle braucht.",
 "dashboard": "Der Startpunkt für die Leitung. Auf einen Blick siehst du, ob der Verein im Budget ist und was noch zu erledigen ist, damit nichts liegen bleibt.",
 "statistik": "Für Auswertungen und Entscheide: Wohin geht das Geld, welches Team kostet wie viel, kommen die budgetierten J+S-Beiträge wirklich herein, und wer braucht bald einen J+S-Wiederholungskurs?",
@@ -4198,6 +4226,7 @@ const HILFE_ZWECK_TR = {
 "abmelden": "Fällt ein Training aus, melde es hier ab. So weiss die Anlage Bescheid und Platz und Licht werden frei.",
 "defekt": "Ein kaputtes Tor, ein gerissenes Netz oder kein Licht? Mit Foto melden, und die Meldung landet sofort bei der richtigen Person.",
 "patronate": "Du pflegst die Patronate direkt hier. Was du speicherst, steht sofort auf der Webseite.",
+"sponsorenstart": "Du bestimmst, welche Sponsoren oben auf der Startseite der Webseite stehen und wie gross. Was du änderst, ist sofort live.",
 "sponsoren": "Du pflegst Sponsoren und Verträge hier. Laufende Verträge zeigen das Logo automatisch auf der Webseite.",
 "kontakte": "Du pflegst die Kontakte auf der Webseite hier. Was du speicherst, steht sofort auf der Webseite."
 };
