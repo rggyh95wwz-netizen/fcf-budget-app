@@ -5240,13 +5240,16 @@ async function entVorstandPdf(){
   const stTag = r => { const t = r.st === 'fehlt' && art(r.z) === 'pauschal' ? 'Pauschale offen' : ENT_ST[r.st][0]; return `<span class="vst" style="color:${STF[r.st]};border-color:${STF[r.st]}">${esc(t)}</span>`; };
   const budHJ = z => art(z) === 'pauschal' ? num(z['pauschale' + hj]) : budget(z) / 2;
   const kb = '<span class="vcb"></span>';
+  const gsP = Object.fromEntries([...new Set(rows.map(r => r.z.personId))].map(pid => [pid, abrechnung(s, pid, hj).gutschein]).filter(([, g]) => g > 0));
+  const gsTag = r => gsP[r.z.personId] ? `<div class="vbem" style="color:#6a3fb5">🎽 Ausrüstungsgutschein statt Lohn: CHF ${chf0(gsP[r.z.personId])} (für die Person gesamt)</div>` : '';
+  const gsListe = Object.keys(gsP).length ? `<h3>Ausrüstungsgutschein statt Lohn</h3><p style="margin:0 0 6px">${Object.entries(gsP).sort((a, b) => pnameRev(idx.p[a[0]]).localeCompare(pnameRev(idx.p[b[0]]), 'de')).map(([pid, g]) => `${esc(pname(idx.p[pid]))} CHF ${chf0(g)}`).join(' · ')} · <b>Total CHF ${chf0(Object.values(gsP).reduce((a, x) => a + x, 0))}</b></p><p style="margin:0 0 10px;color:#555;font-size:8pt">Diese Personen beziehen einen Teil ihrer Entschädigung als Gutschein für Arbeitsmittel. Die Auszahlung sinkt um diesen Betrag, die Beträge in «CHF» bleiben die ganze Entschädigung. Steuerliche Behandlung mit der Steuerverwaltung zu klären.</p>` : '';
   const titel = `Entschädigung ${esc(HJ[hj])} ${esc(s.name)}`, stand = new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
   const kopf = (unter, qr) => `<div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2>${titel}</h2><div class="vsub">${unter}</div></div>${qr}</div>`;
   const ov = scs.map(sc => { const l = rows.filter(r => scVon(r) === sc);
     return `<tr><td><b>${esc(scName(sc))}</b></td><td class="n">${nP(l)}</td><td class="n">${l.length}</td><td class="n">${nOffen(l) || ''}</td><td class="n"><b>${chf0(sum(l))}</b></td><td class="vbox"></td><td class="vbox"></td></tr>`; }).join('');
   const seite1 = `<div class="printlist vspdf">${kopf(`Freigabe Vorstand · Stand FCF Staff ${esc(stand)} · gruppiert nach Sportchef${ft ? ' · Team ' + esc(tname(ft)) : ''}`, `<div class="vqr"><div>Liste in der App öffnen</div>${qrImg('*', 22)}</div>`)}
     <h3>Übersicht</h3><table class="vov"><thead><tr><th>Sportchef</th><th class="n">Personen</th><th class="n">Funktionen</th><th class="n">noch offen</th><th class="n">CHF</th><th>Freigegeben</th><th>Visum</th></tr></thead>
-    <tbody>${ov}<tr class="vtot"><td>Total</td><td class="n">${nP(rows)}</td><td class="n">${rows.length}</td><td class="n">${nOffen(rows) || ''}</td><td class="n">${chf0(sum(rows))}</td><td></td><td></td></tr></tbody></table>
+    <tbody>${ov}<tr class="vtot"><td>Total</td><td class="n">${nP(rows)}</td><td class="n">${rows.length}</td><td class="n">${nOffen(rows) || ''}</td><td class="n">${chf0(sum(rows))}</td><td></td><td></td></tr></tbody></table>${gsListe}
     <div class="vinfo"><div><b>So lesen</b><br>Pro Sportchef eine eigene Liste, darin nach Team. «CHF» ist der Betrag, der heute in der App steht, «Budget HJ» das Budget für dieses Halbjahr. «Stand App» zeigt, wo die Person im Ablauf steht.</div>
     <div><b>In der Sitzung</b><br>Pro Zeile «ok» oder «Frage» ankreuzen, Rückfragen ins Kommentarfeld. Am Ende jedes Bereichs das Gesamturteil und das Visum. Der QR-Code öffnet die Liste in der App.</div>
     <div><b>Danach</b><br>Die Sportchefs geben in der App frei, was hier «ok» ist. Zeilen mit «Frage» bleiben offen, bis sie geklärt sind. Erst dann geht der Zahlungslauf an die Geschäftsstelle.</div></div>
@@ -5255,7 +5258,7 @@ async function entVorstandPdf(){
     const body = tids.map(tid => { const tl = l.filter(r => r.z.teamId === tid).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de') || String(a.z.rolle || fname(a.z.funktionId)).localeCompare(String(b.z.rolle || fname(b.z.funktionId)), 'de'));
       return `<tr class="kopf"><td colspan="7">${esc(tname(tid))} <span>· ${tl.length} · CHF ${chf0(sum(tl))}</span></td></tr>` + tl.map(r => {
         const det = Object.keys(r.e).length ? detailText(r.z, hj, {...r.e, bemerkung: ''}) : '–', bem = String(r.e.bemerkung || '').trim();
-        return `<tr><td><b>${esc(pname(r.p))}</b><div class="vmu">${esc(r.z.rolle || fname(r.z.funktionId))}</div></td><td>${esc(det)}${bem && bem !== 'NDS-Import' ? `<div class="vbem">Bemerkung: ${esc(bem)}</div>` : ''}</td>`
+        return `<tr><td><b>${esc(pname(r.p))}</b><div class="vmu">${esc(r.z.rolle || fname(r.z.funktionId))}</div>${gsTag(r)}</td><td>${esc(det)}${bem && bem !== 'NDS-Import' ? `<div class="vbem">Bemerkung: ${esc(bem)}</div>` : ''}</td>`
           + `<td class="n">${chf0(budHJ(r.z))}</td><td class="n"><b>${chf0(r.v)}</b></td><td>${stTag(r)}</td><td class="vok">${kb} ok &nbsp;${kb} Frage</td><td class="vkom"></td></tr>`; }).join(''); }).join('');
     const offen = nOffen(l);
     return `<div class="printlist vspdf">${kopf(`<span class="vlab">Sportchef</span> <b>${esc(scName(sc))}</b> · ${nP(l)} Personen · ${l.length} Funktionen · Total CHF ${chf0(sum(l))}${offen ? ` · <span style="color:#c62828">${offen} noch offen</span>` : ''}`, `<div class="vqr"><div>In der App öffnen<br><span>Filter ${esc(scName(sc))}</span></div>${qrImg(sc, 17)}</div>`)}
@@ -7007,11 +7010,12 @@ function personRollenHTML(id){
 function personDetail(id){
   const p = idx.p[id];
   const hist = D.saisons.flatMap(s => s.zuordnungen.filter(z => z.personId === id).map(z => ({s, z})));
-  const belege = D.saisons.flatMap(s => ['H1', 'H2'].map(hj => ({s, hj, a: abrechnung(s, id, hj)})).filter(x => x.a.brutto));
+  const belege = D.saisons.flatMap(s => ['H1', 'H2'].map(hj => ({s, hj, a: abrechnung(s, id, hj)})).filter(x => x.a.brutto || x.a.gutschein)), mitGs = belege.some(x => x.a.gutschein);
   dialog(pname(p), `<p class="muted">${esc([p.adresse, `${p.plz} ${p.ort}`.trim(), p.email, p.telefon].filter(Boolean).join(' · '))}${src?.kind !== 'sb' || istAdmin() ? `<br>IBAN: ${esc(p.iban ? ibanFormat(p.iban) : 'fehlt')}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}` : ''}</p>
     <h4>Funktionen</h4>${table('pd1', [{key: 's', label: 'Saison', v: r => r.s.name}, {key: 't', label: 'Team', v: r => tname(r.z.teamId)}, {key: 'f', label: 'Funktion', v: r => r.z.rolle || fname(r.z.funktionId)},
       {key: 'b', label: 'Budget', n: 1, v: r => budget(r.z), h: r => chf0(budget(r.z))}, {key: 'i', label: 'Ist', n: 1, v: r => istJahr(r.s, r.z), h: r => chf0(istJahr(r.s, r.z))}], hist)}
     <h4>Auszahlungen</h4>${table('pd2', [{key: 's', label: 'Saison', v: r => r.s.name}, {key: 'hj', label: 'Halbjahr', v: r => HJk[r.hj]}, {key: 'b', label: 'Brutto', n: 1, h: r => chf(r.a.brutto)},
+      ...(mitGs ? [{key: 'g', label: 'Gutschein', n: 1, h: r => r.a.gutschein ? `<span title="Teil der Entschädigung als Ausrüstungsgutschein statt Lohn${lgGutschein(r.s, id, r.hj) ? ', Code ' + esc(lgGutschein(r.s, id, r.hj).code) : ''}">🎽 ${chf(r.a.gutschein)}</span>` : '<span class="muted">–</span>'}] : []),
       {key: 'n', label: 'Netto', n: 1, h: r => chf(r.a.netto)}, {key: 'st', label: 'Status', v: r => r.s.belege[r.hj]?.[id]?.status || 'offen'},
       {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" type="button" data-act="beleg" data-id="${id}" data-s="${r.s.id}" data-hj="${r.hj}">Beleg</button>`}], belege)}`,
     `<button class="btn" value="edit">Bearbeiten</button><button class="btn pri" value="cancel">Schliessen</button>`,
