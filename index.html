@@ -669,6 +669,33 @@ function lgBetrag(s, pid, hj, lohnVoll){
   return Math.max(0, Math.min(w, lohnVoll));
 }
 const lgGutschein = (s, pid, hj) => (s.gutscheine || []).find(g => g.setId === LG_SET && g.personId === pid && String(g.notiz || '').startsWith('Lohnanteil ' + hj) && g.status !== 'storniert');
+const lgNeuMoeglich = (s, pid, hj) => abrechnung(s, pid, hj).gutschein > 0 && !lgGutschein(s, pid, hj);
+function lgNeu(s, pid, hj){   // neuer Gutschein-Eintrag für die gewählte Lohn-Gutschein-Summe, oder null
+  const a = abrechnung(s, pid, hj), p = idx.p[pid]; if (!p || !(a.gutschein > 0) || lgGutschein(s, pid, hj)) return null;
+  const tid = s.zuordnungen.find(z => z.personId === pid && z.teamId)?.teamId || '';
+  const g = {id: uid('g'), code: gsCode(p), personId: pid, teamId: tid, setId: LG_SET, betrag: a.gutschein, betragEff: '', status: 'versendet', gueltigBis: gsBis(s.id), erstelltAm: new Date().toISOString().slice(0, 16).replace('T', ' '), erstelltVon: src?.user || '', eingeloestAm: '', eingeloestVon: '', notiz: `Lohnanteil ${hj} ${s.id}`};
+  (s.gutscheine ||= []).push(g); return g;
+}
+/* Beim Markieren als «ausbezahlt» (Zahlungslauf, TKB-Datei, Status in Dokumente): Gutscheine erstellen und per Mail schicken. Läuft nach persist(). */
+async function lgNachAuszahlung(s, hj, pids){
+  if (src?.vorschau) return; if (src?.kind === 'sb' && !['admin', 'sportchef'].includes(rolle())) { if (pids.some(pid => lgNeuMoeglich(s, pid, hj))) toast('Ausrüstungsgutscheine erstellt der Admin unter «Dokumente» mit 🎟'); return; }
+  const neu = pids.map(pid => lgNeu(s, pid, hj)).filter(Boolean); if (!neu.length) return;
+  persist(); render();
+  clearTimeout(saveTimer); for (let i = 0; i < 40 && (saving || dirty); i++) { if (!saving) await saveAll(); else await new Promise(r => setTimeout(r, 250)); }
+  if (conflict) return toast('Gutscheine erstellt, Mails nicht verschickt (Konflikt beim Speichern)');
+  if (src?.kind !== 'sb') return toast(`${neu.length} ${neu.length === 1 ? 'Ausrüstungsgutschein' : 'Ausrüstungsgutscheine'} erstellt. Mail unter Trainer-Ausstattung verschicken.`);
+  toast(`${neu.length} ${neu.length === 1 ? 'Ausrüstungsgutschein wird' : 'Ausrüstungsgutscheine werden'} verschickt …`);
+  const fehler = [];
+  for (const g of neu) {
+    let pdf = ''; try { const b = await gsPDF(g); pdf = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.readAsDataURL(b); }); } catch(e){}
+    let j = await mailSenden('gutschein', {code: g.code, pdf, absender: pname(idx.p[src.personId]) || src.user});
+    if (j.status === 404) { await new Promise(ok => setTimeout(ok, 1500)); j = await mailSenden('gutschein', {code: g.code, pdf, absender: pname(idx.p[src.personId]) || src.user}); }
+    if (!j.ok) fehler.push(pname(idx.p[g.personId]));
+  }
+  if (fehler.length) dialog('Gutschein-Mails nicht verschickt', `<p>Die Gutscheine sind erstellt, aber die Mail an ${esc(fehler.join(', '))} ging nicht raus.</p><p class="hint">Unter Material → Trainer-Ausstattung beim Gutschein auf «✉ senden» tippen.</p>`, '<button class="btn pri" value="cancel">OK</button>');
+  else toast(`${neu.length} ${neu.length === 1 ? 'Ausrüstungsgutschein' : 'Ausrüstungsgutscheine'} per Mail verschickt, Shop in CC`);
+  setTimeout(sbCheckRemote, 400);
+}
 const LG_HINWEIS = 'Die steuerliche Behandlung des Gutscheins ist mit der kantonalen Steuerverwaltung zu klären. Kann eine Person frei zwischen Lohn und Gutschein wählen, kann die Steuerverwaltung den Gutschein als Lohn betrachten (Lohnumwandlung).';
 function personenMitBetrag(s, hj){
   const ids = [...new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId).concat(Object.keys(s.belege?.[hj] || {}).filter(id => isSet(s.belege[hj][id]?.brutto))))];
@@ -4146,10 +4173,8 @@ const LG_ACTS = {
   /* Leitung erstellt den Gutschein (Code, PDF, Mail wie bei der Trainer-Ausstattung). Belastet nicht die Team-Position «Ausstattung». */
   lgErstellen: async (pid) => { const s = S(), hj = ui.hj, a = abrechnung(s, pid, hj), p = idx.p[pid];
     if (!(a.gutschein > 0)) return toast('Keine Gutschein-Wahl'); if (lgGutschein(s, pid, hj)) return toast('Gutschein ist schon erstellt');
-    const tid = s.zuordnungen.find(z => z.personId === pid && z.teamId)?.teamId || '';
     if (!await frage(`Gutschein über CHF ${chf(a.gutschein)} für ${pname(p)} (${HJk[hj]}) erstellen und per Mail schicken? Danach kann die Person ihre Wahl für dieses Halbjahr nicht mehr ändern.`, 'Erstellen')) return;
-    const gsn = {id: uid('g'), code: gsCode(p), personId: pid, teamId: tid, setId: LG_SET, betrag: a.gutschein, betragEff: '', status: 'versendet', gueltigBis: gsBis(s.id), erstelltAm: new Date().toISOString().slice(0, 16).replace('T', ' '), erstelltVon: src?.user || '', eingeloestAm: '', eingeloestVon: '', notiz: `Lohnanteil ${hj} ${s.id}`};
-    (s.gutscheine ||= []).push(gsn); persist(); render(); toast(`Gutschein ${gsn.code} erstellt`);
+    const gsn = lgNeu(s, pid, hj); if (!gsn) return; persist(); render(); toast(`Gutschein ${gsn.code} erstellt`);
     clearTimeout(saveTimer); for (let i = 0; i < 40 && (saving || dirty); i++) { if (!saving) await saveAll(); else await new Promise(r => setTimeout(r, 250)); } if (!conflict) gsSenden(gsn); },
 };
 const GS_ACTS = {
@@ -4404,7 +4429,7 @@ const HILFE = [
     'Einschalten unter Einstellungen → Verein & Ansätze: «Ausrüstungsgutschein statt Lohn» auf «ein», Höchstbetrag pro Halbjahr setzen (Standard CHF 500) und wählen, wie der Gutschein im Lohnausweis erscheint.',
     'Jede Person entscheidet selbst in «Mein Bereich» → «Ausrüstung statt Lohn», wie viel sie als Gutschein will. Freiwillig, änderbar bis zur Auszahlung.',
     'Die Auszahlung sinkt um den gewählten Betrag: Brutto, Lohnanteil, AHV-Abzug und Netto werden kleiner, auch in Zahlungsdatei TKB und Bexio. Der Spesenanteil bleibt gleich. Auf dem Beleg steht die Aufteilung.',
-    'Unter «Dokumente» zeigt die Spalte «Gutschein» die Wahl. Admin kann den Betrag dort auch eintragen. Mit 🎟 wird der Gutschein erstellt und per Mail geschickt (Code und QR wie bei der Trainer-Ausstattung). Danach ist die Wahl für dieses Halbjahr fest.',
+    'Unter «Dokumente» zeigt die Spalte «Gutschein» die Wahl. Admin kann den Betrag dort auch eintragen. Der Gutschein wird automatisch erstellt und per Mail geschickt (Code und QR wie bei der Trainer-Ausstattung), sobald die Person als «ausbezahlt» markiert wird (Zahlungslauf, TKB-Datei oder Status). So gehen Lohn und Gutschein am selben Tag raus. Mit 🎟 geht es auch vorher von Hand. Danach ist die Wahl für dieses Halbjahr fest.',
     'Der Gutschein ist nur im Shop für Arbeitsmittel einlösbar, die man für die Funktion braucht (Trainerkleider, Schuhe, Material), nie gegen Bargeld. Er belastet nicht die Position «Ausstattung» des Teams, weil das Geld aus der Entschädigung kommt.',
     'Wichtig: ' + LG_HINWEIS + ' Vor dem ersten Lohnausweis mit Gutschein die Regel schriftlich bestätigen lassen und die Einstellung «Gutschein im Lohnausweis» danach richten.']],
   ['belegezip', '🗜', 'Belege als ZIP', 'auszahlung', 'Alle Belege eines Halbjahres in einer Datei', [
@@ -4618,7 +4643,7 @@ const HILFE_TR = [
   ['lohngutschein', '🎽', 'Ausrüstung statt Lohn', 'mein', 'Teil deiner Entschädigung als Gutschein', [
     'Auf «Mein Bereich» findest du die Karte «Ausrüstung statt Lohn», wenn der Verein das anbietet.',
     'Betrag eingeben (höchstens der angezeigte Höchstbetrag pro Halbjahr) und «Speichern». Mit «Ganz auszahlen» nimmst du die Wahl zurück. Ändern geht bis zur Auszahlung.',
-    'Deine Auszahlung sinkt um diesen Betrag. Dafür bekommst du einen Gutschein mit Code per Mail, den du im Shop für Arbeitsmittel einlöst, z. B. Trainerkleider oder Schuhe. Kein Bargeld.',
+    'Deine Auszahlung sinkt um diesen Betrag. Dafür bekommst du bei der Auszahlung einen Gutschein mit Code per Mail, den du im Shop für Arbeitsmittel einlöst, z. B. Trainerkleider oder Schuhe. Kein Bargeld.',
     'Auf deinem Beleg siehst du die Aufteilung. ' + LG_HINWEIS]],
   ['personen', '☺', 'Mein Profil', 'personen', 'Deine Daten', [
     'Adresse, E-Mail, Telefon, IBAN und AHV-Nummer selbst eintragen und «Speichern».',
@@ -5621,7 +5646,7 @@ function zlMarkieren(){
     '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Markieren</button>', (rv, f) => {
       if (rv !== 'ok') return; const datum = f.datum || painNaechsterTag(); ui.painDatum = datum;
       ok.forEach(z => { if (z.art === 'beleg') { const b = (s.belege[hj] ||= {})[z.id] ||= {}; b.status = 'ausbezahlt'; b.datum = datum; } else { const a = spAbr(s, z.tid, hj); if (a) { a.status = 'ausbezahlt'; a.ausbezahltAm = new Date(datum).toISOString(); } } });
-      persist(); render(); toast(`${ok.length} Zahlungen als ausbezahlt markiert`);
+      persist(); render(); toast(`${ok.length} Zahlungen als ausbezahlt markiert`); lgNachAuszahlung(s, hj, ok.filter(z => z.art === 'beleg').map(z => z.id));
     });
 }
 
@@ -6053,7 +6078,7 @@ function painDialog(){
     const zs = zeilen(), ok = zs.filter(z => !z.fehler);
     if (!ok.length) return toast('Keine gültigen Zahlungen');
     download(`Zahlungen_${s.id}_${hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}${azSel(s, hj).size ? '_auswahl' : ''}_${datum}.xml`, painXml(zs, datum), 'application/xml');
-    if (f.markieren) { ok.forEach(z => { if (z.art === 'beleg') { const b = (s.belege[hj] ||= {})[z.id] ||= {}; b.status = 'ausbezahlt'; b.datum = datum; } else { const a = spAbr(s, z.tid, hj); if (a) { a.status = 'ausbezahlt'; a.ausbezahltAm = new Date(datum).toISOString(); } } }); persist(); render(); }
+    if (f.markieren) { ok.forEach(z => { if (z.art === 'beleg') { const b = (s.belege[hj] ||= {})[z.id] ||= {}; b.status = 'ausbezahlt'; b.datum = datum; } else { const a = spAbr(s, z.tid, hj); if (a) { a.status = 'ausbezahlt'; a.ausbezahltAm = new Date(datum).toISOString(); } } }); persist(); render(); lgNachAuszahlung(s, hj, ok.filter(z => z.art === 'beleg').map(z => z.id)); }
     toast(`${ok.length} Zahlungen in der Datei${f.markieren ? ', als ausbezahlt markiert' : ''}`);
   });
   const neu = () => { ui.painDatum = $('#painBox [name=datum]').value; $('#painBox').innerHTML = body(); };
@@ -8781,7 +8806,7 @@ document.addEventListener('change', e => {
     if (f === 'email' && el.value.trim() && !mailOk(el.value)) { el.style.borderColor = 'var(--accent)'; toast('E-Mail stimmt nicht'); } else el.style.borderColor = ''; persist(); toast('Gespeichert'); return; }
   if ('dktypen' in el.dataset) { const l = el.value.split('\n').map(x => x.trim()).filter(Boolean); (D.einstellungen.defekt ||= {}).typen = l; persist(); toast('Materialtypen gespeichert'); return; }
   if ('ntanteil' in el.dataset) { D.einstellungen.ntSpesenAnteil = el.value === '' ? '' : Math.max(0, Math.min(100, num(el.value))); persist(); render(); toast(el.value === '' ? 'Spesenanteil nach Funktion' : `Spesenanteil Nachtrag ${D.einstellungen.ntSpesenAnteil} %`); return; }
-  if (el.dataset.beleg) { const s = S(); const b = (s.belege[ui.hj] ||= {})[el.dataset.beleg] ||= {}; b[el.dataset.f] = el.value; if (el.dataset.f === 'status' && el.value === 'ausbezahlt' && !b.datum) b.datum = new Date().toISOString().slice(0, 10); persist(); render(); return; }
+  if (el.dataset.beleg) { const s = S(); const b = (s.belege[ui.hj] ||= {})[el.dataset.beleg] ||= {}; b[el.dataset.f] = el.value; if (el.dataset.f === 'status' && el.value === 'ausbezahlt' && !b.datum) b.datum = new Date().toISOString().slice(0, 10); persist(); render(); if (el.dataset.f === 'status' && el.value === 'ausbezahlt') lgNachAuszahlung(s, ui.hj, [el.dataset.beleg]); return; }
   if (el.id === 'smCc') { if (el.files[0]) smCcLaden(el.files[0]).catch(e => toast('Lesen fehlgeschlagen: ' + e.message)); return; }
   if ('mafilter' in el.dataset) { const f = ui.ma ||= {}; f[el.dataset.mafilter] = el.type === 'checkbox' ? el.checked : el.value; render(); return; }
   if ('smteam' in el.dataset) { smTeamSetzen(el.dataset.smteam, el.value); return; }
