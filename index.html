@@ -435,6 +435,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .vspdf .vst{border:1px solid;border-radius:8px;padding:0 5px;font-size:7.2pt;white-space:nowrap}.vspdf .vcb{display:inline-block;width:8px;height:8px;border:1px solid #444;vertical-align:-1px}.vspdf .vok{white-space:nowrap;font-size:7.6pt}.vspdf td.vkom{border-bottom:1px dotted #999}
 .vspdf .vinfo{display:flex;gap:12px;margin-top:10px}.vspdf .vinfo>div{flex:1;border:1px solid #e3e3e3;border-radius:6px;padding:6px 9px;background:#fafafa}.vspdf .vinfo b{color:#c8102e}
 .vspdf .vsig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:34px}.vspdf .vsig div{border-top:1px solid #333;padding-top:3px;color:#555}
+.vspdf .vgs{width:72%}.vspdf .vgs .vgz{color:#6a3fb5}.vspdf .vgsinfo{width:72%;margin-top:5px;padding:5px 9px;border-left:3px solid #6a3fb5;background:#f6f2fc;color:#444;font-size:7.8pt}
 .vspdf .vbereich{display:flex;justify-content:space-between;margin-top:8px;padding:6px 8px;border:1px solid #bbb;border-radius:5px}
 .pdfbox.quer,.pdfbox.quer .printlist{width:297mm}.pbpdf td{white-space:nowrap}
 .ptgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.ptk{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}.ptk.aus{opacity:.55}.ptf{position:relative;aspect-ratio:4/4.5;background:linear-gradient(160deg,#fde2e2,#f87171);display:flex;align-items:center;justify-content:center}.ptf img{width:100%;height:100%;object-fit:cover;object-position:top}.ptf span{font-size:40px;font-weight:900;color:#fff}.ptf b{position:absolute;left:8px;top:8px;background:#c8102e;color:#fff;border-radius:7px;min-width:32px;height:32px;display:flex;align-items:center;justify-content:center;padding:0 5px}.pth{background:#c8102e;color:#fff;padding:7px 10px}.pth div{font-weight:700}.pth small{opacity:.85}.ptb{padding:8px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;flex:1}.ptb>small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted,#6b7280)}.ptl{height:54px;display:flex;align-items:center;justify-content:center;width:100%}.ptl img{max-height:54px;max-width:100%;object-fit:contain;background:#fff}.ptl i{width:46px;height:46px;border-radius:50%;background:#fef2f2;color:#c8102e;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900}.ptn{font-weight:600;font-size:13px}.ptb .btn{margin-top:auto}
@@ -462,6 +463,9 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   #printArea{display:block}
   .beleg{margin:0;page-break-after:always;box-shadow:none}
   .printlist{page-break-after:always}
+  .printquer{width:297mm}.printquer .printlist:last-child{page-break-after:auto}
+  .vspdf tr,.vspdf .vinfo,.vspdf .vbereich,.vspdf .vsig{break-inside:avoid}
+  #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 /* Platzplanung */
 .ppgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr);gap:12px;align-items:start}
@@ -5272,7 +5276,11 @@ async function entVorstandPdf(){
   const kb = '<span class="vcb"></span>';
   const gsP = Object.fromEntries([...new Set(rows.map(r => r.z.personId))].map(pid => [pid, abrechnung(s, pid, hj).gutschein]).filter(([, g]) => g > 0));
   const gsTag = r => gsP[r.z.personId] ? `<div class="vbem" style="color:#6a3fb5">🎽 Ausrüstungsgutschein statt Lohn: CHF ${chf0(gsP[r.z.personId])} (für die Person gesamt)</div>` : '';
-  const gsListe = Object.keys(gsP).length ? `<h3>Ausrüstungsgutschein statt Lohn</h3><p style="margin:0 0 6px">${Object.entries(gsP).sort((a, b) => pnameRev(idx.p[a[0]]).localeCompare(pnameRev(idx.p[b[0]]), 'de')).map(([pid, g]) => `${esc(pname(idx.p[pid]))} CHF ${chf0(g)}`).join(' · ')} · <b>Total CHF ${chf0(Object.values(gsP).reduce((a, x) => a + x, 0))}</b></p><p style="margin:0 0 10px;color:#555;font-size:8pt">Diese Personen beziehen einen Teil ihrer Entschädigung als Gutschein für Arbeitsmittel. Die Auszahlung sinkt um diesen Betrag, die Beträge in «CHF» bleiben die ganze Entschädigung. Steuerliche Behandlung mit der Steuerverwaltung zu klären.</p>` : '';
+  const gsListe = Object.keys(gsP).length ? (() => { const l = Object.keys(gsP).map(pid => ({p: idx.p[pid], a: abrechnung(s, pid, hj), sc: scVon(rows.find(r => r.z.personId === pid))})).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de')), su = k => chf0(l.reduce((x, r) => x + num(r.a[k]), 0));
+    return `<h3>Ausrüstungsgutschein statt Lohn</h3><table class="vov vgs"><thead><tr><th>Person</th><th>Sportchef</th><th class="n">Entschädigung</th><th class="n">als Gutschein</th><th class="n">Auszahlung</th></tr></thead><tbody>`
+      + l.map(r => `<tr><td><b>${esc(pname(r.p))}</b></td><td>${esc(scName(r.sc))}</td><td class="n">${chf0(r.a.bruttoVoll)}</td><td class="n vgz"><b>${chf0(r.a.gutschein)}</b></td><td class="n">${chf0(r.a.brutto)}</td></tr>`).join('')
+      + `<tr class="vtot"><td colspan="2">Total ${l.length} ${l.length === 1 ? 'Person' : 'Personen'}</td><td class="n">${su('bruttoVoll')}</td><td class="n vgz">${su('gutschein')}</td><td class="n">${su('brutto')}</td></tr></tbody></table>`
+      + `<div class="vgsinfo">Diese Personen beziehen freiwillig einen Teil ihrer Entschädigung als Gutschein für Arbeitsmittel (nur im Shop, kein Bargeld). Die Auszahlung sinkt um diesen Betrag. In den Listen pro Sportchef bleibt «CHF» die ganze Entschädigung. Der Gutschein geht bei der Auszahlung per Mail raus. Die steuerliche Behandlung ist mit der Steuerverwaltung zu klären.</div>`; })() : '';
   const titel = `Entschädigung ${esc(HJ[hj])} ${esc(s.name)}`, stand = new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
   const kopf = (unter, qr) => `<div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2>${titel}</h2><div class="vsub">${unter}</div></div>${qr}</div>`;
   const ov = scs.map(sc => { const l = rows.filter(r => scVon(r) === sc);
@@ -8500,11 +8508,15 @@ async function pdfZeigen(html, name, quer = false){
   let blob; try { blob = await pdfAusHTML(html, quer); } catch(e){ return toast('PDF nicht möglich: ' + e.message); }
   const url = URL.createObjectURL(blob), datei = dateiTeil(name.replace(/\.pdf$/i, '')) + '.pdf';
   dialog('PDF bereit', `<p style="font-size:15px;margin:0 0 6px"><b>${esc(datei)}</b></p><p class="hint" style="margin:0">${(blob.size / 1024).toFixed(0)} KB. Öffnen zum Ansehen, Teilen oder Drucken. Herunterladen speichert die Datei.</p>`,
-    `<button class="btn" value="cancel">Schliessen</button><a class="btn" href="${url}" download="${esc(datei)}" style="text-decoration:none;color:var(--text)">⬇ Herunterladen</a><a class="btn pri" href="${url}" target="_blank" rel="noopener" style="text-decoration:none">PDF öffnen</a>`);
+    `<button class="btn" value="cancel">Schliessen</button><button class="btn" value="druck" title="Druckdialog: drucken oder «Als PDF sichern». Schrift bleibt scharf.">🖨 Drucken</button><a class="btn" href="${url}" download="${esc(datei)}" style="text-decoration:none;color:var(--text)">⬇ Herunterladen</a><a class="btn pri" href="${url}" target="_blank" rel="noopener" style="text-decoration:none">PDF öffnen</a>`,
+    rv => { if (rv === 'druck') setTimeout(() => printHTML(html, quer), 100); });
   const dlg = $('#dlg'), alt = dlg.onclose; dlg.onclose = () => { alt?.(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
 }
-function printHTML(html){
-  $('#printArea').innerHTML = html;
+/* Drucken bzw. «Als PDF sichern» im Druckdialog: Text bleibt Text (scharf, durchsuchbar), anders als das Bild-PDF über html2canvas */
+function printHTML(html, quer = false){
+  const pa = $('#printArea'); pa.innerHTML = quer ? `<div class="printquer">${html}</div>` : html;
+  let st = null; if (quer) { st = document.createElement('style'); st.textContent = '@media print{@page{size:A4 landscape;margin:0}}'; document.head.appendChild(st); }
+  window.addEventListener('afterprint', () => st?.remove(), {once: true});
   setTimeout(() => window.print(), 50);
 }
 function showBeleg(pid, sid, hj){
