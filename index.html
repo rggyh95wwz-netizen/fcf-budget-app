@@ -645,18 +645,34 @@ function abrechnung(s, pid, hj){
     const ahv = isSet(bo.ahv) ? num(bo.ahv) : 0;
     return {pos: np, brutto, spesen, lohn: brutto - spesen, pflicht: ahv > 0, ahv, netto: brutto - ahv, nachtrag: true};
   }
-  const brutto = pos.reduce((a, x) => a + x.betrag, 0);
+  const bruttoVoll = pos.reduce((a, x) => a + x.betrag, 0);
   const spesen = pos.reduce((a, x) => a + x.spesen, 0);
-  const lohn = brutto - spesen;
+  const gutschein = lgBetrag(s, pid, hj, bruttoVoll - spesen);   // Teil des Lohnanteils, den die Person als Ausrüstungsgutschein gewählt hat
+  const brutto = bruttoVoll - gutschein, lohn = brutto - spesen;
   const pflicht = ahvPflichtig(s, pid);
   const E = D.einstellungen;
   const basis = E.ahvBasis === 'lohn' ? lohn : brutto;
   const ahv = pflicht ? r05(basis * num(E.ahvSatz) / 100) : 0;
-  return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv};
+  return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv, gutschein, bruttoVoll};
 }
+/* ---------- Ausrüstungsgutschein als Lohnwahl ----------
+   Jede Person kann pro Halbjahr wählen, einen Teil ihres Lohnanteils (höchstens E.lgMax) als Gutschein für Arbeitsmittel zu beziehen.
+   Die Wahl steht in belege.gutschein. Die Auszahlung (brutto, Lohnanteil, AHV, netto) sinkt um diesen Betrag.
+   Der Gutschein selbst ist ein normaler Eintrag in «gutscheine» mit setId 'lohn' (nur im Shop für Arbeitsmittel, kein Bargeld) und belastet NICHT die Team-Position «Ausstattung».
+   Die steuerliche Behandlung (Lohnumwandlung?) muss der Verein mit der Steuerverwaltung klären, siehe Hinweis in Einstellungen und Hilfe. */
+const LG_SET = 'lohn';
+const lgAktiv = () => !!D.einstellungen.lgAktiv && (src?.kind !== 'sb' || !!src.lgOk);
+const lgMax = () => num(D.einstellungen.lgMax) > 0 ? num(D.einstellungen.lgMax) : 500;
+const lgWahl = (s, pid, hj) => num(s.belege?.[hj]?.[pid]?.gutschein);
+function lgBetrag(s, pid, hj, lohnVoll){
+  const w = lgWahl(s, pid, hj); if (!(w > 0)) return 0;
+  return Math.max(0, Math.min(w, lohnVoll));
+}
+const lgGutschein = (s, pid, hj) => (s.gutscheine || []).find(g => g.setId === LG_SET && g.personId === pid && String(g.notiz || '').startsWith('Lohnanteil ' + hj) && g.status !== 'storniert');
+const LG_HINWEIS = 'Die steuerliche Behandlung des Gutscheins ist mit der kantonalen Steuerverwaltung zu klären. Kann eine Person frei zwischen Lohn und Gutschein wählen, kann die Steuerverwaltung den Gutschein als Lohn betrachten (Lohnumwandlung).';
 function personenMitBetrag(s, hj){
   const ids = [...new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId).concat(Object.keys(s.belege?.[hj] || {}).filter(id => isSet(s.belege[hj][id]?.brutto))))];
-  return ids.map(pid => ({p: idx.p[pid], a: abrechnung(s, pid, hj)})).filter(x => x.p && x.a.brutto && scPersonOk(s, x.p.id))
+  return ids.map(pid => ({p: idx.p[pid], a: abrechnung(s, pid, hj)})).filter(x => x.p && (x.a.brutto || x.a.gutschein) && scPersonOk(s, x.p.id))
     .sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
 }
 const teamBudgetSum = (s, tid, gruppe) => {
@@ -681,7 +697,7 @@ const SCHEMA = {
   teambudget: {cols: ['teamId','positionId','betrag'], num: ['betrag']},
   team_eckdaten: {cols: ['teamId','feld','wert'], num: ['wert']},
   erfassung: {cols: ['halbjahr','zuordnungId','einheiten','einsaetze','ok','manuell','korrektur','bemerkung','status','statusAm','statusVon'], num: ['einheiten','einsaetze','manuell','korrektur'], bool: ['ok'], nul: ['status','statusAm','statusVon']},
-  belege: {cols: ['halbjahr','personId','status','datum','brutto','spesen','ahv','nachtrag','notiz'], num: ['brutto','spesen','ahv'], bool: ['nachtrag']},
+  belege: {cols: ['halbjahr','personId','status','datum','brutto','spesen','ahv','nachtrag','notiz','gutschein'], num: ['brutto','spesen','ahv','gutschein'], bool: ['nachtrag']},
   ausgaben: {cols: ['id','teamId','halbjahr','datum','art','positionId','text','betrag','beleg','erfasstVon','personId','anzahl','pruefung','pruefNotiz'], num: ['betrag','anzahl'], nul: ['pruefung','pruefNotiz']},
   material_artikel: {cols: ['id','name','einheit','notiz','aktiv'], bool: ['aktiv']},
   material_buchungen: {cols: ['id','datum','typ','artikelId','menge','betrag','teamId','positionId','saison','halbjahr','text','beleg','gruppe','erfasstVon','gratis'], num: ['menge','betrag'], bool: ['gratis'], sort: 'id'},
@@ -795,6 +811,7 @@ async function sbLoad(){
   src.bwOk = await sb('spieler?select=id&limit=1').then(() => true, () => false);   // Spielerbewertung eingerichtet?
   src.spKuerzOk = await sb('spesen_abr?select=adminBetrag&limit=1').then(() => true, () => false);
   src.bnOk = await sb('belege?select=brutto,nachtrag&limit=1').then(() => true, () => false);
+  src.lgOk = await sb('belege?select=gutschein&limit=1').then(() => true, () => false);   // Ausrüstungsgutschein als Lohnwahl (lohn_gutschein.sql) eingerichtet?
   src.bf = await sb('budget_freigabe?select=*').then(r => Object.fromEntries(r.map(x => [x.saisonId, x])), () => null);   // Budget-Freigabe eingerichtet (budget_protokoll.sql)?
   src.anp = src.bf ? await sb('budget_anpassung?select=*&offen=is.true&order=id.desc').catch(() => []) : [];   // Felder für Nachtrag (belege_nachtrag.sql) vorhanden?   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
   src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
@@ -842,7 +859,7 @@ async function sbSave(changes, deletedSaisons){
     const ordered = ['teams', 'funktionen', 'budgetpositionen', 'material_artikel', 'ausstattung_sets'].includes(table);
     const withP = (r, i) => ordered ? {...r, pos: i} : r;
     const oldRows = fromCSV(name, lastText[path] || '').map(withS).map(withP), newRows = fromCSV(name, text).map(withS).map(withP);
-    const cols = SCHEMA[name].cols.concat(sid ? ['saisonId'] : [], ordered ? ['pos'] : []).filter(c => table !== 'spesen_abr' || src.spKuerzOk || !['adminBetrag', 'abschlussBetrag'].includes(c)).filter(c => table !== 'belege' || src.bnOk || !['brutto', 'spesen', 'ahv', 'nachtrag', 'notiz'].includes(c));
+    const cols = SCHEMA[name].cols.concat(sid ? ['saisonId'] : [], ordered ? ['pos'] : []).filter(c => table !== 'spesen_abr' || src.spKuerzOk || !['adminBetrag', 'abschlussBetrag'].includes(c)).filter(c => table !== 'belege' || src.bnOk || !['brutto', 'spesen', 'ahv', 'nachtrag', 'notiz'].includes(c)).filter(c => table !== 'belege' || src.lgOk || c !== 'gutschein');
     const oldM = new Map(oldRows.map(r => [sbKey(r, keys), r]));
     const newM = new Map(newRows.map(r => [sbKey(r, keys), r]));
     if (table === 'personen') {
@@ -2692,15 +2709,16 @@ const gsStatus = g => g.status === 'versendet' && g.gueltigBis && g.gueltigBis <
 const gsBelastung = g => { const st = gsStatus(g); return st === 'versendet' ? num(g.betrag) : st === 'eingeloest' ? (isSet(g.betragEff) ? num(g.betragEff) : num(g.betrag)) : 0; };
 const gsBis = sid => `${+String(sid).slice(0, 4) + 1}-06-30`;
 const gsShopMail = () => D.einstellungen.shopEmail || GS_SHOP_DEFAULT;
-const gsSet = id => (D.ausSets || []).find(x => x.id === id);
+const gsSet = id => (D.ausSets || []).find(x => x.id === id) || (id === LG_SET ? {id: LG_SET, name: 'Ausrüstungsgutschein (Lohnanteil)', inhalt: 'Nur für Arbeitsmittel, die du für deine Funktion im Verein brauchst (z. B. Trainerkleider, Schuhe, Material). Kein Bargeld, keine Rückgabe gegen Geld.', betrag: 0, link: '', aktiv: false} : null);
 const gsLink = code => `${location.origin}${location.pathname}?gs=${encodeURIComponent(code)}`;
+const gsTitel = g => g?.setId === LG_SET ? 'Ausrüstungsgutschein für Arbeitsmittel' : 'Gutschein Trainer-Ausstattung';
 const gsDatum = d => d ? new Date(String(d).slice(0, 10)).toLocaleDateString('de-CH') : '';
 function gsCode(p){
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', alle = new Set(D.saisons.flatMap(s => (s.gutscheine || []).map(g => g.code)));
   const id = String(p?.ccId || '').replace(/\D/g, '') || String(p?.id || 'X').replace(/[^A-Za-z0-9]/g, '').toUpperCase(), d = heuteISO().replace(/-/g, '').slice(2);
   for (;;) { const r = crypto.getRandomValues(new Uint8Array(4)), c = `FCF-${id}-${d}-${[...r].map(x => abc[x % abc.length]).join('')}`; if (!alle.has(c)) return c; }
 }
-const gsTeamIst = (s, tid, hj) => (s.gutscheine || []).filter(g => g.teamId === tid && gsBelastung(g) > 0).map(g => ({id: g.id, datum: String(g.erstelltAm || '').slice(0, 10), halbjahr: matSaisonHJ(String(g.erstelltAm || heuteISO()).slice(0, 10))[1], positionId: GS_POS, betrag: gsBelastung(g), text: `Gutschein ${gsSet(g.setId)?.name || ''} · ${pname(idx.p[g.personId])}`, gs: 1})).filter(x => !hj || x.halbjahr === hj);
+const gsTeamIst = (s, tid, hj) => (s.gutscheine || []).filter(g => g.teamId === tid && g.setId !== LG_SET && gsBelastung(g) > 0).map(g => ({id: g.id, datum: String(g.erstelltAm || '').slice(0, 10), halbjahr: matSaisonHJ(String(g.erstelltAm || heuteISO()).slice(0, 10))[1], positionId: GS_POS, betrag: gsBelastung(g), text: `Gutschein ${gsSet(g.setId)?.name || ''} · ${pname(idx.p[g.personId])}`, gs: 1})).filter(x => !hj || x.halbjahr === hj);
 let gsQRLib = null;
 function gsQR(text){
   gsQRLib ||= new Promise((ok, err) => { if (window.qrcode) return ok(); const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; sc.onload = ok; sc.onerror = () => { gsQRLib = null; err(new Error('QR-Code konnte nicht geladen werden')); }; document.head.appendChild(sc); });
@@ -2719,7 +2737,7 @@ async function gsPDF(g){
   try { gsLogo ||= await fetch('logo.png').then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); })); doc.addImage(gsLogo, 'PNG', 16, 13, 20, 24); } catch(e){ gsLogo = null; }
   doc.setDrawColor(...rot); doc.setLineWidth(0.8); doc.roundedRect(8, 8, W - 16, H - 16, 4, 4);
   doc.setTextColor(...rot); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(D.verein.name || 'FC Frauenfeld', 40, 20);
-  doc.setTextColor(17); doc.setFontSize(18); doc.text('Gutschein Trainer-Ausstattung', 40, 29);
+  doc.setTextColor(17); doc.setFontSize(18); doc.text(gsTitel(g), 40, 29);
   doc.setFontSize(20); doc.text(`CHF ${chf(g.betrag)}`, W - 16, 29, {align: 'right'});
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90); doc.text(set.name || '', 40, 36);
   try { await gsQR(gsLink(g.code)); const q = window.qrcode(0, 'M'); q.addData(gsLink(g.code)); q.make(); const n = q.getModuleCount(), z = 46 / n; doc.setFillColor(0, 0, 0);
@@ -2745,7 +2763,7 @@ async function gsPdfVorschau(g){
 async function gsGutscheinHTML(g){
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], qr = await gsQR(gsLink(g.code)).catch(() => '');
   return `<div style="font-family:Inter,system-ui,sans-serif;max-width:640px;margin:0 auto;border:2px solid #c8102e;border-radius:12px;padding:28px;color:#111">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div style="display:flex;gap:16px;align-items:center"><img src="logo.png" alt="" style="height:76px;width:auto"><div><div style="font-size:13px;color:#c8102e;font-weight:700;letter-spacing:.06em">${esc(D.verein.name || 'FC Frauenfeld')}</div><h1 style="margin:4px 0 2px;font-size:26px">Gutschein Trainer-Ausstattung</h1><div style="color:#555">${esc(set.name || '')}</div></div></div><div style="font-size:30px;font-weight:700;white-space:nowrap">CHF ${chf(g.betrag)}</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px"><div style="display:flex;gap:16px;align-items:center"><img src="logo.png" alt="" style="height:76px;width:auto"><div><div style="font-size:13px;color:#c8102e;font-weight:700;letter-spacing:.06em">${esc(D.verein.name || 'FC Frauenfeld')}</div><h1 style="margin:4px 0 2px;font-size:26px">${esc(gsTitel(g))}</h1><div style="color:#555">${esc(set.name || '')}</div></div></div><div style="font-size:30px;font-weight:700;white-space:nowrap">CHF ${chf(g.betrag)}</div></div>
     <div style="display:flex;gap:24px;margin-top:22px;align-items:center"><div style="width:170px;height:170px;flex:none">${qr || '<div style="border:1px dashed #999;height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#777;text-align:center">QR nicht verfügbar,<br>Code eingeben</div>'}</div>
       <table style="font-size:14px;border-collapse:collapse"><tr><td style="color:#666;padding:3px 12px 3px 0">Für</td><td><b>${esc(pname(p))}</b></td></tr><tr><td style="color:#666;padding:3px 12px 3px 0">Team</td><td>${esc(tname(g.teamId))}</td></tr>
       ${set.inhalt ? `<tr><td style="color:#666;padding:3px 12px 3px 0;vertical-align:top">Inhalt</td><td>${esc(set.inhalt)}</td></tr>` : ''}<tr><td style="color:#666;padding:3px 12px 3px 0">Gültig bis</td><td>${esc(gsDatum(g.gueltigBis))}</td></tr>
@@ -4051,11 +4069,11 @@ async function gsSenden(g){
 }
 function gsMail(g){
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], to = (p?.email || '').trim();
-  const body = [`Hallo ${p?.vorname || ''}`, '', `Du erhältst einen Gutschein für deine Trainer-Ausstattung beim ${D.verein.name || 'FC Frauenfeld'}.`, '',
+  const body = [`Hallo ${p?.vorname || ''}`, '', g.setId === LG_SET ? `Du erhältst deinen Ausrüstungsgutschein (Teil deiner Entschädigung) beim ${D.verein.name || 'FC Frauenfeld'}. Einlösbar nur für Arbeitsmittel, kein Bargeld.` : `Du erhältst einen Gutschein für deine Trainer-Ausstattung beim ${D.verein.name || 'FC Frauenfeld'}.`, '',
     `Set: ${set.name || ''}`, set.inhalt ? `Inhalt: ${set.inhalt}` : '', `Betrag: CHF ${chf(g.betrag)}`, `Team: ${tname(g.teamId)}`, `Gültig bis: ${gsDatum(g.gueltigBis)}`, '',
     `Gutschein-Code: ${g.code}`, `Link für den Shop (QR-Code im Gutschein): ${gsLink(g.code)}`, set.link ? `Shop: ${set.link}` : '', '',
     'Der Code gilt nur einmal. Grössen wählst du direkt im Shop. Die Rechnung geht an den Verein.', '', 'Sportliche Grüsse', src?.user || ''].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
-  const q = `${to ? '' : ''}?cc=${encodeURIComponent(gsShopMail())}&subject=${encodeURIComponent(`Gutschein Trainer-Ausstattung ${g.code}`)}&body=${encodeURIComponent(body)}`;
+  const q = `${to ? '' : ''}?cc=${encodeURIComponent(gsShopMail())}&subject=${encodeURIComponent(`${gsTitel(g)} ${g.code}`)}&body=${encodeURIComponent(body)}`;
   location.href = `mailto:${encodeURIComponent(to)}${q}`;
   if (!to) toast('Für diese Person ist keine E-Mail hinterlegt. Bitte im Mail ergänzen.');
 }
@@ -4117,6 +4135,23 @@ async function gsPruefen(code){
   render();
 }
 function gsLokalPruefen(code){ const g = D.saisons.flatMap(s => s.gutscheine || []).find(x => x.code.toUpperCase() === code); if (!g) return {gefunden: false}; const set = gsSet(g.setId) || {}; return {gefunden: true, code: g.code, status: gsStatus(g), betrag: g.betrag, betragEff: g.betragEff, gueltigBis: g.gueltigBis, eingeloestAm: g.eingeloestAm, trainer: pname(idx.p[g.personId]), team: tname(g.teamId), set: set.name, inhalt: set.inhalt}; }
+const LG_ACTS = {
+  /* Person wählt selbst (Mein Bereich). In der Datenbank über die Funktion lohn_gutschein_waehlen, weil Trainer belege nicht direkt schreiben dürfen. */
+  lgWaehlen: async (id, el) => { const s = S(), hj = el.dataset.hj, pid = src?.personId, mx = lgMax();
+    const b = el.dataset.null ? 0 : Math.round(num($('#lgForm [name=betrag]')?.value) * 20) / 20;
+    if (b < 0 || b > mx) return toast(`Betrag zwischen 0 und ${chf0(mx)} wählen`);
+    if (src?.vorschau) return toast('In der Vorschau wird nichts gespeichert');
+    if (src?.kind === 'sb') { try { await sbRpc('lohn_gutschein_waehlen', {p_saison: s.id, p_halbjahr: hj, p_betrag: b}); await openSource(src, true); toast(b ? `CHF ${chf(b)} als Gutschein gewählt` : 'Ganze Entschädigung wird ausbezahlt'); } catch(e){ toast(e.message); } return; }
+    if (!pid) return; const bo = (s.belege[hj] ||= {})[pid] ||= {}; bo.gutschein = b || ''; persist(); render(); },
+  /* Leitung erstellt den Gutschein (Code, PDF, Mail wie bei der Trainer-Ausstattung). Belastet nicht die Team-Position «Ausstattung». */
+  lgErstellen: async (pid) => { const s = S(), hj = ui.hj, a = abrechnung(s, pid, hj), p = idx.p[pid];
+    if (!(a.gutschein > 0)) return toast('Keine Gutschein-Wahl'); if (lgGutschein(s, pid, hj)) return toast('Gutschein ist schon erstellt');
+    const tid = s.zuordnungen.find(z => z.personId === pid && z.teamId)?.teamId || '';
+    if (!await frage(`Gutschein über CHF ${chf(a.gutschein)} für ${pname(p)} (${HJk[hj]}) erstellen und per Mail schicken? Danach kann die Person ihre Wahl für dieses Halbjahr nicht mehr ändern.`, 'Erstellen')) return;
+    const gsn = {id: uid('g'), code: gsCode(p), personId: pid, teamId: tid, setId: LG_SET, betrag: a.gutschein, betragEff: '', status: 'versendet', gueltigBis: gsBis(s.id), erstelltAm: new Date().toISOString().slice(0, 16).replace('T', ' '), erstelltVon: src?.user || '', eingeloestAm: '', eingeloestVon: '', notiz: `Lohnanteil ${hj} ${s.id}`};
+    (s.gutscheine ||= []).push(gsn); persist(); render(); toast(`Gutschein ${gsn.code} erstellt`);
+    clearTimeout(saveTimer); for (let i = 0; i < 40 && (saving || dirty); i++) { if (!saving) await saveAll(); else await new Promise(r => setTimeout(r, 250)); } if (!conflict) gsSenden(gsn); },
+};
 const GS_ACTS = {
   gsPruefen: () => gsPruefen($('#gsPruefForm [name=code]').value),
   gsBezogen: async () => { const b = num($('#gsEinlForm [name=betrag]').value);
@@ -4149,7 +4184,7 @@ function gsMeineBanner(s){
   const l = (s.gutscheine || []).filter(g => g.personId === src?.personId && gsStatus(g) === 'versendet');
   return l.map(g => { const set = gsSet(g.setId) || {};
     return `<div class="card" style="border:2px solid var(--accent,#c8102e);display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="font-size:34px;line-height:1">🎟</div>
-      <div style="flex:1;min-width:220px"><div class="hint"><span class="tag pau" style="margin-right:6px">Neu für dich</span>Gutschein Trainer-Ausstattung · ${esc(tname(g.teamId))}</div><div style="font-size:20px;font-weight:700;margin:2px 0">CHF ${chf(g.betrag)} · ${esc(set.name || 'Ausstattung')}</div>
+      <div style="flex:1;min-width:220px"><div class="hint"><span class="tag pau" style="margin-right:6px">Neu für dich</span>${esc(gsTitel(g))} · ${esc(tname(g.teamId))}</div><div style="font-size:20px;font-weight:700;margin:2px 0">CHF ${chf(g.betrag)} · ${esc(set.name || 'Ausstattung')}</div>
       <div class="hint">${set.inhalt ? esc(set.inhalt) + ' · ' : ''}gültig bis ${esc(gsDatum(g.gueltigBis))} · Code <code>${esc(g.code)}</code></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${set.link ? `<a class="btn" href="${esc(gsUrl(set.link))}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text)">Zum Shop</a>` : ''}<button class="btn pri" data-act="gsZeigen" data-id="${g.id}">Gutschein anzeigen</button></div></div>`; }).join('');
 }
@@ -4365,6 +4400,13 @@ const HILFE = [
     'img:hilfe/lohnausweis_2_pdf.png|So sieht ein Lohnausweis aus (Beispiel mit erfundenen Daten)',
     'Ist bei einer Person noch nicht alles ausbezahlt, steht «Entwurf» darauf. Erst verteilen, wenn alles ausbezahlt ist (in der Regel im Januar für das Vorjahr).',
     'Teamspesen gehören nicht in den Lohnausweis, sie sind Vereinsaufwand. Lohnausweise enthalten AHV-Nr. und Adresse: nicht per Mail verschicken. Trainer holen ihren eigenen Lohnausweis selbst unter «Meine Dokumente».']],
+  ['lohngutschein', '🎽', 'Ausrüstung statt Lohn', 'auszahlung', 'Teil der Entschädigung als Gutschein für Arbeitsmittel', [
+    'Einschalten unter Einstellungen → Verein & Ansätze: «Ausrüstungsgutschein statt Lohn» auf «ein», Höchstbetrag pro Halbjahr setzen (Standard CHF 500) und wählen, wie der Gutschein im Lohnausweis erscheint.',
+    'Jede Person entscheidet selbst in «Mein Bereich» → «Ausrüstung statt Lohn», wie viel sie als Gutschein will. Freiwillig, änderbar bis zur Auszahlung.',
+    'Die Auszahlung sinkt um den gewählten Betrag: Brutto, Lohnanteil, AHV-Abzug und Netto werden kleiner, auch in Zahlungsdatei TKB und Bexio. Der Spesenanteil bleibt gleich. Auf dem Beleg steht die Aufteilung.',
+    'Unter «Dokumente» zeigt die Spalte «Gutschein» die Wahl. Admin kann den Betrag dort auch eintragen. Mit 🎟 wird der Gutschein erstellt und per Mail geschickt (Code und QR wie bei der Trainer-Ausstattung). Danach ist die Wahl für dieses Halbjahr fest.',
+    'Der Gutschein ist nur im Shop für Arbeitsmittel einlösbar, die man für die Funktion braucht (Trainerkleider, Schuhe, Material), nie gegen Bargeld. Er belastet nicht die Position «Ausstattung» des Teams, weil das Geld aus der Entschädigung kommt.',
+    'Wichtig: ' + LG_HINWEIS + ' Vor dem ersten Lohnausweis mit Gutschein die Regel schriftlich bestätigen lassen und die Einstellung «Gutschein im Lohnausweis» danach richten.']],
   ['belegezip', '🗜', 'Belege als ZIP', 'auszahlung', 'Alle Belege eines Halbjahres in einer Datei', [
     'Unter «Dokumente» Saison und Halbjahr wählen. Mit Teamfilter, Sportchef-Filter oder Häkchen bei den Personen kannst du eingrenzen. Ohne Filter kommt alles.',
     'Auf «🗜 Belege als ZIP» tippen (Admin und Geschäftsstelle, nach 🔒 Freischalten).',
@@ -4573,6 +4615,11 @@ const HILFE_TR = [
     'In der Steuererklärung trägst du den Nettolohn aus Ziffer 11 ein. Ziffer 13.2.3 zeigt den pauschalen Spesenanteil.',
     'Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt. Warte dann, bis alles ausbezahlt ist (meist im Januar).',
     'Fehlen AHV-Nummer, Geburtsdatum oder Adresse, trag sie unter «Mein Profil» ein.']],
+  ['lohngutschein', '🎽', 'Ausrüstung statt Lohn', 'mein', 'Teil deiner Entschädigung als Gutschein', [
+    'Auf «Mein Bereich» findest du die Karte «Ausrüstung statt Lohn», wenn der Verein das anbietet.',
+    'Betrag eingeben (höchstens der angezeigte Höchstbetrag pro Halbjahr) und «Speichern». Mit «Ganz auszahlen» nimmst du die Wahl zurück. Ändern geht bis zur Auszahlung.',
+    'Deine Auszahlung sinkt um diesen Betrag. Dafür bekommst du einen Gutschein mit Code per Mail, den du im Shop für Arbeitsmittel einlöst, z. B. Trainerkleider oder Schuhe. Kein Bargeld.',
+    'Auf deinem Beleg siehst du die Aufteilung. ' + LG_HINWEIS]],
   ['personen', '☺', 'Mein Profil', 'personen', 'Deine Daten', [
     'Adresse, E-Mail, Telefon, IBAN und AHV-Nummer selbst eintragen und «Speichern».',
     'Die App prüft die IBAN. Stimmt sie nicht, siehst du eine Meldung.',
@@ -4596,6 +4643,7 @@ const HILFE_ZWECK = {
 "budgetlog": "Macht nachvollziehbar, wer wann was am Budget geändert hat. Nach der Freigabe braucht jede Anpassung eine Begründung und ist separat aufgelistet.",
 "erfassung": "Hier steht, wie viele Trainings und Spiele effektiv stattgefunden haben, und wie weit jede Entschädigung ist: erfasst, bestätigt, freigegeben, ausbezahlt. Daraus berechnet die App, was jede Person im Halbjahr bekommt.",
 "nachtrag": "Damit der Lohnausweis das ganze Jahr enthält, auch die Monate vor der App. Die Geschäftsstelle trägt die damaligen Auszahlungen einmal nach, am schnellsten per Import der alten Liste.",
+"lohngutschein": "Wer will, bezieht einen Teil der Entschädigung als Gutschein für Arbeitsmittel. Die Auszahlung sinkt um diesen Betrag, der Gutschein gilt nur im Shop.",
 "lohnausweis": "Jede Person, die vom Verein eine Entschädigung bekommt, braucht für die Steuererklärung einen Lohnausweis. Die App macht ihn aus den Belegen des Jahres, ohne Abtippen.",
 "belegezip": "Zum Archivieren oder für den Treuhänder: alle Belege eines Halbjahres in einer Datei, sauber benannt und mit einer Übersicht der Beträge.",
 "zahlungen": "Statt jede Auszahlung einzeln im E-Banking zu erfassen, lädst du eine Datei mit allen Zahlungen hoch. Und die Buchhaltung bekommt die passenden Buchungen für Bexio, ohne Abtippen.",
@@ -4618,6 +4666,7 @@ const HILFE_ZWECK = {
 };
 const HILFE_ZWECK_TR = {
 "lohnausweis": "Den Lohnausweis brauchst du für die Steuererklärung. Hier holst du ihn selbst, ohne beim Verein nachzufragen.",
+"lohngutschein": "Du kannst einen Teil deiner Entschädigung als Gutschein für Arbeitsmittel beziehen statt ausbezahlt bekommen. Freiwillig.",
 "bewertung": "Du hältst jedes Halbjahr fest, wo deine Spielerinnen und Spieler stehen. So siehst du ihre Entwicklung und die Sportleitung hat eine faire Grundlage für die Einteilung.",
 "start": "FCF Staff ist die App des Vereins für dich als Trainer oder Funktionär. Hier erfasst du Spesen, siehst dein Geld und deine Teams.",
 "mein": "Deine Startseite. Alles, was du regelmässig brauchst, findest du hier.",
@@ -4641,7 +4690,7 @@ const HILFE_ZWECK_TR = {
 // Hilfe zeigt nur Themen, deren Menüpunkt die Person auch hat
 const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => id === v));
 // Themen zu Knöpfen, die nur Admin und Geschäftsstelle haben (Zahlungsdatei, Nachtrag, Lohnausweise, ZIP)
-const HILFE_NUR_FINANZ = ['zahlungen', 'nachtrag', 'lohnausweis', 'belegezip'];
+const HILFE_NUR_FINANZ = ['zahlungen', 'nachtrag', 'lohnausweis', 'belegezip', 'lohngutschein'];
 const hilfeFinanz = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src?.vorschau);
 const hilfeOk = (id, v) => hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
 /* Schritt «img:pfad|Bildtext» zeigt ein Bild (antippen = gross) unter dem vorherigen Schritt, ohne eigene Nummer */
@@ -4652,7 +4701,7 @@ const hilfeListe = schritte => { let h = '', offen = false;
   return h + (offen ? '</li>' : ''); };
 /* Link teilen und PDF pro Hilfe-Thema */
 const hilfeTr = () => src?.kind === 'sb' && istTrainer();
-const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v)) : HILFE.filter(([id, , , v]) => hilfeOk(id, v));
+const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'lohngutschein' || lgAktiv())) : HILFE.filter(([id, , , v]) => hilfeOk(id, v));
 const hilfeUrl = id => location.origin + location.pathname + '?hilfe=' + encodeURIComponent(id);
 const hilfeKnoepfe = id => `<button class="btn sm" data-act="hilfeLink" data-id="${id}" title="Link zu diesem Abschnitt kopieren, zum Senden">🔗 Link</button><button class="btn sm" data-act="hilfePdf" data-id="${id}" title="Diesen Abschnitt als PDF">📄 PDF</button>`;
 async function hilfeLink(id){
@@ -4837,8 +4886,20 @@ V.mein = () => {
     <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="auszahlung">📥 Meine Dokumente</button><button class="btn" data-act="nav" data-v="personenbudget">Mein Budget</button></div>`;
   const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
   return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${profil}${gsMeinKompakt(s)}
-    <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('📮 Melden', `<p class="hint" style="margin:0 0 10px">Etwas kaputt? Mit Foto melden. Fällt ein Training aus? Abmelden, damit Platz und Licht frei werden.</p><button class="btn pri gross" data-act="nav" data-v="defekt">🛠 Defekt melden</button> <button class="btn gross" data-act="nav" data-v="abmelden">🚫 Training abmelden</button>`)}${karte('₣ Mein Geld', geld)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
+    <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('📮 Melden', `<p class="hint" style="margin:0 0 10px">Etwas kaputt? Mit Foto melden. Fällt ein Training aus? Abmelden, damit Platz und Licht frei werden.</p><button class="btn pri gross" data-act="nav" data-v="defekt">🛠 Defekt melden</button> <button class="btn gross" data-act="nav" data-v="abmelden">🚫 Training abmelden</button>`)}${karte('₣ Mein Geld', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
 };
+/* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */
+function lgKarte(s, pid, hj){
+  if (!lgAktiv() || !pid) return '';
+  const a = abrechnung(s, pid, hj), b = s.belege?.[hj]?.[pid] || {}, w = lgWahl(s, pid, hj), g = lgGutschein(s, pid, hj);
+  const zs = s.zuordnungen.filter(z => z.personId === pid); if (!zs.length) return '';
+  const fix = b.status === 'ausbezahlt' || !!g || readOnly(), lohnVoll = a.bruttoVoll - a.spesen, mx = lgMax();
+  const info = w > 0 ? `<div class="mein-zahl" style="font-size:22px">CHF ${chf(a.gutschein || w)} als Gutschein</div><div class="hint">Deine Auszahlung ${esc(HJk[hj])} sinkt dafür um diesen Betrag.${a.gutschein < w ? ` Im Moment ist dein Lohnanteil erst CHF ${chf(lohnVoll)}, darum zählt nur dieser Betrag.` : ''}</div>`
+    : '<div class="hint">Du bekommst deine ganze Entschädigung ausbezahlt.</div>';
+  const st = g ? `<p class="hint">Gutschein erstellt: Code <code>${esc(g.code)}</code> · ${esc(GS_STATUS[gsStatus(g)]?.[0] || '')}</p>` : b.status === 'ausbezahlt' ? '<p class="hint">Dieses Halbjahr ist ausbezahlt, die Wahl ist fest.</p>' : '';
+  const form = fix ? '' : `<div class="toolbar" id="lgForm" style="margin-top:10px;flex-wrap:wrap;align-items:center"><label class="hint" style="display:flex;gap:6px;align-items:center">CHF <input name="betrag" type="number" min="0" max="${mx}" step="10" value="${w > 0 ? w : ''}" placeholder="0" style="width:100px"></label><button class="btn pri" data-act="lgWaehlen" data-hj="${hj}">Speichern</button>${w > 0 ? `<button class="btn" data-act="lgWaehlen" data-hj="${hj}" data-null="1">Ganz auszahlen</button>` : ''}</div>`;
+  return karte('🎽 Ausrüstung statt Lohn', `<p class="hint" style="margin:0 0 8px">Du kannst einen Teil deiner Entschädigung (höchstens CHF ${chf0(mx)} pro Halbjahr) als Gutschein für Arbeitsmittel beziehen, z. B. Trainerkleider oder Schuhe im Vereinsshop. Freiwillig, du kannst es bis zur Auszahlung ändern.</p>${info}${st}${form}<p class="hint" style="margin-top:8px">${esc(LG_HINWEIS)}</p>`);
+}
 /* Gutscheine auf «Mein Bereich»: einer gross, mehrere kompakt */
 function gsMeinKompakt(s){
   const l = (s.gutscheine || []).filter(g => g.personId === src?.personId && gsStatus(g) === 'versendet');
@@ -5589,12 +5650,15 @@ V.auszahlung = () => {
       {key: 'brutto', label: 'Brutto', n: 1, v: r => r.a.brutto, h: r => chf(r.a.brutto)},
       {key: 'spesen', label: 'Spesenanteil', n: 1, v: r => r.a.spesen, h: r => chf(r.a.spesen)},
       {key: 'ahv', label: 'AHV/ALV', n: 1, v: r => r.a.ahv, h: r => r.a.pflicht ? chf(r.a.ahv) : '<span class="muted">–</span>'},
+      ...(lgAktiv() ? [{key: 'gutschein', label: 'Gutschein', n: 1, v: r => r.a.gutschein, h: r => { const g = lgGutschein(s, r.p.id, hj), adm = src?.kind !== 'sb' || istAdmin();
+        return g ? `<span title="${esc(g.code)}">${chf(r.a.gutschein)} <span class="tag ${GS_STATUS[gsStatus(g)]?.[1] || ''}">${esc(GS_STATUS[gsStatus(g)]?.[0] || '')}</span></span>`
+          : `<span style="white-space:nowrap">${adm && st(r.p.id).status !== 'ausbezahlt' ? `<input type="number" min="0" step="10" data-beleg="${r.p.id}" data-f="gutschein" value="${esc(lgWahl(s, r.p.id, hj) || '')}" placeholder="0" style="width:80px" title="Gewählter Betrag (Person wählt selbst in «Mein Bereich»)">` : (r.a.gutschein ? chf(r.a.gutschein) : '<span class="muted">–</span>')}${adm && r.a.gutschein > 0 && !src?.vorschau ? ` <button class="btn sm" data-act="lgErstellen" data-id="${r.p.id}" title="Gutschein mit Code erstellen und per Mail schicken">🎟</button>` : ''}</span>`; }}] : []),
       {key: 'netto', label: 'Netto', n: 1, v: r => r.a.netto, h: r => `<b>${chf(r.a.netto)}</b>`},
       {key: 'iban', label: 'IBAN', v: r => r.p.iban, h: r => r.p.iban ? `<span class="muted" title="${esc(ibanFormat(r.p.iban))}">${esc(String(r.p.iban).replace(/\s+/g, '').replace(/^(.{4}).*(.{3})$/, '$1 … $2'))}</span>` : '<span class="tag red">fehlt</span>'},
       {key: 'status', label: 'Status', v: r => st(r.p.id).status || 'offen', h: r => `<select data-beleg="${r.p.id}" data-f="status"><option value="offen">offen</option><option value="ausbezahlt" ${st(r.p.id).status === 'ausbezahlt' ? 'selected' : ''}>ausbezahlt</option></select>`},
       {key: 'datum', label: 'Datum', ns: 1, h: r => `<input type="date" data-beleg="${r.p.id}" data-f="datum" value="${esc(st(r.p.id).datum || '')}">`},
       {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="beleg" data-id="${r.p.id}">Beleg</button>${src?.kind === 'sb' && istAdmin() && !src.vorschau ? ` <button class="btn sm" data-act="belegInfo" data-id="${r.p.id}" title="Info-Mail an die Person">✉</button>` : ''}`},
-    ], list.map(x => ({p: x.p, a: x.a})), {rowAttr: r => sel.has(r.p.id) ? 'class="azsel"' : '', foot: nSel ? {person: `${nSel} ausgewählt${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: totSel('brutto'), spesen: totSel('spesen'), ahv: totSel('ahv'), netto: totSel('netto')} : {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), netto: tot('netto')}})}
+    ], list.map(x => ({p: x.p, a: x.a})), {rowAttr: r => sel.has(r.p.id) ? 'class="azsel"' : '', foot: nSel ? {person: `${nSel} ausgewählt${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: totSel('brutto'), spesen: totSel('spesen'), ahv: totSel('ahv'), netto: totSel('netto')} : {person: `${list.length} Personen${ft ? ' · ' + esc(tname(ft)) : ''}`, brutto: tot('brutto'), spesen: tot('spesen'), ahv: tot('ahv'), gutschein: tot('gutschein'), netto: tot('netto')}})}
     <p class="hint">AHV/IV/EO/ALV ${chf(D.einstellungen.ahvSatz, 1)} % auf ${D.einstellungen.ahvBasis === 'lohn' ? 'dem Lohnanteil' : 'dem Bruttobetrag'}, wenn der Jahres-Lohnanteil über CHF ${chf0(D.einstellungen.ahvFreigrenze)} liegt oder bei der Person "AHV-pflichtig: ja" gesetzt ist. Einstellbar unter Einstellungen.${nSel ? ` <b>Auswahl aktiv:</b> CSV, PDFs, Zahlungsdatei TKB und Buchungen Bexio nehmen nur die ${nSel} ausgewählten Personen (Teamspesen in der Zahlungsdatei separat wählbar). Ohne Häkchen gelten alle.` : ''}${ft ? ` Mit Teamfilter: Personen mit einer Funktion in ${esc(tname(ft))}, Beträge pro Person über alle ihre Funktionen. Exporte und PDFs nehmen den Filter mit.` : ''}</p></div>`;
 };
 
@@ -5808,8 +5872,9 @@ function lwDaten(pid, jahr){
   (D.saisons || []).forEach(s => ['H2', 'H1'].forEach(hj => { if (Math.abs(lwNatJahr(s, hj) - jahr) > 1 || lwJahr(s, hj, pid) !== jahr) return;
     const a = abrechnung(s, pid, hj); if (a.brutto) teile.push({s, hj, a, aus: s.belege?.[hj]?.[pid]?.status === 'ausbezahlt'}); }));
   const sum = k => Math.round(teile.reduce((x, t) => x + t.a[k], 0));
-  const lohn = sum('lohn'), spesen = sum('spesen'), ahv = sum('ahv');
-  return {teile, lohn, spesen, ahv, netto: lohn - ahv, offen: teile.filter(t => !t.aus).length,
+  const gsLA = D.einstellungen.lgLA === 'lohn', gut = Math.round(teile.reduce((x, t) => x + num(t.a.gutschein), 0));
+  const lohn = sum('lohn') + (gsLA ? gut : 0), spesen = sum('spesen'), ahv = sum('ahv');
+  return {teile, lohn, spesen, ahv, netto: lohn - ahv, gutschein: gut, gsLA, offen: teile.filter(t => !t.aus).length,
     von: teile.some(t => lwNatJahr(t.s, t.hj) === jahr && t.hj === 'H2') || !teile.some(t => t.hj === 'H1') ? `01.01.${jahr}` : `01.07.${jahr}`,
     bis: teile.some(t => lwNatJahr(t.s, t.hj) === jahr && t.hj === 'H1') || !teile.some(t => t.hj === 'H2') ? `31.12.${jahr}` : `30.06.${jahr}`};
 }
@@ -5823,7 +5888,8 @@ function lwHTML(p, d, jahr){
   const gd = p.geburtsdatum ? new Date(p.geburtsdatum).toLocaleDateString('de-CH') : '';
   const fkt = [...new Set(d.teile.flatMap(t => t.a.pos.map(x => x.z.rolle || fname(x.z.funktionId))))].filter(Boolean).join(', ');
   const herkunft = d.teile.map(t => `${t.s.name} ${HJk[t.hj]}`).join(' und ');
-  const bem = [`Entschädigung für nebenamtliche Tätigkeit im Verein${fkt ? ` (${fkt})` : ''}.`, d.spesen ? 'Ziffer 13.2.3: pauschaler Spesenanteil der Entschädigung.' : '', E.lwBemerkung || ''].filter(Boolean).join(' ');
+  const bem = [`Entschädigung für nebenamtliche Tätigkeit im Verein${fkt ? ` (${fkt})` : ''}.`, d.spesen ? 'Ziffer 13.2.3: pauschaler Spesenanteil der Entschädigung.' : '',
+    d.gutschein && d.gsLA ? `Ziffer 2.3: Gutschein für Arbeitsmittel CHF ${chf0(d.gutschein)}.` : d.gutschein && E.lgLA !== 'nein' ? `Zusätzlich Gutschein für Arbeitsmittel (Berufsausrüstung) im Wert von CHF ${chf0(d.gutschein)}, nicht in Ziffer 1 enthalten.` : '', E.lwBemerkung || ''].filter(Boolean).join(' ');
   const z = (nr, txt, wert, cls = '') => `<tr class="${cls}"><td class="lwnr">${nr}</td><td>${txt}</td><td class="lwbt">${wert}</td></tr>`;
   const kb = x => `<span class="lwkb">${x ? '✕' : ''}</span>`;
   return `<div class="lw">${entwurf ? '<div class="lwentwurf">Entwurf, noch nicht alles ausbezahlt</div>' : ''}
@@ -5836,8 +5902,8 @@ function lwHTML(p, d, jahr){
       <div><span class="lwbu">G</span>${kb(0)} Kantinenverpflegung / Lunch-Checks</div></div>
       <div class="lwadr"><span class="lwbu">H</span><div>${esc(p.anrede || '')}<br><b>${esc(pname(p))}</b><br>${esc(p.adresse || '')}<br>${esc(`${p.plz || ''} ${p.ort || ''}`.trim())}</div></div></div>
     <table class="lwt"><colgroup><col style="width:15mm"><col><col style="width:30mm"></colgroup><thead><tr><th></th><th></th><th class="lwbt">CHF</th></tr></thead><tbody>
-      ${z('1.', 'Lohn soweit nicht unter Ziffer 2–7 aufzuführen', b(d.lohn))}
-      ${z('2.', 'Gehaltsnebenleistungen &nbsp; 2.1 Verpflegung, Unterkunft · 2.2 Privatanteil Geschäftsfahrzeug · 2.3 Andere', '')}
+      ${z('1.', 'Lohn soweit nicht unter Ziffer 2–7 aufzuführen', b(d.gsLA ? d.lohn - d.gutschein : d.lohn))}
+      ${z('2.', 'Gehaltsnebenleistungen &nbsp; 2.1 Verpflegung, Unterkunft · 2.2 Privatanteil Geschäftsfahrzeug · 2.3 Andere', d.gsLA ? b(d.gutschein) : '')}
       ${z('3.', 'Unregelmässige Leistungen', '')}${z('4.', 'Kapitalleistungen', '')}${z('5.', 'Beteiligungsrechte gemäss Beiblatt', '')}${z('6.', 'Verwaltungsratsentschädigungen', '')}${z('7.', 'Andere Leistungen', '')}
       ${z('8.', '<b>Bruttolohn total</b>', `<b>${chf0(d.lohn)}</b>`, 'lwsum')}
       ${z('9.', 'Beiträge AHV/IV/EO/ALV/NBUV', d.ahv ? '– ' + chf0(d.ahv) : '')}
@@ -6252,6 +6318,10 @@ V.einstellungen = () => {
     <div class="card"><h2>Sozialversicherung & Ansätze</h2><div class="form">
       ${fi('e.ahvSatz', 'AHV/IV/EO/ALV Abzug %', E.ahvSatz, 'number')}${fi('e.ahvFreigrenze', 'Freigrenze Jahres-Lohn CHF', E.ahvFreigrenze, 'number')}
       <label>Basis AHV-Abzug<select data-set="e.ahvBasis"><option value="total" ${E.ahvBasis === 'total' ? 'selected' : ''}>Bruttobetrag (wie Excel)</option><option value="lohn" ${E.ahvBasis === 'lohn' ? 'selected' : ''}>nur Lohnanteil (ohne Spesen)</option></select></label>
+      <label>Ausrüstungsgutschein statt Lohn<select data-set="e.lgAktiv"><option value="">aus</option><option value="1" ${E.lgAktiv ? 'selected' : ''}>ein, jede Person wählt selbst</option></select></label>
+      ${fi('e.lgMax', 'Gutschein höchstens CHF pro Halbjahr', lgMax(), 'number')}
+      <label>Gutschein im Lohnausweis<select data-set="e.lgLA"><option value="">nicht im Lohn, Hinweis in Ziffer 15</option><option value="lohn" ${E.lgLA === 'lohn' ? 'selected' : ''}>als Lohn in Ziffer 2.3 (Bruttolohn)</option><option value="nein" ${E.lgLA === 'nein' ? 'selected' : ''}>gar nicht aufführen</option></select></label>
+      ${E.lgAktiv ? `<div class="calc">${src?.kind === 'sb' && !src.lgOk ? '<b>Noch nicht eingerichtet:</b> zuerst das SQL «lohn_gutschein.sql» in Supabase ausführen. ' : ''}${esc(LG_HINWEIS)} Bis das geklärt ist, ist «als Lohn in Ziffer 2.3» die vorsichtige Wahl.</div>` : ''}
       ${fi('e.ansatzGrund', 'Grundbeitrag pro Einheit (Standard)', E.ansatzGrund, 'number')}
       <label>J+S-Beitrag automatisch<select data-set="e.jsAuto"><option value="">nein, pro Zuordnung erfassen</option><option value="1" ${E.jsAuto ? 'selected' : ''}>ja, aus «J+S gültig bis» der Person</option></select></label>
       ${fi('e.jsBetrag', 'J+S-Beitrag pro Einheit, wenn gültig', jsBetrag(), 'number')}
@@ -8332,7 +8402,8 @@ function belegHTML(s, pid, hj){
       ${a.pos.map(x => `<tr><td>${esc(x.z.rolle || fname(x.z.funktionId))}</td><td>${esc(tname(x.z.teamId))}</td><td>${esc(x.detail)}</td><td style="text-align:right">${chf(x.betrag)}</td></tr>`).join('')}
     </tbody></table>
     <table class="tot" style="width:60%;margin-left:auto"><tbody>
-      <tr><td>Total Entschädigung brutto</td><td style="text-align:right">${chf(a.brutto)}</td></tr>
+      ${a.gutschein ? `<tr><td>Total Entschädigung</td><td style="text-align:right">${chf(a.bruttoVoll)}</td></tr><tr><td>Davon als Ausrüstungsgutschein bezogen (nur Arbeitsmittel)</td><td style="text-align:right">− ${chf(a.gutschein)}</td></tr>` : ''}
+      <tr><td>${a.gutschein ? 'Entschädigung zur Auszahlung brutto' : 'Total Entschädigung brutto'}</td><td style="text-align:right">${chf(a.brutto)}</td></tr>
       ${a.spesen ? `<tr><td>davon Spesenanteil pauschal</td><td style="text-align:right">${chf(a.spesen)}</td></tr><tr><td>davon Lohnanteil</td><td style="text-align:right">${chf(a.lohn)}</td></tr>` : ''}
       ${a.pflicht ? `<tr><td>Abzug AHV/IV/EO/ALV ${chf(E.ahvSatz, 1)} % ${E.ahvBasis === 'lohn' ? 'auf Lohnanteil' : ''}</td><td style="text-align:right">− ${chf(a.ahv)}</td></tr>` : `<tr><td colspan="2" style="color:#666;font-size:9pt">Kein AHV-Abzug (Entschädigung unter der Freigrenze)</td></tr>`}
       <tr class="net"><td>Auszahlung netto</td><td style="text-align:right">CHF ${chf(a.netto)}</td></tr>
@@ -8507,6 +8578,7 @@ document.addEventListener('click', e => {
     ...Object.fromEntries(Object.entries(KX_ACTS).map(([k, f]) => [k, () => f(id)])),
     mailTest: async () => { toast('Testmail wird verschickt …'); const j = await mailSenden('test'); toast(j.ok ? `Testmail an ${j.an || src.user} gesendet` : 'Fehler: ' + j.error); mailLaden(); },
     ...Object.fromEntries(Object.entries(GS_ACTS).map(([k, f]) => [k, () => f(id)])),
+    ...Object.fromEntries(Object.entries(LG_ACTS).map(([k, f]) => [k, () => f(id, el)])),
     spDel: () => { const s = S(); s.ausgaben = (s.ausgaben || []).filter(a => a.id !== id); persist(); render(); },
     spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = f.dataset.team, hj = f.dataset.hj;
       const art = g('art').value, wa = art === 'waesche', c0 = spCalc(s, tid, hj);
