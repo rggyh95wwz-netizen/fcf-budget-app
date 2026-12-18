@@ -1181,3 +1181,6 @@ grant execute on function kontakte_web(text, text) to anon, authenticated;
 
 -- ---------- Verzicht auf Auszahlung pro Funktion (18.12.2026), siehe verzicht.sql ----------
 alter table erfassung add column if not exists verzicht text;
+
+-- ---------- Sportchef bestätigt, Vorstand gibt frei (18.12.2026), siehe freigabe_vorstand.sql ----------
+alter table erfassung add column if not exists stimmt text;
