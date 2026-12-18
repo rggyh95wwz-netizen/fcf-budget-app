@@ -611,6 +611,10 @@ function istVoll(s, z, hj){
   return (isSet(e.manuell) ? num(e.manuell) : istCalc(z, hj, e)) + num(e.korrektur);
 }
 const vzText = e => String(e?.verzicht || '').trim();
+/* Zwei Arten mit Kommentar und CHF 0: freiwilliger Verzicht (vzArt leer) und «Funktion nicht ausgeübt» (vzArt 'nicht', kein Anspruch) */
+const vzNicht = e => !!vzText(e) && e?.vzArt === 'nicht';
+const vzName = e => vzNicht(e) ? 'Nicht ausgeübt' : 'Verzicht';
+const vzListeText = l => l.map(x => `${x.z.rolle || fname(x.z.funktionId)}${x.vzArt === 'nicht' ? ' (nicht ausgeübt)' : ''}: ${x.verzicht}`);
 const ist = (s, z, hj) => vzText(erf(s, hj, z.id)) ? 0 : istVoll(s, z, hj);
 const istJahr = (s, z) => ist(s, z, 'H1') + ist(s, z, 'H2');
 const spesenAnteil = z => num(idx.f[z.funktionId]?.spesenanteil);
@@ -625,7 +629,7 @@ function detailText(z, hj, e){
   }
   if (num(e.korrektur)) t += `, Korrektur ${num(e.korrektur) > 0 ? '+' : ''}${chf(e.korrektur)}`;
   if (e.bemerkung) t += ` (${e.bemerkung})`;
-  if (vzText(e)) t += ` · Verzicht auf CHF ${chf((isSet(e.manuell) ? num(e.manuell) : istCalc(z, hj, e)) + num(e.korrektur))}: ${vzText(e)}`;
+  if (vzText(e)) t += ` · ${vzNicht(e) ? 'Funktion nicht ausgeübt, entfällt' : 'Verzicht auf'} CHF ${chf((isSet(e.manuell) ? num(e.manuell) : istCalc(z, hj, e)) + num(e.korrektur))}: ${vzText(e)}`;
   return t;
 }
 function jahresLohn(s, pid){
@@ -643,7 +647,7 @@ function abrechnung(s, pid, hj){
     const e = erf(s, hj, z.id); const b = ist(s, z, hj), vz = vzText(e);
     if (!e || (!b && !vz)) return;
     const sp = r05(b * spesenAnteil(z) / 100);
-    pos.push({z, betrag: b, spesen: sp, detail: detailText(z, hj, e), ...(vz ? {verzicht: vz, verzichtBetrag: istVoll(s, z, hj)} : {})});
+    pos.push({z, betrag: b, spesen: sp, detail: detailText(z, hj, e), ...(vz ? {verzicht: vz, verzichtBetrag: istVoll(s, z, hj), vzArt: vzNicht(e) ? 'nicht' : ''} : {})});
   });
   const bo = s.belege?.[hj]?.[pid];
   if (bo && isSet(bo.brutto)) {   // Nachtrag: Beträge wie damals ausbezahlt, auf die Funktionen verteilt
@@ -663,8 +667,9 @@ function abrechnung(s, pid, hj){
   const E = D.einstellungen;
   const basis = E.ahvBasis === 'lohn' ? lohn : brutto;
   const ahv = pflicht ? r05(basis * num(E.ahvSatz) / 100) : 0;
-  const vzPos = pos.filter(x => x.verzicht), verzicht = vzPos.reduce((a, x) => a + x.verzichtBetrag, 0);   // freiwilliger Verzicht: steht im Beleg, wird nicht ausbezahlt
-  return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv, gutschein, gsSpesen: spesenVoll - spesen, gsLohn: gutschein - (spesenVoll - spesen), bruttoVoll, verzicht, vzPos};
+  const vzPos = pos.filter(x => x.verzicht), su = l => l.reduce((a, x) => a + x.verzichtBetrag, 0);   // Verzicht und nicht ausgeübt: stehen im Beleg, werden nicht ausbezahlt
+  const verzicht = su(vzPos.filter(x => x.vzArt !== 'nicht')), nichtAus = su(vzPos.filter(x => x.vzArt === 'nicht'));   // nicht ausgeübt: kein Anspruch, zählt nicht zur Entschädigung
+  return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv, gutschein, gsSpesen: spesenVoll - spesen, gsLohn: gutschein - (spesenVoll - spesen), bruttoVoll, verzicht, nichtAus, vzPos};
 }
 /* ---------- Ausrüstungsgutschein als Lohnwahl ----------
    Jede Person kann pro Halbjahr wählen, einen Teil ihrer Entschädigung (höchstens E.lgMax, zuerst vom Spesenanteil, dann vom Lohnanteil) als Gutschein für Arbeitsmittel zu beziehen.
@@ -734,7 +739,7 @@ const SCHEMA = {
   zuordnungen: {cols: ['id','personId','teamId','funktionId','rolle','trainings','spiele','einheitenBudget','grund','js','treue','faktor','pauschaleH1','pauschaleH2','ansatzEinsatz','budgetEinsaetze','budgetManuell','notiz'], num: ['trainings','spiele','einheitenBudget','grund','js','treue','faktor','pauschaleH1','pauschaleH2','ansatzEinsatz','budgetEinsaetze','budgetManuell'], sort: 'id'},
   teambudget: {cols: ['teamId','positionId','betrag'], num: ['betrag']},
   team_eckdaten: {cols: ['teamId','feld','wert'], num: ['wert']},
-  erfassung: {cols: ['halbjahr','zuordnungId','einheiten','einsaetze','ok','manuell','korrektur','bemerkung','status','statusAm','statusVon','verzicht','stimmt'], num: ['einheiten','einsaetze','manuell','korrektur'], bool: ['ok'], nul: ['status','statusAm','statusVon','verzicht','stimmt']},
+  erfassung: {cols: ['halbjahr','zuordnungId','einheiten','einsaetze','ok','manuell','korrektur','bemerkung','status','statusAm','statusVon','verzicht','stimmt','vzArt'], num: ['einheiten','einsaetze','manuell','korrektur'], bool: ['ok'], nul: ['status','statusAm','statusVon','verzicht','stimmt','vzArt']},
   belege: {cols: ['halbjahr','personId','status','datum','brutto','spesen','ahv','nachtrag','notiz','gutschein'], num: ['brutto','spesen','ahv','gutschein'], bool: ['nachtrag']},
   ausgaben: {cols: ['id','teamId','halbjahr','datum','art','positionId','text','betrag','beleg','erfasstVon','personId','anzahl','pruefung','pruefNotiz'], num: ['betrag','anzahl'], nul: ['pruefung','pruefNotiz']},
   material_artikel: {cols: ['id','name','einheit','notiz','aktiv'], bool: ['aktiv']},
@@ -851,7 +856,8 @@ async function sbLoad(){
   src.bnOk = await sb('belege?select=brutto,nachtrag&limit=1').then(() => true, () => false);
   src.lgOk = await sb('belege?select=gutschein&limit=1').then(() => true, () => false);
   src.vzOk = await sb('erfassung?select=verzicht&limit=1').then(() => true, () => false);
-  src.fvOk = await sb('erfassung?select=stimmt&limit=1').then(() => true, () => false);   // Sportchef bestätigt, Vorstand gibt frei (freigabe_vorstand.sql) eingerichtet?   // Verzicht auf Auszahlung (verzicht.sql) eingerichtet?   // Ausrüstungsgutschein als Lohnwahl (lohn_gutschein.sql) eingerichtet?
+  src.fvOk = await sb('erfassung?select=stimmt&limit=1').then(() => true, () => false);
+  src.naOk = await sb('erfassung?select=vzArt&limit=1').then(() => true, () => false);   // «Funktion nicht ausgeübt» (nicht_ausgeuebt.sql) eingerichtet?   // Sportchef bestätigt, Vorstand gibt frei (freigabe_vorstand.sql) eingerichtet?   // Verzicht auf Auszahlung (verzicht.sql) eingerichtet?   // Ausrüstungsgutschein als Lohnwahl (lohn_gutschein.sql) eingerichtet?
   src.bf = await sb('budget_freigabe?select=*').then(r => Object.fromEntries(r.map(x => [x.saisonId, x])), () => null);   // Budget-Freigabe eingerichtet (budget_protokoll.sql)?
   src.anp = src.bf ? await sb('budget_anpassung?select=*&offen=is.true&order=id.desc').catch(() => []) : [];   // Felder für Nachtrag (belege_nachtrag.sql) vorhanden?   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
   src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
@@ -899,7 +905,7 @@ async function sbSave(changes, deletedSaisons){
     const ordered = ['teams', 'funktionen', 'budgetpositionen', 'material_artikel', 'ausstattung_sets'].includes(table);
     const withP = (r, i) => ordered ? {...r, pos: i} : r;
     const oldRows = fromCSV(name, lastText[path] || '').map(withS).map(withP), newRows = fromCSV(name, text).map(withS).map(withP);
-    const cols = SCHEMA[name].cols.concat(sid ? ['saisonId'] : [], ordered ? ['pos'] : []).filter(c => table !== 'spesen_abr' || src.spKuerzOk || !['adminBetrag', 'abschlussBetrag'].includes(c)).filter(c => table !== 'belege' || src.bnOk || !['brutto', 'spesen', 'ahv', 'nachtrag', 'notiz'].includes(c)).filter(c => table !== 'belege' || src.lgOk || c !== 'gutschein').filter(c => table !== 'erfassung' || src.vzOk || c !== 'verzicht').filter(c => table !== 'erfassung' || src.fvOk || c !== 'stimmt');
+    const cols = SCHEMA[name].cols.concat(sid ? ['saisonId'] : [], ordered ? ['pos'] : []).filter(c => table !== 'spesen_abr' || src.spKuerzOk || !['adminBetrag', 'abschlussBetrag'].includes(c)).filter(c => table !== 'belege' || src.bnOk || !['brutto', 'spesen', 'ahv', 'nachtrag', 'notiz'].includes(c)).filter(c => table !== 'belege' || src.lgOk || c !== 'gutschein').filter(c => table !== 'erfassung' || src.vzOk || c !== 'verzicht').filter(c => table !== 'erfassung' || src.fvOk || c !== 'stimmt').filter(c => table !== 'erfassung' || src.naOk || c !== 'vzArt');
     const oldM = new Map(oldRows.map(r => [sbKey(r, keys), r]));
     const newM = new Map(newRows.map(r => [sbKey(r, keys), r]));
     if (table === 'personen') {
@@ -4412,7 +4418,8 @@ const HILFE = [
     'Spalte «Erfassung»: Bei Einheiten und Einsätzen steht ein Eingabefeld mit Ansatz und Budget. Bei Pauschalen steht der Knopf «✓ Pauschale … bestätigen». Damit ist die Pauschale erfasst und gleich bestätigt, es braucht nur noch die Freigabe durch den Vorstand. ↺ nimmt die Bestätigung zurück. Jede Pauschale wird einzeln bestätigt.',
     '«Korrekturen» blendet die Spalten Betrag manuell, Korrektur und Bemerkung ein. Im Team erscheinen sie von selbst, wenn dort schon etwas eingetragen ist.',
     'Wer nach dem Bestätigen oder Freigeben einen Wert ändert, setzt den Status zurück auf «erfasst». Trainer können freigegebene Zeilen nicht mehr ändern.',
-    '«Verzicht» neben der Erfassung: Die Person verzichtet für diese Funktion freiwillig auf die Auszahlung. Ein Kommentar ist Pflicht. Der Betrag wird CHF 0, der Kommentar steht im Beleg, in der Auszahlungsliste (Spalte «Verzicht», CSV, PDF) und im PDF für den Vorstand. ✎ ändert den Kommentar oder hebt den Verzicht auf. Wie jede Änderung setzt das den Status zurück auf «erfasst».',
+    '«Verzicht / nicht ausgeübt» neben der Erfassung, Art «Verzicht»: Die Person verzichtet für diese Funktion freiwillig auf die Auszahlung. Ein Kommentar ist Pflicht. Der Betrag wird CHF 0, der Kommentar steht im Beleg, in der Auszahlungsliste (Spalte «Verzicht», CSV, PDF) und im PDF für den Vorstand. ✎ ändert den Kommentar oder hebt den Verzicht auf. Wie jede Änderung setzt das den Status zurück auf «erfasst».',
+    'Im gleichen Dialog gibt es «Funktion nicht ausgeübt»: für eine Person, die die Funktion im Halbjahr nicht gemacht hat. Auch hier ist ein Kommentar Pflicht und der Betrag wird CHF 0. Anders als beim Verzicht zählt der Betrag im Beleg nicht zur Entschädigung, weil kein Anspruch besteht. In den Listen steht «nicht ausgeübt» mit dem Kommentar.',
     '«NDS-Import» liest die Anwesenheitslisten aus der NDS (Excel, mehrere Dateien auf einmal) und füllt die Einheiten der Leiter automatisch. Gezählt werden nur Daten im gewählten Halbjahr, jede Anwesenheit (Training oder Wettkampf) ist eine Einheit. Zusätzlich zählt der Import die Anwesenheiten der Teilnehmenden für die Reiter J+S und Anwesenheit unter Auswertungen.',
     'Aushilfe: Leitet jemand Trainings in einem Team, in dem er keine Zuordnung hat (z. B. ein Training bei den FF17), schlägt der Import «＋ als Aushilfe in … anlegen» vor. Dann entsteht dort eine Zuordnung «Aushilfe» mit Budget 0 und seinem gewohnten Ansatz. Die Kosten gehen auf das Team, in dem er ausgeholfen hat, ausbezahlt wird mit seinem normalen Beleg. Im Team sieht man die Abweichung zum Budget.']],
   ['auszahlung', '📄', 'Dokumente', 'auszahlung', 'Belege, Listen, Lohnausweise und ZIP pro Halbjahr', [
@@ -5304,10 +5311,10 @@ async function entVorstandPdf(){
       + `<tr class="vtot"><td colspan="2">Total ${l.length} ${l.length === 1 ? 'Person' : 'Personen'}</td><td class="n">${su('bruttoVoll')}</td><td class="n vgz">${su('gutschein')}</td><td class="n">${su('brutto')}</td></tr></tbody></table>`
       + `<div class="vgsinfo">Diese Personen beziehen freiwillig einen Teil ihrer Entschädigung als Gutschein für Arbeitsmittel (nur im Shop, kein Bargeld). Die Auszahlung sinkt um diesen Betrag. In den Listen pro Sportchef bleibt «CHF» die ganze Entschädigung, der Gutschein steht nur hier. Der Gutschein geht bei der Auszahlung per Mail raus. Die steuerliche Behandlung ist mit der Steuerverwaltung zu klären.</div>`; })() : '';
   const vzR = rows.filter(r => vzText(r.e)).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
-  const vzListe = vzR.length ? `<h3>Verzicht auf Auszahlung</h3><table class="vov vgs"><thead><tr><th>Person</th><th>Funktion · Team</th><th>Sportchef</th><th class="n">verzichtet CHF</th><th>Kommentar</th></tr></thead><tbody>`
-    + vzR.map(r => `<tr><td><b>${esc(pname(r.p))}</b></td><td>${esc(r.z.rolle || fname(r.z.funktionId))} · ${esc(tname(r.z.teamId))}</td><td>${esc(scName(scVon(r)))}</td><td class="n vgz"><b>${chf0(istVoll(s, r.z, hj))}</b></td><td>${esc(vzText(r.e))}</td></tr>`).join('')
+  const vzListe = vzR.length ? `<h3>Verzicht und nicht ausgeübt</h3><table class="vov vgs"><thead><tr><th>Person</th><th>Funktion · Team</th><th>Sportchef</th><th class="n">CHF 0 statt</th><th>Kommentar</th></tr></thead><tbody>`
+    + vzR.map(r => `<tr><td><b>${esc(pname(r.p))}</b></td><td>${esc(r.z.rolle || fname(r.z.funktionId))} · ${esc(tname(r.z.teamId))}</td><td>${esc(scName(scVon(r)))}</td><td class="n vgz"><b>${chf0(istVoll(s, r.z, hj))}</b></td><td><b>${vzName(r.e)}:</b> ${esc(vzText(r.e))}</td></tr>`).join('')
     + `<tr class="vtot"><td colspan="3">Total ${vzR.length} ${vzR.length === 1 ? 'Funktion' : 'Funktionen'}</td><td class="n vgz">${chf0(vzR.reduce((a, r) => a + istVoll(s, r.z, hj), 0))}</td><td></td></tr></tbody></table>`
-    + `<div class="vgsinfo">Diese Personen verzichten freiwillig auf die Auszahlung dieser Funktion. In den Listen pro Sportchef steht dort CHF 0, der Kommentar steht bei der Berechnung und im Beleg.</div>` : '';
+    + `<div class="vgsinfo">«Verzicht»: Die Person hat die Funktion ausgeübt und verzichtet freiwillig. «Nicht ausgeübt»: Die Person hat die Funktion nicht ausgeübt, es besteht kein Anspruch. In den Listen pro Sportchef steht dort CHF 0, der Kommentar steht bei der Berechnung und im Beleg.</div>` : '';
   const titel = `Entschädigung ${esc(HJ[hj])} ${esc(s.name)}`, stand = new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
   const kopf = (unter, qr) => `<div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2>${titel}</h2><div class="vsub">${unter}</div></div>${qr}</div>`;
   const ov = scs.map(sc => { const l = rows.filter(r => scVon(r) === sc);
@@ -5389,21 +5396,25 @@ V.personenbudget = () => {
    Gespeichert in erfassung.verzicht (Text). Ändern setzt den Status wie jede andere Änderung zurück auf «erfasst». */
 function vzDialog(zid){
   const s = S(), hj = ui.hj, z = s.zuordnungen.find(x => x.id === zid); if (!z) return;
-  const e = erf(s, hj, zid) || {}, alt = vzText(e), b = istVoll(s, z, hj) || (art(z) === 'pauschal' ? num(z['pauschale' + hj]) : 0), wer = pname(idx.p[z.personId]);
-  dialog(alt ? 'Verzicht bearbeiten' : 'Auf Auszahlung verzichten', `<p><b>${esc(wer)}</b> · ${esc(z.rolle || fname(z.funktionId))} · ${esc(tname(z.teamId))} · ${esc(HJ[hj])}</p>
-    <p>${b ? `${art(z) === 'pauschal' ? 'Pauschale' : 'Erfasst sind'} CHF ${chf(b)}.` : 'Noch nichts erfasst.'} Mit dem Verzicht wird für diese Funktion <b>CHF 0</b> ausbezahlt. Der Kommentar steht im Beleg, in der Auszahlungsliste und im PDF für den Vorstand.</p>
-    <div class="form"><label>Kommentar (Pflicht)<textarea name="verzicht" rows="3" maxlength="300" placeholder="z. B. verzichtet zugunsten der Teamkasse">${esc(alt)}</textarea></label></div>
-    ${alt ? '<p class="hint">«Verzicht aufheben» zahlt den erfassten Betrag wieder normal aus.</p>' : ''}`,
-    `<button class="btn" value="cancel">Abbrechen</button>${alt ? '<button class="btn" value="weg">Verzicht aufheben</button>' : ''}<button class="btn pri" value="ok">${alt ? 'Speichern' : 'Verzichten'}</button>`,
-    (rv, v) => { if (rv !== 'ok' && rv !== 'weg') return; const txt = rv === 'weg' ? '' : String(v.verzicht || '').trim();
+  const e = erf(s, hj, zid) || {}, alt = vzText(e), altArt = vzNicht(e) ? 'nicht' : alt ? 'verzicht' : '', b = istVoll(s, z, hj) || (art(z) === 'pauschal' ? num(z['pauschale' + hj]) : 0), wer = pname(idx.p[z.personId]);
+  const naOk = src?.kind !== 'sb' || src.naOk, wahl = altArt || 'verzicht';
+  const opt = (v, t, h) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="radio" name="art" value="${v}" ${wahl === v ? 'checked' : ''} style="margin-top:3px"><span><b>${t}</b><br><span class="hint">${h}</span></span></label>`;
+  dialog(alt ? `${vzName(e)} bearbeiten` : 'Auf CHF 0 setzen', `<p><b>${esc(wer)}</b> · ${esc(z.rolle || fname(z.funktionId))} · ${esc(tname(z.teamId))} · ${esc(HJ[hj])}</p>
+    <p>${b ? `${art(z) === 'pauschal' ? 'Pauschale' : 'Erfasst sind'} CHF ${chf(b)}.` : 'Noch nichts erfasst.'} Für diese Funktion wird <b>CHF 0</b> ausbezahlt. Der Kommentar steht im Beleg, in der Auszahlungsliste und im PDF für den Vorstand.</p>
+    ${naOk ? `<div style="margin:4px 0 10px">${opt('verzicht', 'Verzicht', 'Die Person hat die Funktion ausgeübt und verzichtet freiwillig auf die Auszahlung.')}${opt('nicht', 'Funktion nicht ausgeübt', 'Die Person hat die Funktion in diesem Halbjahr nicht ausgeübt. Es besteht kein Anspruch.')}</div>` : ''}
+    <div class="form"><label>Kommentar (Pflicht)<textarea name="verzicht" rows="3" maxlength="300" placeholder="z. B. verzichtet zugunsten der Teamkasse / Funktion ab Oktober nicht mehr ausgeübt">${esc(alt)}</textarea></label></div>
+    ${alt ? '<p class="hint">«Aufheben» zahlt den erfassten Betrag wieder normal aus.</p>' : ''}`,
+    `<button class="btn" value="cancel">Abbrechen</button>${alt ? '<button class="btn" value="weg">Aufheben</button>' : ''}<button class="btn pri" value="ok">Speichern</button>`,
+    (rv, v) => { if (rv !== 'ok' && rv !== 'weg') return; const txt = rv === 'weg' ? '' : String(v.verzicht || '').trim(), neuArt = !txt ? '' : naOk && v.art === 'nicht' ? 'nicht' : 'verzicht';
       if (rv === 'ok' && txt.length < 3) return toast('Bitte einen Kommentar schreiben');
-      if (txt === alt) return;
+      if (txt === alt && neuArt === altArt) return;
       const t = s.erfassung[hj] ||= {}, e2 = t[zid] ||= {}, hatteSt = !!e2.status;
       if (txt) e2.verzicht = txt; else delete e2.verzicht;
+      if (neuArt === 'nicht') e2.vzArt = 'nicht'; else delete e2.vzArt;
       if (hatteSt) { delete e2.status; delete e2.statusAm; delete e2.statusVon; }
       delete e2.stimmt;
       if (!Object.keys(e2).length) delete t[zid];
-      persist(); render(); toast(txt ? `Verzicht gespeichert: ${wer} erhält für diese Funktion CHF 0` : 'Verzicht aufgehoben'); });
+      persist(); render(); toast(!txt ? `${altArt === 'nicht' ? '«Nicht ausgeübt»' : 'Verzicht'} aufgehoben` : neuArt === 'nicht' ? `Gespeichert: ${wer} hat diese Funktion nicht ausgeübt, CHF 0` : `Verzicht gespeichert: ${wer} erhält für diese Funktion CHF 0`); });
 }
 const ENT_ART = [['einheiten', 'Einheiten aus der NDS'], ['einsatz', 'Pro Einsatz'], ['pauschal', 'Pauschalen']];
 V.erfassung = () => {
@@ -5419,8 +5430,8 @@ V.erfassung = () => {
   const inp = (r, f, w = 70, type = 'number') => `<input type="${type}" ${type === 'number' ? 'step="any" inputmode="decimal"' : ''} style="width:${w}px" data-erf="${r.z.id}" data-f="${f}" value="${esc(r.e[f] ?? '')}" aria-label="${esc(f)}"${darf(r) ? '' : ' disabled'}${r.zu ? ' title="Schon freigegeben. Änderungen bitte beim Sportchef melden."' : ''}>`;
   const vzDarf = r => darf(r) && (src?.kind !== 'sb' || src.vzOk);
   const erfZelle = r => { const vz = vzText(r.e);
-    if (vz) return `<span class="erfz"><span class="tag vz" title="Freiwilliger Verzicht: wird nicht ausbezahlt, steht mit dem Kommentar im Beleg">Verzicht auf CHF ${chf0(istVoll(s, r.z, hj))}</span>${vzDarf(r) ? ` <button class="btn sm" data-act="erVz" data-id="${r.z.id}" title="Kommentar ändern oder Verzicht aufheben" aria-label="Verzicht bearbeiten">✎</button>` : ''}<span class="hint">«${esc(vz)}»</span></span>`;
-    return erfZelle0(r) + (vzDarf(r) ? ` <button class="btn sm vzbtn" data-act="erVz" data-id="${r.z.id}" title="Auf die Auszahlung dieser Funktion verzichten (mit Kommentar)">Verzicht</button>` : ''); };
+    if (vz) { const na = vzNicht(r.e); return `<span class="erfz"><span class="tag vz" title="${na ? 'Funktion nicht ausgeübt: kein Anspruch, wird nicht ausbezahlt' : 'Freiwilliger Verzicht: wird nicht ausbezahlt'}, steht mit dem Kommentar im Beleg">${na ? 'Nicht ausgeübt' : 'Verzicht auf'} CHF ${chf0(istVoll(s, r.z, hj))}</span>${vzDarf(r) ? ` <button class="btn sm" data-act="erVz" data-id="${r.z.id}" title="Kommentar oder Art ändern, aufheben" aria-label="${na ? 'Nicht ausgeübt' : 'Verzicht'} bearbeiten">✎</button>` : ''}<span class="hint">«${esc(vz)}»</span></span>`; }
+    return erfZelle0(r) + (vzDarf(r) ? ` <button class="btn sm vzbtn" data-act="erVz" data-id="${r.z.id}" title="CHF 0 für diese Funktion: freiwilliger Verzicht oder Funktion nicht ausgeübt (mit Kommentar)">${src?.kind !== 'sb' || src.naOk ? 'Verzicht / nicht ausgeübt' : 'Verzicht'}</button>` : ''); };
   const erfZelle0 = r => {
     const a = art(r.z);
     if (isSet(r.e.manuell)) return '<span class="muted">Betrag manuell (siehe Korrekturen)</span>';
@@ -5770,7 +5781,7 @@ V.auszahlung = () => {
       ...(lgAktiv() ? [{key: 'gutschein', label: 'Gutschein', n: 1, v: r => r.a.gutschein, h: r => { const g = lgGutschein(s, r.p.id, hj), adm = src?.kind !== 'sb' || istAdmin();
         return g ? `<span title="${esc(g.code)}">${chf(r.a.gutschein)} <span class="tag ${GS_STATUS[gsStatus(g)]?.[1] || ''}">${esc(GS_STATUS[gsStatus(g)]?.[0] || '')}</span></span>`
           : `<span style="white-space:nowrap">${adm && st(r.p.id).status !== 'ausbezahlt' ? `<input type="number" min="0" step="10" data-beleg="${r.p.id}" data-f="gutschein" value="${esc(lgWahl(s, r.p.id, hj) || '')}" placeholder="0" style="width:80px" title="Gewählter Betrag (Person wählt selbst in «Mein Bereich»)">` : (r.a.gutschein ? chf(r.a.gutschein) : '<span class="muted">–</span>')}${adm && r.a.gutschein > 0 && !src?.vorschau ? ` <button class="btn sm" data-act="lgErstellen" data-id="${r.p.id}" title="Gutschein mit Code erstellen und per Mail schicken">🎟</button>` : ''}</span>`; }}] : []),
-      ...(list.some(x => x.a.verzicht || x.a.vzPos?.length) ? [{key: 'verzicht', label: 'Verzicht', n: 1, v: r => r.a.verzicht, h: r => r.a.vzPos?.length ? `<span title="${esc(r.a.vzPos.map(x => `${x.z.rolle || fname(x.z.funktionId)}: ${x.verzicht}`).join(' · '))}">${chf(r.a.verzicht)}</span><div class="hint" style="max-width:180px;white-space:normal;text-align:left">«${esc(r.a.vzPos.map(x => x.verzicht).join('», «'))}»</div>` : '<span class="muted">–</span>'}] : []),
+      ...(list.some(x => x.a.vzPos?.length) ? [{key: 'verzicht', label: 'Verzicht / nicht ausgeübt', n: 1, v: r => r.a.verzicht + num(r.a.nichtAus), h: r => r.a.vzPos?.length ? `<span title="${esc(vzListeText(r.a.vzPos).join(' · '))}">${chf(r.a.verzicht + num(r.a.nichtAus))}</span><div class="hint" style="max-width:180px;white-space:normal;text-align:left">${esc(r.a.vzPos.map(x => `${x.vzArt === 'nicht' ? 'nicht ausgeübt: ' : ''}«${x.verzicht}»`).join(', '))}</div>` : '<span class="muted">–</span>'}] : []),
       {key: 'netto', label: 'Netto', n: 1, v: r => r.a.netto, h: r => `<b>${chf(r.a.netto)}</b>`},
       {key: 'iban', label: 'IBAN', v: r => r.p.iban, h: r => r.p.iban ? `<span class="muted" title="${esc(ibanFormat(r.p.iban))}">${esc(String(r.p.iban).replace(/\s+/g, '').replace(/^(.{4}).*(.{3})$/, '$1 … $2'))}</span>` : '<span class="tag red">fehlt</span>'},
       {key: 'status', label: 'Status', v: r => st(r.p.id).status || 'offen', h: r => `<select data-beleg="${r.p.id}" data-f="status"><option value="offen">offen</option><option value="ausbezahlt" ${st(r.p.id).status === 'ausbezahlt' ? 'selected' : ''}>ausbezahlt</option></select>`},
@@ -7132,7 +7143,7 @@ function personDetail(id){
       {key: 'b', label: 'Budget', n: 1, v: r => budget(r.z), h: r => chf0(budget(r.z))}, {key: 'i', label: 'Ist', n: 1, v: r => istJahr(r.s, r.z), h: r => chf0(istJahr(r.s, r.z))}], hist)}
     <h4>Auszahlungen</h4>${table('pd2', [{key: 's', label: 'Saison', v: r => r.s.name}, {key: 'hj', label: 'Halbjahr', v: r => HJk[r.hj]}, {key: 'b', label: 'Brutto', n: 1, h: r => chf(r.a.brutto)},
       ...(mitGs ? [{key: 'g', label: 'Gutschein', n: 1, h: r => r.a.gutschein ? `<span title="Teil der Entschädigung als Ausrüstungsgutschein statt Lohn${lgGutschein(r.s, id, r.hj) ? ', Code ' + esc(lgGutschein(r.s, id, r.hj).code) : ''}">🎽 ${chf(r.a.gutschein)}</span>` : '<span class="muted">–</span>'}] : []),
-      ...(mitVz ? [{key: 'vz', label: 'Verzicht', n: 1, h: r => r.a.vzPos?.length ? `<span title="${esc(r.a.vzPos.map(x => x.verzicht).join(' · '))}">${chf(r.a.verzicht)}</span>` : '<span class="muted">–</span>'}] : []),
+      ...(mitVz ? [{key: 'vz', label: 'Verzicht / nicht ausgeübt', n: 1, h: r => r.a.vzPos?.length ? `<span title="${esc(vzListeText(r.a.vzPos).join(' · '))}">${chf(r.a.verzicht + num(r.a.nichtAus))}</span>` : '<span class="muted">–</span>'}] : []),
       {key: 'n', label: 'Netto', n: 1, h: r => chf(r.a.netto)}, {key: 'st', label: 'Status', v: r => r.s.belege[r.hj]?.[id]?.status || 'offen'},
       {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" type="button" data-act="beleg" data-id="${id}" data-s="${r.s.id}" data-hj="${r.hj}">Beleg</button>`}], belege)}`,
     `<button class="btn" value="edit">Bearbeiten</button><button class="btn pri" value="cancel">Schliessen</button>`,
@@ -8512,7 +8523,7 @@ function belegHTML(s, pid, hj){
   const p = idx.p[pid], a = abrechnung(s, pid, hj), v = D.verein, E = D.einstellungen;
   const b = s.belege[hj]?.[pid] || {};
   const nr = `${s.id}-${hj}-${pid}`;
-  const nix = !(a.netto > 0) && (a.gutschein > 0 || a.verzicht > 0), g = a.gutschein > 0 ? lgGutschein(s, pid, hj) : null;   // nichts zu überweisen
+  const nix = !(a.netto > 0) && (a.gutschein > 0 || a.verzicht > 0 || a.nichtAus > 0), g = a.gutschein > 0 ? lgGutschein(s, pid, hj) : null;   // nichts zu überweisen
   const datum = b.datum ? new Date(b.datum).toLocaleDateString('de-CH') : new Date().toLocaleDateString('de-CH');
   return `<div class="beleg">
     <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
@@ -8532,7 +8543,7 @@ function belegHTML(s, pid, hj){
       ${a.pflicht && !a.brutto ? '' : a.pflicht ? `<tr><td>Abzug AHV/IV/EO/ALV ${chf(E.ahvSatz, 1)} % ${E.ahvBasis === 'lohn' ? 'auf Lohnanteil' : ''}</td><td style="text-align:right;white-space:nowrap">−&nbsp;${chf(a.ahv)}</td></tr>` : `<tr><td colspan="2" style="color:#666;font-size:9pt">Kein AHV-Abzug (Entschädigung unter der Freigrenze)</td></tr>`}
       <tr class="net"><td>Auszahlung netto</td><td style="text-align:right;white-space:nowrap">CHF ${chf(a.netto)}</td></tr>
     </tbody></table>
-    ${nix ? `<div class="pay"><b>Keine Auszahlung.</b> ${a.gutschein > 0 ? `Die Entschädigung ist ${a.verzicht > 0 ? 'als Ausrüstungsgutschein bezogen bzw. verzichtet' : 'vollständig als Ausrüstungsgutschein bezogen'}.${g ? ` Gutschein-Code <b>${esc(g.code)}</b>, gültig bis ${esc(gsDatum(g.gueltigBis))}.` : ' Der Gutschein wird separat per Mail zugestellt.'}` : 'Auf die Entschädigung wurde freiwillig verzichtet.'}<br><span style="color:#555">Der Gutschein gilt nur für Arbeitsmittel im Vereinsshop, kein Bargeld.</span></div>`
+    ${nix ? `<div class="pay"><b>Keine Auszahlung.</b> ${a.gutschein > 0 ? `Die Entschädigung ist ${a.verzicht > 0 ? 'als Ausrüstungsgutschein bezogen bzw. verzichtet' : 'vollständig als Ausrüstungsgutschein bezogen'}.${g ? ` Gutschein-Code <b>${esc(g.code)}</b>, gültig bis ${esc(gsDatum(g.gueltigBis))}.` : ' Der Gutschein wird separat per Mail zugestellt.'}` : a.verzicht > 0 ? 'Auf die Entschädigung wurde freiwillig verzichtet.' : 'Die Funktion wurde nicht ausgeübt, es besteht kein Anspruch.'}${a.gutschein > 0 ? '<br><span style="color:#555">Der Gutschein gilt nur für Arbeitsmittel im Vereinsshop, kein Bargeld.</span>' : ''}</div>`
       : `<div class="pay">Zahlung an: <b>${esc(p.iban || 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>`}
     <div class="sig"><div>Visum ${esc(v.name)}${v.visum ? ' – ' + esc(v.visum) : ''}</div><div>Empfänger/in: ${esc(pname(p))}</div></div>
     <div class="foot">${esc(v.name)} · ${esc(s.name)} · ${esc(HJ[hj])} · Beleg ${esc(nr)}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}</div>
@@ -8617,7 +8628,7 @@ const EXP = {
   csvPersonen: () => download('Personen.csv', csv([['ID', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'E-Mail', 'Telefon', 'IBAN', 'AHV-Nr', 'AHV', 'Eintritt', 'Aktiv', 'Notiz']].concat(D.personen.map(p => [p.id, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.email, p.telefon, p.iban, p.ahvNr, p.ahvPflicht, p.eintritt, p.aktiv !== false ? 'ja' : 'nein', p.notiz]))), 'text/csv'),
   csvZuordnungen: () => { const s = S(); download(`Budget_Personen_${s.id}.csv`, csv([['Person', 'Team', 'Funktion', 'Abrechnung', 'Einheiten Budget', 'Grund', 'J+S', 'Treue', 'Faktor', 'Ansatz', 'Pauschale 1. HJ', 'Pauschale 2. HJ', 'Budget', 'Ist 1. HJ', 'Ist 2. HJ', 'Notiz']].concat(s.zuordnungen.map(z => [pname(idx.p[z.personId]), tname(z.teamId), z.rolle || fname(z.funktionId), ART[art(z)], z.einheitenBudget, z.grund, z.js, z.treue, z.faktor, f2(ansatzEff(z)), z.pauschaleH1, z.pauschaleH2, f2(budget(z)), f2(ist(s, z, 'H1')), f2(ist(s, z, 'H2')), z.notiz]))), 'text/csv'); },
   csvTeams: () => { const s = S(); download(`Budget_Teams_${s.id}.csv`, csv([['Team', 'Kategorie'].concat(D.budgetPositionen.map(p => `${p.gruppe}: ${p.name}`), ['Aufwand', 'Ertrag', 'DB'])].concat(D.teams.map(t => [t.name, t.kategorie].concat(D.budgetPositionen.map(p => num((s.teamBudget[t.id] || {})[p.id])), [teamAufwand(s, t.id), teamErtrag(s, t.id), teamErtrag(s, t.id) - teamAufwand(s, t.id)])))), 'text/csv'); },
-  csvAuszahlung: () => { const s = S(); download(`Auszahlung_${s.id}_${ui.hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}.csv`, csv([['Beleg-Nr', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'IBAN', 'Funktionen', 'Brutto', 'Spesenanteil', 'Lohnanteil', 'AHV-Abzug', 'Netto', 'Status', 'Datum', 'Verzicht', 'Verzicht Kommentar']].concat(azExport(s, ui.hj).map(({p, a}) => [`${s.id}-${ui.hj}-${p.id}`, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.iban, a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), f2(a.brutto), f2(a.spesen), f2(a.lohn), f2(a.ahv), f2(a.netto), s.belege[ui.hj]?.[p.id]?.status || 'offen', s.belege[ui.hj]?.[p.id]?.datum || '', a.verzicht ? f2(a.verzicht) : '', (a.vzPos || []).map(x => `${x.z.rolle || fname(x.z.funktionId)}: ${x.verzicht}`).join(' | ')]))), 'text/csv'); },
+  csvAuszahlung: () => { const s = S(); download(`Auszahlung_${s.id}_${ui.hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}.csv`, csv([['Beleg-Nr', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'IBAN', 'Funktionen', 'Brutto', 'Spesenanteil', 'Lohnanteil', 'AHV-Abzug', 'Netto', 'Status', 'Datum', 'Verzicht', 'Nicht ausgeübt', 'Kommentar Verzicht / nicht ausgeübt']].concat(azExport(s, ui.hj).map(({p, a}) => [`${s.id}-${ui.hj}-${p.id}`, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.iban, a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), f2(a.brutto), f2(a.spesen), f2(a.lohn), f2(a.ahv), f2(a.netto), s.belege[ui.hj]?.[p.id]?.status || 'offen', s.belege[ui.hj]?.[p.id]?.datum || '', a.verzicht ? f2(a.verzicht) : '', a.nichtAus ? f2(a.nichtAus) : '', vzListeText(a.vzPos || []).join(' | ')]))), 'text/csv'); },
   exportJson: () => download(`fcf_daten_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(D, null, 1), 'application/json'),
 };
 function markdown(s){
@@ -8814,7 +8825,7 @@ document.addEventListener('click', e => {
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
     beleg: () => { if (el.closest('dialog')) { $('#dlg').close('cancel'); } setTimeout(() => showBeleg(id, el.dataset.s, el.dataset.hj), 0); },
     printAlle: () => { const s = S(); const l = azSel(s).size ? azExport(s, ui.hj) : azListe(s, ui.hj); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
-    printListe: () => { const s = S(), ft = ui.q.azTeam || ''; const l = azExport(s, ui.hj); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}${ft ? ' – ' + esc(tname(ft)) : ''}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>${a.vzPos?.length ? `<tr><td></td><td colspan="6" style="font-size:8.5pt;color:#555">Verzicht CHF ${chf(a.verzicht)}: ${esc(a.vzPos.map(x => `${x.z.rolle || fname(x.z.funktionId)} – «${x.verzicht}»`).join('; '))}</td></tr>` : ''}`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}${ft ? ' ' + tname(ft) : ''}`); },
+    printListe: () => { const s = S(), ft = ui.q.azTeam || ''; const l = azExport(s, ui.hj); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}${ft ? ' – ' + esc(tname(ft)) : ''}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>${a.vzPos?.length ? `<tr><td></td><td colspan="6" style="font-size:8.5pt;color:#555">${a.verzicht ? `Verzicht CHF ${chf(a.verzicht)}` : ''}${a.verzicht && a.nichtAus ? ', ' : ''}${a.nichtAus ? `nicht ausgeübt CHF ${chf(a.nichtAus)}` : ''}: ${esc(a.vzPos.map(x => `${x.z.rolle || fname(x.z.funktionId)}${x.vzArt === 'nicht' ? ' (nicht ausgeübt)' : ''} – «${x.verzicht}»`).join('; '))}</td></tr>` : ''}`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}${ft ? ' ' + tname(ft) : ''}`); },
     pauschOk: () => { const s = S(), hj = ui.hj, jetzt = new Date().toISOString(), ids = el.dataset.ids ? el.dataset.ids.split(',') : null; let c = 0;
       s.zuordnungen.filter(z => (ids ? ids.includes(z.id) : scOk(z.teamId) && (!ui.q.erTeam || z.teamId === ui.q.erTeam)) && art(z) === 'pauschal' && num(z['pauschale' + hj])).forEach(z => { const e = (s.erfassung[hj] ||= {})[z.id] ||= {}; if (!e.ok && !isSet(e.manuell) && e.status !== 'freigegeben') { e.ok = true; if (!e.status) { e.status = 'bestaetigt'; e.statusAm = jetzt; e.statusVon = src?.user || ''; } c++; } });
       persist(); render(); toast(`${c} Pauschalen bestätigt`); },
