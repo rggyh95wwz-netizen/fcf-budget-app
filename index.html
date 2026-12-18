@@ -654,9 +654,11 @@ function abrechnung(s, pid, hj){
     return {pos: np, brutto, spesen, lohn: brutto - spesen, pflicht: ahv > 0, ahv, netto: brutto - ahv, nachtrag: true};
   }
   const bruttoVoll = pos.reduce((a, x) => a + x.betrag, 0);
-  const spesen = pos.reduce((a, x) => a + x.spesen, 0);
-  const gutschein = lgBetrag(s, pid, hj, bruttoVoll - spesen);   // Teil des Lohnanteils, den die Person als Ausrüstungsgutschein gewählt hat
-  const brutto = bruttoVoll - gutschein, lohn = brutto - spesen;
+  const spesenVoll = pos.reduce((a, x) => a + x.spesen, 0);
+  // Ausrüstungsgutschein: bis zur ganzen Entschädigung möglich. Er geht zuerst vom pauschalen Spesenanteil ab
+  // (Arbeitsmittel sind Auslagen, die sonst die Spesenpauschale deckt), erst der Rest vom Lohnanteil.
+  const gutschein = lgBetrag(s, pid, hj, bruttoVoll);
+  const brutto = bruttoVoll - gutschein, spesen = Math.max(0, spesenVoll - gutschein), lohn = brutto - spesen;
   const pflicht = ahvPflichtig(s, pid);
   const E = D.einstellungen;
   const basis = E.ahvBasis === 'lohn' ? lohn : brutto;
@@ -665,17 +667,17 @@ function abrechnung(s, pid, hj){
   return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv, gutschein, bruttoVoll, verzicht, vzPos};
 }
 /* ---------- Ausrüstungsgutschein als Lohnwahl ----------
-   Jede Person kann pro Halbjahr wählen, einen Teil ihres Lohnanteils (höchstens E.lgMax) als Gutschein für Arbeitsmittel zu beziehen.
-   Die Wahl steht in belege.gutschein. Die Auszahlung (brutto, Lohnanteil, AHV, netto) sinkt um diesen Betrag.
+   Jede Person kann pro Halbjahr wählen, einen Teil ihrer Entschädigung (höchstens E.lgMax, zuerst vom Spesenanteil, dann vom Lohnanteil) als Gutschein für Arbeitsmittel zu beziehen.
+   Die Wahl steht in belege.gutschein. Die Auszahlung (brutto, netto) sinkt um diesen Betrag.
    Der Gutschein selbst ist ein normaler Eintrag in «gutscheine» mit setId 'lohn' (nur im Shop für Arbeitsmittel, kein Bargeld) und belastet NICHT die Team-Position «Ausstattung».
    Die steuerliche Behandlung (Lohnumwandlung?) muss der Verein mit der Steuerverwaltung klären, siehe Hinweis in Einstellungen und Hilfe. */
 const LG_SET = 'lohn';
 const lgAktiv = () => !!D.einstellungen.lgAktiv && (src?.kind !== 'sb' || !!src.lgOk);
 const lgMax = () => num(D.einstellungen.lgMax) > 0 ? num(D.einstellungen.lgMax) : 500;
 const lgWahl = (s, pid, hj) => num(s.belege?.[hj]?.[pid]?.gutschein);
-function lgBetrag(s, pid, hj, lohnVoll){
+function lgBetrag(s, pid, hj, bruttoVoll){
   const w = lgWahl(s, pid, hj); if (!(w > 0)) return 0;
-  return Math.max(0, Math.min(w, lohnVoll));
+  return Math.max(0, Math.min(w, bruttoVoll));
 }
 const lgGutschein = (s, pid, hj) => (s.gutscheine || []).find(g => g.setId === LG_SET && g.personId === pid && String(g.notiz || '').startsWith('Lohnanteil ' + hj) && g.status !== 'storniert');
 const lgNeuMoeglich = (s, pid, hj) => abrechnung(s, pid, hj).gutschein > 0 && !lgGutschein(s, pid, hj);
@@ -4442,7 +4444,7 @@ const HILFE = [
     'Einschalten unter Einstellungen → Verein & Ansätze: «Ausrüstungsgutschein statt Lohn» auf «ein», Höchstbetrag pro Halbjahr setzen (Standard CHF 500) und wählen, wie der Gutschein im Lohnausweis erscheint.',
     'Jede Person entscheidet selbst in «Mein Bereich» → «Ausrüstung statt Lohn», wie viel sie als Gutschein will. Freiwillig, änderbar bis zur Auszahlung.',
     'img:hilfe/lohngutschein_1_mein.png|Die Karte in «Mein Bereich» (Beispiel mit erfundenen Daten)',
-    'Die Auszahlung sinkt um den gewählten Betrag: Brutto, Lohnanteil, AHV-Abzug und Netto werden kleiner, auch in Zahlungsdatei TKB und Bexio. Der Spesenanteil bleibt gleich. Auf dem Beleg steht die Aufteilung.',
+    'Die Auszahlung sinkt um den gewählten Betrag: Brutto und Netto werden kleiner, auch in Zahlungsdatei TKB und Bexio. Der Gutschein geht zuerst vom pauschalen Spesenanteil ab, denn Arbeitsmittel sind Auslagen, die sonst die Spesenpauschale deckt. Ist er grösser, geht der Rest vom Lohnanteil ab. So kann man auch die ganze Entschädigung als Gutschein beziehen. Auf dem Beleg steht die Aufteilung.',
     'img:hilfe/lohngutschein_2_beleg.png|Beleg mit Ausrüstungsgutschein (erfundene Daten)',
     'Unter «Dokumente» zeigt die Spalte «Gutschein» die Wahl. Admin kann den Betrag dort auch eintragen. Der Gutschein wird automatisch erstellt und per Mail geschickt (Code und QR wie bei der Trainer-Ausstattung), sobald die Person als «ausbezahlt» markiert wird (Zahlungslauf, TKB-Datei oder Status). So gehen Lohn und Gutschein am selben Tag raus. Mit 🎟 geht es auch vorher von Hand. Danach ist die Wahl für dieses Halbjahr fest.',
     'img:hilfe/lohngutschein_3_dokumente.png|Spalte «Gutschein» unter «Dokumente» (erfundene Daten)',
@@ -4936,8 +4938,8 @@ function lgKarte(s, pid, hj){
   if (!lgAktiv() || !pid) return '';
   const a = abrechnung(s, pid, hj), b = s.belege?.[hj]?.[pid] || {}, w = lgWahl(s, pid, hj), g = lgGutschein(s, pid, hj);
   const zs = s.zuordnungen.filter(z => z.personId === pid); if (!zs.length) return '';
-  const fix = b.status === 'ausbezahlt' || !!g || readOnly(), lohnVoll = a.bruttoVoll - a.spesen, mx = lgMax();
-  const info = w > 0 ? `<div class="mein-zahl" style="font-size:22px">CHF ${chf(a.gutschein || w)} als Gutschein</div><div class="hint">Deine Auszahlung ${esc(HJk[hj])} sinkt dafür um diesen Betrag.${a.gutschein < w ? ` Im Moment ist dein Lohnanteil erst CHF ${chf(lohnVoll)}, darum zählt nur dieser Betrag.` : ''}</div>`
+  const fix = b.status === 'ausbezahlt' || !!g || readOnly(), mx = lgMax();
+  const info = w > 0 ? `<div class="mein-zahl" style="font-size:22px">CHF ${chf(a.gutschein || w)} als Gutschein</div><div class="hint">Deine Auszahlung ${esc(HJk[hj])} sinkt dafür um diesen Betrag.${a.gutschein < w ? ` Im Moment beträgt deine Entschädigung erst CHF ${chf(a.bruttoVoll)}, darum zählt nur dieser Betrag.` : ''}</div>`
     : '<div class="hint">Du bekommst deine ganze Entschädigung ausbezahlt.</div>';
   const st = g ? `<p class="hint">Gutschein erstellt: Code <code>${esc(g.code)}</code> · ${esc(GS_STATUS[gsStatus(g)]?.[0] || '')}</p>` : b.status === 'ausbezahlt' ? '<p class="hint">Dieses Halbjahr ist ausbezahlt, die Wahl ist fest.</p>' : '';
   const form = fix ? '' : `<div class="toolbar" id="lgForm" style="margin-top:10px;flex-wrap:wrap;align-items:center"><label class="hint" style="display:flex;gap:6px;align-items:center">CHF <input name="betrag" type="number" min="0" max="${mx}" step="10" value="${w > 0 ? w : ''}" placeholder="0" style="width:100px"></label><button class="btn pri" data-act="lgWaehlen" data-hj="${hj}">Speichern</button>${w > 0 ? `<button class="btn" data-act="lgWaehlen" data-hj="${hj}" data-null="1">Ganz auszahlen</button>` : ''}</div>`;
