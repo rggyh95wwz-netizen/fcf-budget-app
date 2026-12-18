@@ -664,7 +664,7 @@ function abrechnung(s, pid, hj){
   const basis = E.ahvBasis === 'lohn' ? lohn : brutto;
   const ahv = pflicht ? r05(basis * num(E.ahvSatz) / 100) : 0;
   const vzPos = pos.filter(x => x.verzicht), verzicht = vzPos.reduce((a, x) => a + x.verzichtBetrag, 0);   // freiwilliger Verzicht: steht im Beleg, wird nicht ausbezahlt
-  return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv, gutschein, bruttoVoll, verzicht, vzPos};
+  return {pos, brutto, spesen, lohn, pflicht, ahv, netto: brutto - ahv, gutschein, gsSpesen: spesenVoll - spesen, gsLohn: gutschein - (spesenVoll - spesen), bruttoVoll, verzicht, vzPos};
 }
 /* ---------- Ausrüstungsgutschein als Lohnwahl ----------
    Jede Person kann pro Halbjahr wählen, einen Teil ihrer Entschädigung (höchstens E.lgMax, zuerst vom Spesenanteil, dann vom Lohnanteil) als Gutschein für Arbeitsmittel zu beziehen.
@@ -8480,10 +8480,11 @@ function belegHTML(s, pid, hj){
   const p = idx.p[pid], a = abrechnung(s, pid, hj), v = D.verein, E = D.einstellungen;
   const b = s.belege[hj]?.[pid] || {};
   const nr = `${s.id}-${hj}-${pid}`;
+  const nix = !(a.netto > 0) && (a.gutschein > 0 || a.verzicht > 0), g = a.gutschein > 0 ? lgGutschein(s, pid, hj) : null;   // nichts zu überweisen
   const datum = b.datum ? new Date(b.datum).toLocaleDateString('de-CH') : new Date().toLocaleDateString('de-CH');
   return `<div class="beleg">
     <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
-      <div class="meta">Beleg-Nr. <b>${esc(nr)}</b><br>Datum: ${esc(datum)}<br>${b.status === 'ausbezahlt' ? '<b>ausbezahlt</b>' : 'zur Auszahlung'}</div></div>
+      <div class="meta">Beleg-Nr. <b>${esc(nr)}</b><br>Datum: ${esc(datum)}<br>${nix ? 'keine Auszahlung' : b.status === 'ausbezahlt' ? '<b>ausbezahlt</b>' : 'zur Auszahlung'}</div></div>
     <div class="addr">${esc(p.anrede || '')}<br><b>${esc(pname(p))}</b><br>${esc(p.adresse || '')}<br>${esc(`${p.plz || ''} ${p.ort || ''}`.trim())}</div>
     <h2>Abrechnung Entschädigung ${esc(HJ[hj])}</h2>
     <div class="sub">${esc(s.name)}</div>
@@ -8492,14 +8493,15 @@ function belegHTML(s, pid, hj){
     </tbody></table>
     <table class="tot" style="width:60%;margin-left:auto"><tbody>
       ${a.gutschein || a.verzicht ? `<tr><td>Total Entschädigung</td><td style="text-align:right">${chf(a.bruttoVoll + num(a.verzicht))}</td></tr>` : ''}
-      ${a.verzicht ? `<tr><td>Davon freiwillig verzichtet (nicht ausbezahlt)</td><td style="text-align:right">− ${chf(a.verzicht)}</td></tr>` : ''}
-      ${a.gutschein ? `<tr><td>Davon als Ausrüstungsgutschein bezogen (nur Arbeitsmittel)</td><td style="text-align:right">− ${chf(a.gutschein)}</td></tr>` : ''}
+      ${a.verzicht ? `<tr><td>Davon freiwillig verzichtet (nicht ausbezahlt)</td><td style="text-align:right;white-space:nowrap">−&nbsp;${chf(a.verzicht)}</td></tr>` : ''}
+      ${a.gutschein ? `<tr><td>Davon als Ausrüstungsgutschein bezogen (nur Arbeitsmittel)</td><td style="text-align:right;white-space:nowrap">−&nbsp;${chf(a.gutschein)}</td></tr>${a.gsSpesen || a.gsLohn ? `<tr><td colspan="2" style="color:#666;font-size:9pt;padding-left:14px">${a.gsSpesen && a.gsLohn ? `aus Spesenanteil ${chf(a.gsSpesen)}, aus Lohnanteil ${chf(a.gsLohn)}` : a.gsSpesen ? 'ganz aus dem Spesenanteil' : 'ganz aus dem Lohnanteil'}</td></tr>` : ''}` : ''}
       <tr><td>${a.gutschein || a.verzicht ? 'Entschädigung zur Auszahlung brutto' : 'Total Entschädigung brutto'}</td><td style="text-align:right">${chf(a.brutto)}</td></tr>
-      ${a.spesen ? `<tr><td>davon Spesenanteil pauschal</td><td style="text-align:right">${chf(a.spesen)}</td></tr><tr><td>davon Lohnanteil</td><td style="text-align:right">${chf(a.lohn)}</td></tr>` : ''}
-      ${a.pflicht ? `<tr><td>Abzug AHV/IV/EO/ALV ${chf(E.ahvSatz, 1)} % ${E.ahvBasis === 'lohn' ? 'auf Lohnanteil' : ''}</td><td style="text-align:right">− ${chf(a.ahv)}</td></tr>` : `<tr><td colspan="2" style="color:#666;font-size:9pt">Kein AHV-Abzug (Entschädigung unter der Freigrenze)</td></tr>`}
-      <tr class="net"><td>Auszahlung netto</td><td style="text-align:right">CHF ${chf(a.netto)}</td></tr>
+      ${(a.spesen || a.gsSpesen) && a.brutto ? `<tr><td>davon Spesenanteil pauschal</td><td style="text-align:right">${chf(a.spesen)}</td></tr><tr><td>davon Lohnanteil</td><td style="text-align:right">${chf(a.lohn)}</td></tr>` : ''}
+      ${a.pflicht && !a.brutto ? '' : a.pflicht ? `<tr><td>Abzug AHV/IV/EO/ALV ${chf(E.ahvSatz, 1)} % ${E.ahvBasis === 'lohn' ? 'auf Lohnanteil' : ''}</td><td style="text-align:right;white-space:nowrap">−&nbsp;${chf(a.ahv)}</td></tr>` : `<tr><td colspan="2" style="color:#666;font-size:9pt">Kein AHV-Abzug (Entschädigung unter der Freigrenze)</td></tr>`}
+      <tr class="net"><td>Auszahlung netto</td><td style="text-align:right;white-space:nowrap">CHF ${chf(a.netto)}</td></tr>
     </tbody></table>
-    <div class="pay">Zahlung an: <b>${esc(p.iban || 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>
+    ${nix ? `<div class="pay"><b>Keine Auszahlung.</b> ${a.gutschein > 0 ? `Die Entschädigung ist ${a.verzicht > 0 ? 'als Ausrüstungsgutschein bezogen bzw. verzichtet' : 'vollständig als Ausrüstungsgutschein bezogen'}.${g ? ` Gutschein-Code <b>${esc(g.code)}</b>, gültig bis ${esc(gsDatum(g.gueltigBis))}.` : ' Der Gutschein wird separat per Mail zugestellt.'}` : 'Auf die Entschädigung wurde freiwillig verzichtet.'}<br><span style="color:#555">Der Gutschein gilt nur für Arbeitsmittel im Vereinsshop, kein Bargeld.</span></div>`
+      : `<div class="pay">Zahlung an: <b>${esc(p.iban || 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>`}
     <div class="sig"><div>Visum ${esc(v.name)}${v.visum ? ' – ' + esc(v.visum) : ''}</div><div>Empfänger/in: ${esc(pname(p))}</div></div>
     <div class="foot">${esc(v.name)} · ${esc(s.name)} · ${esc(HJ[hj])} · Beleg ${esc(nr)}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}</div>
   </div>`;
