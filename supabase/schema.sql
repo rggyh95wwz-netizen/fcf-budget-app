@@ -1184,3 +1184,6 @@ alter table erfassung add column if not exists verzicht text;
 
 -- ---------- Sportchef bestätigt, Vorstand gibt frei (18.12.2026), siehe freigabe_vorstand.sql ----------
 alter table erfassung add column if not exists stimmt text;
+
+-- ---------- Funktion nicht ausgeübt (18.12.2026), siehe nicht_ausgeuebt.sql ----------
+alter table erfassung add column if not exists "vzArt" text;
