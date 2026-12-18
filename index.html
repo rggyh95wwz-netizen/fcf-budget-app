@@ -106,7 +106,7 @@ tr.zsaison td{border-top:2px solid var(--line)}
 .sttabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}.sttab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit;min-width:0}.sttab:hover{border-color:var(--muted)}.sttab.on{border-color:var(--accent)}.sttab b{font-size:22px;line-height:1.2}.sttab small{font-size:12px;color:var(--muted)}@media(max-width:700px){.sttabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sttab{padding:7px 9px}.sttab b{font-size:18px}.sttab small{display:none}}.stl{font-size:13px;display:flex;align-items:center}.stdot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;flex:none}
 .tkback{display:inline-block;font-size:13px;margin-bottom:6px}
 .rnd{display:inline-flex;align-items:center;vertical-align:middle}.rnd i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;font-style:normal;font-size:9px;font-weight:700;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}.rnd u{width:12px;height:2px;background:var(--line);flex:none}
-.rndz{display:inline-flex;align-items:center;gap:12px}.rndz>span:last-child{display:flex;flex-direction:column}.entpt{width:100%}.entpt .entpchev{width:28px;padding-right:0}.entpbtn{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:14px;padding:2px 4px}.entpsub{font-size:12px;color:var(--muted);margin-top:2px}.entpt tr.entp.auf td{border-bottom:0}.entpt tr.entpfn>td{padding-top:0}.entpbox{background:var(--panel2);border-radius:10px;padding:4px 10px;overflow:auto}.entpbox table{width:100%}.entpbox th{background:transparent}.entpakt{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px 0 6px;border-top:1px solid var(--line)}.entpakt .entpsub{margin:0 auto 0 0}
+.rndz{display:inline-flex;align-items:center;gap:12px}.rndz>span:last-child{display:flex;flex-direction:column}.entpt{width:100%}.entpt .entpchev{width:28px;padding-right:0}.entpbtn{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:14px;padding:2px 4px}.entpsub{font-size:12px;color:var(--muted);margin-top:2px}.entpt tr.entp.auf td{border-bottom:0}.entpt tr.entpfn>td{padding-top:0}.entpbox{background:var(--panel2);border-radius:10px;padding:4px 10px;overflow:auto}.entpbox table{width:100%}.entpbox th{background:transparent}.entpakt{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px 0 6px;border-top:1px solid var(--line)}.entpakt .entpsub{margin:0 auto 0 0}.vglz{display:inline-flex;gap:8px;align-items:baseline;white-space:nowrap}.vgld{font-size:12px;color:var(--muted);min-width:52px;text-align:right}.vgld.hoch,.vgld.tief{color:var(--warn);font-weight:700;background:var(--warnSoft);border-radius:6px;padding:0 5px}.vgld.neu{font-style:italic}.vglt{font-size:12.5px;color:var(--muted)}.vglt .vglz{display:inline-flex}tr.vglweg td{opacity:.6}
 .stp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 14px}.stp{display:flex;flex-direction:column;gap:5px;min-width:0;padding-right:8px}.stp b{font-size:15px;font-weight:600;color:var(--muted)}.stp.jetzt b{color:var(--text);font-weight:700}.stp .hint{font-size:12px;line-height:1.35}.stpk{display:flex;align-items:center}.stpc{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}.stpl{flex:1;height:3px;margin-left:8px;border-radius:3px;background:var(--line)}.stp:last-child .stpl{visibility:hidden}
 .stpjetzt{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:14px}.stpjetzt .hint{margin-top:3px}.stpjetzt .toolbar{margin:0;flex-wrap:wrap}
 @media (max-width:640px){.stp b{font-size:13px}.stp .hint{font-size:11px}.stpc{width:26px;height:26px}}
@@ -382,7 +382,7 @@ nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-
   #main table.rt td[colspan]::before{display:none}
   #main table.rt td>select,#main table.rt td>input:not([type=checkbox]){max-width:60%}
   #main .tw:has(>table.rt){overflow:visible;max-height:none;border:0;border-radius:0}
-  #main table.entpt .entpchev{display:none}#main table.entpt tr.entp.auf{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}#main table.entpt tr.entpfn{margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding:0 8px 8px}#main table.entpt tr.entpfn>td{display:block;padding:0}#main .entpbox{padding:6px 0 0;background:transparent}#main .entpbox table.rt tr{background:var(--panel2)}#main table.entpt td[data-l='']{text-align:left;justify-content:flex-start}
+  #main table.entpt .entpchev{display:none}#main table.entpt tr.entp.auf{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}#main table.entpt tr.entpfn{margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding:0 8px 8px}#main table.entpt tr.entpfn>td{display:block;padding:0}#main .entpbox{padding:6px 0 0;background:transparent}#main .entpbox table.rt tr{background:var(--panel2)}#main table.entpt td[data-l='']{text-align:left;justify-content:flex-start}#main table.entpt tr.tgrp td{flex-wrap:wrap;gap:2px 8px}#main table.entpt .vglt{flex-basis:100%}
   #main table.rt tr.grp{background:var(--panel2)}
   .btn.sm{padding:7px 12px;font-size:13px}
 }
@@ -4416,6 +4416,7 @@ const HILFE = [
     'Aufgeklappt stehen die Funktionen der Person mit Team, Erfassung, CHF und Status, darunter die Knöpfe Bestätigen (Sportchef), Freigeben (Vorstand) und «‹ zurück». Der Vorstand kann mit «‹ zurück an Sportchef» eine Bestätigung zurückgeben. Die gibt es nur dort in den Details, nie direkt in der Übersicht, und es gibt bewusst keine Mehrfachauswahl: jede Person wird einzeln entschieden. Ein Team wählen (oben oder über den Teamnamen) zeigt nur dessen Personen.',
     'Team und Person haben oben einen Statusbalken mit den vier Schritten erfasst, bestätigt, freigegeben, ausbezahlt: wie viele schon wo sind, der tiefste Stand ist farbig. Darunter «Jetzt» mit dem, was fehlt (z. B. bei wem Einsätze fehlen), und rechts der passende Knopf, bei der Person z. B. «Bestätigen», «Freigeben» oder «Zum Zahlungslauf». Bei einer Person mit einer Funktion stehen Datum und wer.',
     'Spalte «Erfassung»: Bei Einheiten und Einsätzen steht ein Eingabefeld mit Ansatz und Budget. Bei Pauschalen steht der Knopf «✓ Pauschale … bestätigen». Damit ist die Pauschale erfasst und gleich bestätigt, es braucht nur noch die Freigabe durch den Vorstand. ↺ nimmt die Bestätigung zurück. Jede Pauschale wird einzeln bestätigt.',
+    'Vergleich: Oben «Vergleich: …» wählen. Dann steht neben CHF der Betrag aus dem Halbjahr davor (z. B. Vorrunde 26/27 mit der Rückrunde 25/26) oder aus dem gleichen Halbjahr im Vorjahr, mit der Abweichung. Farbig markiert ist eine grosse Abweichung (ab CHF 300 und 25 %). Im Teamkopf steht der Vergleich fürs ganze Team. Graue Zeilen «jetzt kein Betrag» zeigen, wer damals etwas bekommen hat und jetzt nicht. Halbjahre aus der Excel-Zeit kommen über den Nachtrag unter Dokumente in die App.',
     '«Korrekturen» blendet die Spalten Betrag manuell, Korrektur und Bemerkung ein. Im Team erscheinen sie von selbst, wenn dort schon etwas eingetragen ist.',
     'Wer nach dem Bestätigen oder Freigeben einen Wert ändert, setzt den Status zurück auf «erfasst». Trainer können freigegebene Zeilen nicht mehr ändern.',
     '«Verzicht / nicht ausgeübt» neben der Erfassung, Art «Verzicht»: Die Person verzichtet für diese Funktion freiwillig auf die Auszahlung. Ein Kommentar ist Pflicht. Der Betrag wird CHF 0, der Kommentar steht im Beleg, in der Auszahlungsliste (Spalte «Verzicht», CSV, PDF) und im PDF für den Vorstand. ✎ ändert den Kommentar oder hebt den Verzicht auf. Wie jede Änderung setzt das den Status zurück auf «erfasst».',
@@ -5417,6 +5418,33 @@ function vzDialog(zid){
       persist(); render(); toast(!txt ? `${altArt === 'nicht' ? '«Nicht ausgeübt»' : 'Verzicht'} aufgehoben` : neuArt === 'nicht' ? `Gespeichert: ${wer} hat diese Funktion nicht ausgeübt, CHF 0` : `Verzicht gespeichert: ${wer} erhält für diese Funktion CHF 0`); });
 }
 const ENT_ART = [['einheiten', 'Einheiten aus der NDS'], ['einsatz', 'Pro Einsatz'], ['pauschal', 'Pauschalen']];
+/* ---------- Vergleich Entschädigung mit einem früheren Halbjahr ----------
+   ui.q.erVgl: '' (aus), 'vorhj' (Halbjahr davor, z. B. Vorrunde 26/27 ↔ Rückrunde 25/26) oder 'vorjahr' (gleiches Halbjahr der Saison davor).
+   Beträge kommen aus abrechnung(), also auch aus Nachtrag-Belegen (Excel-Zeit). Brutto vor Ausrüstungsgutschein, wie die Spalte CHF. */
+const VGL_ABS = 300, VGL_PROZ = 0.25;   // markiert, wenn mindestens CHF 300 und mindestens 25 % Abweichung
+function vglRef(s, hj, art){
+  const l = [...D.saisons].sort((a, b) => String(a.id).localeCompare(String(b.id))), i = l.findIndex(x => x.id === s.id), vor = i > 0 ? l[i - 1] : null;
+  if (art === 'vorhj') return hj === 'H2' ? {s, hj: 'H1'} : vor ? {s: vor, hj: 'H2'} : null;
+  if (art === 'vorjahr') return vor ? {s: vor, hj} : null;
+  return null;
+}
+const vglKurz = r => `${r.hj === 'H1' ? 'VR' : 'RR'} ${String(r.s.name || r.s.id).replace(/^Saison\s*/i, '').replace(/^20(\d\d)\/(\d\d)$/, '$1/$2')}`;
+const vglLang = r => `${r.hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ${String(r.s.name || r.s.id).replace(/^Saison\s*/i, '')}`;
+function vglDaten(r){
+  const per = new Map(), team = new Map(), pt = new Map(), add = (m, k, b) => m.set(k, (m.get(k) || 0) + b);
+  const ids = new Set(r.s.zuordnungen.filter(z => z.personId).map(z => z.personId).concat(Object.keys(r.s.belege?.[r.hj] || {})));
+  let total = 0;
+  ids.forEach(pid => { if (!idx.p[pid]) return; const a = abrechnung(r.s, pid, r.hj);
+    a.pos.forEach(x => { const tid = x.z.teamId || '', b = num(x.betrag); if (!b) return; if (tid ? !scOk(tid) : !scPersonOk(r.s, pid)) return;
+      add(per, pid, b); add(team, tid, b); add(pt, pid + '@' + tid, b); total += b; }); });
+  return {per, team, pt, total};
+}
+const vglGross = (jetzt, vor) => { const d = jetzt - vor; return Math.abs(d) >= VGL_ABS && (vor <= 0 || Math.abs(d) / vor >= VGL_PROZ); };
+function vglZelle(jetzt, vor){
+  const d = Math.round(jetzt - vor), g = vglGross(jetzt, vor);
+  const diff = !vor && !jetzt ? '' : !vor ? `<span class="vgld neu${g ? ' hoch' : ''}" title="Damals kein Betrag">neu</span>` : `<span class="vgld${g ? (d > 0 ? ' hoch' : ' tief') : ''}" title="${g ? 'Grosse Abweichung (ab CHF ' + VGL_ABS + ' und ' + Math.round(VGL_PROZ * 100) + ' %)' : 'Abweichung'}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${chf0(Math.abs(d))}</span>`;
+  return `<span class="vglz"><span class="muted">${vor ? chf0(vor) : '–'}</span>${diff}</span>`;
+}
 V.erfassung = () => {
   const s = S(), hj = ui.hj, lt = spLeitung(), trainer = src?.kind === 'sb' && istTrainer(), ro = readOnly(), zl = zlDarf(), best = entBestDarf(), frei = entFreiDarf();
   if (ui.q.erTeam && ui.q.erPerson) ui.q.erPerson = '';   // Team gewählt: Personen-Ansicht verlassen
@@ -5467,7 +5495,7 @@ V.erfassung = () => {
   const teams = D.teams.filter(t => s.zuordnungen.some(z => z.teamId === t.id && scOk(t.id))).sort((a, b) => num(a.pos) - num(b.pos));
   const tbRechts = `${lt && !trainer ? '<button class="btn" data-act="entVorstandPdf" title="Liste für die Vorstandssitzung: nach Sportchef, mit Spalten zum Abhaken und QR-Code zur App">📄 PDF Vorstand</button>' : ''}${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Spalten Betrag manuell, Korrektur und Bemerkung ein- oder ausblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}`;
   const tb = fp ? `<div class="toolbar"><span class="sp"></span>${tbRechts}</div>` : `<div class="toolbar">${ft && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
-    ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}${trainer || ft ? '' : `<select data-qs="erGrp" aria-label="Gruppierung"><option value="team">Nach Team gruppiert</option><option value="keine" ${ui.q.erGrp === 'keine' ? 'selected' : ''}>Nicht gruppiert</option></select>`}<span class="sp"></span>
+    ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}${trainer || ft ? '' : `<select data-qs="erGrp" aria-label="Gruppierung"><option value="team">Nach Team gruppiert</option><option value="keine" ${ui.q.erGrp === 'keine' ? 'selected' : ''}>Nicht gruppiert</option></select>`}${trainer ? '' : `<select data-qs="erVgl" aria-label="Vergleich" title="Beträge mit einem früheren Halbjahr vergleichen"><option value="">Kein Vergleich</option>${[['vorhj', 'Halbjahr davor'], ['vorjahr', 'Vorjahr, gleiches Halbjahr']].map(([k, l]) => { const r = vglRef(s, hj, k); return r ? `<option value="${k}" ${ui.q.erVgl === k ? 'selected' : ''}>Vergleich: ${esc(vglLang(r))}</option>` : ''; }).join('')}</select>`}<span class="sp"></span>
     ${tbRechts}</div>`;
   if (!trainer) {
     /* Sportchef/Admin: EINE Liste, eine Zeile pro Person mit Runden-Fortschritt (tiefster Stand ihrer Funktionen).
@@ -5479,6 +5507,8 @@ V.erfassung = () => {
     const nachName = (a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de');
     const pers = [...pm.entries()].map(([pid, l]) => mk(pid, l)).filter(x => x.rl.length || ft || fp).sort(nachName);
     const grpT = !ft && !fp && (ui.q.erGrp || 'team') === 'team';   // Auswahl: nach Team gruppiert (Person mit mehreren Teams steht in jedem Team)
+    const vr = vglRef(s, hj, ui.q.erVgl), vd = vr ? vglDaten(vr) : null, NC = vd ? 7 : 6;   // Vergleich mit früherem Halbjahr
+    const vorP = x => !vd ? 0 : x.key.includes('@') ? vd.pt.get(x.key) || 0 : ft ? vd.pt.get(x.pid + '@' + ft) || 0 : vd.per.get(x.pid) || 0;
     const pRel = pers.filter(x => x.ps), psum = l => l.reduce((a, x) => a + x.betrag, 0);
     const tabs = [['', 'Alle', pRel.length, chf0(psum(pRel))]].concat(KS.map(k => { const l = pRel.filter(x => x.ps === k); return [k, ENT_ST[k][0], l.length, `${chf0(psum(l))} · ${ST_WER[k]}`]; }));
     const zeigen = pers.filter(x => !tab || x.ps === tab), nb = pRel.filter(x => x.ps === 'bestaetigt').length, ne = pRel.filter(x => x.ps === 'erfasst').length;
@@ -5504,18 +5534,28 @@ V.erfassung = () => {
         + `<td data-l=""><a data-act="erAuf" data-id="${x.key}" style="cursor:pointer"><b>${esc(pname(x.p))}</b></a><div class="entpsub">${n} ${n === 1 ? 'Funktion' : 'Funktionen'}${grpT ? '' : ` · ${esc(x.teams.map(tname).join(', '))}`}</div></td>`
         + `<td>${x.ps ? entRunden(x.ps) : ''}</td>`
         + `<td>${x.ps ? `<span style="color:${ST_FARBE[x.ps]};font-weight:600">${esc(ENT_ST[x.ps][0])}</span><div class="entpsub">${esc(ST_WER[x.ps])}</div>` : '<span class="muted">nichts geplant</span>'}</td>`
-        + `<td class="n"><b data-istp="${x.key}">${chf0(x.betrag)}</b></td><td class="n">${knopf(x)}</td></tr>`
-        + (o ? `<tr class="entpfn"><td class="entpchev"></td><td colspan="5" data-l=""><div class="entpbox"><table><thead><tr><th>Funktion</th><th>Erfassung</th><th class="n">CHF</th><th>Status</th>${kor ? '<th>Betrag manuell</th><th>Korrektur ±</th><th>Bemerkung</th>' : ''}</tr></thead><tbody>${x.l.map(fnZeile).join('')}</tbody></table>${detailKn(x)}</div></td></tr>` : ''); };
+        + `<td class="n"><b data-istp="${x.key}">${chf0(x.betrag)}</b></td>${vd ? `<td class="n" data-l="${esc(vglKurz(vr))}">${vglZelle(x.betrag, vorP(x))}</td>` : ''}<td class="n">${knopf(x)}</td></tr>`
+        + (o ? `<tr class="entpfn"><td class="entpchev"></td><td colspan="${NC - 1}" data-l=""><div class="entpbox"><table><thead><tr><th>Funktion</th><th>Erfassung</th><th class="n">CHF</th><th>Status</th>${kor ? '<th>Betrag manuell</th><th>Korrektur ±</th><th>Bemerkung</th>' : ''}</tr></thead><tbody>${x.l.map(fnZeile).join('')}</tbody></table>${detailKn(x)}</div></td></tr>` : ''); };
+    /* Im Vergleichshalbjahr bezahlt, jetzt ohne Betrag (z. B. nicht mehr dabei oder Team gewechselt) */
+    const wegZeile = (pid, tid, vor) => `<tr class="entp vglweg"><td class="entpchev"></td><td data-l=""><b>${esc(pname(idx.p[pid]))}</b><div class="entpsub">jetzt kein Betrag${tid && !grpT ? ` · ${esc(tname(tid))}` : ''}</div></td><td></td><td><span class="muted">–</span></td><td class="n"><span class="muted">0</span></td><td class="n" data-l="${esc(vglKurz(vr))}">${vglZelle(0, vor)}</td><td></td></tr>`;
+    const weg = !vd || tab ? [] : grpT || ft
+      ? [...vd.pt.entries()].map(([k, b]) => { const [pid, tid] = k.split('@'); return {pid, tid, b}; }).filter(w => w.b > 0 && (!ft || w.tid === ft) && !alle.some(r => r.rel && r.z.personId === w.pid && r.z.teamId === w.tid) && match('er', pname(idx.p[w.pid]), tname(w.tid)))
+      : fp ? [] : [...vd.per.entries()].filter(([pid, b]) => b > 0 && !pRel.some(x => x.pid === pid) && match('er', pname(idx.p[pid]))).map(([pid, b]) => ({pid, tid: '', b}));
+    const wegSort = l => l.sort((a, b) => pnameRev(idx.p[a.pid]).localeCompare(pnameRev(idx.p[b.pid]), 'de'));
+    const tVgl = (tid, jetzt) => vd ? ` <span class="vglt">· ${esc(vglKurz(vr))} CHF ${chf0(vd.team.get(tid) || 0)} ${vglZelle(jetzt, vd.team.get(tid) || 0).replace(/<span class="muted">[^<]*<\/span>/, '')}</span>` : '';
     let body = '';
     if (grpT) {
       const tm = new Map(); alle.filter(r => r.rel).forEach(r => { const k = r.z.teamId + '|' + r.z.personId; if (!tm.has(k)) tm.set(k, []); tm.get(k).push(r); });
       const g = new Map(); [...tm.entries()].forEach(([k, l]) => { const [tid, pid] = k.split('|'), x = mk(pid, l, pid + '@' + tid); if (tab && x.ps !== tab) return; if (!g.has(tid)) g.set(tid, []); g.get(tid).push(x); });
-      body = [...g.keys()].sort((a, b) => num(idx.t[a]?.pos) - num(idx.t[b]?.pos)).map(tid => { const l = g.get(tid).sort(nachName);
-        return `<tr class="tgrp"><td colspan="6" data-l=""><a data-act="erTeamOpen" data-id="${tid}" style="cursor:pointer"><b>${esc(tname(tid))}</b></a> <span class="muted">· ${l.length} ${l.length === 1 ? 'Person' : 'Personen'} · CHF ${chf0(psum(l))}</span></td></tr>` + l.map(zeile).join(''); }).join('');
-    } else body = zeigen.map(zeile).join('');
-    return pageTop('Entschädigung', true, true) + kopfP + `<div class="card">${tb}<div class="tw"><table class="entpt"><thead><tr><th class="entpchev"></th><th>Person</th><th>Fortschritt</th><th>Stand</th><th class="n">CHF</th><th></th></tr></thead>`
-      + `<tbody>${body || `<tr><td colspan="6" class="empty">${tab ? 'Niemand in diesem Status' : 'Keine Einträge'}</td></tr>`}</tbody>`
-      + `<tfoot><tr><td class="entpchev"></td><td><b>${zeigen.length} ${zeigen.length === 1 ? 'Person' : 'Personen'}</b></td><td></td><td></td><td class="n"><b>${chf0(psum(zeigen))}</b></td><td></td></tr></tfoot></table></div>
+      weg.forEach(w => { if (!g.has(w.tid)) g.set(w.tid, []); });
+      body = [...g.keys()].sort((a, b) => (idx.t[a] ? 0 : 1) - (idx.t[b] ? 0 : 1) || num(idx.t[a]?.pos) - num(idx.t[b]?.pos)).map(tid => { const l = g.get(tid).sort(nachName), wl = wegSort(weg.filter(w => w.tid === tid));
+        return `<tr class="tgrp"><td colspan="${NC}" data-l="">${tid ? `<a data-act="erTeamOpen" data-id="${tid}" style="cursor:pointer"><b>${esc(tname(tid))}</b></a>` : '<b>Ohne Team</b>'} <span class="muted">· ${l.length} ${l.length === 1 ? 'Person' : 'Personen'} · CHF ${chf0(psum(l))}</span>${tVgl(tid, psum(l))}</td></tr>` + l.map(zeile).join('') + wl.map(w => wegZeile(w.pid, w.tid, w.b)).join(''); }).join('');
+    } else body = zeigen.map(zeile).join('') + wegSort(weg).map(w => wegZeile(w.pid, w.tid, w.b)).join('');
+    const vTot = !vd ? 0 : ft ? vd.team.get(ft) || 0 : fp ? vd.per.get(fp) || 0 : vd.total;
+    return pageTop('Entschädigung', true, true) + kopfP + `<div class="card">${tb}<div class="tw"><table class="entpt"><thead><tr><th class="entpchev"></th><th>Person</th><th>Fortschritt</th><th>Stand</th><th class="n">CHF</th>${vd ? `<th class="n" title="${esc(vglLang(vr))}: Betrag damals und Abweichung zu jetzt">${esc(vglKurz(vr))}</th>` : ''}<th></th></tr></thead>`
+      + `<tbody>${body || `<tr><td colspan="${NC}" class="empty">${tab ? 'Niemand in diesem Status' : 'Keine Einträge'}</td></tr>`}</tbody>`
+      + `<tfoot><tr><td class="entpchev"></td><td><b>${zeigen.length} ${zeigen.length === 1 ? 'Person' : 'Personen'}</b></td><td></td><td></td><td class="n"><b>${chf0(psum(zeigen))}</b></td>${vd ? `<td class="n">${tab ? '' : vglZelle(psum(zeigen), vTot)}</td>` : ''}<td></td></tr></tfoot></table></div>
+      ${vd ? `<p class="hint">Vergleich mit der ${esc(vglLang(vr))}: links der Betrag damals, rechts die Abweichung zu jetzt. Farbig markiert ist eine grosse Abweichung (ab CHF ${VGL_ABS} und ${Math.round(VGL_PROZ * 100)} %). Graue Zeilen «jetzt kein Betrag» haben damals etwas bekommen, jetzt nicht.${vd.total ? '' : ' <b>Für dieses Halbjahr sind noch keine Beträge in der App.</b> Frühere Auszahlungen aus der Excel-Zeit trägt die Geschäftsstelle unter Dokumente → «📝 Nachtrag» ein.'}</p>` : ''}
       <p class="hint">Eine Zeile pro Person. Die Runden zeigen, wo sie steht (der tiefste Stand ihrer Funktionen). ▸ klappt ihre Funktionen auf: Einheiten kommen aus dem NDS-Import, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach sagt die Person «Stimmt», der Sportchef bestätigt, der Vorstand gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».</p></div>`;
   }
   return pageTop(trainer ? 'Meine Einsätze' : 'Entschädigung', true, true) + kopf + `<div class="card">${tb}${table('ent', cols, sicht, {sort: {key: trainer ? 'f' : 'p'}, group,
