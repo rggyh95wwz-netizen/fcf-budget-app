@@ -501,6 +501,9 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   .printlist{page-break-after:always}
   .printquer{width:297mm}.printquer .printlist:last-child{page-break-after:auto}
   .vspdf tr,.vspdf .vinfo,.vspdf .vbereich,.vspdf .vsig{break-inside:avoid}
+  #printArea tr{break-inside:avoid;page-break-inside:avoid}#printArea thead{display:table-header-group}
+  /* Safari druckt das Streifenmuster (Verlauf mit Transparenz) schwarz: im Druck einfarbiger Kopf */
+  #printArea .dkopf,#printArea .vkopf{background-image:none!important;background-color:#f2f2f2!important}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 /* Platzplanung */
@@ -8943,7 +8946,7 @@ async function pdfAusHTML(html, quer = false){
   } finally { box.remove(); }
 }
 /* Version der App: bei jeder Änderung hochzählen (Datum + Nummer des Pull Requests). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = '2026.12.19-65';
+const APP_VERSION = '2026.12.19-66';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff Version ${APP_VERSION} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 // Safari (Mac, iPhone, iPad) zeichnet Text im Canvas anders breit als auf der Seite: das Bild-PDF über html2canvas wird dort unsauber.
@@ -8968,7 +8971,9 @@ async function printHTML(html, quer = false){
   const neu = /fcfdoc|vspdf/.test(html); if (neu) await vsSchrift();   // Roboto muss geladen sein, sonst druckt der Browser mit Ersatzschrift (zu breit, Spalten abgeschnitten)
   const pa = $('#printArea'), vt = `<div style="font:6.5pt Helvetica,Arial,sans-serif;color:#999;padding:2mm 6mm">${esc(versionText('Druck'))}</div>`;
   pa.innerHTML = quer ? `<div class="printquer">${html}${vt}</div>` : html + vt;
-  let st = null; if (quer || neu) { st = document.createElement('style'); st.textContent = `@media print{@page{size:A4${quer ? ' landscape' : ''};margin:0}}`; document.head.appendChild(st); }
+  // Mehrseitige Listen: Rand oben/unten, damit Folgeseiten nicht am Papierrand kleben. Einzelbelege füllen die Seite selber (Rand 0).
+  const rand = /vspdf|dliste/.test(html) ? '8mm 0 10mm' : '0';
+  let st = null; if (quer || neu) { st = document.createElement('style'); st.textContent = `@media print{@page{size:A4${quer ? ' landscape' : ''};margin:${rand}}}`; document.head.appendChild(st); }
   window.addEventListener('afterprint', () => st?.remove(), {once: true});
   setTimeout(() => window.print(), 50);
 }
