@@ -269,6 +269,7 @@ details.stamm>summary{cursor:pointer}
 #toast{position:fixed;bottom:18px;right:18px;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
 #toast.on{opacity:.95}
 #printArea{display:none}
+.appver{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.4}.appver a{color:var(--accent);cursor:pointer;font-weight:600}
 @media (max-width:800px){#app{grid-template-columns:1fr}nav{position:static;height:auto}main{padding:16px}}
 
 /* ---------- Menü: einklappbar (Computer) und App-Menü (Handy / installierte App) ---------- */
@@ -569,6 +570,24 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
+/* Version der App: bei jeder Änderung hochzählen (Datum + Nummer des Pull Requests). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
+const APP_VERSION = '2026.12.19-68';
+const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
+const versionText = weg => `FCF Staff Version ${APP_VERSION} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
+/* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
+let appRelease = null, appNeu = false, appGeprueft = 0;
+async function appVersionPruefen(){
+  if (!/^https?:/.test(location.protocol) || Date.now() - appGeprueft < 5 * 60e3) return; appGeprueft = Date.now();
+  try {
+    const r = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'}); const lm = r.headers.get('last-modified'); if (!lm) return; const t = new Date(lm);
+    if (!appRelease) appRelease = t; else if (t > appRelease && !appNeu) { appNeu = true; toast('Neue Version der App verfügbar: unten links «neu laden»'); }
+    if (typeof renderNav === 'function') { renderNav(); renderAppNav(); }
+  } catch(e){}
+}
+const appReleaseText = () => appRelease ? appRelease.toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}) : '';
+const versionZeile = () => `<div class="appver" title="Version der App und Zeitpunkt der Veröffentlichung">Version ${APP_VERSION}${appRelease ? ` · ${appReleaseText()}` : ''}${appNeu ? ` · <a data-act="appUpdate">Neue Version: neu laden</a>` : ''}</div>`;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) appVersionPruefen(); });
+appVersionPruefen();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { if (v === null || v === undefined || v === '') return 0; const n = Number(String(v).replace(/['’\s]/g,'').replace(',', '.')); return isFinite(n) ? n : 0; };
 const isSet = v => v !== null && v !== undefined && v !== '';
@@ -1630,7 +1649,7 @@ function renderNav(){
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
     (src && spLeitung() ? `<div class="navsuche"><input type="search" id="sucheNav" list="sucheListe" placeholder="🔍 Person oder Team" aria-label="Suchen">${sucheDatalist()}</div>` : '') +
     nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${ui.view === id ? 'on' : ''}"><span>${ico(id, ic)}</span>${l}</a>`).join('')).join('') +
-    `<div class="save">${saveBox()}</div>`;
+    `<div class="save">${saveBox()}${versionZeile()}</div>`;
   const na = $('#nav a[data-v=anmeldungen]'); if (na && src?.anmOffen) na.insertAdjacentHTML('beforeend', `<span class="navcnt">${src.anmOffen}</span>`);
   renderAppNav(nav);
 }
@@ -1651,7 +1670,7 @@ function renderAppNav(nav = navListe()){
   const konto = [src.vorschau ? ['ansichtEnde', ico('vorschau', '👁'), 'Vorschau beenden'] : null, feedbackMoeglich() ? ['feedback', ico('rueckmeldung', '💬'), 'Rückmeldung'] : null, ['reloadData', ico('reload', '↻'), 'Neu laden'], ['theme', dunkel ? ico('hell', '☀') : ico('dunkel', '🌙'), dunkel ? 'Hell' : 'Dunkel'], src.kind === 'sb' ? ['sbLogout', ico('logout', '⎋'), 'Abmelden'] : src.kind === 'gh' ? ['ghLogout', ico('logout', '⎋'), 'Abmelden'] : null].filter(Boolean);
   sh.innerHTML = `<div><div class="h"></div>${nav.map(([g, its]) => `<div class="g">${esc(g)}</div><div class="gr">${its.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('')}</div>`).join('')}
     <div class="g">Konto</div><div class="gr">${konto.map(([a, ic, l]) => `<a data-act="${a}"><span>${ic}</span>${l}</a>`).join('')}</div>
-    <div class="st">${esc(src.user || '')}${src.rolle ? ' · ' + (ROLLEN[src.rolle] || '') : ''}</div></div>`;
+    <div class="st">${esc(src.user || '')}${src.rolle ? ' · ' + (ROLLEN[src.rolle] || '') : ''}${versionZeile()}</div></div>`;
 }
 function saveBox(){
   if (!src) return `<span class="dot dirty"></span>Nicht angemeldet`;
@@ -8945,10 +8964,6 @@ async function pdfAusHTML(html, quer = false){
     return doc.output('blob');
   } finally { box.remove(); }
 }
-/* Version der App: bei jeder Änderung hochzählen (Datum + Nummer des Pull Requests). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = '2026.12.19-67';
-const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
-const versionText = weg => `FCF Staff Version ${APP_VERSION} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 // Safari (Mac, iPhone, iPad) zeichnet Text im Canvas anders breit als auf der Seite: das Bild-PDF über html2canvas wird dort unsauber.
 // Darum in Safari direkt der Druckdialog: «Als PDF sichern» (Mac) bzw. Teilen (iPhone) gibt ein sauberes PDF mit echtem Text.
 const istSafari = /Safari\//.test(navigator.userAgent) && !/Chrome\/|Chromium\/|CriOS\/|FxiOS\/|Edg\/|EdgiOS\/|OPR\//.test(navigator.userAgent);
@@ -9073,6 +9088,7 @@ document.addEventListener('click', e => {
     nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetlog') ui.blog = null; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
     navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },
     appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
+    appUpdate: () => location.reload(),
     theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} renderAppNav(); },
     spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
     spBeleg: () => spBelegOeffnen(id),
