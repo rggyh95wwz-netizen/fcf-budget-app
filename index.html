@@ -8940,7 +8940,15 @@ async function pdfAusHTML(html, quer = false){
     return doc.output('blob');
   } finally { box.remove(); }
 }
+// Safari (Mac, iPhone, iPad) zeichnet Text im Canvas anders breit als auf der Seite: das Bild-PDF über html2canvas wird dort unsauber.
+// Darum in Safari direkt der Druckdialog: «Als PDF sichern» (Mac) bzw. Teilen (iPhone) gibt ein sauberes PDF mit echtem Text.
+const istSafari = /Safari\//.test(navigator.userAgent) && !/Chrome\/|Chromium\/|CriOS\/|FxiOS\/|Edg\/|EdgiOS\/|OPR\//.test(navigator.userAgent);
 async function pdfZeigen(html, name, quer = false){
+  if (istSafari && /fcfdoc|vspdf/.test(html)) {
+    const alt = document.title; document.title = dateiTeil(name.replace(/\.pdf$/i, ''));   // Dateiname beim «Als PDF sichern»
+    window.addEventListener('afterprint', () => { document.title = alt; }, {once: true});
+    toast('Safari: im Druckdialog «Als PDF sichern» wählen'); return printHTML(html, quer);
+  }
   toast('PDF wird erstellt …');
   let blob; try { blob = await pdfAusHTML(html, quer); } catch(e){ return toast('PDF nicht möglich: ' + e.message); }
   const url = URL.createObjectURL(blob), datei = dateiTeil(name.replace(/\.pdf$/i, '')) + '.pdf';
