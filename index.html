@@ -8889,7 +8889,8 @@ async function pdfSchriftAngleichen(doc){
   const root = doc.querySelector('.pdfbox'); if (!root) return;
   // html2canvas zeichnet jede Seite in einer Kopie des Dokuments (iframe). Safari lädt die Schrift dort neu und zeichnet sonst mit Ersatzschrift: erst warten.
   if (root.querySelector('.fcfdoc,.vspdf') && doc.fonts) { try { await Promise.race([Promise.all(VS_FONTS.map(x => doc.fonts.load(x))).then(() => doc.fonts.ready), new Promise(r => setTimeout(r, 4000))]); } catch(e){} }
-  const ctx = doc.createElement('canvas').getContext('2d'), win = doc.defaultView || window, plan = new Map();
+  // Messen mit einem Canvas im Hauptdokument: dort zeichnet html2canvas. Ein Canvas in der Kopie kennt in Safari die Schrift evtl. noch nicht und misst falsch.
+  const ctx = document.createElement('canvas').getContext('2d'), win = doc.defaultView || window, plan = new Map();
   const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = tw.nextNode())) {
     const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement; if (t.length < 2 || !el) continue;
