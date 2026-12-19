@@ -106,7 +106,7 @@ tr.zsaison td{border-top:2px solid var(--line)}
 .sttabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}.sttab{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit;min-width:0}.sttab:hover{border-color:var(--muted)}.sttab.on{border-color:var(--accent)}.sttab b{font-size:22px;line-height:1.2}.sttab small{font-size:12px;color:var(--muted)}@media(max-width:700px){.sttabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sttab{padding:7px 9px}.sttab b{font-size:18px}.sttab small{display:none}}.stl{font-size:13px;display:flex;align-items:center}.stdot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;flex:none}
 .tkback{display:inline-block;font-size:13px;margin-bottom:6px}
 .rnd{display:inline-flex;align-items:center;vertical-align:middle}.rnd i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;font-style:normal;font-size:9px;font-weight:700;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}.rnd u{width:12px;height:2px;background:var(--line);flex:none}
-.rndz{display:inline-flex;align-items:center;gap:12px}.rndz>span:last-child{display:flex;flex-direction:column}.entpt{width:100%}.entpt .entpchev{width:28px;padding-right:0}.entpbtn{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:14px;padding:2px 4px}.entpsub{font-size:12px;color:var(--muted);margin-top:2px}.entpt tr.entp.auf td{border-bottom:0}.entpt tr.entpfn>td{padding-top:0}.entpbox{background:var(--panel2);border-radius:10px;padding:4px 10px;overflow:auto}.entpbox table{width:100%}.entpbox th{background:transparent}.entpakt{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px 0 6px;border-top:1px solid var(--line)}.entpakt .entpsub{margin:0 auto 0 0}.vglz{display:inline-flex;gap:8px;align-items:baseline;white-space:nowrap}.vgld{font-size:12px;color:var(--muted);min-width:52px;text-align:right}.vgld.hoch,.vgld.tief{color:var(--warn);font-weight:700;background:var(--warnSoft);border-radius:6px;padding:0 5px}.vgld.neu{font-style:italic}.vglt{font-size:12.5px;color:var(--muted)}.vglt .vglz{display:inline-flex}tr.vglweg td{opacity:.6}
+.rndz{display:inline-flex;align-items:center;gap:12px}.rndz>span:last-child{display:flex;flex-direction:column}.entpt{width:100%}.entpt .entpchev{width:28px;padding-right:0}.entpbtn{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:14px;padding:2px 4px}.entpsub{font-size:12px;color:var(--muted);margin-top:2px}.entpt tr.entp.auf td{border-bottom:0}.entpt tr.entpfn>td{padding-top:0}.entpbox{background:var(--panel2);border-radius:10px;padding:4px 10px;overflow:auto}.entpbox table{width:100%}.entpbox th{background:transparent}.entpakt{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:8px 0 6px;border-top:1px solid var(--line)}.entpakt .entpsub{margin:0 auto 0 0}.vglz{display:inline-flex;gap:8px;align-items:baseline;white-space:nowrap}.vgld{font-size:12px;color:var(--muted);min-width:52px;text-align:right}.vgld.hoch,.vgld.tief{color:var(--warn);font-weight:700;background:var(--warnSoft);border-radius:6px;padding:0 5px}.vgld.neu{font-style:italic}.statv .vgld.tief{color:var(--ok);background:var(--okSoft)}.vgld.stweg{font-style:italic}.stvgl{flex-wrap:wrap;margin-bottom:10px}.vglt{font-size:12.5px;color:var(--muted)}.vglt .vglz{display:inline-flex}tr.vglweg td{opacity:.6}
 .stp4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 14px}.stp{display:flex;flex-direction:column;gap:5px;min-width:0;padding-right:8px}.stp b{font-size:15px;font-weight:600;color:var(--muted)}.stp.jetzt b{color:var(--text);font-weight:700}.stp .hint{font-size:12px;line-height:1.35}.stpk{display:flex;align-items:center}.stpc{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}.stpl{flex:1;height:3px;margin-left:8px;border-radius:3px;background:var(--line)}.stp:last-child .stpl{visibility:hidden}
 .stpjetzt{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:14px}.stpjetzt .hint{margin-top:3px}.stpjetzt .toolbar{margin:0;flex-wrap:wrap}
 @media (max-width:640px){.stp b{font-size:13px}.stp .hint{font-size:11px}.stpc{width:26px;height:26px}}
@@ -6298,27 +6298,113 @@ function bxDialog(){
     else if (t.dataset.bxkonto && darf) { D.einstellungen.bexio = {...(D.einstellungen.bexio || {}), [t.dataset.bxkonto]: t.value.trim()}; persist(); neu(); } });
 }
 
+/* ---------- Auswertungen: Vergleich mit Vorperiode ----------
+   ui.q.stVgl: '' (aus), 'vorjahr' (gleiches Halbjahr bzw. ganze Saison davor) oder 'vorhj' (Halbjahr davor).
+   ui.q.stPer: 'H1', 'H2' oder 'Jahr'. Ist kommt aus abrechnung() (vglDaten), also auch aus Nachtrag-Belegen.
+   Budget wird immer mit der Saison davor verglichen. */
+const stSaisonKurz = s => String(s?.name || s?.id || '').replace(/^Saison\s*/i, '').replace(/^20(\d\d)\/(\d\d)$/, '$1/$2');
+function stIstDaten(s, per){   // Ist pro Person, Team, Bereich und Person@Team
+  const hjs = per === 'Jahr' ? ['H1', 'H2'] : [per], out = {per: new Map(), team: new Map(), ber: new Map(), pt: new Map(), total: 0}, add = (m, k, b) => m.set(k, (m.get(k) || 0) + b);
+  hjs.forEach(hj => { const ids = new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId).concat(Object.keys(s.belege?.[hj] || {})));
+    ids.forEach(pid => { if (!idx.p[pid]) return; abrechnung(s, pid, hj).pos.forEach(x => { const tid = x.z.teamId || '', b = num(x.betrag); if (!b) return; if (tid ? !scOk(tid) : !scPersonOk(s, pid)) return;
+      add(out.per, pid, b); add(out.team, tid, b); add(out.ber, idx.f[x.z.funktionId]?.bereich || 'Andere', b); add(out.pt, pid + '@' + tid, b); out.total += b; }); }); });
+  return out;
+}
+function stBudgetDaten(s){   // Budget pro Person, Team, Bereich (nur Teams im Sportchef-Filter)
+  const out = {per: new Map(), team: new Map(), ber: new Map(), total: 0}, add = (m, k, b) => m.set(k, (m.get(k) || 0) + b);
+  s.zuordnungen.filter(z => scOk(z.teamId)).forEach(z => { const b = budget(z); if (!b) return; if (z.personId) add(out.per, z.personId, b); add(out.team, z.teamId || '', b); add(out.ber, idx.f[z.funktionId]?.bereich || 'Andere', b); out.total += b; });
+  return out;
+}
+function stVglSetup(s){
+  const per = ['H1', 'H2', 'Jahr'].includes(ui.q.stPer) ? ui.q.stPer : (ui.hj || 'H1');
+  let art = ['vorjahr', 'vorhj'].includes(ui.q.stVgl) ? ui.q.stVgl : '';
+  if (per === 'Jahr' && art === 'vorhj') art = 'vorjahr';
+  const vorS = vglRef(s, 'H1', 'vorjahr')?.s || null;
+  const ref = !art ? null : per === 'Jahr' ? (vorS ? {s: vorS, hj: 'Jahr'} : null) : vglRef(s, per, art);
+  const lab = (x, hj) => hj === 'Jahr' ? 'Saison ' + stSaisonKurz(x) : vglKurz({s: x, hj});
+  return {per, art, vorS, ref, labJetzt: lab(s, per), labRef: ref ? lab(ref.s, ref.hj) : '',
+    jetzt: ref ? stIstDaten(s, per) : null, damals: ref ? stIstDaten(ref.s, ref.hj) : null,
+    bJetzt: ref ? stBudgetDaten(s) : null, bVor: ref && vorS ? stBudgetDaten(vorS) : null, istVorJahr: ref && vorS ? stIstDaten(vorS, 'Jahr') : null};
+}
+function stVglToolbar(s, v){
+  const vorS = v.vorS, hjOpt = [['H1', '1. Halbjahr (Vorrunde)'], ['H2', '2. Halbjahr (Rückrunde)'], ['Jahr', 'Ganze Saison']];
+  const vOpt = [['vorjahr', v.per === 'Jahr' ? 'Saison davor' : 'Vorjahr, gleiches Halbjahr'], ...(v.per === 'Jahr' ? [] : [['vorhj', 'Halbjahr davor']])]
+    .map(([k, l]) => { const r = v.per === 'Jahr' ? (vorS ? {s: vorS, hj: 'Jahr'} : null) : vglRef(s, v.per, k); return r ? `<option value="${k}" ${v.art === k ? 'selected' : ''}>Vergleich: ${esc(l)} (${esc(r.hj === 'Jahr' ? 'Saison ' + stSaisonKurz(r.s) : vglKurz(r))})</option>` : ''; }).join('');
+  return `<div class="toolbar stvgl"><select data-qs="stVgl" aria-label="Vergleich" title="Mit einer früheren Periode vergleichen"><option value="">Kein Vergleich</option>${vOpt}</select>${v.ref ? `<select data-qs="stPer" aria-label="Zeitraum">${hjOpt.map(([k, l]) => `<option value="${k}" ${v.per === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
+    ${v.ref ? `<span class="muted">Budget ${esc(stSaisonKurz(s))} vs. ${vorS ? esc(stSaisonKurz(vorS)) : '–'} · Ist ${esc(v.labJetzt)} vs. ${esc(v.labRef)}</span>` : ''}</div>${v.ref ? stVglOffen(s, v.per) : ''}`;
+}
+function stVglOffen(s, per){   // Hinweis, wenn das aktuelle Halbjahr noch nicht abgeschlossen ist
+  const hjs = per === 'Jahr' ? ['H1', 'H2'] : [per];
+  const t = hjs.map(hj => { const zs = s.zuordnungen.filter(z => scOk(z.teamId) && entRelevant(s, hj, z)); const fertig = zs.filter(z => ['freigegeben', 'ausbezahlt'].includes(entSt(s, hj, z))).length;
+    return zs.length && fertig < zs.length ? `${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ${esc(stSaisonKurz(s))} noch offen: ${fertig} von ${zs.length} Funktionen freigegeben oder ausbezahlt` : ''; }).filter(Boolean);
+  return t.length ? `<p class="hint">⚠ ${t.join(' · ')}. Der Ist-Vergleich ist erst fair, wenn alles abgerechnet ist.</p>` : '';
+}
+function stDelta(jetzt, vor, weg){   // Abweichung: ab CHF 300 und 25 % markiert; mehr = Warnfarbe, weniger = grün
+  if (weg) return '<span class="vgld stweg" title="Damals einen Betrag, heute keiner">weg</span>';
+  if (!vor && !jetzt) return '<span class="muted">–</span>';
+  if (!vor) return `<span class="vgld neu${vglGross(jetzt, vor) ? ' hoch' : ''}" title="Damals kein Betrag">neu</span>`;
+  const d = Math.round(jetzt - vor), g = vglGross(jetzt, vor);
+  return `<span class="vgld${g ? (d > 0 ? ' hoch' : ' tief') : ''}" title="${pct(jetzt - vor, vor).replace(/^(\d)/, '+$1')} gegenüber damals">${d > 0 ? '+' : d < 0 ? '−' : '±'}${chf0(Math.abs(d))}</span>`;
+}
+const stDSum = (a, b) => `${stDelta(a, b)} <span class="muted">${b ? (a >= b ? '+' : '') + pct(a - b, b) : ''}</span>`;
+/* Spalten Budget / Budget davor / Δ / Ist / Ist davor / Δ für eine Zeile mit r.b, r.bv, r.i, r.iv, r.weg */
+function stVglCols(v, s){
+  const bl = 'Budget ' + stSaisonKurz(s), bvl = 'Budget ' + (v.vorS ? stSaisonKurz(v.vorS) : 'davor');
+  return [{key: 'b', label: bl, n: 1, h: r => r.b ? chf0(r.b) : '–'}, {key: 'bv', label: bvl, n: 1, h: r => r.bv ? `<span class="muted">${chf0(r.bv)}</span>` : '–'},
+    {key: 'db', label: 'Δ Budget', n: 1, v: r => r.b - r.bv, h: r => stDelta(r.b, r.bv, r.weg && !r.b && r.bv > 0)},
+    {key: 'i', label: 'Ist ' + v.labJetzt, n: 1, h: r => r.i ? chf0(r.i) : '–'}, {key: 'iv', label: 'Ist ' + v.labRef, n: 1, h: r => r.iv ? `<span class="muted">${chf0(r.iv)}</span>` : '–'},
+    {key: 'di', label: 'Δ Ist', n: 1, v: r => r.i - r.iv, h: r => stDelta(r.i, r.iv, r.weg && !r.i && r.iv > 0)}];
+}
+const stVglFoot = rows => { const S = k => rows.reduce((a, r) => a + (r[k] || 0), 0), b = S('b'), bv = S('bv'), i = S('i'), iv = S('iv');
+  return {b: `<b>${chf0(b)}</b>`, bv: chf0(bv), db: stDSum(b, bv), i: `<b>${chf0(i)}</b>`, iv: chf0(iv), di: stDSum(i, iv)}; };
+const stAusVor = (v, m, k) => { const b = v.bVor?.[m].get(k) || 0, i = v.istVorJahr?.[m].get(k) || 0; return b ? i / b : null; };
 V.statistik = () => {
   const s = S(); const tabs = {budget: 'Budget Teams', teams: 'Teams', bereiche: 'Bereiche', personen: 'Personen', trainer: 'Trainer-Kennzahlen', js: 'J+S', anw: 'Anwesenheit', saisons: 'Saisonvergleich'};
   let body = '';
   if (!tabs[ui.stat]) ui.stat = 'budget';
+  const vglTab = ['personen', 'teams', 'bereiche'].includes(ui.stat), v = vglTab ? stVglSetup(s) : null;
   if (ui.stat === 'budget') body = V.teambudget();
-  else if (ui.stat === 'teams') {
+  else if (ui.stat === 'teams' && v.ref) {
+    const tids = new Set([...v.bJetzt.team.keys(), ...v.bVor?.team.keys() || [], ...v.jetzt.team.keys(), ...v.damals.team.keys()].filter(k => k && idx.t[k]));
+    const rows = [...tids].map(tid => { const b = v.bJetzt.team.get(tid) || 0, i = v.jetzt.team.get(tid) || 0; return {t: idx.t[tid], b, bv: v.bVor?.team.get(tid) || 0, i, iv: v.damals.team.get(tid) || 0, aus: stAusVor(v, 'team', tid), weg: !b && !i}; });
+    body = stVglToolbar(s, v) + `<div class="card"><h2>Teams: ${esc(v.labJetzt)} vs. ${esc(v.labRef)}</h2>${table('stvt', [{key: 'team', label: 'Team', v: r => r.t.name}, {key: 'kat', label: 'Kategorie', v: r => r.t.kategorie || ''}, ...stVglCols(v, s),
+        {key: 'aus', label: 'Ausschöpfung ' + (v.vorS ? stSaisonKurz(v.vorS) : 'davor'), n: 1, v: r => r.aus ?? -1, h: r => r.aus === null ? '–' : `<span title="Ist ganze Saison ÷ Budget ${esc(stSaisonKurz(v.vorS))}"${r.aus < 0.75 ? ' class="vgld tief"' : ''}>${Math.round(r.aus * 100)} %</span>`}], rows, {sort: {key: 'b', dir: 'desc'}, foot: {team: '<b>Total</b>', ...stVglFoot(rows), aus: v.bVor?.total ? Math.round((v.istVorJahr?.total || 0) / v.bVor.total * 100) + ' %' : ''}, rowAttr: r => r.weg ? 'class="vglweg"' : ''})}
+      <p class="hint">Ausschöpfung = was in der ganzen Saison ${esc(v.vorS ? stSaisonKurz(v.vorS) : '')} wirklich ausbezahlt wurde ÷ Budget jener Saison. Unter 75 % grün markiert: dort war das Budget grosszügig.</p></div>
+      <div class="card"><h2>Ist ${esc(v.labJetzt)} vs. ${esc(v.labRef)} pro Team</h2>${bars(rows.filter(r => r.i || r.iv).sort((a, b) => b.i - a.i).map(r => ({l: r.t.name, a: r.iv, b: r.i, t: `${chf0(r.i)} / ${chf0(r.iv)}`})), ['Ist ' + v.labRef, 'Ist ' + v.labJetzt])}</div>`;
+  } else if (ui.stat === 'teams') {
     const rows = teamCompareRows(s).sort((a, b) => b.pb - a.pb);
-    body = `<div class="card"><h2>Personalbudget vs. Ist pro Team</h2>${bars(rows.map(r => ({l: r.t.name, a: r.pb, b: r.i1 + r.i2, t: `${chf0(r.i1 + r.i2)} / ${chf0(r.pb)}`})), ['Budget Personen', 'Ist'])}</div>
+    body = stVglToolbar(s, v) + `<div class="card"><h2>Personalbudget vs. Ist pro Team</h2>${bars(rows.map(r => ({l: r.t.name, a: r.pb, b: r.i1 + r.i2, t: `${chf0(r.i1 + r.i2)} / ${chf0(r.pb)}`})), ['Budget Personen', 'Ist'])}</div>
       <div class="card"><h2>Teambudget Aufwand pro Team</h2>${bars(D.teams.filter(t => s.teamBudget[t.id]).map(t => ({l: t.name, a: teamAufwand(s, t.id), b: teamBudgetSum(s, t.id, 'Betreuung'), t: chf0(teamAufwand(s, t.id))})).sort((a, b) => b.a - a.a), ['Aufwand total', 'davon Betreuung'])}</div>`;
+  } else if (ui.stat === 'bereiche' && v.ref) {
+    const ks = new Set([...v.bJetzt.ber.keys(), ...v.bVor?.ber.keys() || [], ...v.jetzt.ber.keys(), ...v.damals.ber.keys()]);
+    const rows = [...ks].map(k => { const b = v.bJetzt.ber.get(k) || 0, i = v.jetzt.ber.get(k) || 0; return {k, b, bv: v.bVor?.ber.get(k) || 0, i, iv: v.damals.ber.get(k) || 0, aus: stAusVor(v, 'ber', k), weg: !b && !i}; });
+    body = stVglToolbar(s, v) + `<div class="card"><h2>Bereiche: ${esc(v.labJetzt)} vs. ${esc(v.labRef)}</h2>${table('stvb', [{key: 'k', label: 'Bereich'}, ...stVglCols(v, s),
+        {key: 'aus', label: 'Ausschöpfung ' + (v.vorS ? stSaisonKurz(v.vorS) : 'davor'), n: 1, v: r => r.aus ?? -1, h: r => r.aus === null ? '–' : Math.round(r.aus * 100) + ' %'}], rows, {sort: {key: 'b', dir: 'desc'}, foot: {k: '<b>Total</b>', ...stVglFoot(rows)}, rowAttr: r => r.weg ? 'class="vglweg"' : ''})}</div>`;
   } else if (ui.stat === 'bereiche') {
     const g = {}; s.zuordnungen.forEach(z => { const f = idx.f[z.funktionId]; const k = f?.bereich || 'Andere'; g[k] ||= {n: 0, b: 0, i1: 0, i2: 0, p: new Set()}; g[k].n++; g[k].b += budget(z); g[k].i1 += ist(s, z, 'H1'); g[k].i2 += ist(s, z, 'H2'); if (z.personId) g[k].p.add(z.personId); });
     const a = {}; s.zuordnungen.forEach(z => { const k = ART[art(z)]; a[k] ||= {b: 0, i: 0}; a[k].b += budget(z); a[k].i += istJahr(s, z); });
     const rows = Object.entries(g).map(([k, v]) => ({k, ...v, pn: v.p.size}));
-    body = `<div class="card"><h2>Nach Bereich</h2>${table('stb', [{key: 'k', label: 'Bereich'}, {key: 'n', label: 'Zuordnungen', n: 1}, {key: 'pn', label: 'Personen', n: 1},
+    body = stVglToolbar(s, v) + `<div class="card"><h2>Nach Bereich</h2>${table('stb', [{key: 'k', label: 'Bereich'}, {key: 'n', label: 'Zuordnungen', n: 1}, {key: 'pn', label: 'Personen', n: 1},
         {key: 'b', label: 'Budget', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)},
         {key: 'q', label: 'Ausschöpfung', n: 1, v: r => r.b ? (r.i1 + r.i2) / r.b : 0, h: r => pct(r.i1 + r.i2, r.b)}], rows, {sort: {key: 'b', dir: 'desc'}})}</div>
       <div class="card"><h2>Nach Abrechnungsart</h2>${bars(Object.entries(a).map(([k, v]) => ({l: k, a: v.b, b: v.i, t: `${chf0(v.i)} / ${chf0(v.b)}`})), ['Budget', 'Ist'])}</div>`;
+  } else if (ui.stat === 'personen' && v.ref) {
+    const vs = v.ref.s, jetztIds = new Set(s.zuordnungen.filter(z => z.personId && scOk(z.teamId)).map(z => z.personId));
+    const ids = new Set([...jetztIds, ...v.jetzt.per.keys(), ...v.damals.per.keys(), ...v.bVor?.per.keys() || []].filter(id => idx.p[id]));
+    const teamsVon = (x, id) => [...new Set(x.zuordnungen.filter(z => z.personId === id && scOk(z.teamId)).map(z => idx.t[z.teamId]?.id).filter(Boolean))].join(', ');
+    const rows = [...ids].map(id => { const zs = s.zuordnungen.filter(z => z.personId === id && scOk(z.teamId)), weg = !jetztIds.has(id);
+      return {p: idx.p[id], weg, n: zs.length, teams: weg ? teamsVon(v.vorS || vs, id) || teamsVon(vs, id) : teamsVon(s, id), b: v.bJetzt.per.get(id) || 0, bv: v.bVor?.per.get(id) || 0, i: v.jetzt.per.get(id) || 0, iv: v.damals.per.get(id) || 0, ahv: ahvPflichtig(s, id)}; })
+      .filter(r => r.b || r.bv || r.i || r.iv);
+    const nWeg = rows.filter(r => r.weg).length, nNeu = rows.filter(r => !r.weg && !r.bv && !r.iv).length;
+    body = stVglToolbar(s, v) + `<div class="card"><h2>Alle Personen: ${esc(v.labJetzt)} vs. ${esc(v.labRef)}</h2>
+      <p class="muted">${rows.length - nWeg} Personen heute · ${nNeu} neu (damals ohne Budget) · ${nWeg} damals dabei und heute ohne Funktion (grau, am Ende)</p>
+      ${table('stpv', [{key: 'p', label: 'Person', v: r => pnameRev(r.p), sv: r => (r.weg ? 'zz' : '') + pnameRev(r.p)}, {key: 'teams', label: 'Teams', h: r => esc(r.teams) + (r.weg ? ' <span class="muted">(damals)</span>' : '')}, ...stVglCols(v, s),
+        {key: 'n', label: 'Funktionen', n: 1}, {key: 'ahv', label: 'AHV-pflichtig', v: r => r.weg ? '' : r.ahv ? 'ja' : 'nein'}],
+        [...rows.filter(r => !r.weg), ...rows.filter(r => r.weg)], {sort: ui.sort.stpv ? undefined : {key: 'b', dir: 'desc'}, foot: {p: '<b>Total</b>', ...stVglFoot(rows)}, rowAttr: r => r.weg ? 'class="vglweg"' : ''})}</div>`;
   } else if (ui.stat === 'personen') {
     const ids = [...new Set(s.zuordnungen.filter(z => z.personId).map(z => z.personId))];
     const rows = ids.map(id => { const zs = s.zuordnungen.filter(z => z.personId === id); return {p: idx.p[id], n: zs.length, teams: [...new Set(zs.map(z => idx.t[z.teamId]?.id))].join(', '), b: zs.reduce((a, z) => a + budget(z), 0), i1: zs.reduce((a, z) => a + ist(s, z, 'H1'), 0), i2: zs.reduce((a, z) => a + ist(s, z, 'H2'), 0), ahv: ahvPflichtig(s, id)}; }).filter(r => r.p);
-    body = `<div class="card"><h2>Top 15 Jahresbudget pro Person</h2>${bars(rows.sort((a, b) => b.b - a.b).slice(0, 15).map(r => ({l: pname(r.p), a: r.b, b: r.i1 + r.i2, t: chf0(r.b)})), ['Budget', 'Ist'])}</div>
+    body = stVglToolbar(s, v) + `<div class="card"><h2>Top 15 Jahresbudget pro Person</h2>${bars(rows.sort((a, b) => b.b - a.b).slice(0, 15).map(r => ({l: pname(r.p), a: r.b, b: r.i1 + r.i2, t: chf0(r.b)})), ['Budget', 'Ist'])}</div>
       <div class="card"><h2>Alle Personen</h2>${table('stp', [{key: 'p', label: 'Person', v: r => pnameRev(r.p)}, {key: 'teams', label: 'Teams'}, {key: 'n', label: 'Funktionen', n: 1},
         {key: 'b', label: 'Budget', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)},
         {key: 'ahv', label: 'AHV-pflichtig', v: r => r.ahv ? 'ja' : 'nein'}], rows, {sort: {key: 'b', dir: 'desc'}})}</div>`;
@@ -6366,9 +6452,12 @@ V.statistik = () => {
       <div class="card"><h2>Verteilung Faktor</h2>${bars(dist('Faktor', uniq('faktor')))}</div>
       <div class="card"><h2>Einheiten Budget vs. erfasst pro Team</h2>${bars(D.teams.map(t => { const z = tz.filter(z => z.teamId === t.id); return {l: t.name, a: z.reduce((a, z) => a + num(z.einheitenBudget), 0), b: z.reduce((a, z) => a + num(erf(s, 'H1', z.id)?.einheiten) + num(erf(s, 'H2', z.id)?.einheiten), 0)}; }).filter(x => x.a).map(x => ({...x, t: `${x.b} / ${x.a}`})), ['Budget', 'erfasst'])}</div></div>`;
   } else {
-    const rows = D.saisons.map(x => { const zs = x.zuordnungen; return {s: x, n: zs.length, p: new Set(zs.map(z => z.personId).filter(Boolean)).size, b: zs.reduce((a, z) => a + budget(z), 0), i1: zs.reduce((a, z) => a + ist(x, z, 'H1'), 0), i2: zs.reduce((a, z) => a + ist(x, z, 'H2'), 0), tb: D.teams.reduce((a, t) => a + teamAufwand(x, t.id), 0)}; });
+    // Ist aus abrechnung(): zählt auch Nachtrag-Belege (z. B. Juni-Import Rückrunde 25/26), die keine Erfassung haben
+    const rows = D.saisons.map(x => { const zs = x.zuordnungen.filter(z => scOk(z.teamId)); return {s: x, n: zs.length, p: new Set(zs.map(z => z.personId).filter(Boolean)).size, b: zs.reduce((a, z) => a + budget(z), 0), i1: stIstDaten(x, 'H1').total, i2: stIstDaten(x, 'H2').total, tb: D.teams.filter(t => scOk(t.id)).reduce((a, t) => a + teamAufwand(x, t.id), 0)}; });
     body = `<div class="card"><h2>Saisons im Vergleich</h2>${table('sts', [{key: 'n0', label: 'Saison', v: r => r.s.name}, {key: 'st', label: 'Status', v: r => r.s.status}, {key: 'n', label: 'Zuordnungen', n: 1}, {key: 'p', label: 'Personen', n: 1},
-      {key: 'tb', label: 'Teambudget Aufwand', n: 1, h: r => chf0(r.tb)}, {key: 'b', label: 'Budget Personen', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)}], rows)}</div>
+      {key: 'tb', label: 'Teambudget Aufwand', n: 1, h: r => chf0(r.tb)}, {key: 'b', label: 'Budget Personen', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)},
+      {key: 'aus', label: 'Ausschöpfung', n: 1, v: r => r.b ? (r.i1 + r.i2) / r.b : 0, h: r => pct(r.i1 + r.i2, r.b)}], rows)}
+      <p class="hint">Ist = ausbezahlte bzw. abgerechnete Entschädigungen, inklusive nachgetragener Auszahlungslisten. Ausschöpfung = Ist ÷ Budget Personen.</p></div>
       <div class="card"><h2>Budget Personen pro Saison</h2>${bars(rows.map(r => ({l: r.s.name, a: r.b, b: r.i1 + r.i2, t: chf0(r.b)})), ['Budget', 'Ist'])}</div>`;
   }
   return pageTop('Auswertungen') + `<div class="statv"><div class="tabs sttabsleiste">${Object.entries(tabs).map(([k, v]) => `<a data-act="stat" data-v="${k}" class="${ui.stat === k ? 'on' : ''}">${v}</a>`).join('')}</div>` + body + '</div>';
