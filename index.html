@@ -453,6 +453,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 /* PDF Vorstand (A4 hoch, Design wie Sponsoring-Prospekt): Titel Roboto Condensed kursiv, Text Roboto, Teamzeilen rosa */
 .vspdf{padding:0 11mm 8mm;font-size:9.2pt;line-height:1.3;color:#111;font-variant-numeric:tabular-nums}
 .pdfbox .vspdf,.pdfbox .vspdf *,#printArea .vspdf,#printArea .vspdf *{font-family:Roboto,Helvetica,Arial,sans-serif!important}.pdfbox .vspdf h2 span,.pdfbox .vspdf .vlab,#printArea .vspdf h2 span,#printArea .vspdf .vlab{font-family:'Roboto Condensed',Roboto,Arial,sans-serif!important}
+.vspdf .vtoc{margin:2mm 0 4mm}.vspdf .vtoct{font-weight:700;color:#8e1e1b;font-size:10.5pt;margin-bottom:1.5mm}.vspdf .vtocg{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;column-gap:10mm}.vspdf a.vtoce{display:flex;align-items:baseline;gap:2mm;padding:1.2mm 0;border-bottom:1px solid #eee;color:#111;text-decoration:none;font-size:9.2pt}.vspdf .vtocl{flex:1;border-bottom:1px dotted #bbb;transform:translateY(-1mm)}.vspdf .vtocp{min-width:8mm;text-align:right;color:#8e1e1b}
 .vspdf .vkopf{display:flex;align-items:flex-start;gap:12px;margin:0 -12mm 4mm;padding:7mm 12mm 5mm;background:#f7f7f7;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px)}
 .vspdf .vlogo{height:15mm}.vspdf .vt{flex:1}.vspdf h2{margin:0;line-height:.95;text-transform:uppercase;font-size:inherit}
 .vspdf h2 .vd{display:block;font-weight:300;font-style:italic;font-size:15pt;letter-spacing:.04em;color:#222}.vspdf h2 .vf{display:block;font-weight:800;font-style:italic;font-size:21pt;color:#d0312d;margin-left:.3em}
@@ -574,7 +575,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 70';
+const APP_VERSION = 'PR 71';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5419,8 +5420,8 @@ async function entVorstandPdf(){
   const ov = scsOv.map(sc => { const l = rows.filter(r => scVon(r) === sc);
     return `<tr><td><b>${esc(scName(sc))}</b></td><td class="n">${nP(l) || ''}</td><td class="n">${l.length || ''}</td><td class="n">${nOffen(l) || ''}</td><td class="n">${pOffTxt(l)}</td><td class="n"><b>${chf0(sum(l))}</b></td>${vZellen(sum(l), vSc(sc))}<td class="vok">${kb} ja &nbsp;${kb} Frage</td></tr>`; }).join('');
   const vTh = vD ? `<th class="n vv">${esc(vK)}</th><th class="n">Diff.</th><th class="n">%</th>` : '';
-  const seite1 = `<div class="printlist vspdf">${kopf(`<span class="vlab">Freigabe Vorstand</span> · Stand FCF Staff ${esc(stand)} · gruppiert nach Sportchef${ft ? ' · Team ' + esc(tname(ft)) : ''}`, `<div class="vqr"><div>Liste in der App öffnen</div>${qrImg('*', 16)}</div>`)}
-    <h3>Übersicht</h3><table class="vov"><colgroup><col style="width:${vD ? 17 : 24}%"><col><col><col><col style="width:${vD ? 13 : 16}%"><col>${vD ? '<col><col><col style="width:7%">' : ''}<col style="width:${vD ? 14 : 16}%"></colgroup><thead><tr><th>Sportchef</th><th class="n">Personen</th><th class="n">Funktionen</th><th class="n">offen</th><th class="n">Pauschalen<br>offen</th><th class="n">CHF</th>${vTh}<th>Freigegeben</th></tr></thead>
+  const seite1 = `<div class="printlist vspdf" id="vs-uebersicht" data-toc="Übersicht">${kopf(`<span class="vlab">Freigabe Vorstand</span> · Stand FCF Staff ${esc(stand)} · gruppiert nach Sportchef${ft ? ' · Team ' + esc(tname(ft)) : ''}`, `<div class="vqr"><div>Liste in der App öffnen</div>${qrImg('*', 16)}</div>`)}
+    %%INHALT%%<h3>Übersicht</h3><table class="vov"><colgroup><col style="width:${vD ? 17 : 24}%"><col><col><col><col style="width:${vD ? 13 : 16}%"><col>${vD ? '<col><col><col style="width:7%">' : ''}<col style="width:${vD ? 14 : 16}%"></colgroup><thead><tr><th>Sportchef</th><th class="n">Personen</th><th class="n">Funktionen</th><th class="n">offen</th><th class="n">Pauschalen<br>offen</th><th class="n">CHF</th>${vTh}<th>Freigegeben</th></tr></thead>
     <tbody>${ov}<tr class="vtot"><td>Total</td><td class="n">${nP(rows)}</td><td class="n">${rows.length}</td><td class="n">${nOffen(rows) || ''}</td><td class="n">${pOffTxt(rows)}</td><td class="n">${chf0(sum(rows))}</td>${vZellen(sum(rows), vAlle)}<td></td></tr></tbody></table>${gsListe}${vzListe}
     <div class="vinfo"><b>So lesen</b><br>Pro Sportchef folgt eine eigene Liste, darin nach Team, eine Zeile pro Funktion. «CHF» ist der Betrag, der heute in der App steht, «Budget» das Budget für dieses Halbjahr. Weicht «CHF» vom Budget ab, steht der Unterschied in der Spalte «± Budget» (rot = über Budget, grün = darunter). Unter dem Namen stehen Funktion und Berechnung; ist eine Funktion noch nicht bestätigt, steht dort der Stand in Rot. «Pauschalen offen» ist das Halbjahresbudget der Pauschalen, die noch niemand bestätigt hat (in Klammern die Anzahl); sie sind in «CHF» noch nicht enthalten.${vD ? ` «${esc(vK)}» ist die Entschädigung der gleichen Periode im Vorjahr (${esc(vglLang(vRef))}), nach heutiger Zuständigkeit der Sportchefs zugeteilt; «± Vorjahr» und «%» vergleichen «CHF» damit (orange = mehr, grün = weniger). Solange Einsätze noch offen sind, ist «CHF» noch nicht vollständig. Am Ende folgen Vergleiche pro Team und pro Person.` : ''}<br><br><b>In der Sitzung</b><br>Pro Zeile «ok» oder «Frage» ankreuzen, Rückfragen ins Notizfeld am Ende jedes Bereichs. Die Sportchefs geben danach in der App frei, was «ok» ist. Erst dann geht der Zahlungslauf an die Geschäftsstelle. Der QR-Code öffnet die Liste in der App.</div>
     <div class="vsig"><div>Ort, Datum</div><div>Präsident/in</div><div>Finanzen</div></div></div>`;
@@ -5446,7 +5447,7 @@ async function entVorstandPdf(){
           + `<td class="n">${chf0(budHJ(r.z))}</td><td class="n vbdc">${vBd(d)}</td><td class="n"><b>${chf0(r.v)}</b></td>${!vD ? '' : i && tl[i - 1].z.personId === r.z.personId ? '<td class="vv" colspan="3"></td>' : (() => { const pl = tl.filter(x => x.z.personId === r.z.personId), j = sum(pl), v = vD.pt.get(r.z.personId + '@' + tid) || 0; return v || j ? vZellen(j, v) : '<td class="vv" colspan="3"></td>'; })()}<td class="vok">${kb}&nbsp;&nbsp;&nbsp;${kb}</td></tr>`; }).join(''); }).join('')
       + nurVor.map(tid => `<tr class="kopf"><td>${esc(tname(tid))} <span>· nur ${esc(vK)}, jetzt keine Einträge</span></td><td class="n"></td><td class="n"></td><td class="n">0</td>${vZellen(0, vTeam(tid))}<td></td></tr>`).join('');
     const offen = nOffen(l), vL = vSc(sc), dL = l.some(dOk) ? Math.round(dSum(l)) : 0;
-    return `<div class="printlist vspdf">${kopf(`<span class="vlab">Sportchef</span> <b>${esc(scName(sc))}</b> · ${nP(l)} Personen · ${l.length} Funktionen · Total CHF ${chf0(sum(l))}${offen ? ` · <span class="vrot">${offen} noch offen</span>` : ''}`, `<div class="vqr"><div>In der App öffnen<br><span>Filter ${esc(scName(sc))}</span></div>${qrImg(sc, 14)}</div>`)}
+    return `<div class="printlist vspdf" id="vs-sc-${esc(sc || 'ohne')}" data-toc="Sportchef ${esc(scName(sc))}">${kopf(`<span class="vlab">Sportchef</span> <b>${esc(scName(sc))}</b> · ${nP(l)} Personen · ${l.length} Funktionen · Total CHF ${chf0(sum(l))}${offen ? ` · <span class="vrot">${offen} noch offen</span>` : ''}`, `<div class="vqr"><div>In der App öffnen<br><span>Filter ${esc(scName(sc))}</span></div>${qrImg(sc, 14)}</div>`)}
       <table class="vl vteam"><colgroup><col style="width:${vD ? 29 : 44}%"><col><col><col>${vD ? '<col><col><col style="width:8%">' : ''}<col style="width:${vD ? 10 : 14}%"></colgroup>
       <thead><tr><th>Person · Funktion · Berechnung</th><th class="n">Budget</th><th class="n">± Budget</th><th class="n">CHF</th>${vD ? `<th class="n vv">${esc(vK)}</th><th class="n">± Vorjahr</th><th class="n">%</th>` : ''}<th class="vokh">Vorstand<br>ok&nbsp;&nbsp;Frage</th></tr></thead>
       <tbody>${body}<tr class="vtot"><td>Total ${esc(scName(sc))}</td><td class="n">${chf0(bSum(l))}</td><td class="n vbdc">${vBd(dL)}</td><td class="n">${chf0(sum(l))}</td>${vZellen(sum(l), vL)}<td></td></tr></tbody></table>
@@ -5480,15 +5481,18 @@ async function entVorstandPdf(){
     const nNeu = pRows.filter(r => !r.weg && !r.bv && !r.iv).length, nWeg = pRows.filter(r => r.weg).length;
     const totZ = l => { const x = tot(l); return zel(x); };
     const info = `Budget: ganze Saison ${esc(bK)} gegenüber ${esc(bvK)}. Ist: ${esc(vglLang({s, hj}))} gegenüber ${esc(vglLang(vRef))}, aus Abrechnung und Belegen (wie in den Auswertungen). Orange = mehr, grün = weniger. Grau = damals dabei, heute ohne Funktion.${ft ? ' Nur Team ' + esc(tname(ft)) + '.' : ''}`;
-    vglSeiten = `<div class="printlist vspdf vvgl">${kopf(`<span class="vlab">Vergleich Vorjahr</span> · pro Team · Budget ${esc(bK)} vs. ${esc(bvK)} · Ist ${esc(iK)} vs. ${esc(vK)}`, '')}
+    vglSeiten = `<div class="printlist vspdf vvgl" id="vs-vgl-team" data-toc="Vergleich Vorjahr pro Team">${kopf(`<span class="vlab">Vergleich Vorjahr</span> · pro Team · Budget ${esc(bK)} vs. ${esc(bvK)} · Ist ${esc(iK)} vs. ${esc(vK)}`, '')}
       <table class="vl"><colgroup><col style="width:28%"></colgroup><thead><tr><th>Team</th>${th}</tr></thead><tbody>${tRows.map(r => `<tr${tWeg(r) ? ' class="vweg"' : ''}><td class="vnw"><b>${esc(tname(r.tid))}</b></td>${zel(r)}</tr>`).join('')}
       <tr class="vtot"><td>Total ${tRows.length} Teams</td>${totZ(tRows)}</tr></tbody></table><div class="vgsinfo vvinfo">${info}</div></div>
-      <div class="printlist vspdf vvgl">${kopf(`<span class="vlab">Vergleich Vorjahr</span> · pro Person · ${pRows.length - nWeg} Personen heute · ${nNeu} neu · ${nWeg} nicht mehr dabei`, '')}
+      <div class="printlist vspdf vvgl" id="vs-vgl-person" data-toc="Vergleich Vorjahr pro Person">${kopf(`<span class="vlab">Vergleich Vorjahr</span> · pro Person · ${pRows.length - nWeg} Personen heute · ${nNeu} neu · ${nWeg} nicht mehr dabei`, '')}
       <table class="vl"><colgroup><col style="width:20%"><col style="width:13%"></colgroup><thead><tr><th>Person</th><th>Teams</th>${th}</tr></thead><tbody>${pRows.map(r => `<tr${r.weg ? ' class="vweg"' : ''}><td class="vnw"><b>${esc(pnameRev(r.p))}</b></td><td class="vnw">${esc(r.teams)}${r.weg ? ' <span class="vd0">(damals)</span>' : ''}</td>${zel(r)}</tr>`).join('')}
       <tr class="vtot"><td colspan="2">Total ${pRows.length} Personen</td>${totZ(pRows)}</tr></tbody></table><div class="vgsinfo vvinfo">${info}</div></div>`;
   }
   await vsSchrift();
-  pdfZeigen(seite1 + teile.join('') + vglSeiten, `Entschaedigung_${HJk[hj]}_${s.name}_Vorstand${scAktiv() && scAktiv() !== '-' ? '_' + scName(scAktiv()) : ''}`);
+  // Inhaltsverzeichnis aus den Abschnitten (id + data-toc), Links springen im PDF zum Abschnitt; Seitenzahlen setzt pdfVerweise
+  const alles = seite1 + teile.join('') + vglSeiten, abschn = [...alles.matchAll(/id="(vs-[^"]+)" data-toc="([^"]+)"/g)].filter(m => m[1] !== 'vs-uebersicht');
+  const inhalt = abschn.length ? `<div class="vtoc"><div class="vtoct">Inhalt</div><div class="vtocg" style="grid-template-rows:repeat(${Math.ceil(abschn.length / 2)},auto)">${abschn.map(m => `<a class="vtoce" href="#${m[1]}"><span>${m[2]}</span><span class="vtocl"></span><span class="vtocp"></span></a>`).join('')}</div></div>` : '';
+  pdfZeigen(alles.replace('%%INHALT%%', inhalt), `Entschaedigung_${HJk[hj]}_${s.name}_Vorstand${scAktiv() && scAktiv() !== '-' ? '_' + scName(scAktiv()) : ''}`);
 }
 /* Budget Personen: Zuordnung per Drag and Drop in ein anderes Team ziehen (nur in der gruppierten Ansicht) */
 const pbDragOk = () => !readOnly() && !(src?.kind === 'sb' && (istTrainer() || istVorstand()));
@@ -8934,6 +8938,17 @@ async function pdfSchriftAngleichen(doc){
   }
   plan.forEach((plus, el) => { el.style.letterSpacing = Math.max(0.03, plus + 0.03) + 'px'; });
 }
+/* Inhaltsverzeichnis im Bild-PDF: Abschnitte mit data-toc werden Lesezeichen (Seitenleiste im PDF-Programm),
+   Einträge a.vtoce[href="#id"] werden anklickbar und bekommen die Seitenzahl. Im Druckweg wirken die normalen #-Links. */
+function pdfVerweise(doc, box, teile){
+  const lage = x => { const r = x.getBoundingClientRect(), t = teile.find(t => t.el.contains(x) && (r.top - t.top0) * t.f >= t.y0 - 1 && (r.top - t.top0) * t.f < t.y1); if (!t) return null;
+    return {seite: t.seite, x: (r.left - t.left0) * t.f * t.mm, y: t.off + ((r.top - t.top0) * t.f - t.y0) * t.mm, w: r.width * t.f * t.mm, h: r.height * t.f * t.mm}; };
+  const ziele = {};
+  box.querySelectorAll('[data-toc]').forEach(x => { const L = lage(x); if (!L) return; if (x.id) ziele[x.id] = L.seite; try { doc.outline.add(null, x.dataset.toc, {pageNumber: L.seite}); } catch(e){} });
+  box.querySelectorAll('a.vtoce').forEach(a => { const p = ziele[(a.getAttribute('href') || '').slice(1)], L = lage(a); if (!p || !L) return;
+    doc.setPage(L.seite); doc.link(L.x, L.y, L.w, L.h, {pageNumber: p});
+    const sp = a.querySelector('.vtocp'), S = sp && lage(sp); if (S) { doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(142, 30, 27); doc.text(String(p), S.x + S.w, S.y + S.h * 0.78, {align: 'right'}); } });
+}
 async function pdfAusHTML(html, quer = false){
   if (/fcfdoc|vspdf/.test(html)) await vsSchrift();
   const PW = quer ? 297 : 210, PH = quer ? 210 : 297;
@@ -8943,10 +8958,10 @@ async function pdfAusHTML(html, quer = false){
   try {
     await Promise.all([...box.querySelectorAll('img')].map(async i => { try { const bl = await fetch(i.src).then(r => r.ok ? r.blob() : Promise.reject());
       i.src = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bl); }); await i.decode().catch(() => {}); } catch(e){ i.remove(); } }));
-    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: quer ? 'landscape' : 'portrait'}), seiten = [...box.children]; let erste = true;
+    const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: quer ? 'landscape' : 'portrait'}), seiten = [...box.children], teile = []; let erste = true;
     for (const el of seiten) {
       const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794, onclone: pdfSchriftAngleichen});
-      const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, rand = Math.round(seiteH * 10 / PH);
+      const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, left0 = el.getBoundingClientRect().left, rand = Math.round(seiteH * 10 / PH);
       // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
       const stellen = [...el.querySelectorAll('tr, .pdfstelle')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
       // Ende des Inhalts (ohne Innenabstand unten): sonst entsteht eine fast leere Seite, wenn der letzte Umbruch genau am Inhaltsende liegt
@@ -8959,9 +8974,11 @@ async function pdfAusHTML(html, quer = false){
         t.getContext('2d').drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
         if (!erste) doc.addPage(); erste = false;
         doc.addImage(t.toDataURL('image/jpeg', 0.92), 'JPEG', 0, folge ? 10 : 0, PW, h * PW / c.width);
+        teile.push({el, f, top0, left0, mm: PW / c.width, y0: y, y1: y + h, off: folge ? 10 : 0, seite: doc.getNumberOfPages()});
         y += h; folge = true;
       }
     }
+    pdfVerweise(doc, box, teile);
     const vt = versionText('PDF'), n = doc.getNumberOfPages(); doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor(150, 150, 150);
     for (let i = 1; i <= n; i++) { doc.setPage(i); doc.text(vt, 6, PH - 3); }
     return doc.output('blob');
