@@ -8538,7 +8538,8 @@ function ndsAushilfe(s, pid, teamId, notiz = 'Aushilfe aus NDS-Import'){
 /* Aushilfe auf der Team-Seite: wie beim NDS-Import, aber von Hand. Person wählen, Einheiten eintragen.
    Im Team entsteht eine Zuordnung «Aushilfe» mit Budget 0 (Ansatz wie in ihrer Trainer-Funktion) oder die Einheiten kommen zur bestehenden Aushilfe dazu.
    Trainer dürfen das für ihr eigenes Team (Funktion aushilfe_erfassen, supabase/aushilfe.sql); geprüft wird wie immer vom Sportchef. */
-const ausDarf = () => !readOnly() && (src?.kind !== 'sb' || ['admin', 'sportchef', 'trainer', 'funktionaer'].includes(rolle()));
+const ausDarf = () => (!readOnly() || !!src?.vorschau) && (   // in der Vorschau sichtbar wie für die Person, Speichern geht dort nicht
+  src?.kind !== 'sb' || ['admin', 'sportchef', 'trainer', 'funktionaer'].includes(rolle()));
 function ausVor(s, pid){ return s.zuordnungen.filter(z => z.personId === pid && art(z) === 'einheiten' && z.rolle !== 'Aushilfe').sort((a, b) => num(b.einheitenBudget) - num(a.einheitenBudget))[0]; }
 function ausLokal(s, teamId, hj, pid, n, bem){
   const im = s.zuordnungen.filter(z => z.teamId === teamId && z.personId === pid), alt = im.find(z => z.rolle === 'Aushilfe');
@@ -8571,6 +8572,7 @@ async function aushilfeDialog(teamId){
       const hj = v.hj === 'H2' ? 'H2' : 'H1', list = [];
       for (let i = 0; i < rows; i++) { const pid = v['p' + i], n = num(v['n' + i]); if (pid && n > 0) list.push({pid, n, bem: String(v['b' + i] || '').trim()}); }
       if (!list.length) return toast('Nichts erfasst: Person und Einheiten fehlen');
+      if (src?.vorschau) return toast('Vorschau: Änderungen werden nicht gespeichert');
       const fehler = []; let neu = 0, ok = 0;
       if (tr) {
         for (const x of list) { try { await sbRpc('aushilfe_erfassen', {p_saison: s.id, p_team: teamId, p_halbjahr: hj, p_person: x.pid, p_einheiten: x.n, p_bemerkung: x.bem || null}); ok++; } catch(e) { fehler.push(e.message); } }
