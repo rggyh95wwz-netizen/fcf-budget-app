@@ -420,6 +420,7 @@ html.rail nav .navsuche{display:none}
 .beleg .tot td{border:none;padding:3px 6px}
 .beleg .tot .net td{font-weight:800;font-size:12pt;border-top:2px solid #111;padding-top:6px}
 .beleg .pay{margin-top:10px;padding:10px;border:1px solid #ccc;border-radius:6px;font-size:10pt}
+.beleg .fehler{margin-top:8px;font-size:9pt;color:#444}.beleg .fehler a{color:#c8102e;text-decoration:none}
 .beleg .sig{display:grid;grid-template-columns:1fr 1fr;gap:20mm;margin-top:22mm}
 .beleg .sig div{border-top:1px solid #333;padding-top:4px;font-size:9pt;color:#444}
 .beleg .foot{position:absolute;bottom:10mm;left:18mm;right:18mm;font-size:8pt;color:#777;border-top:1px solid #ddd;padding-top:4px}
@@ -858,6 +859,7 @@ async function sbLoad(){
   const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
   const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
+  src.scKontakt = await sbRpc('sportchef_kontakt').catch(() => []);   // Sportchef-Mail für «Fehler melden» auf dem Beleg (sportchef_kontakt.sql)
   src.bwOk = await sb('spieler?select=id&limit=1').then(() => true, () => false);   // Spielerbewertung eingerichtet?
   src.spKuerzOk = await sb('spesen_abr?select=adminBetrag&limit=1').then(() => true, () => false);
   src.bnOk = await sb('belege?select=brutto,nachtrag&limit=1').then(() => true, () => false);
@@ -2874,7 +2876,7 @@ async function spesenErinnerung(tids){
 }
 async function belegInfo(pids, nochmals){
   const s = S(), hj = ui.hj; let n = 0, u = 0, f = 0;
-  for (const [i, pid] of pids.entries()) { toast(`Sende ${i + 1} von ${pids.length} …`); const j = await mailSenden('beleg_info', {personId: pid, saisonId: s.id, halbjahr: hj, netto: abrechnung(s, pid, hj).netto, nochmals: !!nochmals, absender: pname(idx.p[src.personId]) || src.user});
+  for (const [i, pid] of pids.entries()) { toast(`Sende ${i + 1} von ${pids.length} …`); const j = await mailSenden('beleg_info', {personId: pid, saisonId: s.id, halbjahr: hj, netto: abrechnung(s, pid, hj).netto, fehlerAn: belegFehlerAn(s, abrechnung(s, pid, hj), idx.p[pid], `${s.id}-${hj}-${pid}`, hj).map(({wer, name, mail}) => ({wer, name, mail})), nochmals: !!nochmals, absender: pname(idx.p[src.personId]) || src.user});
     if (j.ok && j.uebersprungen) u++; else if (j.ok) n++; else { f++; if ([401, 403, 503].includes(j.status)) { toast('Fehler: ' + j.error); return; } } }
   toast(`${n} informiert${u ? `, ${u} hatten die Info schon` : ''}${f ? `, ${f} ohne E-Mail oder Fehler` : ''}`);
 }
@@ -5777,7 +5779,7 @@ V.zahlungslauf = () => {
         {key: 'f', label: 'Grund', v: r => r.fehler, h: r => `<span class="tag red">${esc(r.fehler)}</span>`}], err)}` : '<p><span class="tag pau">alles bereit</span> Alle Zahlungen haben IBAN und Adresse.</p>') +
     schritt(3, 'Dateien erstellen', `<p class="hint" style="margin-top:0">In der TKB-Datei kannst du einzelne Zahlungen abwählen. Hochladen im TKB E-Banking unter Zahlungen → Datei hochladen.</p><div class="toolbar"><button class="btn pri" data-act="painDatei">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei">📒 Buchungen Bexio</button></div>`) +
     schritt(4, 'Als bezahlt markieren', `<p class="hint" style="margin-top:0">Nach der Freigabe im E-Banking. Setzt Belege und Teamspesen der Datei auf «ausbezahlt» mit dem Ausführungsdatum. Stand: ${ausN} von ${pm.length} Personen und ${spAus} Teamspesen ausbezahlt.</p><div class="toolbar"><button class="btn" data-act="zlMarkieren" ${ok.length ? '' : 'disabled'}>✓ ${ok.length} Zahlungen als ausbezahlt markieren</button></div>${zlLaeufe(s, hj).map(l => `<div class="toolbar" style="margin-top:6px"><span class="tag pau">ausbezahlt</span><span>${zlDatum(l.datum)}: ${l.belege.length + l.spesen.length} Zahlungen, CHF ${chf(l.total)}</span><button class="btn sm" data-act="zlRueck" data-id="${esc(l.datum)}" title="Zu früh markiert? Zurück auf offen bzw. freigegeben">↺ Rückgängig</button></div>`).join('')}`) +
-    schritt(5, 'Informieren', src?.kind === 'sb' && istAdmin() ? `<p class="hint" style="margin-top:0">Mail an alle mit Status «ausbezahlt», die noch keine Info haben. Ohne IBAN, AHV und Adresse im Mail. Die Teamspesen-Abrechnung sieht die Empfängerin in «Meine Dokumente».</p><div class="toolbar"><button class="btn" data-act="belegInfoAlle">✉ Ausbezahlte informieren</button></div>` : '<p class="hint" style="margin-top:0">Info-Mails versendet der Admin. Belege und Abrechnungen liegen für alle in «Meine Dokumente».</p>');
+    schritt(5, 'Informieren', src?.kind === 'sb' && istAdmin() ? `<p class="hint" style="margin-top:0">Mail an alle mit Status «ausbezahlt», die noch keine Info haben. Ohne IBAN, AHV und Adresse im Mail. Der zuständige Sportchef ist im CC, im Mail steht, wem man Fehler meldet. Die Teamspesen-Abrechnung sieht die Empfängerin in «Meine Dokumente».</p><div class="toolbar"><button class="btn" data-act="belegInfoAlle">✉ Ausbezahlte informieren</button></div>` : '<p class="hint" style="margin-top:0">Info-Mails versendet der Admin. Belege und Abrechnungen liegen für alle in «Meine Dokumente».</p>');
 };
 /* Eine Stufe zurück: ausbezahlt → freigegeben → eingereicht (eingereicht → offen ist «Zurück an Trainer») */
 async function spStufeZurueck(tids){
@@ -8741,6 +8743,20 @@ async function ndsXlsx(files){
 }
 
 /* ---------- Beleg ---------- */
+/* Hinweis «Fehler melden» auf dem Beleg und in der Beleg-Mail: Sportchef der Teams auf dem Beleg und die Geschäftsstelle, je als mailto mit Beleg-Nr. im Betreff. */
+function belegFehlerAn(s, a, p, nr, hj){
+  const zu = zustaendig(), v = D.verein;
+  const kt = Object.fromEntries((src?.scKontakt || []).map(k => [k.personId, k]));   // Trainer sehen die Mail des Sportchefs nur über sportchef_kontakt()
+  const scs = [...new Set(a.pos.map(x => zu[x.z.teamId]).filter(Boolean))].map(id => { const q = idx.p[id], k = kt[id]; return {name: q ? pname(q) : `${k?.vorname || ''} ${k?.nachname || ''}`.trim(), email: q?.email || k?.email || ''}; }).filter(x => x.email);
+  const betreff = `Fehler auf Beleg ${nr}`, text = `Hallo\n\nAuf meinem Beleg ${nr} (${HJ[hj]}, ${s.name}) stimmt etwas nicht:\n\n…\n\nFreundliche Grüsse\n${pname(p)}`;
+  const href = mail => `mailto:${mail}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
+  return [...scs.map(x => ({wer: 'Sportchef', name: x.name, mail: x.email.trim(), href: href(x.email.trim())})), ...(v.email ? [{wer: 'Geschäftsstelle', name: '', mail: v.email.trim(), href: href(v.email.trim())}] : [])];
+}
+const oderListe = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' oder ' + l.at(-1) : l[0] || '';
+function belegFehler(s, a, p, nr, hj){
+  const an = belegFehlerAn(s, a, p, nr, hj); if (!an.length) return '';
+  return `<div class="fehler"><b>Stimmt etwas nicht?</b> Bitte melde Fehler (z. B. Einheiten, Funktion, IBAN oder Adresse) mit der Beleg-Nr. ${esc(nr)} an ${oderListe(an.map(x => `${x.wer} <a href="${esc(x.href)}">${esc(x.name ? `${x.name} (${x.mail})` : x.mail)}</a>`))}.</div>`;
+}
 function belegHTML(s, pid, hj){
   const p = idx.p[pid], a = abrechnung(s, pid, hj), v = D.verein, E = D.einstellungen;
   const b = s.belege[hj]?.[pid] || {};
@@ -8767,6 +8783,7 @@ function belegHTML(s, pid, hj){
     </tbody></table>
     ${nix ? `<div class="pay"><b>Keine Auszahlung.</b> ${a.gutschein > 0 ? `Die Entschädigung ist ${a.verzicht > 0 ? 'als Ausrüstungsgutschein bezogen bzw. verzichtet' : 'vollständig als Ausrüstungsgutschein bezogen'}.${g ? ` Gutschein-Code <b>${esc(g.code)}</b>, gültig bis ${esc(gsDatum(g.gueltigBis))}.` : ' Der Gutschein wird separat per Mail zugestellt.'}` : a.verzicht > 0 ? 'Auf die Entschädigung wurde freiwillig verzichtet.' : 'Die Funktion wurde nicht ausgeübt, es besteht kein Anspruch.'}${a.gutschein > 0 ? '<br><span style="color:#555">Der Gutschein gilt nur für Arbeitsmittel im Vereinsshop, kein Bargeld.</span>' : ''}</div>`
       : `<div class="pay">Zahlung an: <b>${esc(p.iban || 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>`}
+    ${belegFehler(s, a, p, nr, hj)}
     <div class="sig"><div>Visum ${esc(v.name)}${v.visum ? ' – ' + esc(v.visum) : ''}</div><div>Empfänger/in: ${esc(pname(p))}</div></div>
     <div class="foot">${esc(v.name)} · ${esc(s.name)} · ${esc(HJ[hj])} · Beleg ${esc(nr)}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}</div>
   </div>`;
