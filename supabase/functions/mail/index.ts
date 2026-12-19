@@ -141,7 +141,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       html: rahmen(`<p>Hallo zusammen</p><p>${esc(satz)}</p>${knopf(appLink(origin), "Spesen erfassen")}`, ab) };
   } },
 
-  // Info an eine Person: Beleg ist bereit bzw. ausbezahlt (ohne IBAN, ohne Beträge im Detail)
+  // Info an eine Person: Beleg ist bereit bzw. ausbezahlt (ohne IBAN, ohne Beträge im Detail). Zuständiger Sportchef im CC, Hinweis «Fehler melden» mit mailto.
   beleg_info: { rollen: ["admin"], bauen: async ({ db, body, origin, info }) => {
     const { personId, saisonId, halbjahr } = body; if (!personId || !saisonId || !halbjahr) throw new Fehler(400, "Angaben fehlen");
     const ref = `${saisonId}-${halbjahr}-${personId}`;
@@ -150,9 +150,19 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const aus = b?.status === "ausbezahlt", netto = Number(body.netto || 0), ab = String(body.absender || info.email);
     const satz = aus ? `Deine Entschädigung für das ${HJT[halbjahr]} ${sn} wurde ausbezahlt${netto ? `: CHF ${chf(netto)} netto` : ""}${b?.datum ? ` am ${datum(b.datum)}` : ""}.`
       : `Dein Beleg für das ${HJT[halbjahr]} ${sn} ist bereit${netto ? ` (CHF ${chf(netto)} netto)` : ""}.`;
-    return { an: t.an, personId, ref, betreff: `Dein Beleg ${HJT[halbjahr]} ${sn}`,
-      text: [`Hallo ${t.vorname}`, "", satz, "Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).", "", appLink(origin), "", "Sportliche Grüsse", ab].join("\n"),
-      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).</p>${knopf(appLink(origin), "Meine Dokumente")}`, ab) };
+    // Fehler melden: Sportchef(s) der Teams auf dem Beleg und Geschäftsstelle, von der App mitgegeben (nur Admin darf diesen Typ senden)
+    const fa = (Array.isArray(body.fehlerAn) ? body.fehlerAn : []).slice(0, 5).map((x: any) => ({ wer: String(x?.wer || "").slice(0, 40), name: String(x?.name || "").slice(0, 80), mail: String(x?.mail || "").trim() }))
+      .filter((x: any) => /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(x.mail));
+    const oder = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " oder " + l[l.length - 1] : l[0] || "";
+    const fBetreff = `Fehler auf Beleg ${ref}`, fText = `Hallo\n\nAuf meinem Beleg ${ref} (${HJT[halbjahr]}, ${sn}) stimmt etwas nicht:\n\n…\n\nFreundliche Grüsse\n${t.name}`;
+    const fHref = (m: string) => `mailto:${m}?subject=${encodeURIComponent(fBetreff)}&body=${encodeURIComponent(fText)}`;
+    const fSatz = `Stimmt etwas nicht? Bitte melde Fehler (z. B. Einheiten, Funktion, IBAN oder Adresse) mit der Beleg-Nr. ${ref} an `;
+    const fehlerTxt = fa.length ? fSatz + oder(fa.map((x: any) => `${x.wer} ${x.name ? `${x.name} (${x.mail})` : x.mail}`)) + "." : "";
+    const fehlerHtml = fa.length ? `<p style="font-size:13px;color:#444"><b>Stimmt etwas nicht?</b> ${esc(fSatz.replace("Stimmt etwas nicht? ", ""))}${oder(fa.map((x: any) => `${esc(x.wer)} <a href="${esc(fHref(x.mail))}" style="color:#d61f2c">${esc(x.name ? `${x.name} (${x.mail})` : x.mail)}</a>`))}.</p>` : "";
+    const cc = [...new Set(fa.filter((x: any) => x.wer === "Sportchef").map((x: any) => x.mail.toLowerCase()))].filter((m) => m !== t.an.toLowerCase()).join(", ");   // zuständiger Sportchef im CC
+    return { an: t.an, cc: cc || undefined, personId, ref, betreff: `Dein Beleg ${HJT[halbjahr]} ${sn}`,
+      text: [`Hallo ${t.vorname}`, "", satz, "Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).", "", appLink(origin), ...(fehlerTxt ? ["", fehlerTxt] : []), "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).</p>${knopf(appLink(origin), "Meine Dokumente")}${fehlerHtml}`, ab) };
   } },
 
   // Rückmeldung aus der App (Fehler, Vorschlag, Frage) an alle aktiven Admins. Jede Rolle darf senden, max. 10 pro Stunde.
