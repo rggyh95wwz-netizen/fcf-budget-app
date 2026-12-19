@@ -405,25 +405,33 @@ html.rail nav .navsuche{display:none}
 .appsuche{border:0;background:transparent;font-size:18px;cursor:pointer;padding:4px 6px}
 
 /* ---------- Beleg ---------- */
-.beleg{background:#fff;color:#111;width:210mm;min-height:290mm;padding:18mm 18mm 14mm;margin:0 auto 20px;font-size:10.5pt;position:relative}
-.beleg .bh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #c8102e;padding-bottom:10px}
-.beleg .club{font-size:16pt;font-weight:800;color:#c8102e}
-.beleg .clubw{display:flex;align-items:center;gap:12px}.beleg .blogo{width:46px;height:54px;object-fit:contain}
-.beleg .club small{display:block;font-size:9pt;color:#444;font-weight:400}
-.beleg .meta{text-align:right;font-size:9pt;color:#333}
-.beleg .addr{margin:16mm 0 10mm;min-height:28mm;font-size:11pt}
-.beleg h2{font-size:14pt;margin:0 0 4px}
-.beleg .sub{color:#555;margin-bottom:12px}
-.beleg table{width:100%;border-collapse:collapse;margin:8px 0 14px}
-.beleg th{background:#f1f1f1;color:#333;font-size:9pt;position:static;text-align:left;padding:5px 6px;border-bottom:1px solid #bbb}
-.beleg td{padding:5px 6px;border-bottom:1px solid #ddd;white-space:normal}
-.beleg .tot td{border:none;padding:3px 6px}
-.beleg .tot .net td{font-weight:800;font-size:12pt;border-top:2px solid #111;padding-top:6px}
-.beleg .pay{margin-top:10px;padding:10px;border:1px solid #ccc;border-radius:6px;font-size:10pt}
-.beleg .fehler{margin-top:8px;font-size:9pt;color:#444}.beleg .fehler a{color:#c8102e;text-decoration:none}
-.beleg .sig{display:grid;grid-template-columns:1fr 1fr;gap:20mm;margin-top:22mm}
-.beleg .sig div{border-top:1px solid #333;padding-top:4px;font-size:9pt;color:#444}
-.beleg .foot{position:absolute;bottom:10mm;left:18mm;right:18mm;font-size:8pt;color:#777;border-top:1px solid #ddd;padding-top:4px}
+.beleg{background:#fff;color:#111;width:210mm;min-height:290mm;padding:0 16mm 16mm;margin:0 auto 20px;font-size:9.6pt;line-height:1.35;position:relative;font-family:Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.beleg .dkopf{margin:0 -16mm 6mm}
+.beleg .addr{margin:2mm 0 8mm;min-height:24mm;font-size:10pt;line-height:1.4}
+.beleg h2{font-size:12pt;margin:0 0 4px;color:#8e1e1b}.beleg h3{color:#8e1e1b;font-size:10.5pt}
+.beleg .sub{color:#555;margin-bottom:10px}
+.beleg table{width:100%;border-collapse:collapse;margin:6px 0 12px}
+.beleg th{background:none;color:#777;font-weight:500;font-size:7.8pt;position:static;text-align:left;padding:4px 6px;border-bottom:1px solid #d0312d}
+.beleg td{padding:4px 6px;border-bottom:1px solid #e6e6e6;white-space:normal}
+.beleg .tot td{border:none;border-bottom:1px solid #f0f0f0;padding:3px 6px}
+.beleg .tot .net td{font-weight:700;font-size:11.5pt;background:#f6dcdd;color:#8e1e1b;border:none;padding:6px}
+.beleg .pay{margin-top:10px;padding:8px 10px;border:1px solid #ddd;border-radius:4px;font-size:9.4pt}
+.beleg .fehler{margin-top:8px;padding:7px 10px;background:#f3c9cc;font-size:8.6pt;color:#222}.beleg .fehler a{color:#8e1e1b;text-decoration:none}
+.beleg .sig{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin-top:18mm}
+.beleg .sig div{border-top:1px solid #333;padding-top:4px;font-size:8.6pt;color:#555}
+.beleg .foot{position:absolute;bottom:9mm;left:16mm;right:16mm;font-size:7.6pt;color:#888;border-top:1px solid #e0e0e0;padding-top:4px}
+/* Gemeinsamer Kopf aller Belege und Listen (Design wie Sponsoring-Prospekt): Stoffstruktur, Titel kursiv in Roboto Condensed */
+.dkopf{display:flex;align-items:flex-start;gap:12px;padding:8mm 16mm 5mm;background:#f7f7f7;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px);color:#111}
+.dkopf .dlogo{height:16mm;width:auto}.dkopf .dt{flex:1}.dkopf h1{margin:0;line-height:.95;text-transform:uppercase;font-size:inherit;font-family:'Roboto Condensed',Roboto,Arial,sans-serif}
+.dkopf .dd{display:block;font-weight:300;font-style:italic;font-size:15pt;letter-spacing:.04em;color:#222}.dkopf .df{display:block;font-weight:800;font-style:italic;font-size:21pt;color:#d0312d;margin-left:.3em}
+.dkopf .dsub{color:#444;font-size:9pt;margin-top:4px;font-family:Roboto,Arial,sans-serif}.dlab{color:#d0312d;font-weight:800;font-style:italic;text-transform:uppercase;font-size:9.4pt;font-family:'Roboto Condensed',Roboto,Arial,sans-serif}
+.dkopf .meta{text-align:right;font-size:8.4pt;color:#555;line-height:1.5;font-family:Roboto,Arial,sans-serif}.dkopf .meta b{color:#111}
+.dbox{margin-top:4mm;padding:7px 10px;background:#f3c9cc;color:#222;font-size:8.6pt}
+.pdfbox .fcfdoc,.pdfbox .fcfdoc *{font-family:Roboto,Helvetica,Arial,sans-serif!important}.pdfbox .fcfdoc .dkopf h1,.pdfbox .fcfdoc .dkopf h1 *,.pdfbox .fcfdoc .dlab{font-family:'Roboto Condensed',Roboto,Arial,sans-serif!important}
+/* Listen (Auszahlungsliste) im gleichen Stil */
+.dliste{padding:0 14mm 10mm!important;font-size:8.8pt;font-variant-numeric:tabular-nums}.dliste .dkopf{margin:0 -14mm 5mm;padding-left:14mm;padding-right:14mm}
+.dliste table{width:100%;border-collapse:collapse}.printlist.dliste table th{background:none;color:#777;font-weight:500;font-size:7.6pt;text-align:left;padding:3px 5px;border-bottom:1px solid #d0312d}.dliste td{padding:3px 5px;border-bottom:1px solid #e6e6e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dliste tr.dtot td{font-weight:700;border-top:1.5px solid #d0312d;border-bottom:none}
 .printlist{background:#fff;color:#111;padding:12mm;font-size:9pt}
 .pbpdf h2{margin:0 0 2px;font-size:14pt;color:#c8102e}.pbpdf .stand{color:#666;font-size:8pt;margin:0 0 8px}
 .pbpdf table{width:100%;border-collapse:collapse}.pbpdf th,.pbpdf td{padding:3px 5px;border-bottom:1px solid #e3e3e3;text-align:left;white-space:normal}.pbpdf th{background:#eee;font-size:8pt}.pbpdf .n{text-align:right;white-space:nowrap}
@@ -431,10 +439,10 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .pbpdf h3.sch{margin:2px 0 2px;font-size:12pt}
 .pbpdf tr:has(+ tr.zwd) td{border-bottom-color:transparent}.pbpdf .muted{color:#888;font-size:8pt}
 .pbpdf th.c{text-align:center}.pbpdf tr.gk th{font-size:8pt;padding-bottom:0}.pbpdf .h1,.pbpdf .h2{background:rgba(0,0,0,.025)}.pbpdf .h2{background:rgba(0,0,0,.05)}.pbpdf .jb{border-left:2px solid #bbb}.pbpdf td.h1:nth-child(6),.pbpdf th.h1{border-left:1px solid #ddd}
-.pbpdf tr.kopf td{background:#c8102e;color:#fff;font-weight:700;font-size:10pt;padding-top:5px}.pbpdf tr.kopf span{font-weight:400;opacity:.85;margin-left:6px}
-.pbpdf tr.sum td{font-weight:700;border-top:1px solid #999;border-bottom:none;padding-bottom:10px}.pbpdf tr.gt td{font-weight:800;font-size:10pt;background:#eee;border-top:2px solid #111}
+.pbpdf tr.kopf td{background:#f6dcdd;color:#8e1e1b;font-weight:700;font-size:9pt;padding-top:4px}.pbpdf tr.kopf span{font-weight:400;opacity:.85;margin-left:6px}
+.pbpdf tr.sum td{font-weight:700;border-top:1px solid #ccc;border-bottom:none;padding-bottom:9px}.pbpdf tr.gt td{font-weight:700;font-size:9.4pt;background:none;border-top:1.5px solid #d0312d}.printlist.pbpdf table th{background:none;color:#777;font-weight:500;font-size:7.6pt;border-bottom:1px solid #d0312d}.pbpdf tr.gk th{border-bottom:none;color:#555}
 /* PDF Vorstand (A4 hoch, Design wie Sponsoring-Prospekt): Titel Roboto Condensed kursiv, Text Roboto, Teamzeilen rosa */
-.vspdf{padding:0 12mm 8mm;font-size:8.6pt;line-height:1.25;color:#111;font-variant-numeric:tabular-nums}
+.vspdf{padding:0 11mm 8mm;font-size:9.2pt;line-height:1.3;color:#111;font-variant-numeric:tabular-nums}
 .pdfbox .vspdf,.pdfbox .vspdf *{font-family:Roboto,Helvetica,Arial,sans-serif!important}.pdfbox .vspdf h2 span,.pdfbox .vspdf .vlab{font-family:'Roboto Condensed',Roboto,Arial,sans-serif!important}
 .vspdf .vkopf{display:flex;align-items:flex-start;gap:12px;margin:0 -12mm 4mm;padding:7mm 12mm 5mm;background:#f7f7f7;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px)}
 .vspdf .vlogo{height:15mm}.vspdf .vt{flex:1}.vspdf h2{margin:0;line-height:.95;text-transform:uppercase;font-size:inherit}
@@ -442,13 +450,13 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .vspdf .vsub{color:#444;font-size:9pt;margin-top:4px}.vspdf .vlab{color:#d0312d;font-weight:800;font-style:italic;text-transform:uppercase;font-size:9.4pt}
 .vspdf .vqr{display:flex;align-items:center;gap:6px;text-align:right;font-size:7.4pt;color:#555}.vspdf .vqr span{color:#888}
 .vspdf h3{color:#8e1e1b;font-size:11pt;font-weight:700;margin:4mm 0 1.5mm}
-.vspdf table{width:100%;border-collapse:collapse;table-layout:fixed}.vspdf table th{background:none;text-align:left;font-weight:500;font-size:7.4pt;color:#777;padding:3px 5px;border-bottom:1px solid #d0312d;white-space:nowrap;overflow:hidden}
-.vspdf td{padding:2.6px 5px;border-bottom:1px solid #e6e6e6;vertical-align:top}.vspdf .n{text-align:right;white-space:nowrap}.vspdf .vnw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vspdf table{width:100%;border-collapse:collapse;table-layout:fixed}.printlist.vspdf table th{background:none;text-align:left;font-weight:500;font-size:7.8pt;line-height:1.2;color:#666;padding:3px 6px;border-bottom:1px solid #d0312d;white-space:normal;overflow:hidden;vertical-align:bottom}.printlist.vspdf table th.vokh{white-space:normal;text-align:center}
+.vspdf td{padding:3.4px 6px;border-bottom:1px solid #e6e6e6;vertical-align:top}.vspdf .n{text-align:right;white-space:nowrap}.vspdf .vnw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vspdf .vpn{color:#888;font-weight:400;font-size:.9em}.vspdf tr.vtot td{font-weight:700;border-top:1.5px solid #d0312d;border-bottom:none}
-.vspdf tr.kopf td{background:#f6dcdd;color:#8e1e1b;font-weight:700;font-size:8.8pt;padding:4px 5px;border-bottom:none}.vspdf tr.kopf span{font-weight:400}
+.vspdf tr.kopf td{background:#f6dcdd;color:#8e1e1b;font-weight:700;font-size:9.4pt;padding:5px 6px;border-bottom:none}.vspdf tr.kopf span{font-weight:400}
 .vspdf .vmu{color:#666}.vspdf .vrot{color:#c62828;font-weight:500}.vspdf .vbd{font-size:7.4pt;font-weight:500}.vspdf .vfn{color:#8e1e1b;font-size:6.6pt;margin-left:2px}
 .vspdf .vfnl{margin-top:2mm;font-size:7.6pt;color:#444}.vspdf .vfnl sup{color:#8e1e1b}
-.vspdf .vcb{display:inline-block;width:8px;height:8px;border:1px solid #333;vertical-align:-1px}.vspdf .vok{white-space:nowrap;font-size:8pt}
+.vspdf .vcb{display:inline-block;width:10px;height:10px;border:1px solid #333;vertical-align:-1px}.vspdf .vok{white-space:nowrap;font-size:8pt;text-align:center;vertical-align:middle}.vspdf .vsm{color:#666;font-size:7.9pt;margin-top:1px}.vspdf .vbdc{font-size:8.4pt}.vspdf .vteam td{vertical-align:middle}
 .vspdf .vinfo{margin-top:5mm;padding:6px 10px;background:#f3c9cc;color:#222;font-size:8pt}.vspdf .vinfo b{text-transform:uppercase;font-size:7.6pt;letter-spacing:.06em}
 .vspdf .vsig{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;margin-top:16mm}.vspdf .vsig div{border-top:1px solid #333;padding-top:3px;color:#555}
 .vspdf .vnotiz{margin-top:3mm;height:20mm;border:1px solid #bbb;border-radius:4px;padding:4px 8px;color:#777;font-size:7.6pt}
@@ -2206,10 +2214,8 @@ const spTeamPers = (s, tid) => [...new Set(s.zuordnungen.filter(z => z.teamId ==
 function spArtWechsel(sel){ const f = sel.closest('.spform'), w = sel.value === 'waesche'; f.querySelector('[name=betrag]').hidden = w; f.querySelector('[name=anzahl]').hidden = !w; }
 function spesenHTML(s, tid, hj){
   const t = idx.t[tid], c = spCalc(s, tid, hj), a = spAbr(s, tid, hj) || {}, v = D.verein, emp = idx.p[a.empfaengerId];
-  return `<div class="beleg">
-    <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
-      <div class="meta">Abrechnung <b>${esc(`${s.id}-${hj}-${tid}`)}</b><br>Status: ${esc(SP_STATUS[a.status || 'offen'][0])}${a.eingereichtAm ? `<br>eingereicht ${esc(new Date(a.eingereichtAm).toLocaleDateString('de-CH'))}` : ''}</div></div>
-    <h2>Abrechnung Teamspesen ${esc(HJ[hj])}</h2><div class="sub">${esc(t.name)} · ${esc(bmSpielform(s.teamEckdaten[tid] || {}))} · ${esc(s.name)}</div>
+  return `<div class="beleg fcfdoc">
+    ${docKopf('Abrechnung', 'Teamspesen', `<span class="dlab">${esc(t.name)}</span> · ${esc(hjKurz(s, hj))}${bmSpielform(s.teamEckdaten[tid] || {}) ? ' · ' + esc(bmSpielform(s.teamEckdaten[tid] || {})) : ''}`, `Abrechnung <b>${esc(`${s.id}-${hj}-${tid}`)}</b><br>Status: ${esc(SP_STATUS[a.status || 'offen'][0])}${a.eingereichtAm ? `<br>eingereicht ${esc(new Date(a.eingereichtAm).toLocaleDateString('de-CH'))}` : ''}`)}
     <p>Auszahlung an: <b>${esc(emp ? pname(emp) : '–')}</b>${emp?.iban ? ` · IBAN ${esc(emp.iban)}` : ''}</p>
     ${spBelegTabelle(c)}</div>`;
 }
@@ -2757,10 +2763,8 @@ function matQuittungDaten(gid){
 }
 function matQuittungHTML(q, foto){
   const v = D.verein;
-  return `<div class="beleg">
-    <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
-      <div class="meta">Quittung <b>${esc(q.gid)}</b><br>Datum ${esc(q.datum)}</div></div>
-    <h2>Quittung Materialabgabe</h2><div class="sub">an ${esc(q.team)} · ${esc(q.sname)} · ${esc(HJ[q.b0.halbjahr] || '')}</div>
+  return `<div class="beleg fcfdoc">
+    ${docKopf('Quittung', 'Materialabgabe', `<span class="dlab">an ${esc(q.team)}</span> · ${esc(q.sname)}${HJ[q.b0.halbjahr] ? ' · ' + esc(HJ[q.b0.halbjahr]) : ''}`, `Quittung <b>${esc(q.gid)}</b><br>Datum ${esc(q.datum)}`)}
     <table><thead><tr><th>Artikel</th><th style="text-align:right">Menge</th><th style="text-align:right">Ø Preis</th><th style="text-align:right">CHF</th></tr></thead><tbody>
       ${q.zeilen.map(z => `<tr><td>${esc(z.name)}</td><td style="text-align:right">${z.menge}${z.einheit ? ' ' + esc(z.einheit) : ''}</td><td style="text-align:right">${chf(z.preis)}</td><td style="text-align:right">${chf(z.betrag)}</td></tr>`).join('')}</tbody></table>
     <table class="tot" style="width:70%;margin-left:auto"><tbody><tr class="net"><td>Total Warenwert</td><td style="text-align:right">${chf(q.total)}</td></tr>
@@ -2826,24 +2830,28 @@ async function gsPDF(g){
   await gsPdfLib;
   const set = gsSet(g.setId) || {}, p = idx.p[g.personId], doc = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a5'});
   const rot = [200, 16, 46], W = 210, H = 148;
-  try { gsLogo ||= await fetch('logo.png').then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); })); doc.addImage(gsLogo, 'PNG', 16, 13, 20, 24); } catch(e){ gsLogo = null; }
-  doc.setDrawColor(...rot); doc.setLineWidth(0.8); doc.roundedRect(8, 8, W - 16, H - 16, 4, 4);
-  doc.setTextColor(...rot); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(D.verein.name || 'FC Frauenfeld', 40, 20);
-  doc.setTextColor(17); doc.setFontSize(20); const betragTxt = `CHF ${chf(g.betrag)}`, betragW = doc.getTextWidth(betragTxt); doc.text(betragTxt, W - 16, 29, {align: 'right'});
-  let fs = 18; doc.setFontSize(fs); while (fs > 11 && doc.getTextWidth(gsTitel(g)) > W - 16 - betragW - 6 - 40) doc.setFontSize(--fs);   // Titel darf den Betrag nicht überlappen
-  doc.text(gsTitel(g), 40, 29);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90); doc.text(gsUntertitel(g, set), 40, 36);
-  try { await gsQR(gsLink(g.code)); const q = window.qrcode(0, 'M'); q.addData(gsLink(g.code)); q.make(); const n = q.getModuleCount(), z = 46 / n; doc.setFillColor(0, 0, 0);
-    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) doc.rect(16 + k * z, 42 + r * z, z + 0.02, z + 0.02, 'F'); } catch(e){ doc.setFontSize(8); doc.text('QR nicht verfügbar', 20, 64); }
+  // Kopf wie die anderen Belege: hellgraues Band, Logo, «GUTSCHEIN» dünn kursiv, Titel rot fett kursiv, Betrag in rotem Feld
+  doc.setFillColor(246, 246, 246); doc.rect(0, 0, W, 40, 'F');
+  try { gsLogo ||= await fetch('logo.png').then(r => r.ok ? r.blob() : Promise.reject()).then(b => new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); })); doc.addImage(gsLogo, 'PNG', 14, 8, 19, 23); } catch(e){ gsLogo = null; }
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(20); const betragTxt = `CHF ${chf(g.betrag)}`, betragW = doc.getTextWidth(betragTxt) + 10;
+  doc.setFillColor(208, 49, 45); doc.rect(W - 14 - betragW, 11, betragW, 15, 'F'); doc.setTextColor(255); doc.setFont('helvetica', 'bolditalic'); doc.text(betragTxt, W - 14 - betragW / 2, 21.2, {align: 'center'});
+  doc.setFont('helvetica', 'oblique'); doc.setFontSize(12); doc.setTextColor(34); doc.setCharSpace(0.6); doc.text('GUTSCHEIN', 38, 15); doc.setCharSpace(0);
+  doc.setFont('helvetica', 'bolditalic'); doc.setTextColor(208, 49, 45); const tt = String(gsTitel(g)).toUpperCase();
+  let fs = 18; doc.setFontSize(fs); while (fs > 11 && doc.getTextWidth(tt) > W - 14 - betragW - 6 - 40) doc.setFontSize(--fs);   // Titel darf den Betrag nicht überlappen
+  doc.text(tt, 40, 24);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(80); doc.text(gsUntertitel(g, set), 40, 31);
+  try { await gsQR(gsLink(g.code)); const q = window.qrcode(0, 'M'); q.addData(gsLink(g.code)); q.make(); const n = q.getModuleCount(), z = 44 / n; doc.setFillColor(0, 0, 0);
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) doc.rect(16 + k * z, 46 + r * z, z + 0.02, z + 0.02, 'F'); } catch(e){ doc.setFontSize(8); doc.text('QR nicht verfügbar', 20, 66); }
   const zeilen = [['Für', pname(p)], ['Team', tname(g.teamId)], ['Inhalt', set.inhalt || ''], ['Gültig bis', gsDatum(g.gueltigBis)]].filter(z => z[1]);
-  let y = 50; doc.setFontSize(10.5);
+  let y = 53; doc.setFontSize(10.5);
   zeilen.forEach(([l, v]) => { doc.setTextColor(110); doc.text(l, 70, y); doc.setTextColor(17); const t = doc.splitTextToSize(String(v), W - 16 - 96); doc.setFont('helvetica', l === 'Für' ? 'bold' : 'normal'); doc.text(t, 96, y); doc.setFont('helvetica', 'normal'); y += 6.5 * t.length; });
   if (set.link) { doc.setTextColor(110); doc.text('Shop', 70, y); doc.setTextColor(0, 87, 184); doc.textWithLink(`Zum Set im Shop (${gsHost(set.link)})`, 96, y, {url: gsUrl(set.link)}); const tw = doc.getTextWidth(`Zum Set im Shop (${gsHost(set.link)})`); doc.setDrawColor(0, 87, 184); doc.setLineWidth(0.2); doc.line(96, y + 0.8, 96 + tw, y + 0.8); }
-  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Code', 16, 98);
-  doc.setFont('courier', 'bold'); doc.setFontSize(18); doc.setTextColor(17); doc.text(g.code, 16, 106);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90);
-  doc.text(doc.splitTextToSize('Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.', W - 32), 16, 116);
-  doc.setTextColor(0, 87, 184); doc.textWithLink('Gutschein online prüfen (für den Shop)', 16, 126, {url: gsLink(g.code)});
+  doc.setFontSize(8.5); doc.setTextColor(110); doc.text('Code', 16, 100);
+  doc.setFont('courier', 'bold'); doc.setFontSize(18); doc.setTextColor(17); doc.text(g.code, 16, 108);
+  doc.setFillColor(243, 201, 204); doc.rect(14, 113, W - 28, 13, 'F');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(40);
+  doc.text(doc.splitTextToSize('Nur einmal einlösbar, höchstens bis zum Betrag oben. Grössen wählst du im Shop. Der Shop scannt den QR-Code, prüft den Gutschein und markiert ihn als bezogen. Rechnung an den Verein.', W - 34), 17, 118);
+  doc.setTextColor(142, 30, 27); doc.textWithLink('Gutschein online prüfen (für den Shop)', 16, 134, {url: gsLink(g.code)});
   return doc.output('blob');
 }
 async function gsPdfVorschau(g){
@@ -5308,7 +5316,7 @@ function pbPdf(){
         l.map(({r, v}, i) => { let k = 0; while (r.p && i - k > 0 && l[i - k - 1].r.p === r.p) k++; const wd = k > 0; return `<tr${wd ? ' class="zwd"' : ''}><td>${wd ? `<span class="muted" style="padding-left:14px">↳ ${k + 1}. Funktion</span>` : esc(v.person)}</td><td>${esc(v.fkt)}</td><td>${kurzArt[art(r.z)] || ''}</td><td class="n">${v.ansatz == null ? '' : chf(v.ansatz)}${v.m ? ' m' : ''}</td><td class="n">${v.menge == null ? 'Pauschale' : v.menge + (art(r.z) === 'einheiten' ? ' Einh.' : ' Eins.')}</td>${zahlen(v)}</tr>`; }).join('') +
         zeile(`Total ${esc(tname(tid))} (${l.length})`, t, 'sum');
     }
-    return {g, html: `<div class="printlist pbpdf"><h2>${titel}</h2>${unterTitel ? `<h3 class="sch">${unterTitel}</h3>` : ''}<div class="stand">${stand} · ${liste.length} Zuordnungen</div>
+    return {g, html: `<div class="printlist pbpdf fcfdoc dliste">${docKopf('Budget', `Personen ${esc(stSaisonKurz(s))}`, `${unterTitel ? `<span class="dlab">${unterTitel}</span> · ` : ''}${stand} · ${liste.length} Zuordnungen`, '')}
       <table>${kopf}<tbody>${tb}${zeile(`${totalText} (${liste.length} Zuordnungen)`, g, 'gt')}</tbody></table>${fuss}</div>`};
   };
   // Mehrere Sportchefs betroffen? Dann pro Sportchef ein Abschnitt, jeder auf neuer Seite, am Schluss eine Übersicht
@@ -5318,7 +5326,7 @@ function pbPdf(){
   if (scs.length > 1) {
     const teile = scs.map(sc => ({sc, ...abschnitt(sortiert.filter(r => scVon(r) === sc), sc ? `Sportchef: ${esc(pname(idx.p[sc]))}` : 'Ohne Zuständigkeit', sc ? `Total ${esc(pname(idx.p[sc]))}` : 'Total ohne Zuständigkeit')}));
     const gt = teile.reduce((x, t) => add(x, t.g), leer());
-    html = teile.map(t => t.html).join('') + `<div class="printlist pbpdf"><h2>${titel}</h2><h3 class="sch">Übersicht pro Sportchef</h3><div class="stand">${stand} · ${rows.length} Zuordnungen</div>
+    html = teile.map(t => t.html).join('') + `<div class="printlist pbpdf fcfdoc dliste">${docKopf('Budget', `Personen ${esc(stSaisonKurz(s))}`, `<span class="dlab">Übersicht pro Sportchef</span> · ${stand} · ${rows.length} Zuordnungen`, '')}
       <table>${kopf.replace('<th>Person</th><th>Funktion</th><th>Abrechnung</th><th class="n">Ansatz</th><th class="n">Menge Jahr</th>', '<th colspan="5">Sportchef</th>')}<tbody>${teile.map(t => zeile(`${t.sc ? esc(pname(idx.p[t.sc])) : 'Ohne Zuständigkeit'} (${sortiert.filter(r => scVon(r) === t.sc).length})`, t.g, '')).join('')}${zeile(`Gesamttotal (${rows.length} Zuordnungen)`, gt, 'gt')}</tbody></table>${fuss}</div>`;
   } else html = abschnitt(sortiert, scs[0] ? `Sportchef: ${esc(pname(idx.p[scs[0]]))}` : '', 'Gesamttotal').html;
   pdfZeigen(html, `Budget_Personen_${s.name}${scAktiv() && scAktiv() !== '-' ? '_' + pname(idx.p[scAktiv()]) : ''}${ui.q.pbTeam ? '_' + tname(ui.q.pbTeam) : ''}`, true);
@@ -5361,9 +5369,9 @@ async function entVorstandPdf(){
       + `<tr class="vtot"><td colspan="2">Total ${l.length} ${l.length === 1 ? 'Person' : 'Personen'}</td><td class="n">${su('bruttoVoll')}</td><td class="n vgz">${su('gutschein')}</td><td class="n">${su('brutto')}</td></tr></tbody></table>`
       + `<div class="vgsinfo">Diese Personen beziehen freiwillig einen Teil ihrer Entschädigung als Gutschein für Arbeitsmittel (nur im Shop, kein Bargeld). Die Auszahlung sinkt um diesen Betrag. In den Listen pro Sportchef bleibt «CHF» die ganze Entschädigung, der Gutschein steht nur hier. Der Gutschein geht bei der Auszahlung per Mail raus. Die steuerliche Behandlung ist mit der Steuerverwaltung zu klären.</div>`; })() : '';
   const vzR = rows.filter(r => vzText(r.e)).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
-  const vzListe = vzR.length ? `<h3>Verzicht und nicht ausgeübt</h3><table class="vov vgs"><thead><tr><th>Person</th><th>Funktion · Team</th><th>Sportchef</th><th class="n">CHF 0 statt</th><th>Kommentar</th></tr></thead><tbody>`
-    + vzR.map(r => `<tr><td><b>${esc(pname(r.p))}</b></td><td>${esc(r.z.rolle || fname(r.z.funktionId))} · ${esc(tname(r.z.teamId))}</td><td>${esc(scName(scVon(r)))}</td><td class="n vgz"><b>${chf0(istVoll(s, r.z, hj))}</b></td><td><b>${vzName(r.e)}:</b> ${esc(vzText(r.e))}</td></tr>`).join('')
-    + `<tr class="vtot"><td colspan="3">Total ${vzR.length} ${vzR.length === 1 ? 'Funktion' : 'Funktionen'}</td><td class="n vgz">${chf0(vzR.reduce((a, r) => a + istVoll(s, r.z, hj), 0))}</td><td></td></tr></tbody></table>`
+  const vzListe = vzR.length ? `<h3>Verzicht und nicht ausgeübt</h3><table class="vov vgs"><colgroup><col style="width:34%"><col style="width:15%"><col style="width:10%"><col></colgroup><thead><tr><th>Person · Funktion · Team</th><th>Sportchef</th><th class="n">CHF 0 statt</th><th>Kommentar</th></tr></thead><tbody>`
+    + vzR.map(r => `<tr><td><div class="vnw"><b>${esc(pname(r.p))}</b></div><div class="vnw vsm">${esc(r.z.rolle || fname(r.z.funktionId))} · ${esc(tname(r.z.teamId))}</div></td><td class="vnw">${esc(scName(scVon(r)))}</td><td class="n vgz"><b>${chf0(istVoll(s, r.z, hj))}</b></td><td style="white-space:normal;word-break:break-word"><b>${vzName(r.e)}:</b> ${esc(vzText(r.e))}</td></tr>`).join('')
+    + `<tr class="vtot"><td colspan="2">Total ${vzR.length} ${vzR.length === 1 ? 'Funktion' : 'Funktionen'}</td><td class="n vgz">${chf0(vzR.reduce((a, r) => a + istVoll(s, r.z, hj), 0))}</td><td></td></tr></tbody></table>`
     + `<div class="vgsinfo">«Verzicht»: Die Person hat die Funktion ausgeübt und verzichtet freiwillig. «Nicht ausgeübt»: Die Person hat die Funktion nicht ausgeübt, es besteht kein Anspruch. In den Listen pro Sportchef steht dort CHF 0, der Kommentar steht bei der Berechnung und im Beleg.</div>` : '';
   // Vergleich mit der gleichen Periode im Vorjahr (Beträge aus abrechnung(), auch Nachtrag-Belege), Sportchef nach heutiger Zuständigkeit
   const vRef = vglRef(s, hj, 'vorjahr'), vD = vRef ? vglDaten(vRef) : null, vK = vRef ? vglKurz(vRef) : '';
@@ -5379,9 +5387,9 @@ async function entVorstandPdf(){
     return `<tr><td><b>${esc(scName(sc))}</b></td><td class="n">${nP(l) || ''}</td><td class="n">${l.length || ''}</td><td class="n">${nOffen(l) || ''}</td><td class="n">${pOffTxt(l)}</td><td class="n"><b>${chf0(sum(l))}</b></td>${vZellen(sum(l), vSc(sc))}<td class="vok">${kb} ja &nbsp;${kb} Frage</td></tr>`; }).join('');
   const vTh = vD ? `<th class="n vv">${esc(vK)}</th><th class="n">Diff.</th><th class="n">%</th>` : '';
   const seite1 = `<div class="printlist vspdf">${kopf(`<span class="vlab">Freigabe Vorstand</span> · Stand FCF Staff ${esc(stand)} · gruppiert nach Sportchef${ft ? ' · Team ' + esc(tname(ft)) : ''}`, `<div class="vqr"><div>Liste in der App öffnen</div>${qrImg('*', 16)}</div>`)}
-    <h3>Übersicht</h3><table class="vov"><thead><tr><th>Sportchef</th><th class="n">Personen</th><th class="n">Funktionen</th><th class="n">offen</th><th class="n">Pauschalen offen</th><th class="n">CHF</th>${vTh}<th>Freigegeben</th></tr></thead>
+    <h3>Übersicht</h3><table class="vov"><colgroup><col style="width:${vD ? 17 : 24}%"><col><col><col><col style="width:${vD ? 13 : 16}%"><col>${vD ? '<col><col><col style="width:7%">' : ''}<col style="width:${vD ? 14 : 16}%"></colgroup><thead><tr><th>Sportchef</th><th class="n">Personen</th><th class="n">Funktionen</th><th class="n">offen</th><th class="n">Pauschalen<br>offen</th><th class="n">CHF</th>${vTh}<th>Freigegeben</th></tr></thead>
     <tbody>${ov}<tr class="vtot"><td>Total</td><td class="n">${nP(rows)}</td><td class="n">${rows.length}</td><td class="n">${nOffen(rows) || ''}</td><td class="n">${pOffTxt(rows)}</td><td class="n">${chf0(sum(rows))}</td>${vZellen(sum(rows), vAlle)}<td></td></tr></tbody></table>${gsListe}${vzListe}
-    <div class="vinfo"><b>So lesen</b><br>Pro Sportchef folgt eine eigene Liste, darin nach Team, eine Zeile pro Funktion. «CHF» ist der Betrag, der heute in der App steht, «Budget» das Budget für dieses Halbjahr. Weicht «CHF» vom Budget ab, steht der Unterschied klein davor (rot = über Budget, grün = darunter). Ist eine Funktion noch nicht bestätigt, steht der Stand rot bei der Berechnung. «Pauschalen offen» ist das Halbjahresbudget der Pauschalen, die noch niemand bestätigt hat (in Klammern die Anzahl); sie sind in «CHF» noch nicht enthalten.${vD ? ` «${esc(vK)}» ist die Entschädigung der gleichen Periode im Vorjahr (${esc(vglLang(vRef))}), nach heutiger Zuständigkeit der Sportchefs zugeteilt; «Diff.» und «%» vergleichen «CHF» damit (orange = mehr, grün = weniger). Solange Einsätze noch offen sind, ist «CHF» noch nicht vollständig. Am Ende folgen Vergleiche pro Team und pro Person.` : ''}<br><br><b>In der Sitzung</b><br>Pro Zeile «ok» oder «Frage» ankreuzen, Rückfragen ins Notizfeld am Ende jedes Bereichs. Die Sportchefs geben danach in der App frei, was «ok» ist. Erst dann geht der Zahlungslauf an die Geschäftsstelle. Der QR-Code öffnet die Liste in der App.</div>
+    <div class="vinfo"><b>So lesen</b><br>Pro Sportchef folgt eine eigene Liste, darin nach Team, eine Zeile pro Funktion. «CHF» ist der Betrag, der heute in der App steht, «Budget» das Budget für dieses Halbjahr. Weicht «CHF» vom Budget ab, steht der Unterschied in der Spalte «± Budget» (rot = über Budget, grün = darunter). Unter dem Namen stehen Funktion und Berechnung; ist eine Funktion noch nicht bestätigt, steht dort der Stand in Rot. «Pauschalen offen» ist das Halbjahresbudget der Pauschalen, die noch niemand bestätigt hat (in Klammern die Anzahl); sie sind in «CHF» noch nicht enthalten.${vD ? ` «${esc(vK)}» ist die Entschädigung der gleichen Periode im Vorjahr (${esc(vglLang(vRef))}), nach heutiger Zuständigkeit der Sportchefs zugeteilt; «± Vorjahr» und «%» vergleichen «CHF» damit (orange = mehr, grün = weniger). Solange Einsätze noch offen sind, ist «CHF» noch nicht vollständig. Am Ende folgen Vergleiche pro Team und pro Person.` : ''}<br><br><b>In der Sitzung</b><br>Pro Zeile «ok» oder «Frage» ankreuzen, Rückfragen ins Notizfeld am Ende jedes Bereichs. Die Sportchefs geben danach in der App frei, was «ok» ist. Erst dann geht der Zahlungslauf an die Geschäftsstelle. Der QR-Code öffnet die Liste in der App.</div>
     <div class="vsig"><div>Ort, Datum</div><div>Präsident/in</div><div>Finanzen</div></div></div>`;
   // Berechnung kurz, damit jede Funktion auf eine Zeile passt; Bemerkungen als Fussnote unter der Tabelle
   const berK = r => { const e = r.e, a = art(r.z); let t;
@@ -5393,21 +5401,22 @@ async function entVorstandPdf(){
     if (num(e.korrektur)) t += ' + Korr.';
     if (r.st === 'fehlt') return `<span class="vrot">${a === 'pauschal' ? 'Pauschale offen' : 'Einsätze fehlen'}</span>`;
     return esc(t) + (r.st === 'erfasst' ? ' · <span class="vd0">erfasst</span>' : ''); };
-  const nCol = vD ? 8 : 5;
+  const vBd = d => d ? `<span class="${d > 0 ? 'vdp' : 'vdm'}">${d > 0 ? '+' : '−'}${chf0(Math.abs(d))}</span>` : '';
   const teile = scs.map(sc => { const l = rows.filter(r => scVon(r) === sc), tids = [...new Set(l.map(r => r.z.teamId))].sort((a, b) => num(idx.t[a]?.pos) - num(idx.t[b]?.pos));
     const nurVor = vTeams.filter(tid => scT(tid) === sc && !tids.includes(tid)).sort((a, b) => num(idx.t[a]?.pos) - num(idx.t[b]?.pos)), fn = [];
     const body = tids.map(tid => { const tl = l.filter(r => r.z.teamId === tid).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de') || String(a.z.rolle || fname(a.z.funktionId)).localeCompare(String(b.z.rolle || fname(b.z.funktionId)), 'de'));
-      return `<tr class="kopf"><td colspan="2">${esc(tname(tid))} <span>· ${tl.length}</span></td><td class="n">${chf0(bSum(tl))}</td><td class="n">${chf0(sum(tl))}</td>${vZellen(sum(tl), vTeam(tid))}<td></td></tr>` + tl.map((r, i) => {
+      const dT = tl.some(dOk) ? Math.round(dSum(tl)) : 0;
+      return `<tr class="kopf"><td>${esc(tname(tid))} <span>· ${tl.length}</span></td><td class="n">${chf0(bSum(tl))}</td><td class="n vbdc">${vBd(dT)}</td><td class="n">${chf0(sum(tl))}</td>${vZellen(sum(tl), vTeam(tid))}<td></td></tr>` + tl.map((r, i) => {
         const bem = String(r.e.bemerkung || '').trim(), notiz = [bem && bem !== 'NDS-Import' ? bem : '', vzText(r.e) ? `${vzName(r.e)}: ${vzText(r.e)}` : ''].filter(Boolean).join(' · ');
         const fnr = notiz ? fn.push(`${pname(r.p)} (${r.z.rolle || fname(r.z.funktionId)}): ${notiz}`) : 0, d = dOk(r) ? Math.round(r.v - budHJ(r.z)) : 0;
-        return `<tr><td class="vnw"><b>${esc(pname(r.p))}</b> <span class="vmu">· ${esc(r.z.rolle || fname(r.z.funktionId))}</span>${fnr ? `<sup class="vfn">${fnr}</sup>` : ''}</td><td class="vnw vmu">${berK(r)}</td>`
-          + `<td class="n">${chf0(budHJ(r.z))}</td><td class="n">${d ? `<span class="vbd ${d > 0 ? 'vdp' : 'vdm'}">${d > 0 ? '+' : '−'}${chf0(Math.abs(d))}</span> ` : ''}<b>${chf0(r.v)}</b></td>${!vD ? '' : i && tl[i - 1].z.personId === r.z.personId ? '<td class="vv" colspan="3"></td>' : (() => { const pl = tl.filter(x => x.z.personId === r.z.personId), j = sum(pl), v = vD.pt.get(r.z.personId + '@' + tid) || 0; return v || j ? vZellen(j, v) : '<td class="vv" colspan="3"></td>'; })()}<td class="vok">${kb} ok &nbsp;${kb} Frage</td></tr>`; }).join(''); }).join('')
-      + nurVor.map(tid => `<tr class="kopf"><td colspan="2">${esc(tname(tid))} <span>· nur ${esc(vK)}, jetzt keine Einträge</span></td><td class="n"></td><td class="n">0</td>${vZellen(0, vTeam(tid))}<td></td></tr>`).join('');
+        return `<tr><td><div class="vnw"><b>${esc(pname(r.p))}</b>${fnr ? `<sup class="vfn">${fnr}</sup>` : ''}</div><div class="vnw vsm">${esc(r.z.rolle || fname(r.z.funktionId))}${berK(r) ? ` · ${berK(r)}` : ''}</div></td>`
+          + `<td class="n">${chf0(budHJ(r.z))}</td><td class="n vbdc">${vBd(d)}</td><td class="n"><b>${chf0(r.v)}</b></td>${!vD ? '' : i && tl[i - 1].z.personId === r.z.personId ? '<td class="vv" colspan="3"></td>' : (() => { const pl = tl.filter(x => x.z.personId === r.z.personId), j = sum(pl), v = vD.pt.get(r.z.personId + '@' + tid) || 0; return v || j ? vZellen(j, v) : '<td class="vv" colspan="3"></td>'; })()}<td class="vok">${kb}&nbsp;&nbsp;&nbsp;${kb}</td></tr>`; }).join(''); }).join('')
+      + nurVor.map(tid => `<tr class="kopf"><td>${esc(tname(tid))} <span>· nur ${esc(vK)}, jetzt keine Einträge</span></td><td class="n"></td><td class="n"></td><td class="n">0</td>${vZellen(0, vTeam(tid))}<td></td></tr>`).join('');
     const offen = nOffen(l), vL = vSc(sc), dL = l.some(dOk) ? Math.round(dSum(l)) : 0;
     return `<div class="printlist vspdf">${kopf(`<span class="vlab">Sportchef</span> <b>${esc(scName(sc))}</b> · ${nP(l)} Personen · ${l.length} Funktionen · Total CHF ${chf0(sum(l))}${offen ? ` · <span class="vrot">${offen} noch offen</span>` : ''}`, `<div class="vqr"><div>In der App öffnen<br><span>Filter ${esc(scName(sc))}</span></div>${qrImg(sc, 14)}</div>`)}
-      <table class="vl"><colgroup><col style="width:${vD ? 31 : 40}%"><col style="width:${vD ? 15 : 20}%"><col><col>${vD ? '<col><col><col>' : ''}<col style="width:${vD ? 13 : 15}%"></colgroup>
-      <thead><tr><th>Person · Funktion</th><th>Berechnung</th><th class="n">Budget</th><th class="n">CHF</th>${vD ? `<th class="n vv">${esc(vK)}</th><th class="n">Diff.</th><th class="n">%</th>` : ''}<th>Vorstand</th></tr></thead>
-      <tbody>${body}<tr class="vtot"><td colspan="2">Total ${esc(scName(sc))}</td><td class="n">${chf0(bSum(l))}</td><td class="n">${dL ? `<span class="vbd ${dL > 0 ? 'vdp' : 'vdm'}">${dL > 0 ? '+' : '−'}${chf0(Math.abs(dL))}</span> ` : ''}${chf0(sum(l))}</td>${vZellen(sum(l), vL)}<td></td></tr></tbody></table>
+      <table class="vl vteam"><colgroup><col style="width:${vD ? 29 : 44}%"><col><col><col>${vD ? '<col><col><col style="width:8%">' : ''}<col style="width:${vD ? 10 : 14}%"></colgroup>
+      <thead><tr><th>Person · Funktion · Berechnung</th><th class="n">Budget</th><th class="n">± Budget</th><th class="n">CHF</th>${vD ? `<th class="n vv">${esc(vK)}</th><th class="n">± Vorjahr</th><th class="n">%</th>` : ''}<th class="vokh">Vorstand<br>ok&nbsp;&nbsp;Frage</th></tr></thead>
+      <tbody>${body}<tr class="vtot"><td>Total ${esc(scName(sc))}</td><td class="n">${chf0(bSum(l))}</td><td class="n vbdc">${vBd(dL)}</td><td class="n">${chf0(sum(l))}</td>${vZellen(sum(l), vL)}<td></td></tr></tbody></table>
       ${fn.length ? `<div class="vfnl pdfstelle">${fn.map((t, i) => `<div><sup>${i + 1}</sup> ${esc(t)}</div>`).join('')}</div>` : ''}
       <div class="vnotiz pdfstelle"><span>Notizen / Rückfragen</span></div>
       <div class="vbereich pdfstelle"><div>Bereich ${esc(scName(sc))} freigegeben: ${kb} ja &nbsp; ${kb} mit Änderungen &nbsp; ${kb} zurück an Sportchef</div><div>Visum: ____________</div></div></div>`; });
@@ -7238,18 +7247,16 @@ function anmQR(){
   };
 }
 function anmAushangHTML(qr, tid, link){
-  const v = D.verein.name || 'FC Frauenfeld';
-  return `<div style="width:210mm;height:296mm;box-sizing:border-box;padding:22mm 20mm;font-family:Arial,sans-serif;color:#111;text-align:center;display:flex;flex-direction:column;align-items:center">
-    <img src="logo.png" style="height:34mm;width:auto" alt="">
-    <div style="font-size:15pt;color:#c8102e;font-weight:700;margin-top:6mm;letter-spacing:.5px">${esc(v.toUpperCase())}</div>
-    <div style="font-size:38pt;font-weight:800;margin-top:4mm;line-height:1.1">Jetzt anmelden</div>
-    <div style="font-size:16pt;margin-top:3mm;color:#333">${tid ? `für <b>${esc(tname(tid))}</b>` : 'als Spieler/in, Trainer/in oder Funktionär/in'}</div>
-    <img src="${qr}" style="width:95mm;height:95mm;margin-top:10mm;image-rendering:pixelated" alt="">
-    <div style="font-size:13pt;margin-top:8mm;text-align:left;line-height:1.7">
-      <div><b style="color:#c8102e">1</b>&nbsp; QR-Code mit der Handy-Kamera scannen</div>
-      <div><b style="color:#c8102e">2</b>&nbsp; Formular ausfüllen (Eltern für ihr Kind)</div>
-      <div><b style="color:#c8102e">3</b>&nbsp; Ausweis und Foto direkt mit dem Handy fotografieren</div></div>
-    <div style="margin-top:auto;font-size:9pt;color:#666;word-break:break-all">${esc(link)}</div></div>`;
+  // Aushang A4: gross lesbar aus 2–3 m, QR zentral, Schritte darunter
+  const schritt = (n, x) => `<div style="display:flex;gap:5mm;align-items:baseline;margin:3.5mm 0"><span class="dlab" style="font-size:30pt;line-height:1;width:12mm">${n}</span><span>${x}</span></div>`;
+  return `<div class="fcfdoc" style="width:210mm;height:296mm;box-sizing:border-box;padding:0 18mm 12mm;color:#111;display:flex;flex-direction:column;font-family:Roboto,Arial,sans-serif">
+    <div class="dkopf" style="margin:0 -18mm;padding:12mm 18mm 10mm"><img class="dlogo" src="logo.png" alt="" style="height:34mm"><div class="dt"><h1 style="font-size:inherit"><span class="dd" style="font-size:30pt">Jetzt</span><span class="df" style="font-size:52pt">anmelden</span></h1>
+      <div class="dsub" style="font-size:15pt;margin-top:3mm">${tid ? `<span class="dlab" style="font-size:16pt">${esc(tname(tid))}</span>` : '<span class="dlab" style="font-size:16pt">Spieler/in, Trainer/in, Funktionär/in</span>'}<br>Neu beim FC Frauenfeld? Hier geht es zur Anmeldung.</div></div></div>
+    <div style="text-align:center;margin-top:12mm"><img src="${qr}" style="width:105mm;height:105mm;image-rendering:pixelated" alt=""></div>
+    <div style="margin:8mm auto 0;font-size:17pt;line-height:1.35">
+      ${schritt(1, 'QR-Code mit der Handy-Kamera scannen')}${schritt(2, 'Formular ausfüllen (Eltern für ihr Kind)')}${schritt(3, 'Ausweis und Foto mit dem Handy fotografieren')}</div>
+    <div class="dbox" style="margin-top:auto;font-size:13pt;padding:4mm 6mm"><b>Fragen?</b> Das Trainerteam oder die Geschäftsstelle hilft gerne weiter.</div>
+    <div style="margin-top:3mm;font-size:8.5pt;color:#777;word-break:break-all">${esc(link)}</div></div>`;
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-anm]'); if (!el || el.closest('dialog')) return;
@@ -8820,6 +8827,10 @@ async function ndsXlsx(files){
 
 /* ---------- Beleg ---------- */
 /* Hinweis «Fehler melden» auf dem Beleg und in der Beleg-Mail: Sportchef der Teams auf dem Beleg und die Geschäftsstelle, je als mailto mit Beleg-Nr. im Betreff. */
+/* Kopf für Belege und Listen: d = dünne Zeile, f = rote Zeile, sub = Zeile darunter (HTML), meta = rechts (HTML) */
+const docKopf = (d, f, sub, meta) => `<div class="dkopf"><img class="dlogo" src="logo.png" alt=""><div class="dt"><h1><span class="dd">${d}</span><span class="df">${f}</span></h1><div class="dsub">${sub}</div></div>${meta ? `<div class="meta">${meta}</div>` : ''}</div>`;
+const hjKurz = (s, hj) => `${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ${stSaisonKurz(s)}`;
+const vereinZeile = () => { const v = D.verein; return esc([v.name, v.adresse, `${v.plz || ''} ${v.ort || ''}`.trim(), v.email].filter(Boolean).join(' · ')); };
 function belegFehlerAn(s, a, p, nr, hj){
   const zu = zustaendig(), v = D.verein;
   const kt = Object.fromEntries((src?.scKontakt || []).map(k => [k.personId, k]));   // Trainer sehen die Mail des Sportchefs nur über sportchef_kontakt()
@@ -8839,12 +8850,9 @@ function belegHTML(s, pid, hj){
   const nr = `${s.id}-${hj}-${pid}`;
   const nix = !(a.netto > 0) && (a.gutschein > 0 || a.verzicht > 0 || a.nichtAus > 0), g = a.gutschein > 0 ? lgGutschein(s, pid, hj) : null;   // nichts zu überweisen
   const datum = b.datum ? new Date(b.datum).toLocaleDateString('de-CH') : new Date().toLocaleDateString('de-CH');
-  return `<div class="beleg">
-    <div class="bh"><div class="clubw"><img class="blogo" src="logo.png" alt=""><div class="club">${esc(v.name)}<small>${esc([v.adresse, `${v.plz} ${v.ort}`.trim(), v.email].filter(Boolean).join(' · '))}</small></div></div>
-      <div class="meta">Beleg-Nr. <b>${esc(nr)}</b><br>Datum: ${esc(datum)}<br>${nix ? 'keine Auszahlung' : b.status === 'ausbezahlt' ? '<b>ausbezahlt</b>' : 'zur Auszahlung'}</div></div>
+  return `<div class="beleg fcfdoc">
+    ${docKopf('Abrechnung', 'Entschädigung', `<span class="dlab">${esc(hjKurz(s, hj))}</span> · ${esc(HJ[hj])}<br><span style="font-size:8pt;color:#666">${vereinZeile()}</span>`, `Beleg-Nr. <b>${esc(nr)}</b><br>Datum ${esc(datum)}<br>${nix ? 'keine Auszahlung' : b.status === 'ausbezahlt' ? '<b>ausbezahlt</b>' : 'zur Auszahlung'}`)}
     <div class="addr">${esc(p.anrede || '')}<br><b>${esc(pname(p))}</b><br>${esc(p.adresse || '')}<br>${esc(`${p.plz || ''} ${p.ort || ''}`.trim())}</div>
-    <h2>Abrechnung Entschädigung ${esc(HJ[hj])}</h2>
-    <div class="sub">${esc(s.name)}</div>
     <table><thead><tr><th>Funktion</th><th>Team</th><th>Berechnung</th><th style="text-align:right">Betrag CHF</th></tr></thead><tbody>
       ${a.pos.map(x => `<tr><td>${esc(x.z.rolle || fname(x.z.funktionId))}</td><td>${esc(tname(x.z.teamId))}</td><td>${esc(x.detail)}</td><td style="text-align:right">${chf(x.betrag)}</td></tr>`).join('')}
     </tbody></table>
@@ -8885,6 +8893,7 @@ function pdfSchriftAngleichen(doc){
   plan.forEach((plus, el) => { el.style.letterSpacing = Math.max(0.03, plus + 0.03) + 'px'; });
 }
 async function pdfAusHTML(html, quer = false){
+  if (/fcfdoc|vspdf/.test(html)) await vsSchrift();
   const PW = quer ? 297 : 210, PH = quer ? 210 : 297;
   pdfLibs ||= Promise.all([gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf), gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas)]).catch(e => { pdfLibs = null; throw e; });
   await pdfLibs;
@@ -8929,6 +8938,7 @@ function printHTML(html, quer = false){
   setTimeout(() => window.print(), 50);
 }
 function showBeleg(pid, sid, hj){
+  vsSchrift();
   const s = D.saisons.find(x => x.id === sid) || S(); hj = hj || ui.hj;
   dialog('Beleg', `<div style="background:#ddd;padding:10px;overflow:auto"><div style="transform:scale(.8);transform-origin:top left;width:125%">${belegHTML(s, pid, hj)}</div></div>`,
     `<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="pdf">📄 PDF</button>`,
@@ -9144,7 +9154,7 @@ document.addEventListener('click', e => {
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
     beleg: () => { if (el.closest('dialog')) { $('#dlg').close('cancel'); } setTimeout(() => showBeleg(id, el.dataset.s, el.dataset.hj), 0); },
     printAlle: () => { const s = S(); const l = azSel(s).size ? azExport(s, ui.hj) : azListe(s, ui.hj); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
-    printListe: () => { const s = S(), ft = ui.q.azTeam || ''; const l = azExport(s, ui.hj); pdfZeigen(`<div class="printlist"><h2>${esc(D.verein.name)} – Auszahlungsliste ${esc(HJ[ui.hj])} – ${esc(s.name)}${ft ? ' – ' + esc(tname(ft)) : ''}</h2><table><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td>${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td>${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>${a.vzPos?.length ? `<tr><td></td><td colspan="6" style="font-size:8.5pt;color:#555">${a.verzicht ? `Verzicht CHF ${chf(a.verzicht)}` : ''}${a.verzicht && a.nichtAus ? ', ' : ''}${a.nichtAus ? `nicht ausgeübt CHF ${chf(a.nichtAus)}` : ''}: ${esc(a.vzPos.map(x => `${x.z.rolle || fname(x.z.funktionId)}${x.vzArt === 'nicht' ? ' (nicht ausgeübt)' : ''} – «${x.verzicht}»`).join('; '))}</td></tr>` : ''}`).join('')}<tr><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}${ft ? ' ' + tname(ft) : ''}`); },
+    printListe: () => { const s = S(), ft = ui.q.azTeam || ''; const l = azExport(s, ui.hj); pdfZeigen(`<div class="printlist fcfdoc dliste">${docKopf('Auszahlungsliste', esc(hjKurz(s, ui.hj)), `<span class="dlab">Zahlungslauf</span> · Stand ${esc(new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))} · ${l.length} ${l.length === 1 ? 'Person' : 'Personen'}${ft ? ' · ' + esc(tname(ft)) : ''}`, '')}<table style="table-layout:fixed"><colgroup><col style="width:19%"><col style="width:21%"><col style="width:26%"><col style="width:9%"><col style="width:7%"><col style="width:9%"><col></colgroup><thead><tr><th>Beleg</th><th>Person</th><th>IBAN</th><th style="text-align:right">Brutto</th><th style="text-align:right">AHV</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>${l.map(({p, a}) => `<tr><td style="font-size:7pt;color:#666">${s.id}-${ui.hj}-${p.id}</td><td>${esc(pname(p))}</td><td style="font-size:8pt">${esc(p.iban)}</td><td style="text-align:right">${chf(a.brutto)}</td><td style="text-align:right">${chf(a.ahv)}</td><td style="text-align:right">${chf(a.netto)}</td><td>${s.belege[ui.hj]?.[p.id]?.status || 'offen'}</td></tr>${a.vzPos?.length ? `<tr><td></td><td colspan="6" style="font-size:8pt;color:#555;white-space:normal">${a.verzicht ? `Verzicht CHF ${chf(a.verzicht)}` : ''}${a.verzicht && a.nichtAus ? ', ' : ''}${a.nichtAus ? `nicht ausgeübt CHF ${chf(a.nichtAus)}` : ''}${a.verzicht || a.nichtAus ? ': ' : ''}${esc(a.vzPos.map(x => `${x.z.rolle || fname(x.z.funktionId)}${x.vzArt === 'nicht' ? ' (nicht ausgeübt)' : ''} – «${x.verzicht}»`).join('; '))}</td></tr>` : ''}`).join('')}<tr class="dtot"><td></td><td><b>Total</b></td><td></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.brutto, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.ahv, 0))}</b></td><td style="text-align:right"><b>${chf(l.reduce((x, y) => x + y.a.netto, 0))}</b></td><td></td></tr></tbody></table></div>`, `Auszahlungsliste ${ui.hj} ${s.name}${ft ? ' ' + tname(ft) : ''}`); },
     pauschOk: () => { const s = S(), hj = ui.hj, jetzt = new Date().toISOString(), ids = el.dataset.ids ? el.dataset.ids.split(',') : null; let c = 0;
       s.zuordnungen.filter(z => (ids ? ids.includes(z.id) : scOk(z.teamId) && (!ui.q.erTeam || z.teamId === ui.q.erTeam)) && art(z) === 'pauschal' && num(z['pauschale' + hj])).forEach(z => { const e = (s.erfassung[hj] ||= {})[z.id] ||= {}; if (!e.ok && !isSet(e.manuell) && e.status !== 'freigegeben') { e.ok = true; if (!e.status) { e.status = 'bestaetigt'; e.statusAm = jetzt; e.statusVon = src?.user || ''; } c++; } });
       persist(); render(); toast(`${c} Pauschalen bestätigt`); },
