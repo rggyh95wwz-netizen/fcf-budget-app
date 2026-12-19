@@ -487,6 +487,8 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .pdfbox,.pdfbox *:not([style*=monospace]){font-family:Helvetica,Arial,sans-serif!important}
 /* iPhone/Safari: html2canvas zeichnet sonst Wort für Wort mit anderer Breite als im DOM, Leerzeichen verschwinden. Mit minimalem Zeichenabstand setzt html2canvas jedes Zeichen an seine echte Position. */
 .pdfbox{letter-spacing:.03px}
+/* Roboto-Belege: jedes Zeichen einzeln gezeichnet, darum ohne Ligaturen/Unterschneidung, sonst Lücken in Safari */
+.pdfbox .fcfdoc,.pdfbox .vspdf,.pdfbox .fcfdoc *,.pdfbox .vspdf *{font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'kern' 0}
 /* Listenpunkte selber zeichnen: html2canvas setzt bei nativen Markern Zahl und Text ohne Abstand */
 .pdfbox ol,.pdfbox ul{list-style:none;padding-left:0!important}.pdfbox ol{counter-reset:pdfn}.pdfbox ol>li,.pdfbox ul>li{position:relative;padding-left:22px}.pdfbox ul>li{padding-left:14px}.pdfbox ol>li{counter-increment:pdfn}.pdfbox ol>li::before{content:counter(pdfn) '.';position:absolute;left:0;top:0}.pdfbox ul>li::before{content:'•';position:absolute;left:2px;top:0}.pdfbox .beleg{margin:0;min-height:296mm;box-shadow:none}.pdfbox .printlist{width:210mm;box-sizing:border-box}
 .printlist table th{position:static;background:#eee;color:#111}
@@ -8888,7 +8890,12 @@ const VS_FONTS = ['400 10px Roboto', '500 10px Roboto', '700 10px Roboto', 'ital
 async function pdfSchriftAngleichen(doc){
   const root = doc.querySelector('.pdfbox'); if (!root) return;
   // html2canvas zeichnet jede Seite in einer Kopie des Dokuments (iframe). Safari lädt die Schrift dort neu und zeichnet sonst mit Ersatzschrift: erst warten.
-  if (root.querySelector('.fcfdoc,.vspdf') && doc.fonts) { try { await Promise.race([Promise.all(VS_FONTS.map(x => doc.fonts.load(x))).then(() => doc.fonts.ready), new Promise(r => setTimeout(r, 4000))]); } catch(e){} }
+  if (root.querySelector('.fcfdoc,.vspdf')) {
+    if (doc.fonts) { try { await Promise.race([Promise.all(VS_FONTS.map(x => doc.fonts.load(x))).then(() => doc.fonts.ready), new Promise(r => setTimeout(r, 4000))]); } catch(e){} }
+    // Roboto ist eingebettet, Seite und Canvas kennen dieselbe Schrift: kein Nachmessen. Safari misst im Canvas ohne Unterschneidung und Ligaturen,
+    // der zusätzliche Zeichenabstand machte sonst Lücken («off en») und schob Spaltentitel aus der Spalte («Funktione»).
+    return;
+  }
   // Messen mit einem Canvas im Hauptdokument: dort zeichnet html2canvas. Ein Canvas in der Kopie kennt in Safari die Schrift evtl. noch nicht und misst falsch.
   const ctx = document.createElement('canvas').getContext('2d'), win = doc.defaultView || window, plan = new Map();
   const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
