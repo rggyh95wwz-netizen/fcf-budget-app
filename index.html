@@ -501,7 +501,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   .printlist{page-break-after:always}
   .printquer{width:297mm}.printquer .printlist:last-child{page-break-after:auto}
   .vspdf tr,.vspdf .vinfo,.vspdf .vbereich,.vspdf .vsig{break-inside:avoid}
-  #printArea tr{break-inside:avoid;page-break-inside:avoid}#printArea thead{display:table-header-group}
+  #printArea tr{break-inside:avoid;page-break-inside:avoid}#printArea .vzel{display:inline-block;width:100%;vertical-align:top}   /* Safari teilt Tabellenzeilen trotz break-inside: Name + Funktion als ein Block, der nicht geteilt wird */#printArea thead{display:table-header-group}
   /* Safari druckt das Streifenmuster (Verlauf mit Transparenz) schwarz: im Druck einfarbiger Kopf */
   #printArea .dkopf,#printArea .vkopf{background-image:none!important;background-color:#f2f2f2!important}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -5381,7 +5381,7 @@ async function entVorstandPdf(){
       + `<div class="vgsinfo">Diese Personen beziehen freiwillig einen Teil ihrer Entschädigung als Gutschein für Arbeitsmittel (nur im Shop, kein Bargeld). Die Auszahlung sinkt um diesen Betrag. In den Listen pro Sportchef bleibt «CHF» die ganze Entschädigung, der Gutschein steht nur hier. Der Gutschein geht bei der Auszahlung per Mail raus. Die steuerliche Behandlung ist mit der Steuerverwaltung zu klären.</div>`; })() : '';
   const vzR = rows.filter(r => vzText(r.e)).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
   const vzListe = vzR.length ? `<h3>Verzicht und nicht ausgeübt</h3><table class="vov vgs"><colgroup><col style="width:34%"><col style="width:15%"><col style="width:10%"><col></colgroup><thead><tr><th>Person · Funktion · Team</th><th>Sportchef</th><th class="n">CHF 0 statt</th><th>Kommentar</th></tr></thead><tbody>`
-    + vzR.map(r => `<tr><td><div class="vnw"><b>${esc(pname(r.p))}</b></div><div class="vnw vsm">${esc(r.z.rolle || fname(r.z.funktionId))} · ${esc(tname(r.z.teamId))}</div></td><td class="vnw">${esc(scName(scVon(r)))}</td><td class="n vgz"><b>${chf0(istVoll(s, r.z, hj))}</b></td><td style="white-space:normal;word-break:break-word"><b>${vzName(r.e)}:</b> ${esc(vzText(r.e))}</td></tr>`).join('')
+    + vzR.map(r => `<tr><td><div class="vzel"><div class="vnw"><b>${esc(pname(r.p))}</b></div><div class="vnw vsm">${esc(r.z.rolle || fname(r.z.funktionId))} · ${esc(tname(r.z.teamId))}</div></div></td><td class="vnw">${esc(scName(scVon(r)))}</td><td class="n vgz"><b>${chf0(istVoll(s, r.z, hj))}</b></td><td style="white-space:normal;word-break:break-word"><b>${vzName(r.e)}:</b> ${esc(vzText(r.e))}</td></tr>`).join('')
     + `<tr class="vtot"><td colspan="2">Total ${vzR.length} ${vzR.length === 1 ? 'Funktion' : 'Funktionen'}</td><td class="n vgz">${chf0(vzR.reduce((a, r) => a + istVoll(s, r.z, hj), 0))}</td><td></td></tr></tbody></table>`
     + `<div class="vgsinfo">«Verzicht»: Die Person hat die Funktion ausgeübt und verzichtet freiwillig. «Nicht ausgeübt»: Die Person hat die Funktion nicht ausgeübt, es besteht kein Anspruch. In den Listen pro Sportchef steht dort CHF 0, der Kommentar steht bei der Berechnung und im Beleg.</div>` : '';
   // Vergleich mit der gleichen Periode im Vorjahr (Beträge aus abrechnung(), auch Nachtrag-Belege), Sportchef nach heutiger Zuständigkeit
@@ -5420,7 +5420,7 @@ async function entVorstandPdf(){
       return `<tr class="kopf"><td>${esc(tname(tid))} <span>· ${tl.length}</span></td><td class="n">${chf0(bSum(tl))}</td><td class="n vbdc">${vBd(dT)}</td><td class="n">${chf0(sum(tl))}</td>${vZellen(sum(tl), vTeam(tid))}<td></td></tr>` + tl.map((r, i) => {
         const bem = String(r.e.bemerkung || '').trim(), notiz = [bem && bem !== 'NDS-Import' ? bem : '', vzText(r.e) ? `${vzName(r.e)}: ${vzText(r.e)}` : ''].filter(Boolean).join(' · ');
         const fnr = notiz ? fn.push(`${pname(r.p)} (${r.z.rolle || fname(r.z.funktionId)}): ${notiz}`) : 0, d = dOk(r) ? Math.round(r.v - budHJ(r.z)) : 0;
-        return `<tr><td><div class="vnw"><b>${esc(pname(r.p))}</b>${fnr ? `<sup class="vfn">${fnr}</sup>` : ''}</div><div class="vnw vsm">${esc(r.z.rolle || fname(r.z.funktionId))}${berK(r) ? ` · ${berK(r)}` : ''}</div></td>`
+        return `<tr><td><div class="vzel"><div class="vnw"><b>${esc(pname(r.p))}</b>${fnr ? `<sup class="vfn">${fnr}</sup>` : ''}</div><div class="vnw vsm">${esc(r.z.rolle || fname(r.z.funktionId))}${berK(r) ? ` · ${berK(r)}` : ''}</div></div></td>`
           + `<td class="n">${chf0(budHJ(r.z))}</td><td class="n vbdc">${vBd(d)}</td><td class="n"><b>${chf0(r.v)}</b></td>${!vD ? '' : i && tl[i - 1].z.personId === r.z.personId ? '<td class="vv" colspan="3"></td>' : (() => { const pl = tl.filter(x => x.z.personId === r.z.personId), j = sum(pl), v = vD.pt.get(r.z.personId + '@' + tid) || 0; return v || j ? vZellen(j, v) : '<td class="vv" colspan="3"></td>'; })()}<td class="vok">${kb}&nbsp;&nbsp;&nbsp;${kb}</td></tr>`; }).join(''); }).join('')
       + nurVor.map(tid => `<tr class="kopf"><td>${esc(tname(tid))} <span>· nur ${esc(vK)}, jetzt keine Einträge</span></td><td class="n"></td><td class="n"></td><td class="n">0</td>${vZellen(0, vTeam(tid))}<td></td></tr>`).join('');
     const offen = nOffen(l), vL = vSc(sc), dL = l.some(dOk) ? Math.round(dSum(l)) : 0;
@@ -8946,7 +8946,7 @@ async function pdfAusHTML(html, quer = false){
   } finally { box.remove(); }
 }
 /* Version der App: bei jeder Änderung hochzählen (Datum + Nummer des Pull Requests). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = '2026.12.19-66';
+const APP_VERSION = '2026.12.19-67';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff Version ${APP_VERSION} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 // Safari (Mac, iPhone, iPad) zeichnet Text im Canvas anders breit als auf der Seite: das Bild-PDF über html2canvas wird dort unsauber.
