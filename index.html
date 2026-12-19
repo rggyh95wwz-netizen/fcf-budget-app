@@ -269,6 +269,7 @@ details.stamm>summary{cursor:pointer}
 #toast{position:fixed;bottom:18px;right:18px;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
 #toast.on{opacity:.95}
 #printArea{display:none}
+.printver{display:none}@media print{.printver{display:block;position:fixed;z-index:10;left:6mm;bottom:1.5mm;font:6pt Helvetica,Arial,sans-serif;color:#aaa}}
 .appver{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.4}.appver a{color:var(--accent);cursor:pointer;font-weight:600}
 @media (max-width:800px){#app{grid-template-columns:1fr}nav{position:static;height:auto}main{padding:16px}}
 
@@ -488,6 +489,8 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .pdfbox,.pdfbox *:not([style*=monospace]){font-family:Helvetica,Arial,sans-serif!important}
 /* iPhone/Safari: html2canvas zeichnet sonst Wort für Wort mit anderer Breite als im DOM, Leerzeichen verschwinden. Mit minimalem Zeichenabstand setzt html2canvas jedes Zeichen an seine echte Position. */
 .pdfbox{letter-spacing:.03px}
+/* Safari (nur noch ZIP und Mail-Anhang, sonst Druckdialog): Wort für Wort zeichnen. Zeichen für Zeichen klebt dort, weil der Canvas breiter zeichnet als die Seite. */
+.pdfbox.safari,.pdfbox.safari *{letter-spacing:0!important}
 /* Roboto-Belege: jedes Zeichen einzeln gezeichnet, darum ohne Ligaturen/Unterschneidung, sonst Lücken in Safari */
 .pdfbox .fcfdoc,.pdfbox .vspdf,.pdfbox .fcfdoc *,.pdfbox .vspdf *{font-variant-ligatures:none;font-kerning:none;font-feature-settings:'liga' 0,'kern' 0}
 /* Listenpunkte selber zeichnen: html2canvas setzt bei nativen Markern Zahl und Text ohne Abstand */
@@ -498,7 +501,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   body{background:#fff}
   #app,#toast,dialog{display:none!important}
   #printArea{display:block}
-  .beleg{margin:0;page-break-after:always;box-shadow:none}
+  .beleg{margin:0;page-break-after:always;box-shadow:none;box-sizing:border-box;min-height:0;height:296mm;overflow:hidden}#printArea .beleg:last-child{page-break-after:auto;break-after:auto}   /* genau eine Seite pro Beleg, keine leere Seite am Schluss */
   .printlist{page-break-after:always}
   .printquer{width:297mm}.printquer .printlist:last-child{page-break-after:auto}
   .vspdf tr,.vspdf .vinfo,.vspdf .vbereich,.vspdf .vsig{break-inside:avoid}
@@ -571,7 +574,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 69';
+const APP_VERSION = 'PR 70';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -8936,7 +8939,7 @@ async function pdfAusHTML(html, quer = false){
   const PW = quer ? 297 : 210, PH = quer ? 210 : 297;
   pdfLibs ||= Promise.all([gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf), gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas)]).catch(e => { pdfLibs = null; throw e; });
   await pdfLibs;
-  const box = document.createElement('div'); box.className = 'pdfbox' + (quer ? ' quer' : ''); box.innerHTML = html; document.body.appendChild(box);
+  const box = document.createElement('div'); box.className = 'pdfbox' + (quer ? ' quer' : '') + (istSafari ? ' safari' : ''); box.innerHTML = html; document.body.appendChild(box);
   try {
     await Promise.all([...box.querySelectorAll('img')].map(async i => { try { const bl = await fetch(i.src).then(r => r.ok ? r.blob() : Promise.reject());
       i.src = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bl); }); await i.decode().catch(() => {}); } catch(e){ i.remove(); } }));
@@ -8965,10 +8968,10 @@ async function pdfAusHTML(html, quer = false){
   } finally { box.remove(); }
 }
 // Safari (Mac, iPhone, iPad) zeichnet Text im Canvas anders breit als auf der Seite: das Bild-PDF über html2canvas wird dort unsauber.
-// Darum in Safari direkt der Druckdialog: «Als PDF sichern» (Mac) bzw. Teilen (iPhone) gibt ein sauberes PDF mit echtem Text.
+// Darum in Safari bei allen PDFs direkt der Druckdialog: «Als PDF sichern» (Mac) bzw. Teilen (iPhone) gibt ein sauberes PDF mit echtem Text.
 const istSafari = /Safari\//.test(navigator.userAgent) && !/Chrome\/|Chromium\/|CriOS\/|FxiOS\/|Edg\/|EdgiOS\/|OPR\//.test(navigator.userAgent);
 async function pdfZeigen(html, name, quer = false){
-  if (istSafari && /fcfdoc|vspdf/.test(html)) {
+  if (istSafari) {
     const alt = document.title; document.title = dateiTeil(name.replace(/\.pdf$/i, ''));   // Dateiname beim «Als PDF sichern»
     window.addEventListener('afterprint', () => { document.title = alt; }, {once: true});
     toast('Safari: im Druckdialog «Als PDF sichern» wählen'); return printHTML(html, quer);
@@ -8984,8 +8987,8 @@ async function pdfZeigen(html, name, quer = false){
 /* Drucken bzw. «Als PDF sichern» im Druckdialog: Text bleibt Text (scharf, durchsuchbar), anders als das Bild-PDF über html2canvas */
 async function printHTML(html, quer = false){
   const neu = /fcfdoc|vspdf/.test(html); if (neu) await vsSchrift();   // Roboto muss geladen sein, sonst druckt der Browser mit Ersatzschrift (zu breit, Spalten abgeschnitten)
-  const pa = $('#printArea'), vt = `<div style="font:6.5pt Helvetica,Arial,sans-serif;color:#999;padding:2mm 6mm">${esc(versionText('Druck'))}</div>`;
-  pa.innerHTML = quer ? `<div class="printquer">${html}${vt}</div>` : html + vt;
+  const pa = $('#printArea'), vt = `<div class="printver">${esc(versionText('Druck'))}</div>`;   // im Druck unten auf jeder Seite (position:fixed), braucht keine eigene Seite
+  pa.innerHTML = quer ? `${vt}<div class="printquer">${html}</div>` : vt + html;
   // Mehrseitige Listen: Rand oben/unten, damit Folgeseiten nicht am Papierrand kleben. Einzelbelege füllen die Seite selber (Rand 0).
   const rand = /vspdf|dliste/.test(html) ? '8mm 0 10mm' : '0';
   let st = null; if (quer || neu) { st = document.createElement('style'); st.textContent = `@media print{@page{size:A4${quer ? ' landscape' : ''};margin:${rand}}}`; document.head.appendChild(st); }
