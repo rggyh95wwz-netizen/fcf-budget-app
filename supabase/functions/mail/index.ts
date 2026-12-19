@@ -154,7 +154,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const fa = (Array.isArray(body.fehlerAn) ? body.fehlerAn : []).slice(0, 5).map((x: any) => ({ wer: String(x?.wer || "").slice(0, 40), name: String(x?.name || "").slice(0, 80), mail: String(x?.mail || "").trim() }))
       .filter((x: any) => /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(x.mail));
     const oder = (l: string[]) => l.length > 1 ? l.slice(0, -1).join(", ") + " oder " + l[l.length - 1] : l[0] || "";
-    const fBetreff = `Fehler auf Beleg ${ref}`, fText = `Hallo\n\nAuf meinem Beleg ${ref} (${HJT[halbjahr]}, ${sn}) stimmt etwas nicht:\n\n…\n\nFreundliche Grüsse\n${t.vorname}`;
+    const fBetreff = `Fehler auf Beleg ${ref}`, fText = `Hallo\n\nAuf meinem Beleg ${ref} (${HJT[halbjahr]}, ${sn}) stimmt etwas nicht:\n\n…\n\nFreundliche Grüsse\n${t.name}`;
     const fHref = (m: string) => `mailto:${m}?subject=${encodeURIComponent(fBetreff)}&body=${encodeURIComponent(fText)}`;
     const fSatz = `Stimmt etwas nicht? Bitte melde Fehler (z. B. Einheiten, Funktion, IBAN oder Adresse) mit der Beleg-Nr. ${ref} an `;
     const fehlerTxt = fa.length ? fSatz + oder(fa.map((x: any) => `${x.wer} ${x.name ? `${x.name} (${x.mail})` : x.mail}`)) + "." : "";
