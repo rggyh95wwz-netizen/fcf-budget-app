@@ -5343,7 +5343,7 @@ function pbPdf(){
    gefiltert auf den Sportchef (?v=erfassung&sc=…&saison=…&hj=…). */
 /* Schriften fürs Vorstands-PDF (wie Sponsoring-Prospekt): einmal laden, html2canvas zeichnet sie danach */
 async function vsSchrift(){
-  try { await Promise.race([Promise.all(['400 10px Roboto', '700 10px Roboto', 'italic 800 10px "Roboto Condensed"', 'italic 300 10px "Roboto Condensed"'].map(x => document.fonts.load(x))), new Promise(r => setTimeout(r, 5000))]); } catch(e){}
+  try { await Promise.race([Promise.all(VS_FONTS.map(x => document.fonts.load(x))), new Promise(r => setTimeout(r, 5000))]); } catch(e){}
 }
 async function entVorstandPdf(){
   const s = S(), hj = ui.hj, ft = ui.q.erTeam || '';
@@ -8884,8 +8884,11 @@ let pdfLibs = null;
 const dateiTeil = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
 /* Safari (iPhone) zeichnet Text im Canvas breiter, als er im DOM gesetzt ist. html2canvas setzt jedes Zeichen an seine DOM-Position
    (letter-spacing in .pdfbox), darum gleichen wir hier den Zeichenabstand pro Element an die Canvas-Breite an: dann stimmen Abstände und Wortlücken. */
-function pdfSchriftAngleichen(doc){
+const VS_FONTS = ['400 10px Roboto', '500 10px Roboto', '700 10px Roboto', 'italic 800 10px "Roboto Condensed"', 'italic 300 10px "Roboto Condensed"'];
+async function pdfSchriftAngleichen(doc){
   const root = doc.querySelector('.pdfbox'); if (!root) return;
+  // html2canvas zeichnet jede Seite in einer Kopie des Dokuments (iframe). Safari lädt die Schrift dort neu und zeichnet sonst mit Ersatzschrift: erst warten.
+  if (root.querySelector('.fcfdoc,.vspdf') && doc.fonts) { try { await Promise.race([Promise.all(VS_FONTS.map(x => doc.fonts.load(x))).then(() => doc.fonts.ready), new Promise(r => setTimeout(r, 4000))]); } catch(e){} }
   const ctx = doc.createElement('canvas').getContext('2d'), win = doc.defaultView || window, plan = new Map();
   const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = tw.nextNode())) {
