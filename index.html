@@ -185,7 +185,7 @@ dialog.breit{width:min(1040px,96vw)}
 #main.ro input:not([data-q]):not([data-qcheck]):not([data-benq]):not([data-ben]),#main.ro select:not([data-act]):not([data-qs]):not([data-ben]),#main.ro textarea,
 #main.r-trainer [data-f=ok],#main.r-trainer [data-f=manuell],#main.r-trainer [data-f=korrektur],
 #main.r-sportchef [data-beleg],#main.r-sportchef [data-set]{pointer-events:none;opacity:.75;border-color:transparent;background:transparent}
-#main.ro [data-act=zuEdit],#main.ro [data-act=teamEdit],#main.ro [data-act=teamDetail],#main.ro [data-act=fktEdit],#main.ro [data-act=saisonNeu],#main.ro [data-act=saisonEdit],
+#main.ro [data-act=zuEdit],#main.ro [data-act=aushilfe],#main.ro [data-act=teamEdit],#main.ro [data-act=teamDetail],#main.ro [data-act=fktEdit],#main.ro [data-act=saisonNeu],#main.ro [data-act=saisonEdit],
 #main.r-vorstand .btn.primary,#main.r-vorstand [data-act$=Neu],#main.r-vorstand [data-act$=Edit]:not([data-act=personEdit]),#main.r-trainer [data-act=pauschOk],#main.r-trainer [data-act=csvPersonen],#main.r-trainer .stamm,#main.r-trainer [data-act=personEdit]:not([data-id]){display:none!important}
 
 dialog::backdrop{background:rgba(10,14,22,.45)}
@@ -488,6 +488,8 @@ button.ppst:disabled{cursor:default;opacity:.85}
 .ppst.st-voll{background:#2f8a4a}.ppst.st-eins{background:#1f4e8c}.ppst.st-leicht{background:#e6a000;color:#1c2230}.ppst.st-gesperrt{background:#8a919c}
 .ppleg{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:12px}
 .ppgsel{display:flex;flex-wrap:wrap;gap:4px 12px}
+.ausrow{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)}.ausrow:first-child{border-top:0;padding-top:4px}.ausrow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.ausrow input{color:var(--text);font-size:14px;width:100%}.ausp{flex:1 1 240px;min-width:0}.ausn{flex:0 0 90px}.ausb{flex:1 1 180px}.ausp .hint{margin-top:3px}
+@media (max-width:640px){.ausp{flex-basis:100%}.ausb{flex:1 1 0}}
 </style>
 </head>
 <body>
@@ -1774,7 +1776,7 @@ V.teamseite = () => {
         <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div><span class="sp"></span>
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
       ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>
-      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
+      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
       ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div></div>`;
 };
 
@@ -4270,6 +4272,7 @@ const HILFE = [
     'Übersicht: alles zur Saison auf einen Blick. Oben Teambudget, Betreuung (Personen gegenüber Budget), Ist bisher mit Rest und Staff. Links der Staff mit Abrechnungsart, Menge × Ansatz, Budget, Ist pro Halbjahr und Rest. Rechts das Teambudget pro Position mit Berechnung, Budget, Ist und Rest, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
     'In der Übersicht planst du auch: «+ Person zuordnen» fügt jemanden zum Staff hinzu, «bearbeiten» ändert eine Zuordnung. «Budget bearbeiten» öffnet die Budget-Matrix nur für dieses Team, mit allen Eckdaten, Formeln und Positionen.',
     '1. / 2. HJ erfassen: Einheiten oder Einsätze direkt erfassen, Belegstatus sehen und die Teamspesen des Halbjahrs erfassen.',
+    '«＋ Aushilfe» (über dem Staff): Hat jemand ausgeholfen, der nicht im Staff ist, Person wählen und die Einheiten eintragen, mehrere Personen auf einmal mit «＋ weitere Person». Es entsteht eine Zuordnung «Aushilfe» mit Budget 0 und dem Ansatz aus seiner Trainer-Funktion. Die Kosten gehen auf dieses Team, ausbezahlt wird mit seinem normalen Beleg. Ist er hier schon Aushilfe, werden die Einheiten dazugezählt. Auch Trainer können das für ihr Team, geprüft wird vom Sportchef.',
     'Die Spalte «Auszahlung» zeigt, wie eine Position bezahlt wird: Lohn (über Beleg), Spesen (Teamspesen-Abrechnung) oder Bezug (der Verein bezahlt direkt).']],
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Spielerinnen und Spieler G bis D pro Halbjahr bewerten (Selektion)', [
     'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams, pro Kriterium eine Zahl von 1 bis 5 antippen. Jede Trainerin und jeder Trainer bewertet einzeln, die Note einer Person ist der Schnitt aller Wertungen. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
@@ -4422,7 +4425,7 @@ const HILFE = [
     '«Verzicht / nicht ausgeübt» neben der Erfassung, Art «Verzicht»: Die Person verzichtet für diese Funktion freiwillig auf die Auszahlung. Ein Kommentar ist Pflicht. Der Betrag wird CHF 0, der Kommentar steht im Beleg, in der Auszahlungsliste (Spalte «Verzicht», CSV, PDF) und im PDF für den Vorstand. ✎ ändert den Kommentar oder hebt den Verzicht auf. Wie jede Änderung setzt das den Status zurück auf «erfasst».',
     'Im gleichen Dialog gibt es «Funktion nicht ausgeübt»: für eine Person, die die Funktion im Halbjahr nicht gemacht hat. Auch hier ist ein Kommentar Pflicht und der Betrag wird CHF 0. Anders als beim Verzicht zählt der Betrag im Beleg nicht zur Entschädigung, weil kein Anspruch besteht. In den Listen steht «nicht ausgeübt» mit dem Kommentar.',
     '«NDS-Import» liest die Anwesenheitslisten aus der NDS (Excel, mehrere Dateien auf einmal) und füllt die Einheiten der Leiter automatisch. Gezählt werden nur Daten im gewählten Halbjahr, jede Anwesenheit (Training oder Wettkampf) ist eine Einheit. Zusätzlich zählt der Import die Anwesenheiten der Teilnehmenden für die Reiter J+S und Anwesenheit unter Auswertungen.',
-    'Aushilfe: Leitet jemand Trainings in einem Team, in dem er keine Zuordnung hat (z. B. ein Training bei den FF17), schlägt der Import «＋ als Aushilfe in … anlegen» vor. Dann entsteht dort eine Zuordnung «Aushilfe» mit Budget 0 und seinem gewohnten Ansatz. Die Kosten gehen auf das Team, in dem er ausgeholfen hat, ausbezahlt wird mit seinem normalen Beleg. Im Team sieht man die Abweichung zum Budget.']],
+    'Aushilfe: Leitet jemand Trainings in einem Team, in dem er keine Zuordnung hat (z. B. ein Training bei den FF17), schlägt der Import «＋ als Aushilfe in … anlegen» vor. Dann entsteht dort eine Zuordnung «Aushilfe» mit Budget 0 und seinem gewohnten Ansatz. Die Kosten gehen auf das Team, in dem er ausgeholfen hat, ausbezahlt wird mit seinem normalen Beleg. Im Team sieht man die Abweichung zum Budget. Ohne NDS geht das auch von Hand auf der Team-Seite mit «＋ Aushilfe».']],
   ['auszahlung', '📄', 'Dokumente', 'auszahlung', 'Belege, Listen, Lohnausweise und ZIP pro Halbjahr', [
     'Pro Person der Betrag des Halbjahrs, aufgeteilt in Lohn und Spesen, mit AHV-Abzug, wenn die Freigrenze überschritten ist.',
     'Auswahl: Mit den Häkchen vor den Namen wählst du einzelne Personen, das Häkchen im Spaltenkopf wählt alle angezeigten. Ist etwas ausgewählt, nehmen CSV, PDFs und der Zahlungslauf nur diese Personen. Ohne Häkchen gelten alle. «Auswahl aufheben» setzt zurück.',
@@ -4572,6 +4575,7 @@ const HILFE_TR = [
     'Hier siehst du dein Team, den Staff und wie viel Geld das Team hat.',
     'Oben rechts: «Übersicht» zeigt Budget, Ausgaben und Rest der ganzen Saison. «1. HJ erfassen» und «2. HJ erfassen» sind zum Eintragen.',
     'Hast du mehrere Teams? Oben beim Teamnamen wechseln.',
+    'Hat jemand bei dir ausgeholfen, z. B. ein Trainer aus einem anderen Team? «＋ Aushilfe» tippen, Person wählen und die Einheiten eintragen. Er bekommt das Geld mit seinem normalen Beleg, der Sportchef prüft es.',
     'Hast du einen Gutschein für Kleider? Dann siehst du ihn ganz oben.']],
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Dein Team jedes Halbjahr bewerten', [
     'Einmal pro Halbjahr bewertest du alle Spielerinnen und Spieler deines Teams. Der Balken oben zeigt, wie viele schon fertig sind.',
@@ -7087,27 +7091,30 @@ const fs = (name, label, val, opts, cls = '') => `<label class="${cls}">${esc(la
 /* Personen-Suche statt langer Auswahlliste: tippen nach Vor- und/oder Nachname (beliebige Reihenfolge, ohne Akzente), Pfeiltasten + Enter oder antippen */
 const psuNorm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const fp = (name, label, val, cls = '', leer = '– offen –') => `<label class="${cls} psu">${esc(label)}<div class="psuwrap"><input type="search" class="psuin" data-psu data-leer="${esc(leer)}" placeholder="Vor- oder Nachname tippen …" value="${esc(val && idx.p[val] ? pname(idx.p[val]) : '')}" autocomplete="off" autocapitalize="words" spellcheck="false"><input type="hidden" name="${name}" value="${esc(val || '')}"><div class="psuli" hidden></div></div></label>`;
-function psuTreffer(q){
+function psuTreffer(q, liste){
   const tok = psuNorm(q).split(/[\s,]+/).filter(Boolean), s = D.saisons ? S() : null;
-  const tm = id => s ? [...new Set(s.zuordnungen.filter(z => z.personId === id).map(z => idx.t[z.teamId]?.id).filter(Boolean))].join(', ') : '';
-  return D.personen.filter(p => { const v = psuNorm(p.vorname), n = psuNorm(p.nachname), ganz = `${v} ${n}`; return tok.every(t => v.startsWith(t) || n.startsWith(t) || n.split(/[\s-]+/).some(x => x.startsWith(t)) || (t.length > 2 && ganz.includes(t))); })
+  const tm = id => liste ? liste.find(p => p.id === id)?.teams || '' : s ? [...new Set(s.zuordnungen.filter(z => z.personId === id).map(z => idx.t[z.teamId]?.id).filter(Boolean))].join(', ') : '';
+  return (liste || D.personen).filter(p => { const v = psuNorm(p.vorname), n = psuNorm(p.nachname), ganz = `${v} ${n}`; return tok.every(t => v.startsWith(t) || n.startsWith(t) || n.split(/[\s-]+/).some(x => x.startsWith(t)) || (t.length > 2 && ganz.includes(t))); })
     .sort((a, b) => (a.aktiv === false) - (b.aktiv === false) || pnameRev(a).localeCompare(pnameRev(b), 'de')).slice(0, 30).map(p => ({p, tm: tm(p.id)}));
 }
+/* data-psuq="aus": eigene Liste (Aushilfe, Trainer sehen nicht alle Personen) */
+const psuListe = inp => inp.dataset.psuq === 'aus' ? ui.ausPers : null;
+const psuName = (inp, id) => { const p = (psuListe(inp) || []).find(p => p.id === id) || idx.p[id]; return p ? pname(p) : ''; };
 function psuZeigen(inp){
-  const li = inp.parentNode.querySelector('.psuli'), q = inp.value.trim(), l = q ? psuTreffer(q) : [], leer = inp.dataset.leer;
+  const li = inp.parentNode.querySelector('.psuli'), q = inp.value.trim(), l = q ? psuTreffer(q, psuListe(inp)) : [], leer = inp.dataset.leer;
   li.innerHTML = (!q && leer ? `<button type="button" tabindex="-1" data-psuid="">${esc(leer)}</button>` : '') + (q ? (l.length ? l.map(({p, tm}, i) => `<button type="button" tabindex="-1" data-psuid="${p.id}" class="${i === 0 ? 'on' : ''}"><b>${esc(p.nachname)}</b> ${esc(p.vorname)}${p.aktiv === false ? ' <span class="muted">(inaktiv)</span>' : ''}${tm ? ` <span class="muted">· ${esc(tm)}</span>` : ''}</button>`).join('') : '<div class="muted" style="padding:8px 10px">Keine Person gefunden</div>') : '<div class="muted" style="padding:8px 10px">Vor- oder Nachname tippen, z. B. «joel r» oder «ruh»</div>');
   li.hidden = false;
 }
 function psuWahl(inp, id){
   const h = inp.parentNode.querySelector('input[type=hidden]');
-  inp.value = id && idx.p[id] ? pname(idx.p[id]) : ''; inp.parentNode.querySelector('.psuli').hidden = true;
+  inp.value = id ? psuName(inp, id) : ''; inp.parentNode.querySelector('.psuli').hidden = true;
   if (h.value !== (id || '')) { h.value = id || ''; h.dispatchEvent(new Event('change', {bubbles: true})); }
 }
 document.addEventListener('input', e => { if (e.target.matches?.('[data-psu]')) psuZeigen(e.target); });
 document.addEventListener('focusin', e => { if (e.target.matches?.('[data-psu]')) { e.target.select(); psuZeigen(e.target); } });
 document.addEventListener('focusout', e => { const inp = e.target; if (!inp.matches?.('[data-psu]')) return;
   setTimeout(() => { if (inp.parentNode.contains(document.activeElement)) return; const h = inp.parentNode.querySelector('input[type=hidden]');
-    if (!inp.value.trim()) psuWahl(inp, ''); else { inp.value = h.value && idx.p[h.value] ? pname(idx.p[h.value]) : ''; inp.parentNode.querySelector('.psuli').hidden = true; } }, 150); });
+    if (!inp.value.trim()) psuWahl(inp, ''); else { inp.value = h.value ? psuName(inp, h.value) : ''; inp.parentNode.querySelector('.psuli').hidden = true; } }, 150); });
 document.addEventListener('mousedown', e => { if (e.target.closest?.('[data-psuid]')) e.preventDefault(); });
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-psuid]'); if (!b) return; e.preventDefault(); e.stopPropagation(); psuWahl(b.closest('.psuwrap').querySelector('[data-psu]'), b.dataset.psuid); }, true);
 document.addEventListener('keydown', e => { const inp = e.target; if (!inp.matches?.('[data-psu]')) return;
@@ -8521,12 +8528,71 @@ function hjRange(s, hj){
 }
 /* Aushilfe: Person hat in der NDS Einheiten in einem Team, in dem sie keine Zuordnung hat.
    Neue Zuordnung im Aushilfe-Team (Kosten dort), Budget 0, Ansatz wie in ihrer bisherigen Trainer-Zuordnung. Ausbezahlt wird mit ihrem Beleg. */
-function ndsAushilfe(s, pid, teamId){
+function ndsAushilfe(s, pid, teamId, notiz = 'Aushilfe aus NDS-Import'){
   const vor = s.zuordnungen.find(z => z.personId === pid && art(z) === 'einheiten');
   const z = {id: uid('z'), personId: pid, teamId, funktionId: vor?.funktionId || 'TR', rolle: 'Aushilfe', trainings: 0, spiele: 0, einheitenBudget: 0,
     grund: vor ? num(vor.grund) : (D.einstellungen.ansatzGrund || 10), js: jsAuto() ? jsWert(pid, s) : (vor ? num(vor.js) : 0), treue: vor ? num(vor.treue) : 0, faktor: vor ? num(vor.faktor) || 1 : 1,
-    pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: 'Aushilfe aus NDS-Import'};
+    pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz};
   s.zuordnungen.push(z); return z.id;
+}
+/* Aushilfe auf der Team-Seite: wie beim NDS-Import, aber von Hand. Person wählen, Einheiten eintragen.
+   Im Team entsteht eine Zuordnung «Aushilfe» mit Budget 0 (Ansatz wie in ihrer Trainer-Funktion) oder die Einheiten kommen zur bestehenden Aushilfe dazu.
+   Trainer dürfen das für ihr eigenes Team (Funktion aushilfe_erfassen, supabase/aushilfe.sql); geprüft wird wie immer vom Sportchef. */
+const ausDarf = () => !readOnly() && (src?.kind !== 'sb' || ['admin', 'sportchef', 'trainer', 'funktionaer'].includes(rolle()));
+function ausVor(s, pid){ return s.zuordnungen.filter(z => z.personId === pid && art(z) === 'einheiten' && z.rolle !== 'Aushilfe').sort((a, b) => num(b.einheitenBudget) - num(a.einheitenBudget))[0]; }
+function ausLokal(s, teamId, hj, pid, n, bem){
+  const im = s.zuordnungen.filter(z => z.teamId === teamId && z.personId === pid), alt = im.find(z => z.rolle === 'Aushilfe');
+  if (!alt && im.length) throw new Error(`${pname(idx.p[pid])} hat schon eine Funktion in diesem Team. Die Einheiten bitte dort erfassen.`);
+  if (s.belege[hj]?.[pid]?.status === 'ausbezahlt') throw new Error(`${pname(idx.p[pid])} ist für dieses Halbjahr schon ausbezahlt.`);
+  let zid = alt?.id;
+  if (!zid) { zid = ndsAushilfe(s, pid, teamId, 'Aushilfe, erfasst auf der Team-Seite'); const z = s.zuordnungen.find(z => z.id === zid), vor = ausVor(s, pid); if (vor) Object.assign(z, {funktionId: vor.funktionId, grund: num(vor.grund), treue: num(vor.treue), faktor: num(vor.faktor) || 1, js: jsAuto() ? jsWert(pid, s) : num(vor.js)}); }
+  const e = (s.erfassung[hj] ||= {})[zid] ||= {};
+  e.einheiten = num(e.einheiten) + n; e.bemerkung = [e.bemerkung, bem].filter(Boolean).join(' · ') || 'Aushilfe';
+  delete e.status; delete e.statusAm; delete e.statusVon; delete e.stimmt;
+  return !alt;
+}
+async function aushilfeDialog(teamId){
+  const s = S(), t = idx.t[teamId]; if (!t) return;
+  const tr = src?.kind === 'sb' && istTrainer();
+  if (tr) {
+    try { ui.ausPers = await sbRpc('aushilfe_personen', {p_saison: s.id}); }
+    catch(e) { return toast('Aushilfe erfassen ist noch nicht eingerichtet. Bitte beim Admin melden.'); }
+  } else ui.ausPers = D.personen.filter(p => p.aktiv !== false).map(p => ({id: p.id, vorname: p.vorname, nachname: p.nachname, teams: [...new Set(s.zuordnungen.filter(z => z.personId === p.id).map(z => z.teamId))].join(', ')}));
+  const hj0 = ['H1', 'H2'].includes(ui.tsMode) ? ui.tsMode : ui.hj || 'H1';
+  const zeile = i => `<div class="ausrow" data-ausrow><div class="ausp">${fp('p' + i, 'Person', '', '', '– Person wählen –').replace('data-psu ', 'data-psu data-psuq="aus" ')}<div class="hint" data-ausinfo></div></div><label class="ausn">Einheiten<input name="n${i}" type="number" step="any" min="0" inputmode="decimal" placeholder="0"></label><label class="ausb">Bemerkung<input name="b${i}" placeholder="z. B. Training 14.10."></label></div>`;
+  let rows = 1;
+  dialog(`Aushilfe erfassen · ${t.name}`, `<p style="margin-top:0">Wer hat in diesem Team ausgeholfen? Person wählen und die geleisteten Einheiten eintragen (jedes Training oder Spiel ist eine Einheit).</p>
+    <div class="form"><label>Halbjahr<select name="hj">${['H1', 'H2'].map(h => `<option value="${h}" ${h === hj0 ? 'selected' : ''}>${HJk[h]} ${esc(s.name)}</option>`).join('')}</select></label></div>
+    <div id="ausTab">${zeile(0)}</div>
+    <button type="button" class="btn sm" id="ausPlus" style="margin-top:6px">＋ weitere Person</button>
+    <p class="hint">Im Team entsteht eine Zuordnung «Aushilfe» mit Budget 0 und dem Ansatz aus der Trainer-Funktion der Person. Die Kosten gehen auf ${esc(t.name)}, ausbezahlt wird mit dem normalen Beleg der Person. Hat sie hier schon eine Aushilfe, werden die Einheiten dazugezählt. ${tr ? 'Der Sportchef prüft und bestätigt, der Vorstand gibt frei.' : 'Danach wie immer bestätigen und freigeben unter Entschädigung.'}</p>`,
+    `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Erfassen</button>`,
+    async (rv, v) => {
+      const hj = v.hj === 'H2' ? 'H2' : 'H1', list = [];
+      for (let i = 0; i < rows; i++) { const pid = v['p' + i], n = num(v['n' + i]); if (pid && n > 0) list.push({pid, n, bem: String(v['b' + i] || '').trim()}); }
+      if (!list.length) return toast('Nichts erfasst: Person und Einheiten fehlen');
+      const fehler = []; let neu = 0, ok = 0;
+      if (tr) {
+        for (const x of list) { try { await sbRpc('aushilfe_erfassen', {p_saison: s.id, p_team: teamId, p_halbjahr: hj, p_person: x.pid, p_einheiten: x.n, p_bemerkung: x.bem || null}); ok++; } catch(e) { fehler.push(e.message); } }
+        if (ok) await openSource(src, true);
+      } else {
+        list.forEach(x => { try { if (ausLokal(s, teamId, hj, x.pid, x.n, x.bem)) neu++; ok++; } catch(e) { fehler.push(e.message); } });
+        if (ok) { persist(); render(); }
+      }
+      if (fehler.length) toast((ok ? `${ok} erfasst. ` : '') + fehler.join(' · '));
+      else toast(`${ok} Aushilfe${ok > 1 ? 'n' : ''} erfasst${neu ? `, ${neu} neu im Team` : ''}${tr ? '. Der Sportchef prüft' : ''}`);
+    });
+  const tab = $('#ausTab'), info = row => {
+    const pid = row.querySelector('input[type=hidden]').value, el = row.querySelector('[data-ausinfo]'); if (!pid) { el.textContent = ''; return; }
+    const alt = s.zuordnungen.find(z => z.teamId === teamId && z.personId === pid && z.rolle === 'Aushilfe'), andere = s.zuordnungen.find(z => z.teamId === teamId && z.personId === pid && z.rolle !== 'Aushilfe');
+    if (andere) { el.innerHTML = '<span class="neg">hat schon eine Funktion in diesem Team, bitte dort erfassen</span>'; return; }
+    if (alt) { el.textContent = `schon Aushilfe hier, Einheiten werden dazugezählt · CHF ${chf(ansatzEff(alt))} pro Einheit`; return; }
+    const vor = tr ? null : ausVor(s, pid);
+    el.textContent = tr ? 'neu als Aushilfe, Ansatz wie in seiner Trainer-Funktion' : vor ? `neu als Aushilfe · CHF ${chf(ansatz({...vor, js: jsAuto() ? jsWert(pid, s) : vor.js}))} pro Einheit wie in ${tname(vor.teamId)}` : `neu als Aushilfe · keine Trainer-Funktion, Standard-Ansatz (bitte prüfen)`;
+  };
+  tab.addEventListener('change', e => { const r = e.target.closest('[data-ausrow]'); if (r && e.target.type === 'hidden') info(r); });
+  $('#ausPlus').onclick = () => { tab.insertAdjacentHTML('beforeend', zeile(rows++)); tab.querySelector(`[data-ausrow]:last-child [data-psu]`).focus(); };
+  setTimeout(() => tab.querySelector('[data-psu]')?.focus(), 50);
 }
 async function ndsXlsx(files){
   const s = S(), hj = ui.hj, [von, bis] = hjRange(s, hj), list = [], js = []; let ausser = 0, kurse = [];
@@ -8859,7 +8925,7 @@ document.addEventListener('click', e => {
     anwTeam: () => { ui.q.anwTeam = el.dataset.id; render(); },
     tbKat: () => { ui.tbKat = el.dataset.v; render(); window.scrollTo(0, 0); },
     profSave, meinSpesen: () => { ui.spTeam = id; ui.view = 'spesen'; render(); window.scrollTo(0, 0); },
-    personEdit: () => personEdit(id), personDetail: () => personDetail(id), zuEdit: () => zuEdit(id, el.dataset.team, el.dataset.person),
+    personEdit: () => personEdit(id), personDetail: () => personDetail(id), zuEdit: () => zuEdit(id, el.dataset.team, el.dataset.person), aushilfe: () => aushilfeDialog(el.dataset.team),
     teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => { if (!budgetDarf()) return toast('Budget bearbeiten dürfen nur Sportchefs und Admins'); ui.bmZurueck = {view: ui.view}; ui.bmTeam = id; ui.bmThema = ''; ui.view = 'budgetmatrix'; if (ui.bmZurueck.view === 'teamseite') ui.tsTeam = id; saveUi(); render(); window.scrollTo(0, 0); },
     bmZurueck: () => { const z = ui.bmZurueck; ui.bmZurueck = null; ui.bmTeam = ''; ui.view = z?.view || 'teamseite'; saveUi(); render(); window.scrollTo(0, 0); }, fktEdit: () => fktEdit(id),
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
