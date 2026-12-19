@@ -5315,7 +5315,7 @@ function pbPdf(){
   const titel = `${esc(D.verein.name || 'FC Frauenfeld')} · Budget Personen ${esc(s.name)}`;
   const fuss = '<p class="stand">Ansatz «m» = aus manuellem Budget. Budget pro Halbjahr: Pauschalen gemäss 1./2. Halbjahr, sonst die Hälfte des Jahresbudgets. Rest = Budget Jahr − Ist Jahr.</p>';
   // Ein Abschnitt (Teams mit Zwischensummen); liefert HTML und Summe
-  const abschnitt = (liste, unterTitel, totalText) => {
+  const abschnitt = (liste, unterTitel, totalText, mitFuss = true) => {
     let tb = ''; const g = leer();
     for (const tid of [...new Set(liste.map(r => r.z.teamId))]) {
       const l = liste.filter(r => r.z.teamId === tid).map(r => ({r, v: werte(r)})), t = l.reduce((x, y) => add(x, y.v), leer()); add(g, t);
@@ -5324,14 +5324,14 @@ function pbPdf(){
         zeile(`Total ${esc(tname(tid))} (${l.length})`, t, 'sum');
     }
     return {g, html: `<div class="printlist pbpdf fcfdoc dliste">${docKopf('Budget', `Personen ${esc(stSaisonKurz(s))}`, `${unterTitel ? `<span class="dlab">${unterTitel}</span> · ` : ''}${stand} · ${liste.length} Zuordnungen`, '')}
-      <table>${kopf}<tbody>${tb}${zeile(`${totalText} (${liste.length} Zuordnungen)`, g, 'gt')}</tbody></table>${fuss}</div>`};
+      <table>${kopf}<tbody>${tb}${zeile(`${totalText} (${liste.length} Zuordnungen)`, g, 'gt')}</tbody></table>${mitFuss ? fuss : ''}</div>`};
   };
   // Mehrere Sportchefs betroffen? Dann pro Sportchef ein Abschnitt, jeder auf neuer Seite, am Schluss eine Übersicht
   const zu = zustaendig(), scVon = r => idx.p[zu[r.z.teamId]] ? zu[r.z.teamId] : '';
   const scs = [...new Set(sortiert.map(scVon))].sort((a, b) => !a ? 1 : !b ? -1 : pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
   let html;
   if (scs.length > 1) {
-    const teile = scs.map(sc => ({sc, ...abschnitt(sortiert.filter(r => scVon(r) === sc), sc ? `Sportchef: ${esc(pname(idx.p[sc]))}` : 'Ohne Zuständigkeit', sc ? `Total ${esc(pname(idx.p[sc]))}` : 'Total ohne Zuständigkeit')}));
+    const teile = scs.map(sc => ({sc, ...abschnitt(sortiert.filter(r => scVon(r) === sc), sc ? `Sportchef: ${esc(pname(idx.p[sc]))}` : 'Ohne Zuständigkeit', sc ? `Total ${esc(pname(idx.p[sc]))}` : 'Total ohne Zuständigkeit', false)}));
     const gt = teile.reduce((x, t) => add(x, t.g), leer());
     html = teile.map(t => t.html).join('') + `<div class="printlist pbpdf fcfdoc dliste">${docKopf('Budget', `Personen ${esc(stSaisonKurz(s))}`, `<span class="dlab">Übersicht pro Sportchef</span> · ${stand} · ${rows.length} Zuordnungen`, '')}
       <table>${kopf.replace('<th>Person</th><th>Funktion</th><th>Abrechnung</th><th class="n">Ansatz</th><th class="n">Menge Jahr</th>', '<th colspan="5">Sportchef</th>')}<tbody>${teile.map(t => zeile(`${t.sc ? esc(pname(idx.p[t.sc])) : 'Ohne Zuständigkeit'} (${sortiert.filter(r => scVon(r) === t.sc).length})`, t.g, '')).join('')}${zeile(`Gesamttotal (${rows.length} Zuordnungen)`, gt, 'gt')}</tbody></table>${fuss}</div>`;
@@ -8916,10 +8916,12 @@ async function pdfAusHTML(html, quer = false){
       const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, rand = Math.round(seiteH * 10 / PH);
       // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
       const stellen = [...el.querySelectorAll('tr, .pdfstelle')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
+      // Ende des Inhalts (ohne Innenabstand unten): sonst entsteht eine fast leere Seite, wenn der letzte Umbruch genau am Inhaltsende liegt
+      const ende = Math.min(c.height, Math.round(Math.max(0, ...[...el.querySelectorAll('*')].map(x => x.getBoundingClientRect().bottom - top0)) * f) + 4);
       let y = 0, folge = false;
-      while (y < c.height - 4) {
+      while (y < ende - 8) {
         const platz = seiteH - (folge ? 2 * rand : 0); let h = Math.min(platz, c.height - y);
-        if (y + h < c.height - 4) { const s2 = stellen.filter(p => p > y + platz * 0.5 && p <= y + platz); if (s2.length) h = Math.max(...s2) - y; }
+        if (y + platz < ende) { const s2 = stellen.filter(p => p > y + platz * 0.5 && p <= y + platz); if (s2.length) h = Math.max(...s2) - y; }
         const t = document.createElement('canvas'); t.width = c.width; t.height = h;
         t.getContext('2d').drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
         if (!erste) doc.addPage(); erste = false;
