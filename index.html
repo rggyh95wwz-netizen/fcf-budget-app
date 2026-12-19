@@ -2379,6 +2379,17 @@ function teamStatusKopf(s, hj, tid, aktiv){
     <div class="tkrs">${aktiv === 'sp' ? '' : reiter('#5b8def', 'Entschädigung', eMin ? stZelle(ENT_STUFEN, eMin, ENT_ST[eMin][0], ENT_ST[eMin][1]) : '', eSub, eMin ? ST_WER[eMin] : '', aktiv === 'er', zs.length ? `data-act="erTeamOpen" data-id="${tid}"` : '')}${aktiv === 'sp' ? reiter('#e8913a', 'Teamspesen', stZelle(SP_STUFEN, st, SP_STATUS[st][0], SP_STATUS[st][1]), sSub, ST_WER[st], aktiv === 'sp', spOk ? `data-act="spOpen" data-id="${tid}"` : '') : ''}</div>
     ${kn.length ? `<div class="toolbar tkkn">${kn.join('')}</div>` : ''}</div>`;
 }
+/* Beleg zu einem bestehenden Eintrag nachreichen oder ersetzen (solange die Abrechnung bearbeitbar ist) */
+const spBelegNeuHTML = x => `<label class="${x.beleg ? 'muted' : 'btn sm'}" style="cursor:pointer${x.beleg ? ';margin-left:8px;font-size:12px;text-decoration:underline' : ''}" title="${x.beleg ? 'Beleg ersetzen' : 'Beleg nachträglich anfügen'}">${x.beleg ? 'ersetzen' : '📎 anfügen'}<input type="file" data-spbelegneu="${esc(x.id)}" accept="image/*,application/pdf" style="display:none"></label>`;
+document.addEventListener('change', async e => { const el = e.target, id = el.dataset?.spbelegneu; if (!id) return;
+  const s = S(), x = (s.ausgaben || []).find(a => a.id === id), file = el.files?.[0]; if (!x || !file) return;
+  if (file.size > 10485760) return toast('Beleg ist grösser als 10 MB');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, ''), pfad = `${s.id}/${x.teamId}/${x.id}_${Date.now().toString(36)}.${ext}`;
+  try { toast('Beleg wird hochgeladen …'); await spUpload(pfad, file); } catch(err){ return toast('Upload fehlgeschlagen: ' + err.message); }
+  const alt = x.beleg; x.beleg = pfad;
+  x.pruefung = null;   // neuer Beleg: Leitung prüft neu (eine Rückfrage gilt damit als beantwortet)
+  persist(); render(); toast(alt ? 'Beleg ersetzt' : 'Beleg angefügt');
+});
 /* Spesen-Liste und Erfassungsformular eines Teams/HJ (Teamspesen und Team-Seite) */
 function spErfassung(s, tid, hj){
   const lt = spLeitung(), a = spAbr(s, tid, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, tid, hj);
@@ -2388,7 +2399,7 @@ function spErfassung(s, tid, hj){
   const persZelle = (sel, attr) => edit ? `<select ${attr} aria-label="Anrecht" style="padding:2px 6px;max-width:150px">${opts(sel)}</select>` : esc(spPers(sel, a));
   const fix = (l, sub, sel, f, b) => `<tr class="spfix"><td class="muted">${esc(HJk[hj] || hj)}</td><td>${esc(l)}</td><td class="muted">${esc(sub)}</td><td>${f ? persZelle(sel, `data-sppers="${f}" data-team="${tid}" data-hj="${hj}"`) : esc(spPers('', a))}</td><td><span class="muted">Pauschale</span></td><td class="n">${chf(b)}</td><td></td></tr>`;
   const liste = `<div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Anrecht</th><th class="ns">Beleg</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
-    (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}${x.art === 'waesche' ? ` <span class="muted">(${num(x.anzahl)} × ${chf(c.satzW)})</span>` : ''}${x.pruefung === 'frage' && x.pruefNotiz ? `<br><span class="hint neg">Rückfrage: ${esc(x.pruefNotiz)}</span>` : ''}</td><td>${persZelle(x.personId || '', `data-spperson="${x.id}"`)}</td><td style="white-space:nowrap">${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : '<span class="muted">–</span>'}${spPruefHTML(x, pruefDarf)}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Noch nichts erfasst</td></tr>') +
+    (c.ein.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}${x.art === 'waesche' ? ` <span class="muted">(${num(x.anzahl)} × ${chf(c.satzW)})</span>` : ''}${x.pruefung === 'frage' && x.pruefNotiz ? `<br><span class="hint neg">Rückfrage: ${esc(x.pruefNotiz)}</span>` : ''}</td><td>${persZelle(x.personId || '', `data-spperson="${x.id}"`)}</td><td style="white-space:nowrap">${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Beleg öffnen">📎 öffnen</a>` : edit && sb ? '' : '<span class="muted">–</span>'}${edit && sb && x.art !== 'waesche' ? spBelegNeuHTML(x) : !x.beleg && edit && sb ? '<span class="muted">–</span>' : ''}${spPruefHTML(x, pruefDarf)}</td><td class="n">${chf(x.betrag)}</td><td>${edit ? `<button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Noch nichts erfasst</td></tr>') +
     (c.wAlt ? fix('Wäsche Spiele', `${c.spiele} Spiele aus der Abrechnung`, '', '', c.waesche) : '') +
     `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf(c.total)}</td><td></td></tr></tfoot></table></div>`;
   const ich = sb && pers.some(p => p.id === src.personId) ? src.personId : '';
