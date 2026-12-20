@@ -579,7 +579,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 76';
+const APP_VERSION = 'PR 77';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4534,6 +4534,7 @@ const HILFE = [
     '«Beleg» zeigt den Beleg einer Person. «📄 Alle Belege als PDF» und «Auszahlungsliste CSV» für die Buchhaltung. Mit ✉ bekommt eine Person eine Info-Mail zu ihrem Beleg.',
     'Bezahlen geht über den «Zahlungslauf»: Zahlungsdatei TKB, Buchungen Bexio, als ausbezahlt markieren und Info-Mails an alle. Siehe Thema «Zahlungslauf».',
     'Lohnausweise für die Steuererklärung und alle Belege als ZIP: siehe die eigenen Themen «Lohnausweis» und «Belege als ZIP».',
+    'Gibt es für die Person eine Funktionsvereinbarung, steht unter dem Betrag klein «vereinbart» mit dem vereinbarten Betrag. Liegt der abgerechnete Betrag mindestens 5 % und mindestens CHF 100 darüber, erscheint ein rotes «+ %». Wer dann bestätigt, muss einen Kommentar schreiben, warum es mehr ist. Ohne Kommentar wird nicht bestätigt. Der Kommentar steht auf dem Beleg, das Zeichen ist danach nicht mehr rot. Weniger als vereinbart braucht keinen Kommentar. Auf dem Beleg steht unten die Nummer der Vereinbarung.',
     'Freigegeben wird unter Entschädigung (Sportchef oder Admin). Als ausbezahlt markieren Admin und Geschäftsstelle im Zahlungslauf.']],
   ['nachtrag', '📝', 'Nachtrag früherer Auszahlungen', 'auszahlung', 'Halbjahre aus der Excel-Zeit nachtragen, z. B. Rückrunde 25/26', [
     'Wofür: Der Lohnausweis 2026 braucht auch die Rückrunde 25/26 (Januar bis Juni 2026), die noch mit Excel abgerechnet wurde. Mit dem Nachtrag kommen diese Beträge in die App.',
@@ -5661,7 +5662,7 @@ V.erfassung = () => {
       h: r => `${trainer || fp ? `<b>${esc(pname(r.p))}</b>` : `<a data-act="erPersonOpen" data-id="${r.z.personId}" style="cursor:pointer" title="Entschädigung von ${esc(pname(r.p))}"><b>${esc(pname(r.p))}</b></a>`}${jsBadge(r.p, s, r.z)}`},
     {key: 'f', label: 'Funktion', v: r => r.z.rolle || fname(r.z.funktionId), h: r => esc(r.z.rolle || fname(r.z.funktionId)) + (trainer || fp ? ` <span class="muted">· ${fp ? `<a data-act="erTeamOpen" data-id="${r.z.teamId}" style="cursor:pointer">${esc(tname(r.z.teamId))}</a>` : esc(tname(r.z.teamId))}</span>` : '')},
     {key: 'd', label: 'Erfassung', ns: 1, h: erfZelle},
-    {key: 'b', label: 'CHF', n: 1, v: r => r.betrag, h: r => `<b data-istcell="${r.z.id}">${chf0(r.betrag)}</b>`},
+    {key: 'b', label: 'CHF', n: 1, v: r => r.betrag, h: r => vbIstZelle(s, r.z, hj, r.betrag, r.e)},
     {key: 's', label: 'Status', v: r => KS.indexOf(r.st), h: r => r.st ? entZelle(r.st, r.z) : '<span class="muted">nichts geplant</span>'},
     {key: 'x', label: '', ns: 1, h: r => r.st ? entNaechst(r) : ''}
   ].concat(kor ? [
@@ -5712,7 +5713,7 @@ V.erfassung = () => {
       if (best && x.rl.some(r => r.st === 'erfasst')) k.push(stKnopf('entMehr', 'Bestätigen', !(frei && hatB), `data-v="bestaetigt" data-ids="${ids(x, 'erfasst')}"`, 1));
       if ((x.ps === 'bestaetigt' && (best || frei)) || (x.ps === 'freigegeben' && frei)) k.push(stKnopf('entMehr', x.ps === 'freigegeben' ? '‹ zurück auf «bestätigt»' : best ? '‹ zurück auf «erfasst»' : '‹ zurück an Sportchef', 0, `data-v="zurueck" data-ids="${ids(x, x.ps)}"`, 1));
       return k.length ? `<div class="entpakt"><span class="entpsub">${x.ps === 'fehlt' ? '' : `${esc(pname(x.p))}: alles geprüft?`}</span>${k.join('')}</div>` : ''; };
-    const fnZeile = r => `<tr><td data-l="">${esc(r.z.rolle || fname(r.z.funktionId))} <span class="muted">· ${ft ? esc(tname(r.z.teamId)) : `<a data-act="erTeamOpen" data-id="${r.z.teamId}" style="cursor:pointer">${esc(tname(r.z.teamId))}</a>`}</span>${jsBadge(r.p, s, r.z)}</td><td>${erfZelle(r)}</td><td class="n"><b data-istcell="${r.z.id}">${chf0(r.betrag)}</b></td>`
+    const fnZeile = r => `<tr><td data-l="">${esc(r.z.rolle || fname(r.z.funktionId))} <span class="muted">· ${ft ? esc(tname(r.z.teamId)) : `<a data-act="erTeamOpen" data-id="${r.z.teamId}" style="cursor:pointer">${esc(tname(r.z.teamId))}</a>`}</span>${jsBadge(r.p, s, r.z)}</td><td>${erfZelle(r)}</td><td class="n">${vbIstZelle(s, r.z, hj, r.betrag, r.e)}</td>`
       + `<td>${r.st ? `<span class="tag ${ENT_ST[r.st][1]}">${esc(r.st === 'fehlt' && art(r.z) === 'pauschal' ? 'Pauschale offen' : ENT_ST[r.st][0])}</span>${r.st === 'erfasst' && r.e.stimmt ? ' <span class="hint" title="Die Person hat ihre Einsätze mit «Stimmt» bestätigt">✓ Person: stimmt</span>' : ''}` : '<span class="muted">nichts geplant</span>'}</td>`
       + (kor ? `<td>${lt ? inp(r, 'manuell', 85) : esc(r.e.manuell ?? '')}</td><td>${lt ? inp(r, 'korrektur', 75) : esc(r.e.korrektur ?? '')}</td><td>${inp(r, 'bemerkung', 130, 'text')}</td>` : '') + '</tr>';
     const zeile = x => { const o = auf(x), n = x.l.length;
@@ -5778,6 +5779,43 @@ const entZuord = (s, hj, nurIch) => s.zuordnungen.filter(z => entRelevant(s, hj,
 /* Für den Zahlungslauf: alle abzurechnenden Funktionen der Person sind freigegeben */
 const entFreiPerson = (s, hj, pid) => s.zuordnungen.filter(z => z.personId === pid && entRelevant(s, hj, z)).every(z => ['freigegeben', 'ausbezahlt'].includes(entSt(s, hj, z)));
 /* ziel: 'stimmt' (Person, eigene erfasste), 'bestaetigt' (Sportchef, von erfasst), 'frei' bzw. 'freigegeben' (Vorstand, nur bestätigte), 'zurueck' (eine Stufe) */
+
+/* Schritt 3: vereinbart neben abgerechnet. Gültig ist die neueste freigegebene Version (angenommen, versandt oder mit Frage).
+   Kommentarpflicht beim Bestätigen, wenn mehr als vereinbart abgerechnet wird: ab 5 % und mindestens CHF 100. */
+const VB_UEBER_PROZ = 5, VB_UEBER_MIN = 100, VB_KOMM = 'Mehr als vereinbart: ';
+function vbGilt(sid, pid){
+  if (src?.kind !== 'sb' || !vbBereit()) return null;
+  return ui.vb.l.filter(v => v.saisonId === sid && v.personId === pid && ['freigegeben', 'versandt', 'angenommen', 'frage'].includes(v.status)).sort((a, b) => b.version - a.version)[0] || null;
+}
+function vbVereinbart(s, z, hj){
+  const v = vbGilt(s.id, z.personId), p = v && (v.positionen || []).find(x => x.zuordnungId === z.id);
+  return v ? {v, betrag: p ? num(p[hj === 'H2' ? 'h2' : 'h1']) : 0, ohne: !p} : null;
+}
+function vbUeber(s, z, hj, betrag){
+  const x = vbVereinbart(s, z, hj); if (!x) return null;
+  const diff = betrag - x.betrag, proz = x.betrag > 0 ? diff / x.betrag * 100 : 100;
+  return diff >= VB_UEBER_MIN && proz >= VB_UEBER_PROZ ? {...x, diff, proz} : null;
+}
+const vbKommOk = e => String(e?.bemerkung || '').includes(VB_KOMM);
+/* Zelle «CHF» in der Entschädigung: abgerechnet, darunter vereinbart; rot, wenn ein Kommentar fehlt */
+function vbIstZelle(s, z, hj, betrag, e){
+  const x = vbVereinbart(s, z, hj), b = `<b data-istcell="${z.id}">${chf0(betrag)}</b>`; if (!x) return b;
+  const u = vbUeber(s, z, hj, betrag), t = `Vereinbarung ${x.v.nr}, Version ${x.v.version}${x.v.status === 'angenommen' ? '' : ' (noch nicht angenommen)'}`;
+  return b + `<div class="hint" style="white-space:nowrap" title="${esc(t)}">${x.ohne ? 'nicht vereinbart' : `vereinbart ${chf0(x.betrag)}`}${u ? ` <span class="tag ${vbKommOk(e) ? 'eins' : 'red'}" title="${vbKommOk(e) ? esc(e.bemerkung) : 'Mehr als vereinbart: beim Bestätigen ist ein Kommentar nötig'}">+${Math.round(u.proz)} %</span>` : ''}</div>`;
+}
+function vbKommentar(z, hj, u){
+  return new Promise(res => {
+    const s = S(), e = erf(s, hj, z.id) || {}, alt = String(e.bemerkung || '').split(VB_KOMM)[1] || '';
+    dialog(`Mehr als vereinbart: ${pname(idx.p[z.personId])}`, `<p style="margin:0 0 10px">${esc(z.rolle || fname(z.funktionId))} · ${esc(tname(z.teamId))}: abgerechnet <b>CHF ${chf0(u.betrag + u.diff)}</b>, vereinbart CHF ${chf0(u.betrag)} (+${Math.round(u.proz)} %, CHF ${chf0(u.diff)}).</p>
+      <label class="full">Kommentar <span class="hint">(steht auf dem Beleg und ist für den Vorstand sichtbar)</span><textarea name="k" style="min-height:70px;font-size:16px" required placeholder="z. B. zusätzliche Trainings in der Vorbereitung">${esc(alt)}</textarea></label>`,
+      `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern und bestätigen</button>`, (rv, f) => {
+        const k = String(f.k || '').trim(); if (k.length < 3) { hinweis('Bitte kurz begründen.'); return res(false); }
+        const ee = (s.erfassung[hj] ||= {})[z.id] ||= {}, rest = String(ee.bemerkung || '').split(VB_KOMM)[0].replace(/ · $/, '').trim();
+        ee.bemerkung = [rest, VB_KOMM + k].filter(Boolean).join(' · '); persist(); res(true);
+      });
+    $('#dlg').addEventListener('close', () => { if ($('#dlg').returnValue !== 'ok') res(false); }, {once: true});
+  });
+}
 async function entAktion(zids, ziel){
   const s = S(), hj = ui.hj, best = entBestDarf(), frei = entFreiDarf(), jetzt = new Date().toISOString();
   if (ziel === 'freigegeben') ziel = 'frei';
@@ -5786,6 +5824,9 @@ async function entAktion(zids, ziel){
     : ziel === 'bestaetigt' ? best : ziel === 'frei' ? frei : st === 'freigegeben' ? frei : best || frei;
   const ok = zids.map(id => s.zuordnungen.find(z => z.id === id)).filter(z => z && von.includes(entSt(s, hj, z)) && darf(z, entSt(s, hj, z)));
   if (!ok.length) return toast(ziel === 'frei' && !frei ? 'Freigeben kann nur der Vorstand' : 'Nichts zu ändern');
+  if (ziel === 'bestaetigt' && !(src?.kind === 'sb' && istVorstand())) {   // Kommentarpflicht: mehr als vereinbart
+    for (const z of ok) { const u = vbUeber(s, z, hj, ist(s, z, hj)); if (u && !vbKommOk(erf(s, hj, z.id))) { if (!await vbKommentar(z, hj, u)) return toast('Nicht bestätigt: Kommentar fehlt'); } }
+  }
   const wer = ok.length === 1 ? pname(idx.p[ok[0].personId]) : ok.length + ' Einsätze';
   if (ziel === 'stimmt') {
     ok.forEach(z => { ((s.erfassung[hj] ||= {})[z.id] ||= {}).stimmt = jetzt; });
@@ -8709,7 +8750,7 @@ const vbWer = mail => { const m = String(mail || '').toLowerCase(); const p = m 
 async function vbLaden(){
   const v = ui.vb ||= {}; if (v.laden || src?.kind !== 'sb') return; v.laden = true;
   try { v.l = await sb('vereinbarungen?select=*&order=version.desc&limit=5000'); v.err = ''; } catch(e){ v.l = []; v.err = e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message; }
-  v.ver = src.version; v.laden = false; if (['vereinbarungen', 'auszahlung'].includes(ui.view)) render();
+  v.ver = src.version; v.laden = false; if (['vereinbarungen', 'auszahlung', 'erfassung', 'zahlungslauf'].includes(ui.view)) render();
 }
 const vbBereit = () => { const v = ui.vb ||= {}; if (src?.kind !== 'sb') return false; if ((!v.l || v.ver !== src.version) && !v.laden) setTimeout(vbLaden, 0); return !!v.l; };
 /* nach eigener Änderung: Datenstand übernehmen, damit nicht alles neu geladen wird */
@@ -9253,6 +9294,7 @@ function belegHTML(s, pid, hj){
     </tbody></table>
     ${nix ? `<div class="pay"><b>Keine Auszahlung.</b> ${a.gutschein > 0 ? `Die Entschädigung ist ${a.verzicht > 0 ? 'als Ausrüstungsgutschein bezogen bzw. verzichtet' : 'vollständig als Ausrüstungsgutschein bezogen'}.${g ? ` Gutschein-Code <b>${esc(g.code)}</b>, gültig bis ${esc(gsDatum(g.gueltigBis))}.` : ' Der Gutschein wird separat per Mail zugestellt.'}` : a.verzicht > 0 ? 'Auf die Entschädigung wurde freiwillig verzichtet.' : 'Die Funktion wurde nicht ausgeübt, es besteht kein Anspruch.'}${a.gutschein > 0 ? '<br><span style="color:#555">Der Gutschein gilt nur für Arbeitsmittel im Vereinsshop, kein Bargeld.</span>' : ''}</div>`
       : `<div class="pay">Zahlung an: <b>${esc(p.iban ? ibanMaske(p.iban) : 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>`}
+    ${(v => v ? `<div style="font-size:8.5pt;color:#555;margin-top:6px">Gemäss Funktionsvereinbarung ${esc(v.nr)}, Version ${esc(v.version)}${v.status === 'angenommen' ? `, angenommen am ${esc(vbDat(v.antwortAm || v.papierAm))}` : ''}.</div>` : '')(vbGilt(s.id, pid))}
     ${belegFehler(s, a, p, nr, hj)}
     <div class="dank"><b>Herzlichen Dank für deinen Einsatz!</b><br>Dein Engagement für den FC Frauenfeld ist mit keinem Betrag aufzuwiegen.</div>
     <div class="foot">${esc(v.name)} · ${esc(s.name)} · ${esc(HJ[hj])} · Beleg ${esc(nr)}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}</div>
