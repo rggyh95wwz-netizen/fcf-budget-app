@@ -1,5 +1,5 @@
 // Allgemeiner Mailversand der App FCF Staff.
-// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'material_abgabe' | 'anmeldung' | 'defekt' | 'defekt_erledigt' | 'training_abmeldung', ...}
+// Aufruf: POST /functions/v1/mail  {typ: 'test' | 'gutschein' | 'einladung' | 'spesen_status' | 'spesen_erinnerung' | 'beleg_info' | 'feedback' | 'material_abgabe' | 'anmeldung' | 'defekt' | 'defekt_erledigt' | 'training_abmeldung' | 'vereinbarung' | 'vereinbarung_frage', ...}
 // Jeder Typ prüft selbst, wer senden darf, und sucht die Empfänger serverseitig (keine freien Adressen vom Browser).
 // Neue Mailarten: unten in TYPEN einen Eintrag ergänzen.
 // Secrets: SMTP_PASS (Pflicht, Gmail-App-Passwort), optional SMTP_USER, SMTP_HOST, SMTP_PORT, SMTP_NAME.
@@ -319,6 +319,53 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const betreff = String(body.betreff || "").trim().slice(0, 150) || (art === "willkommen" ? `Willkommen beim ${verein}` : `Anmeldung ${name}: Rückfrage`);
     return { an: an.join(", "), ref: `${id}-${art}`, betreff, text: [text, "", "Sportliche Grüsse", ab].join("\n"),
       html: rahmen(`<div style="white-space:pre-wrap">${esc(text)}</div>`, ab) };
+  } },
+
+  // Funktionsvereinbarung an die Person, nach der Freigabe durch den Vorstand (setzt den Status auf «versandt»), später als Erinnerung.
+  vereinbarung: { rollen: ["admin", "geschaeftsstelle", "sportchef", "vorstand"], bauen: async ({ db, body, origin, info }) => {
+    const id = String(body.id || ""); if (!id) throw new Fehler(400, "Vereinbarung fehlt");
+    const { data: v, error } = await db.from("vereinbarungen").select("*").eq("id", id).maybeSingle();
+    if (error) throw new Fehler(500, "Datenbank: " + error.message);
+    if (!v) throw new Fehler(404, "Vereinbarung nicht gefunden");
+    if (!["freigegeben", "versandt"].includes(v.status)) throw new Fehler(409, "Versenden geht erst nach der Freigabe durch den Vorstand");
+    const erinnerung = v.status === "versandt", heute = `${id}-erinnerung-${new Date().toISOString().slice(0, 10)}`;
+    if (erinnerung && await schonGesendet(db, "vereinbarung", heute)) return { skip: "heute schon erinnert" } as Mail;
+    const [t, sn] = await Promise.all([emailVon(db, v.personId), saisonName(db, v.saisonId)]);
+    const ab = String(body.absender || info.email).slice(0, 80);
+    const fkt = (Array.isArray(v.positionen) ? v.positionen : []).map((p: any) => `${p.funktion || p.funktionId || ""}${p.team ? " · " + p.team : ""}`).filter(Boolean).join(", ");
+    const satz = erinnerung ? `Kurze Erinnerung: Deine Funktionsvereinbarung für die ${sn} wartet noch auf deine Bestätigung.`
+      : `Deine Funktionsvereinbarung für die ${sn} ist bereit${fkt ? ` (${fkt})` : ""}.`;
+    const tun = "Bitte lies sie in der App unter «Meine Dokumente» durch und tippe auf «Einverstanden». Stimmt etwas nicht, tippe auf «Frage melden».";
+    return { an: t.an, personId: v.personId, ref: erinnerung ? heute : id,
+      betreff: `${erinnerung ? "Erinnerung: " : ""}Deine Funktionsvereinbarung ${sn}`,
+      text: [`Hallo ${t.vorname}`, "", satz, tun, "", appLink(origin), "", `Nr. ${v.nr}, Version ${v.version}`, "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>${esc(tun)}</p>${knopf(appLink(origin), "Meine Dokumente")}<p style="font-size:12px;color:#666">Nr. ${esc(v.nr)}, Version ${esc(v.version)}</p>`, ab),
+      nachher: async () => {
+        if (erinnerung) return;
+        const { error: e } = await db.from("vereinbarungen").update({ status: "versandt", versandtAm: new Date().toISOString() }).eq("id", id).eq("status", "freigegeben");
+        if (e) throw new Fehler(500, "Mail verschickt, Status nicht gespeichert: " + e.message);
+      } };
+  } },
+
+  // Frage der Person zu ihrer Vereinbarung an den zuständigen Bereich (Einstellungen › Zuständigkeit der Teams), sonst an die Admins.
+  vereinbarung_frage: { rollen: ["admin", "geschaeftsstelle", "sportchef", "vorstand", "trainer", "funktionaer"], bauen: async ({ db, body, info, ein, origin }) => {
+    const id = String(body.id || ""); if (!id) throw new Fehler(400, "Vereinbarung fehlt");
+    const { data: v, error } = await db.from("vereinbarungen").select("*").eq("id", id).maybeSingle();
+    if (error) throw new Fehler(500, "Datenbank: " + error.message);
+    if (!v || !info.personId || v.personId !== info.personId) throw new Fehler(404, "Vereinbarung nicht gefunden");
+    if (v.status !== "frage") throw new Fehler(409, "Keine offene Frage");
+    const zu = ein.einstellungen?.zustaendig || {};
+    const pos = Array.isArray(v.positionen) ? v.positionen : [];
+    const pids = [...new Set(pos.map((p: any) => zu[p.teamId]).filter((x: any) => x && x !== "GV"))] as string[];
+    let an = [...new Set((await Promise.all(pids.map((pid) => emailVon(db, pid).then((x) => x.an.toLowerCase()).catch(() => "")))).filter(Boolean))];
+    if (!an.length) { const { data: ad } = await db.from("benutzer").select("email").eq("rolle", "admin").eq("aktiv", true); an = [...new Set((ad || []).map((b: any) => String(b.email).toLowerCase()))]; }
+    if (!an.length) throw new Fehler(422, "Niemand für die Antwort hinterlegt");
+    const [ich, sn] = await Promise.all([emailVon(db, v.personId).catch(() => ({ an: info.email, vorname: "", name: info.email })), saisonName(db, v.saisonId)]);
+    const satz = `${ich.name} hat eine Frage zur Funktionsvereinbarung ${v.nr} (${sn}, Version ${v.version}):`;
+    const tun = "In der App unter Abrechnen › Vereinbarungen auf «Klären» tippen: antworten oder eine neue Version erstellen.";
+    return { an: an.join(", "), ref: `${id}-frage`, betreff: `Frage zur Vereinbarung: ${ich.name}`,
+      text: ["Hallo", "", satz, "", String(v.frage || ""), "", tun, appLink(origin), "", "Sportliche Grüsse", ich.name].join("\n"),
+      html: rahmen(`<p>Hallo</p><p>${esc(satz)}</p><blockquote style="border-left:3px solid #d61f2c;margin:0;padding:4px 12px;white-space:pre-wrap">${esc(v.frage)}</blockquote><p>${esc(tun)}</p>${knopf(appLink(origin), "Zur App")}`, ich.name) };
   } },
 };
 
