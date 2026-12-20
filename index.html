@@ -428,6 +428,7 @@ html.rail nav .navsuche{display:none}
 .beleg .fehler{margin-top:8px;padding:7px 10px;background:#f3c9cc;font-size:8.6pt;color:#222}.beleg .fehler a{color:#8e1e1b;text-decoration:none}
 .beleg .sig{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin-top:18mm}
 .beleg .sig div{border-top:1px solid #333;padding-top:4px;font-size:8.6pt;color:#555}
+.beleg .dank{margin-top:14mm;text-align:center;font-size:9.6pt;line-height:1.5;color:#444}.beleg .dank b{color:#8e1e1b}
 .beleg .foot{position:absolute;bottom:9mm;left:16mm;right:16mm;font-size:7.6pt;color:#888;border-top:1px solid #e0e0e0;padding-top:4px}
 /* Gemeinsamer Kopf aller Belege und Listen (Design wie Sponsoring-Prospekt): Stoffstruktur, Titel kursiv in Roboto Condensed */
 .dkopf{display:flex;align-items:flex-start;gap:12px;padding:8mm 16mm 5mm;background:#f7f7f7;background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.03) 0 2px,transparent 2px 5px);color:#111}
@@ -575,7 +576,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 72';
+const APP_VERSION = 'PR 73';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -8920,6 +8921,7 @@ function belegHTML(s, pid, hj){
       : `<div class="pay">Zahlung an: <b>${esc(p.iban ? ibanMaske(p.iban) : 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>`}
     ${belegFehler(s, a, p, nr, hj)}
     <div class="sig"><div>Visum ${esc(v.name)}${v.visum ? ' – ' + esc(v.visum) : ''}</div><div>Empfänger/in: ${esc(pname(p))}</div></div>
+    <div class="dank"><b>Herzlichen Dank für deinen Einsatz!</b><br>Dein Engagement für den FC Frauenfeld ist mit keinem Betrag aufzuwiegen.</div>
     <div class="foot">${esc(v.name)} · ${esc(s.name)} · ${esc(HJ[hj])} · Beleg ${esc(nr)}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}</div>
   </div>`;
 }
