@@ -193,7 +193,7 @@ dialog.breit{width:min(1040px,96vw)}
 #main.r-trainer [data-f=ok],#main.r-trainer [data-f=manuell],#main.r-trainer [data-f=korrektur],
 #main.r-sportchef [data-beleg],#main.r-sportchef [data-set]{pointer-events:none;opacity:.75;border-color:transparent;background:transparent}
 #main.ro [data-act=zuEdit],#main.ro [data-act=aushilfe],#main.ro [data-act=teamEdit],#main.ro [data-act=teamDetail],#main.ro [data-act=fktEdit],#main.ro [data-act=saisonNeu],#main.ro [data-act=saisonEdit],
-#main.r-vorstand .btn.primary,#main.r-vorstand [data-act$=Neu],#main.r-vorstand [data-act$=Edit]:not([data-act=personEdit]),#main.r-trainer [data-act=pauschOk],#main.r-trainer [data-act=csvPersonen],#main.r-trainer .stamm,#main.r-trainer [data-act=personEdit]:not([data-id]){display:none!important}
+#main.r-trainer [data-act=pauschOk],#main.r-trainer [data-act=csvPersonen],#main.r-trainer .stamm,#main.r-trainer [data-act=personEdit]:not([data-id]){display:none!important}
 
 dialog::backdrop{background:rgba(10,14,22,.45)}
 dialog header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
@@ -575,7 +575,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 71';
+const APP_VERSION = 'PR 72';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -592,6 +592,8 @@ const appReleaseText = () => appRelease ? appRelease.toLocaleString('de-CH', {da
 const versionZeile = () => `<div class="appver" title="Version der App und Zeitpunkt der Veröffentlichung">${APP_VERSION}${appRelease ? ` · ${appReleaseText()}` : ''}${appNeu ? ` · <a data-act="appUpdate">Neue Version: neu laden</a>` : ''}</div>`;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) appVersionPruefen(); });
 appVersionPruefen();
+/* IBAN auf Belegen gekürzt (CH******* 000): die PDFs gehen als Mail-Anhang raus, die volle IBAN braucht es dort nicht */
+const ibanMaske = x => { const t = String(x || '').replace(/\s+/g, '').toUpperCase(); return t.length > 5 ? `${t.slice(0, 2)}******* ${t.slice(-3)}` : t; };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { if (v === null || v === undefined || v === '') return 0; const n = Number(String(v).replace(/['’\s]/g,'').replace(',', '.')); return isFinite(n) ? n : 0; };
 const isSet = v => v !== null && v !== undefined && v !== '';
@@ -817,7 +819,7 @@ let lastText = {};       // zuletzt gelesener/geschriebener Inhalt pro Datei
 let lastMod = {};        // lastModified pro Datei beim Lesen/Schreiben
 let conflict = null;     // Pfad einer extern geänderten Datei
 let saveTimer = null, saving = false;
-const readOnly = () => src?.kind === 'files' || (src?.kind === 'gh' && !src.push) || !!src?.vorschau || (src?.kind === 'sb' && src.rolle === 'vorstand');
+const readOnly = () => src?.kind === 'files' || (src?.kind === 'gh' && !src.push) || !!src?.vorschau;   // Vorstand darf seit 2026-12-19 bearbeiten (wie Sportchef, plus freigeben)
 
 function csvCell(v){ if (v === null || v === undefined) return ''; const s = typeof v === 'boolean' ? (v ? 'ja' : 'nein') : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 function toCSV(name, rows){
@@ -1691,22 +1693,34 @@ function saveBox(){
 const SC_VIEWS = ['teambudget', 'budgetmatrix', 'personenbudget', 'budgetlog', 'personen', 'erfassung', 'auszahlung', 'spesen', 'abschluss', 'zahlungslauf'];
 try { ui.sc = localStorage.getItem('fcf_sc') || ''; } catch(e){}
 const zustaendig = () => D.einstellungen.zustaendig || {};
-const scListe = () => [...new Set(Object.values(zustaendig()).filter(id => idx.p[id]))].sort((a, b) => pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
+/* Bereiche: jedes Team gehört einer verantwortlichen Person (Art «Sport» = Sportchef oder «Ressort» = Person aus dem Vorstand)
+   oder dem Gesamtvorstand (Wert 'GV'). Die Art pro Person steht in einstellungen.bereichArt. */
+const GV = 'GV';
+const bereichOk = id => id === GV || !!idx.p[id];
+const bereichArt = id => id === GV ? 'gv' : (D.einstellungen.bereichArt || {})[id] === 'ressort' ? 'ressort' : 'sport';
+const BEREICH_ART = {sport: 'Sportchef', ressort: 'Ressort', gv: 'Gesamtvorstand'};
+const bereichName = id => !id || !bereichOk(id) ? 'Ohne Verantwortung' : id === GV ? 'Gesamtvorstand' : pname(idx.p[id]);
+const bereichTitel = id => !id || !bereichOk(id) ? 'Ohne Verantwortung' : id === GV ? 'Gesamtvorstand' : `${BEREICH_ART[bereichArt(id)]} ${pname(idx.p[id])}`;
+const bereichSort = (a, b) => { const o = id => !id ? 9 : {sport: 0, ressort: 1, gv: 2}[bereichArt(id)]; return o(a) - o(b) || (a === GV || b === GV ? 0 : pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de')); };
+const scListe = () => [...new Set(Object.values(zustaendig()).filter(bereichOk))].sort(bereichSort);
 const scDarf = () => !!src && (src.kind !== 'sb' || spLeitung());
 const scView = () => SC_VIEWS.includes(ui.view) || (ui.view === 'statistik' && ui.stat === 'budget');
 const scAktiv = () => scDarf() && scView() && ui.sc && (ui.sc === '-' || scListe().includes(ui.sc)) ? ui.sc : '';
-const scOk = tid => { const sc = scAktiv(); return !sc || (sc === '-' ? !idx.p[zustaendig()[tid]] : zustaendig()[tid] === sc); };
+const scOk = tid => { const sc = scAktiv(); return !sc || (sc === '-' ? !bereichOk(zustaendig()[tid]) : zustaendig()[tid] === sc); };
 const scPersonOk = (s, pid) => !scAktiv() || s.zuordnungen.some(z => z.personId === pid && scOk(z.teamId));
 function scSel(){
   const l = scListe(); if (!l.length || !scDarf() || !scView()) return '';
   const sc = scAktiv();
-  return `<select data-act="sc" title="Nur Teams eines Sportchefs zeigen" class="${sc ? 'scon' : ''}"><option value="">Alle Sportchefs</option>${l.map(id => `<option value="${id}" ${sc === id ? 'selected' : ''}>Sportchef: ${esc(pname(idx.p[id]))}</option>`).join('')}<option value="-" ${sc === '-' ? 'selected' : ''}>Ohne Zuständigkeit</option></select>`;
+  return `<select data-act="sc" title="Nur Teams eines Bereichs zeigen" class="${sc ? 'scon' : ''}"><option value="">Alle Bereiche</option>${l.map(id => `<option value="${id}" ${sc === id ? 'selected' : ''}>${esc(bereichTitel(id))}</option>`).join('')}<option value="-" ${sc === '-' ? 'selected' : ''}>Ohne Verantwortung</option></select>`;
 }
 function zustCard(){
   const z = zustaendig(), teams = D.teams.filter(t => t.aktiv !== false), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
-  const gewaehlt = scListe(), rest = D.personen.filter(p => p.aktiv !== false && !gewaehlt.includes(p.id)).sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de'));
-  const opts = sel => `<option value="">– niemand –</option>${gewaehlt.length ? `<optgroup label="Bereits zuständig">${gewaehlt.map(id => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(pname(idx.p[id]))}</option>`).join('')}</optgroup>` : ''}<optgroup label="Alle Personen">${rest.map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(pnameRev(p))}</option>`).join('')}</optgroup>`;
-  return `<h2>Zuständigkeit Sportchef <small>pro Team, für den Filter «Sportchef» in Budget, Personen, Erfassung, Auszahlung und Teamspesen</small></h2>
+  const gewaehlt = scListe().filter(id => id !== GV), rest = D.personen.filter(p => p.aktiv !== false && !gewaehlt.includes(p.id)).sort((a, b) => pnameRev(a).localeCompare(pnameRev(b), 'de'));
+  const opts = sel => `<option value="">– niemand –</option><option value="${GV}" ${sel === GV ? 'selected' : ''}>Gesamtvorstand</option>${gewaehlt.length ? `<optgroup label="Bereits verantwortlich">${gewaehlt.map(id => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(bereichTitel(id))}</option>`).join('')}</optgroup>` : ''}<optgroup label="Alle Personen">${rest.map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(pnameRev(p))}</option>`).join('')}</optgroup>`;
+  const ba = D.einstellungen.bereichArt || {}, nT = id => teams.filter(t => z[t.id] === id).length;
+  const artTab = gewaehlt.length ? `<div class="tw" style="max-height:none;margin-bottom:12px"><table class="nort"><thead><tr><th>Verantwortlich</th><th>Art</th><th class="n">Teams</th></tr></thead><tbody>${gewaehlt.map(id => `<tr><td><b>${esc(pname(idx.p[id]))}</b></td><td><select data-bart="${id}"><option value="sport" ${bereichArt(id) === 'sport' ? 'selected' : ''}>Sport (Sportchef)</option><option value="ressort" ${bereichArt(id) === 'ressort' ? 'selected' : ''}>Ressort (Vorstand)</option></select></td><td class="n">${nT(id)}</td></tr>`).join('')}
+    <tr><td><b>Gesamtvorstand</b></td><td class="muted">bestätigt: Geschäftsstelle oder Vorstand</td><td class="n">${nT(GV)}</td></tr></tbody></table></div>` : '';
+  return `<h2>Bereiche und Verantwortung <small>pro Team: eine verantwortliche Person (Sport oder Ressort) oder der Gesamtvorstand. Wirkt auf den Filter «Bereich», das Vorstands-PDF und die Beleg-Mail.</small></h2>${artTab}
     <div class="tw" style="max-height:none"><table class="nort"><tbody>${kats.map(k => { const ts = teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k), ids = [...new Set(ts.map(t => z[t.id] || ''))];
       return `<tr><th style="position:static">${esc(k)}</th><th style="position:static"><select data-zustkat="${esc(k)}">${ids.length === 1 ? opts(ids[0]) : `<option value="">(gemischt, für alle setzen …)</option>` + opts('').replace('<option value="">– niemand –</option>', '<option value="__leer">– niemand –</option>')}</select></th></tr>` +
         ts.map(t => `<tr><td style="padding-left:18px">${esc(t.name)}</td><td><select data-zust="${t.id}">${opts(z[t.id] || '')}</select></td></tr>`).join(''); }).join('')}</tbody></table></div>
@@ -2251,7 +2265,7 @@ function spesenHTML(s, tid, hj){
   const t = idx.t[tid], c = spCalc(s, tid, hj), a = spAbr(s, tid, hj) || {}, v = D.verein, emp = idx.p[a.empfaengerId];
   return `<div class="beleg fcfdoc">
     ${docKopf('Abrechnung', 'Teamspesen', `<span class="dlab">${esc(t.name)}</span> · ${esc(hjKurz(s, hj))}${bmSpielform(s.teamEckdaten[tid] || {}) ? ' · ' + esc(bmSpielform(s.teamEckdaten[tid] || {})) : ''}`, `Abrechnung <b>${esc(`${s.id}-${hj}-${tid}`)}</b><br>Status: ${esc(SP_STATUS[a.status || 'offen'][0])}${a.eingereichtAm ? `<br>eingereicht ${esc(new Date(a.eingereichtAm).toLocaleDateString('de-CH'))}` : ''}`)}
-    <p>Auszahlung an: <b>${esc(emp ? pname(emp) : '–')}</b>${emp?.iban ? ` · IBAN ${esc(emp.iban)}` : ''}</p>
+    <p>Auszahlung an: <b>${esc(emp ? pname(emp) : '–')}</b>${emp?.iban ? ` · IBAN ${esc(ibanMaske(emp.iban))}` : ''}</p>
     ${spBelegTabelle(c)}</div>`;
 }
 /* Tabellen für den Spesen-Beleg (PDF). Anrecht-Spalte und Aufteilung nur, wenn Geld an andere als den Empfänger geht. */
@@ -5282,7 +5296,7 @@ async function pbExcel(){
   const {sortiert, werte} = pbDaten(s, rows);
   const wb = new ExcelJS.Workbook(); wb.creator = 'FCF Staff'; wb.created = new Date(); wb.calcProperties.fullCalcOnLoad = true;
   const rot = 'FFC8102E', grau = 'FFF1F1F1', chfF = '#,##0.00', titel = `${D.verein.name || 'FC Frauenfeld'} · Budget Personen ${s.name}`;
-  const filterTxt = [scAktiv() ? (scAktiv() === '-' ? 'ohne Sportchef' : 'Sportchef: ' + pname(idx.p[scAktiv()])) : '', ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
+  const filterTxt = [scAktiv() ? (scAktiv() === '-' ? 'ohne Verantwortung' : bereichTitel(scAktiv())) : '', ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
   const stand = `Stand ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}${filterTxt ? ' · gefiltert: ' + filterTxt : ''}`;
   // Blatt 1: Nach Team
   const ws = wb.addWorksheet('Nach Team', {properties: {outlineLevelRow: 1}, pageSetup: {paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0}});
@@ -5330,7 +5344,7 @@ async function pbExcel(){
 function pbPdf(){
   const s = S(), rows = pbZeilen(s); if (!rows.length) return toast('Keine Zeilen für den Export');
   const {sortiert, werte} = pbDaten(s, rows);
-  const filterTxt = [scAktiv() ? (scAktiv() === '-' ? 'ohne Sportchef' : 'Sportchef: ' + pname(idx.p[scAktiv()])) : '', ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
+  const filterTxt = [scAktiv() ? (scAktiv() === '-' ? 'ohne Verantwortung' : bereichTitel(scAktiv())) : '', ui.q.pbTeam ? 'Team: ' + tname(ui.q.pbTeam) : '', ui.q.pbFkt ? 'Bereich: ' + ui.q.pbFkt : '', ui.q.pb ? 'Suche: ' + ui.q.pb : ''].filter(Boolean).join(' · ');
   const kurzArt = {einheiten: 'pro Einheit', pauschal: 'Pauschal', einsatz: 'pro Einsatz'};
   const leer = () => ({b1: 0, i1: 0, b2: 0, i2: 0});
   const add = (x, v) => { x.b1 += v.b1; x.i1 += v.i1; x.b2 += v.b2; x.i2 += v.i2; return x; };
@@ -5355,16 +5369,16 @@ function pbPdf(){
       <table>${kopf}<tbody>${tb}${zeile(`${totalText} (${liste.length} Zuordnungen)`, g, 'gt')}</tbody></table>${mitFuss ? fuss : ''}</div>`};
   };
   // Mehrere Sportchefs betroffen? Dann pro Sportchef ein Abschnitt, jeder auf neuer Seite, am Schluss eine Übersicht
-  const zu = zustaendig(), scVon = r => idx.p[zu[r.z.teamId]] ? zu[r.z.teamId] : '';
-  const scs = [...new Set(sortiert.map(scVon))].sort((a, b) => !a ? 1 : !b ? -1 : pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
+  const zu = zustaendig(), scVon = r => bereichOk(zu[r.z.teamId]) ? zu[r.z.teamId] : '';
+  const scs = [...new Set(sortiert.map(scVon))].sort(bereichSort);
   let html;
   if (scs.length > 1) {
-    const teile = scs.map(sc => ({sc, ...abschnitt(sortiert.filter(r => scVon(r) === sc), sc ? `Sportchef: ${esc(pname(idx.p[sc]))}` : 'Ohne Zuständigkeit', sc ? `Total ${esc(pname(idx.p[sc]))}` : 'Total ohne Zuständigkeit', false)}));
+    const teile = scs.map(sc => ({sc, ...abschnitt(sortiert.filter(r => scVon(r) === sc), esc(bereichTitel(sc)), sc ? `Total ${esc(bereichName(sc))}` : 'Total ohne Zuständigkeit', false)}));
     const gt = teile.reduce((x, t) => add(x, t.g), leer());
-    html = teile.map(t => t.html).join('') + `<div class="printlist pbpdf fcfdoc dliste">${docKopf('Budget', `Personen ${esc(stSaisonKurz(s))}`, `<span class="dlab">Übersicht pro Sportchef</span> · ${stand} · ${rows.length} Zuordnungen`, '')}
-      <table>${kopf.replace('<th>Person</th><th>Funktion</th><th>Abrechnung</th><th class="n">Ansatz</th><th class="n">Menge Jahr</th>', '<th colspan="5">Sportchef</th>')}<tbody>${teile.map(t => zeile(`${t.sc ? esc(pname(idx.p[t.sc])) : 'Ohne Zuständigkeit'} (${sortiert.filter(r => scVon(r) === t.sc).length})`, t.g, '')).join('')}${zeile(`Gesamttotal (${rows.length} Zuordnungen)`, gt, 'gt')}</tbody></table>${fuss}</div>`;
-  } else html = abschnitt(sortiert, scs[0] ? `Sportchef: ${esc(pname(idx.p[scs[0]]))}` : '', 'Gesamttotal').html;
-  pdfZeigen(html, `Budget_Personen_${s.name}${scAktiv() && scAktiv() !== '-' ? '_' + pname(idx.p[scAktiv()]) : ''}${ui.q.pbTeam ? '_' + tname(ui.q.pbTeam) : ''}`, true);
+    html = teile.map(t => t.html).join('') + `<div class="printlist pbpdf fcfdoc dliste">${docKopf('Budget', `Personen ${esc(stSaisonKurz(s))}`, `<span class="dlab">Übersicht pro Bereich</span> · ${stand} · ${rows.length} Zuordnungen`, '')}
+      <table>${kopf.replace('<th>Person</th><th>Funktion</th><th>Abrechnung</th><th class="n">Ansatz</th><th class="n">Menge Jahr</th>', '<th colspan="5">Bereich</th>')}<tbody>${teile.map(t => zeile(`${esc(bereichTitel(t.sc))} (${sortiert.filter(r => scVon(r) === t.sc).length})`, t.g, '')).join('')}${zeile(`Gesamttotal (${rows.length} Zuordnungen)`, gt, 'gt')}</tbody></table>${fuss}</div>`;
+  } else html = abschnitt(sortiert, scs[0] ? esc(bereichTitel(scs[0])) : '', 'Gesamttotal').html;
+  pdfZeigen(html, `Budget_Personen_${s.name}${scAktiv() && scAktiv() !== '-' ? '_' + bereichName(scAktiv()) : ''}${ui.q.pbTeam ? '_' + tname(ui.q.pbTeam) : ''}`, true);
 }
 /* Entschädigung als PDF für die Vorstandssitzung: Übersicht pro Sportchef, dann pro Sportchef eine Liste nach Team.
    Spalten «Vorstand» (ok / Frage) und «Kommentar» zum Ausfüllen von Hand. QR-Code öffnet die Entschädigung in der App,
@@ -5379,10 +5393,10 @@ async function entVorstandPdf(){
     .map(z => ({z, p: idx.p[z.personId], st: entSt(s, hj, z), v: ist(s, z, hj), e: erf(s, hj, z.id) || {}}));
   if (!rows.length) return toast('Keine Einträge für die Liste');
   toast('PDF wird erstellt …');
-  const zu = zustaendig(), scVon = r => idx.p[zu[r.z.teamId]] ? zu[r.z.teamId] : '';
-  const scs = [...new Set(rows.map(scVon))].sort((a, b) => !a ? 1 : !b ? -1 : pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
+  const zu = zustaendig(), scVon = r => bereichOk(zu[r.z.teamId]) ? zu[r.z.teamId] : '';
+  const scs = [...new Set(rows.map(scVon))].sort(bereichSort);
   const sum = l => l.reduce((a, r) => a + r.v, 0), nP = l => new Set(l.map(r => r.z.personId)).size, nOffen = l => l.filter(r => r.st === 'fehlt').length;
-  const scName = sc => sc ? pname(idx.p[sc]) : 'Ohne Sportchef';
+  const scName = sc => bereichName(sc);
   const basis = location.origin + location.pathname, link = sc => `${basis}?v=erfassung&saison=${encodeURIComponent(s.id)}&hj=${hj}${sc ? '&sc=' + encodeURIComponent(sc) : ''}`;
   let qrs; try { qrs = Object.fromEntries(await Promise.all(['*', ...scs].map(async sc => [sc, (await anmQRBild(sc === '*' ? link('') : link(sc), 6)).url]))); } catch(e){ qrs = {}; }
   const qrImg = (sc, w) => qrs[sc] ? `<img src="${qrs[sc]}" style="width:${w}mm;height:${w}mm">` : '';
@@ -5398,30 +5412,30 @@ async function entVorstandPdf(){
   const dTxt = d => { d = Math.round(d); return d > 0 ? `<span class="vdp">+${chf0(d)}</span>` : d < 0 ? `<span class="vdm">−${chf0(-d)}</span>` : '<span class="vd0">0</span>'; };
   const gsP = Object.fromEntries([...new Set(rows.map(r => r.z.personId))].map(pid => [pid, abrechnung(s, pid, hj).gutschein]).filter(([, g]) => g > 0));
   const gsListe = Object.keys(gsP).length ? (() => { const l = Object.keys(gsP).map(pid => ({p: idx.p[pid], a: abrechnung(s, pid, hj), sc: scVon(rows.find(r => r.z.personId === pid))})).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de')), su = k => chf0(l.reduce((x, r) => x + num(r.a[k]), 0));
-    return `<h3>Ausrüstungsgutschein statt Lohn</h3><table class="vov vgs"><thead><tr><th>Person</th><th>Sportchef</th><th class="n">Entschädigung</th><th class="n">als Gutschein</th><th class="n">Auszahlung</th></tr></thead><tbody>`
+    return `<h3>Ausrüstungsgutschein statt Lohn</h3><table class="vov vgs"><thead><tr><th>Person</th><th>Bereich</th><th class="n">Entschädigung</th><th class="n">als Gutschein</th><th class="n">Auszahlung</th></tr></thead><tbody>`
       + l.map(r => `<tr><td><b>${esc(pname(r.p))}</b></td><td>${esc(scName(r.sc))}</td><td class="n">${chf0(r.a.bruttoVoll)}</td><td class="n vgz"><b>${chf0(r.a.gutschein)}</b></td><td class="n">${chf0(r.a.brutto)}</td></tr>`).join('')
       + `<tr class="vtot"><td colspan="2">Total ${l.length} ${l.length === 1 ? 'Person' : 'Personen'}</td><td class="n">${su('bruttoVoll')}</td><td class="n vgz">${su('gutschein')}</td><td class="n">${su('brutto')}</td></tr></tbody></table>`
       + `<div class="vgsinfo">Diese Personen beziehen freiwillig einen Teil ihrer Entschädigung als Gutschein für Arbeitsmittel (nur im Shop, kein Bargeld). Die Auszahlung sinkt um diesen Betrag. In den Listen pro Sportchef bleibt «CHF» die ganze Entschädigung, der Gutschein steht nur hier. Der Gutschein geht bei der Auszahlung per Mail raus. Die steuerliche Behandlung ist mit der Steuerverwaltung zu klären.</div>`; })() : '';
   const vzR = rows.filter(r => vzText(r.e)).sort((a, b) => pnameRev(a.p).localeCompare(pnameRev(b.p), 'de'));
-  const vzListe = vzR.length ? `<h3>Verzicht und nicht ausgeübt</h3><table class="vov vgs"><colgroup><col style="width:34%"><col style="width:15%"><col style="width:10%"><col></colgroup><thead><tr><th>Person · Funktion · Team</th><th>Sportchef</th><th class="n">CHF 0 statt</th><th>Kommentar</th></tr></thead><tbody>`
+  const vzListe = vzR.length ? `<h3>Verzicht und nicht ausgeübt</h3><table class="vov vgs"><colgroup><col style="width:34%"><col style="width:15%"><col style="width:10%"><col></colgroup><thead><tr><th>Person · Funktion · Team</th><th>Bereich</th><th class="n">CHF 0 statt</th><th>Kommentar</th></tr></thead><tbody>`
     + vzR.map(r => `<tr><td><div class="vzel"><div class="vnw"><b>${esc(pname(r.p))}</b></div><div class="vnw vsm">${esc(r.z.rolle || fname(r.z.funktionId))} · ${esc(tname(r.z.teamId))}</div></div></td><td class="vnw">${esc(scName(scVon(r)))}</td><td class="n vgz"><b>${chf0(istVoll(s, r.z, hj))}</b></td><td style="white-space:normal;word-break:break-word"><b>${vzName(r.e)}:</b> ${esc(vzText(r.e))}</td></tr>`).join('')
     + `<tr class="vtot"><td colspan="2">Total ${vzR.length} ${vzR.length === 1 ? 'Funktion' : 'Funktionen'}</td><td class="n vgz">${chf0(vzR.reduce((a, r) => a + istVoll(s, r.z, hj), 0))}</td><td></td></tr></tbody></table>`
     + `<div class="vgsinfo">«Verzicht»: Die Person hat die Funktion ausgeübt und verzichtet freiwillig. «Nicht ausgeübt»: Die Person hat die Funktion nicht ausgeübt, es besteht kein Anspruch. In den Listen pro Sportchef steht dort CHF 0, der Kommentar steht bei der Berechnung und im Beleg.</div>` : '';
   // Vergleich mit der gleichen Periode im Vorjahr (Beträge aus abrechnung(), auch Nachtrag-Belege), Sportchef nach heutiger Zuständigkeit
   const vRef = vglRef(s, hj, 'vorjahr'), vD = vRef ? vglDaten(vRef) : null, vK = vRef ? vglKurz(vRef) : '';
   const vTeam = tid => vD ? vD.team.get(tid) || 0 : 0, vTeams = vD ? [...vD.team.keys()].filter(tid => vD.team.get(tid) && (!ft || tid === ft)) : [];
-  const scT = tid => idx.p[zu[tid]] ? zu[tid] : '', vSc = sc => vTeams.filter(tid => scT(tid) === sc).reduce((a, tid) => a + vTeam(tid), 0), vAlle = vTeams.reduce((a, tid) => a + vTeam(tid), 0);
+  const scT = tid => bereichOk(zu[tid]) ? zu[tid] : '', vSc = sc => vTeams.filter(tid => scT(tid) === sc).reduce((a, tid) => a + vTeam(tid), 0), vAlle = vTeams.reduce((a, tid) => a + vTeam(tid), 0);
   const vDiff = (j, v) => { if (!v && !j) return ''; if (!v) return '<span class="vd0">neu</span>'; return dTxt(j - v).replace('vdp', 'vvp').replace('vdm', 'vvm'); };
   const vProz = (j, v) => { if (!v) return ''; const p = Math.round((j - v) / v * 100); return `<span class="${p > 0 ? 'vvp' : p < 0 ? 'vvm' : 'vd0'}">${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)} %</span>`; };
   const vZellen = (j, v) => vD ? `<td class="n vv">${v ? chf0(v) : '–'}</td><td class="n">${vDiff(j, v)}</td><td class="n">${vProz(j, v)}</td>` : '';
-  const scsOv = [...new Set([...scs, ...vTeams.map(scT)])].sort((a, b) => !a ? 1 : !b ? -1 : pnameRev(idx.p[a]).localeCompare(pnameRev(idx.p[b]), 'de'));
+  const scsOv = [...new Set([...scs, ...vTeams.map(scT)])].sort(bereichSort);
   const stand = new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'});
   const kopf = (unter, qr) => `<div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">Entschädigung</span><span class="vf">${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ${esc(stSaisonKurz(s))}</span></h2><div class="vsub">${unter}</div></div>${qr}</div>`;
   const ov = scsOv.map(sc => { const l = rows.filter(r => scVon(r) === sc);
-    return `<tr><td><b>${esc(scName(sc))}</b></td><td class="n">${nP(l) || ''}</td><td class="n">${l.length || ''}</td><td class="n">${nOffen(l) || ''}</td><td class="n">${pOffTxt(l)}</td><td class="n"><b>${chf0(sum(l))}</b></td>${vZellen(sum(l), vSc(sc))}<td class="vok">${kb} ja &nbsp;${kb} Frage</td></tr>`; }).join('');
+    return `<tr><td><b>${esc(scName(sc))}</b>${sc && sc !== GV ? `<div class="vnw vsm">${BEREICH_ART[bereichArt(sc)]}</div>` : ''}</td><td class="n">${nP(l) || ''}</td><td class="n">${l.length || ''}</td><td class="n">${nOffen(l) || ''}</td><td class="n">${pOffTxt(l)}</td><td class="n"><b>${chf0(sum(l))}</b></td>${vZellen(sum(l), vSc(sc))}<td class="vok">${kb} ja &nbsp;${kb} Frage</td></tr>`; }).join('');
   const vTh = vD ? `<th class="n vv">${esc(vK)}</th><th class="n">Diff.</th><th class="n">%</th>` : '';
-  const seite1 = `<div class="printlist vspdf" id="vs-uebersicht" data-toc="Übersicht">${kopf(`<span class="vlab">Freigabe Vorstand</span> · Stand FCF Staff ${esc(stand)} · gruppiert nach Sportchef${ft ? ' · Team ' + esc(tname(ft)) : ''}`, `<div class="vqr"><div>Liste in der App öffnen</div>${qrImg('*', 16)}</div>`)}
-    %%INHALT%%<h3>Übersicht</h3><table class="vov"><colgroup><col style="width:${vD ? 17 : 24}%"><col><col><col><col style="width:${vD ? 13 : 16}%"><col>${vD ? '<col><col><col style="width:7%">' : ''}<col style="width:${vD ? 14 : 16}%"></colgroup><thead><tr><th>Sportchef</th><th class="n">Personen</th><th class="n">Funktionen</th><th class="n">offen</th><th class="n">Pauschalen<br>offen</th><th class="n">CHF</th>${vTh}<th>Freigegeben</th></tr></thead>
+  const seite1 = `<div class="printlist vspdf" id="vs-uebersicht" data-toc="Übersicht">${kopf(`<span class="vlab">Freigabe Vorstand</span> · Stand FCF Staff ${esc(stand)} · gruppiert nach Bereich${ft ? ' · Team ' + esc(tname(ft)) : ''}`, `<div class="vqr"><div>Liste in der App öffnen</div>${qrImg('*', 16)}</div>`)}
+    %%INHALT%%<h3>Übersicht</h3><table class="vov"><colgroup><col style="width:${vD ? 17 : 24}%"><col><col><col><col style="width:${vD ? 13 : 16}%"><col>${vD ? '<col><col><col style="width:7%">' : ''}<col style="width:${vD ? 14 : 16}%"></colgroup><thead><tr><th>Bereich</th><th class="n">Personen</th><th class="n">Funktionen</th><th class="n">offen</th><th class="n">Pauschalen<br>offen</th><th class="n">CHF</th>${vTh}<th>Freigegeben</th></tr></thead>
     <tbody>${ov}<tr class="vtot"><td>Total</td><td class="n">${nP(rows)}</td><td class="n">${rows.length}</td><td class="n">${nOffen(rows) || ''}</td><td class="n">${pOffTxt(rows)}</td><td class="n">${chf0(sum(rows))}</td>${vZellen(sum(rows), vAlle)}<td></td></tr></tbody></table>${gsListe}${vzListe}
     <div class="vinfo"><b>So lesen</b><br>Pro Sportchef folgt eine eigene Liste, darin nach Team, eine Zeile pro Funktion. «CHF» ist der Betrag, der heute in der App steht, «Budget» das Budget für dieses Halbjahr. Weicht «CHF» vom Budget ab, steht der Unterschied in der Spalte «± Budget» (rot = über Budget, grün = darunter). Unter dem Namen stehen Funktion und Berechnung; ist eine Funktion noch nicht bestätigt, steht dort der Stand in Rot. «Pauschalen offen» ist das Halbjahresbudget der Pauschalen, die noch niemand bestätigt hat (in Klammern die Anzahl); sie sind in «CHF» noch nicht enthalten.${vD ? ` «${esc(vK)}» ist die Entschädigung der gleichen Periode im Vorjahr (${esc(vglLang(vRef))}), nach heutiger Zuständigkeit der Sportchefs zugeteilt; «± Vorjahr» und «%» vergleichen «CHF» damit (orange = mehr, grün = weniger). Solange Einsätze noch offen sind, ist «CHF» noch nicht vollständig. Am Ende folgen Vergleiche pro Team und pro Person.` : ''}<br><br><b>In der Sitzung</b><br>Pro Zeile «ok» oder «Frage» ankreuzen, Rückfragen ins Notizfeld am Ende jedes Bereichs. Die Sportchefs geben danach in der App frei, was «ok» ist. Erst dann geht der Zahlungslauf an die Geschäftsstelle. Der QR-Code öffnet die Liste in der App.</div>
     <div class="vsig"><div>Ort, Datum</div><div>Präsident/in</div><div>Finanzen</div></div></div>`;
@@ -5447,7 +5461,7 @@ async function entVorstandPdf(){
           + `<td class="n">${chf0(budHJ(r.z))}</td><td class="n vbdc">${vBd(d)}</td><td class="n"><b>${chf0(r.v)}</b></td>${!vD ? '' : i && tl[i - 1].z.personId === r.z.personId ? '<td class="vv" colspan="3"></td>' : (() => { const pl = tl.filter(x => x.z.personId === r.z.personId), j = sum(pl), v = vD.pt.get(r.z.personId + '@' + tid) || 0; return v || j ? vZellen(j, v) : '<td class="vv" colspan="3"></td>'; })()}<td class="vok">${kb}&nbsp;&nbsp;&nbsp;${kb}</td></tr>`; }).join(''); }).join('')
       + nurVor.map(tid => `<tr class="kopf"><td>${esc(tname(tid))} <span>· nur ${esc(vK)}, jetzt keine Einträge</span></td><td class="n"></td><td class="n"></td><td class="n">0</td>${vZellen(0, vTeam(tid))}<td></td></tr>`).join('');
     const offen = nOffen(l), vL = vSc(sc), dL = l.some(dOk) ? Math.round(dSum(l)) : 0;
-    return `<div class="printlist vspdf" id="vs-sc-${esc(sc || 'ohne')}" data-toc="Sportchef ${esc(scName(sc))}">${kopf(`<span class="vlab">Sportchef</span> <b>${esc(scName(sc))}</b> · ${nP(l)} Personen · ${l.length} Funktionen · Total CHF ${chf0(sum(l))}${offen ? ` · <span class="vrot">${offen} noch offen</span>` : ''}`, `<div class="vqr"><div>In der App öffnen<br><span>Filter ${esc(scName(sc))}</span></div>${qrImg(sc, 14)}</div>`)}
+    return `<div class="printlist vspdf" id="vs-sc-${esc(sc || 'ohne')}" data-toc="${esc(bereichTitel(sc))}">${kopf(`<span class="vlab">${sc ? BEREICH_ART[bereichArt(sc)] : 'Ohne Verantwortung'}</span>${sc && sc !== GV ? ` <b>${esc(scName(sc))}</b>` : ''} · ${nP(l)} Personen · ${l.length} Funktionen · Total CHF ${chf0(sum(l))}${offen ? ` · <span class="vrot">${offen} noch offen</span>` : ''}`, `<div class="vqr"><div>In der App öffnen<br><span>Filter ${esc(scName(sc))}</span></div>${qrImg(sc, 14)}</div>`)}
       <table class="vl vteam"><colgroup><col style="width:${vD ? 29 : 44}%"><col><col><col>${vD ? '<col><col><col style="width:8%">' : ''}<col style="width:${vD ? 10 : 14}%"></colgroup>
       <thead><tr><th>Person · Funktion · Berechnung</th><th class="n">Budget</th><th class="n">± Budget</th><th class="n">CHF</th>${vD ? `<th class="n vv">${esc(vK)}</th><th class="n">± Vorjahr</th><th class="n">%</th>` : ''}<th class="vokh">Vorstand<br>ok&nbsp;&nbsp;Frage</th></tr></thead>
       <tbody>${body}<tr class="vtot"><td>Total ${esc(scName(sc))}</td><td class="n">${chf0(bSum(l))}</td><td class="n vbdc">${vBd(dL)}</td><td class="n">${chf0(sum(l))}</td>${vZellen(sum(l), vL)}<td></td></tr></tbody></table>
@@ -5495,7 +5509,7 @@ async function entVorstandPdf(){
   pdfZeigen(alles.replace('%%INHALT%%', inhalt), `Entschaedigung_${HJk[hj]}_${s.name}_Vorstand${scAktiv() && scAktiv() !== '-' ? '_' + scName(scAktiv()) : ''}`);
 }
 /* Budget Personen: Zuordnung per Drag and Drop in ein anderes Team ziehen (nur in der gruppierten Ansicht) */
-const pbDragOk = () => !readOnly() && !(src?.kind === 'sb' && (istTrainer() || istVorstand()));
+const pbDragOk = () => !readOnly() && !(src?.kind === 'sb' && istTrainer());
 let pbZiehe = null, pbUeber = null;
 const pbDragAus = () => { pbUeber = null; document.querySelectorAll('.pbzieht,.pbueber').forEach(x => x.classList.remove('pbzieht', 'pbueber')); };
 document.addEventListener('dragstart', e => { const tr = e.target.closest?.('[data-pbdrag]'); if (!tr) return; pbZiehe = tr.dataset.pbdrag; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', pbZiehe); } catch (x) {} tr.classList.add('pbzieht'); });
@@ -5734,7 +5748,7 @@ function erfTeams(s, hj){
 }
 /* Entschädigung: Status pro Zuordnung (Funktion einer Person im Team). Einsätze fehlen → erfasst → bestätigt (Sportchef) → freigegeben (Vorstand) → ausbezahlt (Beleg).
    Die Person sagt nur «Stimmt» (erfassung.stimmt), das ändert den Status nicht. Vier Augen: der Sportchef bestätigt, der Vorstand gibt frei. */
-const entBestDarf = () => !readOnly() && spLeitung();   // Sportchef, Admin, Geschäftsstelle (Vorstand ist nur lesen)
+const entBestDarf = () => !readOnly() && spLeitung();   // Sportchef, Vorstand, Admin, Geschäftsstelle
 const entFreiDarf = () => src?.kind !== 'sb' ? !readOnly() : !src.vorschau && (istVorstand() || istAdmin() || istGS());
 const ENT_ST = {fehlt: ['Einsätze fehlen', 'red'], erfasst: ['erfasst', ''], bestaetigt: ['bestätigt', 'ein'], freigegeben: ['freigegeben', 'vio'], ausbezahlt: ['ausbezahlt', 'pau']};
 const ENT_STUFEN = ['erfasst', 'bestaetigt', 'freigegeben', 'ausbezahlt'];
@@ -8549,7 +8563,7 @@ function teamEdit(id){
 
 const ECK = [['spieler', 'Spieler/innen'], ['teams', 'Anzahl Teams'], ['beitrag', 'Mitgliederbeitrag'], ['meisterschaft', 'Meisterschaftsspiele'], ['testspiele', 'Testspiele'], ['turniere', 'PMF Turniere'], ['trainingsProWoche', 'Trainings / Woche'], ['wochen', 'Trainingswochen / Jahr'], ['atTt', 'AT/TT pro Woche'], ['einheiten', 'Einheiten / Jahr'], ['staff', 'Staff pro Einheit']];
 /* Teambudget ändern: nur Sportchef und Admin (DB: ist_leitung()). Trainer, Funktionäre und Vorstand nie. */
-const budgetDarf = () => src?.kind !== 'sb' || ['admin', 'sportchef', 'geschaeftsstelle'].includes(rolle());
+const budgetDarf = () => src?.kind !== 'sb' || ['admin', 'sportchef', 'vorstand', 'geschaeftsstelle'].includes(rolle());
 function teamDetail(id){
   if (!budgetDarf()) return toast('Budget bearbeiten dürfen nur Sportchefs und Admins');
   if (budgetGesperrt()) return budgetFrei(() => teamDetail(id));
@@ -8903,7 +8917,7 @@ function belegHTML(s, pid, hj){
       <tr class="net"><td>Auszahlung netto</td><td style="text-align:right;white-space:nowrap">CHF ${chf(a.netto)}</td></tr>
     </tbody></table>
     ${nix ? `<div class="pay"><b>Keine Auszahlung.</b> ${a.gutschein > 0 ? `Die Entschädigung ist ${a.verzicht > 0 ? 'als Ausrüstungsgutschein bezogen bzw. verzichtet' : 'vollständig als Ausrüstungsgutschein bezogen'}.${g ? ` Gutschein-Code <b>${esc(g.code)}</b>, gültig bis ${esc(gsDatum(g.gueltigBis))}.` : ' Der Gutschein wird separat per Mail zugestellt.'}` : a.verzicht > 0 ? 'Auf die Entschädigung wurde freiwillig verzichtet.' : 'Die Funktion wurde nicht ausgeübt, es besteht kein Anspruch.'}${a.gutschein > 0 ? '<br><span style="color:#555">Der Gutschein gilt nur für Arbeitsmittel im Vereinsshop, kein Bargeld.</span>' : ''}</div>`
-      : `<div class="pay">Zahlung an: <b>${esc(p.iban || 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>`}
+      : `<div class="pay">Zahlung an: <b>${esc(p.iban ? ibanMaske(p.iban) : 'IBAN fehlt')}</b>, ${esc(pname(p))}${b.datum && b.status === 'ausbezahlt' ? `<br>Ausbezahlt am ${esc(datum)}` : ''}${v.zahlungshinweis ? `<br><span style="color:#555">${esc(v.zahlungshinweis)}</span>` : ''}</div>`}
     ${belegFehler(s, a, p, nr, hj)}
     <div class="sig"><div>Visum ${esc(v.name)}${v.visum ? ' – ' + esc(v.visum) : ''}</div><div>Empfänger/in: ${esc(pname(p))}</div></div>
     <div class="foot">${esc(v.name)} · ${esc(s.name)} · ${esc(HJ[hj])} · Beleg ${esc(nr)}${p.ahvNr ? ' · AHV-Nr. ' + esc(p.ahvNr) : ''}</div>
@@ -9076,7 +9090,7 @@ function render(){
   if (ANM !== null) return anmRender();
   saveUi(); renderNav();
   const scroll = $('.tw')?.scrollTop;
-  const ro = src?.kind === 'sb' && ((istTrainer() && !TRAINER_EDIT.includes(ui.view)) || (istVorstand() && ui.view !== 'kontakte'));
+  const ro = src?.kind === 'sb' && ((istTrainer() && !TRAINER_EDIT.includes(ui.view)));
   $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef'); $('#main').classList.toggle('r-vorstand', istVorstand());
   $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : istVorstand() && ui.view !== 'kontakte' ? '<div class="notice">Vorstand: Du siehst alles und gibst bestätigte Entschädigungen frei. Sonst kannst du nichts ändern.</div>' : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
@@ -9273,6 +9287,7 @@ document.addEventListener('change', e => {
   if (el.dataset.benq !== undefined) { ui.q.ben = el.value; benutzerLaden(); return; }
   if (el.dataset.act === 'saison') { ui.saison = el.value; render(); return; }
   if (el.dataset.act === 'sc') { ui.sc = el.value; try { localStorage.setItem('fcf_sc', el.value); } catch(e){} render(); return; }
+  if (el.dataset.bart) { const ba = D.einstellungen.bereichArt ||= {}; if (el.value === 'ressort') ba[el.dataset.bart] = 'ressort'; else delete ba[el.dataset.bart]; persist(); render(); toast('Art gespeichert'); return; }
   if (el.dataset.zust || el.dataset.zustkat) { const z = D.einstellungen.zustaendig ||= {}, v = el.value === '__leer' ? '' : el.value;
     if (el.dataset.zustkat && el.value === '' && el.options[0].text.startsWith('(gemischt')) return;
     const ids = el.dataset.zust ? [el.dataset.zust] : D.teams.filter(t => t.aktiv !== false && (t.kategorie || 'Ohne Kategorie') === el.dataset.zustkat).map(t => t.id);
