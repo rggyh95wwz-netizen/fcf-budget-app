@@ -251,6 +251,7 @@ details.katgrp{margin:6px 0}details.katgrp>summary{list-style:none;cursor:pointe
 details.katgrp>summary::-webkit-details-marker{display:none}details.katgrp>summary:hover .kn{color:var(--accent)}
 details.katgrp>summary .kn{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:13px}details.katgrp>summary .muted{font-size:12.5px}
 details.katgrp .chev{transition:transform .15s;color:var(--muted)}details.katgrp[open]>summary .chev{transform:rotate(90deg)}details.katgrp[open]>summary{margin-bottom:8px}
+details.fn{border-top:1px solid var(--line);padding:8px 2px}details.fn>summary{cursor:pointer}details.fn dl{display:grid;grid-template-columns:minmax(110px,160px) 1fr;gap:4px 12px;margin:8px 0 4px;font-size:14px}details.fn dt{color:var(--muted)}details.fn dd{margin:0}@media(max-width:600px){details.fn dl{grid-template-columns:1fr}details.fn dd{margin-bottom:6px}}
 details.team{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
 details.team>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:18px minmax(200px,1.6fr) repeat(6,minmax(90px,1fr));gap:10px;align-items:center;padding:10px 14px}
 details.team>summary::-webkit-details-marker{display:none}
@@ -576,7 +577,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 74';
+const APP_VERSION = 'PR 75';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1646,7 +1647,7 @@ function navListe(){
   return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
 }
 function navListeRoh(){
-  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoren'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]], ['System', [['hilfe', '?', 'Hilfe']]]];
+  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen'], ['funktionen', '⚙', 'Funktionskatalog'], ['sponsoren', '🏢', 'Sponsoren'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Dokumente']]], ['System', [['hilfe', '?', 'Hilfe']]]];
   return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Meldungen', [['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']].concat(matChef() ? [['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
@@ -4598,6 +4599,8 @@ const HILFE = [
     'Teams anlegen, umbenennen und Kategorien zuweisen. Inaktive Teams verschwinden aus der laufenden Saison.']],
   ['funktionen', '⚙', 'Funktionen', 'funktionen', 'Funktionen und Abrechnungsart', [
     'Jede Funktion rechnet nach Einheiten, als Pauschale oder pro Einsatz ab, mit Spesenanteil in Prozent (z. B. Trainer 25 % Spesen).',
+    'Funktionsbeschrieb: In der Spalte «Beschrieb» steht pro Funktion, ob ein Beschrieb hinterlegt ist und ab welcher Saison er gilt. «Beschrieb» öffnet ihn: Zweck, Aufgaben, Erwartungen, Voraussetzungen, Umfang und Nachweis. Admin und Geschäftsstelle können ihn bearbeiten. «Als neue Version» legt eine neue Fassung an, die alte bleibt erhalten. Beträge stehen nie im Beschrieb, nur in der Vereinbarung pro Person.',
+    '«📄 Katalog als PDF» druckt alle Beschriebe der gewählten Saison. Die Geschäftsstelle findet den Katalog im Menü unter «Funktionskatalog».',
     'Administration: Seit Dezember 2026 ist sie nicht mehr Teil der Teamspesen, sondern eine Funktion «Administration» mit Pauschale pro Halbjahr. Sie wird von Hand einer Person zugewiesen: in Budget Personen «+ in diesem Team», Funktion Administration wählen. Ausbezahlt wird sie dann mit der Entschädigung.']],
   ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (Admin und Geschäftsstelle)', [
     'Neue Spieler, Trainer und Funktionäre melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern und Funktionären die IBAN.',
@@ -4764,6 +4767,7 @@ const HILFE_TR = [
     '🧾 Lohnausweis: pro Kalenderjahr einer über alle deine Entschädigungen. Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt.',
     '🧾 Teamspesen: die eingereichten Spesenabrechnungen deiner Teams, mit Status (eingereicht, freigegeben, ausbezahlt).',
     '📦 Materialquittungen: was der Materialchef deinen Teams abgegeben hat.',
+    '📋 Meine Funktionen: was zu deinen Funktionen in dieser Saison gehört (Aufgaben, Erwartungen, Voraussetzungen). Antippen klappt den Beschrieb auf, «📄 PDF» speichert ihn.',
     '«🗜 … als ZIP» lädt alle Dokumente des gewählten Jahres auf einmal herunter. Die Dateien heissen Datum_Art_Name.pdf, z. B. 20260131_Entschaedigung_Muster_Anna.pdf. Am iPhone landet das ZIP in der App «Dateien», ein Tipp darauf entpackt es.',
     'Belege und Lohnausweis enthalten deine IBAN und AHV-Nummer. Gut aufbewahren und nur an die Steuerverwaltung weitergeben.']],
   ['lohnausweis', '🧾', 'Mein Lohnausweis', 'auszahlung', 'Für die Steuererklärung', [
@@ -5123,6 +5127,7 @@ function meineBelege(){
     <div class="toolbar" style="align-items:center"><label class="hint" style="display:flex;gap:6px;align-items:center">Jahr <select data-dokjahr>${jahre.map(j => `<option value="${j}" ${String(j) === jahr ? 'selected' : ''}>${j}</option>`).join('')}<option value="alle" ${jahr === 'alle' ? 'selected' : ''}>Alle Jahre</option></select></label>
       <button class="btn pri" data-act="dokZip" ${l.length ? '' : 'disabled'}>🗜 ${l.length} ${l.length === 1 ? 'Dokument' : 'Dokumente'} als ZIP</button></div>
     <p class="hint" style="margin-bottom:0">Das ZIP enthält alle Dokumente des Jahres als PDF: Auszahlungsbelege, Lohnausweis, Teamspesen-Abrechnungen und Materialquittungen deiner Teams. Belege und Lohnausweis enthalten deine IBAN und AHV-Nummer: gut aufbewahren und nur an die Steuerverwaltung weitergeben.</p></div>
+    ${fbMeineKarte()}
     ${teil('ents', '₣ Auszahlungen', 'ein Beleg pro Halbjahr', jahre.length ? 'Keine Auszahlung in diesem Jahr.' : 'Noch keine Auszahlungen. Sobald deine Einsätze erfasst sind, erscheint hier dein Beleg.')}
     ${teil('lw', '🧾 Lohnausweis', 'für die Steuererklärung, pro Kalenderjahr', '')}
     ${teil('spesen', '🧾 Teamspesen', 'eingereichte Abrechnungen deiner Teams', '')}
@@ -6719,8 +6724,9 @@ V.teams = () => {
     ], D.teams)}</div></details>`;
 };
 
-V.funktionen = () => pageTop('Funktionen', false) + `<div class="card"><h2>Funktionen <small>Abrechnungsart und Standardansätze</small></h2>
-    <div class="toolbar"><span class="hint">Pro Einheit: Ansatz aus Grundbeitrag, J+S, Vereinstreue und Faktor (pro Zuordnung). Pauschal: Betrag pro Halbjahr. Pro Einsatz: Ansatz × Einsätze, plus Pauschale ab X Einsätzen.</span><span class="sp"></span><button class="btn pri" data-act="fktEdit">+ Funktion</button></div>
+V.funktionen = () => { const fbOk = fbBereit(), fbErr = ui.fb?.err, fbSp = src?.kind === 'sb' && fbErr !== 'fehlt', ohneFkt = istGS();
+  return pageTop(istGS() ? 'Funktionskatalog' : 'Funktionen', false) + (fbErr === 'fehlt' && (istAdmin() || istGS()) ? '<div class="notice warn">Der Funktionskatalog ist noch nicht eingerichtet: Der Admin muss einmal das SQL «funktion_beschrieb.sql» im Supabase SQL Editor ausführen.</div>' : '') + `<div class="card"><h2>Funktionen <small>Abrechnungsart, Standardansätze${fbSp ? ' und Beschrieb' : ''}</small></h2>
+    <div class="toolbar"><span class="hint">Pro Einheit: Ansatz aus Grundbeitrag, J+S, Vereinstreue und Faktor (pro Zuordnung). Pauschal: Betrag pro Halbjahr. Pro Einsatz: Ansatz × Einsätze, plus Pauschale ab X Einsätzen.${fbSp ? ' Der Beschrieb gilt ab einer Saison und nennt keine Beträge.' : ''}</span><span class="sp"></span>${fbSp ? '<button class="btn" data-act="fbKatalogPdf">📄 Katalog als PDF</button>' : ''}${ohneFkt ? '' : '<button class="btn pri" data-act="fktEdit">+ Funktion</button>'}</div>
     ${table('fk', [
       {key: 'name', label: 'Funktion'}, {key: 'bereich', label: 'Bereich'},
       {key: 'abrechnung', label: 'Abrechnung', h: r => `<span class="tag ${ARTtag[r.abrechnung]}">${ART[r.abrechnung]}</span>`},
@@ -6729,8 +6735,9 @@ V.funktionen = () => pageTop('Funktionen', false) + `<div class="card"><h2>Funkt
       {key: 'ansatzEinsatz', label: 'Ansatz / Einsatz', n: 1, h: r => r.abrechnung === 'einsatz' ? chf(r.ansatzEinsatz) : ''},
       {key: 'bonus', label: 'Pauschale ab Einsätzen', n: 1, h: r => r.abrechnung === 'einsatz' && num(r.bonusAb) ? `${chf0(r.bonus)} ab ${r.bonusAb}` : ''},
       {key: 'n', label: 'Zuordnungen (Saison)', n: 1, v: r => S().zuordnungen.filter(z => z.funktionId === r.id).length},
-      {key: 'x', label: '', ns: 1, h: r => `<button class="btn sm" data-act="fktEdit" data-id="${r.id}">bearbeiten</button>`},
-    ], D.funktionen)}</div>`;
+      ...(fbSp ? [{key: 'fb', label: 'Beschrieb', v: r => fbNeuste(r.id)?.version || 0, h: r => { const b = fbNeuste(r.id); return !fbOk ? '<span class="muted">…</span>' : b ? `<span class="tag pau">✓ ${esc(fbSK(b.saisonAb))} · v${esc(b.version)}</span>` : '<span class="tag red">fehlt</span>'; }}] : []),
+      {key: 'x', label: '', ns: 1, h: r => `${fbSp && fbOk && (fbDarf() || fbNeuste(r.id)) ? `<button class="btn sm" data-act="fbEdit" data-id="${r.id}">${fbNeuste(r.id) ? 'Beschrieb' : '+ Beschrieb'}</button> ` : ''}${ohneFkt ? '' : `<button class="btn sm" data-act="fktEdit" data-id="${r.id}">bearbeiten</button>`}`},
+    ], D.funktionen)}</div>`; };
 
 V.benutzer = () => src?.kind === 'sb' && istAdmin() && src.mfaSperre ? pageTop('Benutzer & Einladungen', false) : src?.kind === 'sb' && istAdmin() ? pageTop('Benutzer & Einladungen', false) + '<div class="card" id="benutzerCard"><h2>Benutzer &amp; Rollen</h2><p class="muted">Lade …</p></div>' : pageTop('Benutzer', false) + '<div class="card empty">Nur für Admins.</div>';
 V.einstellungen = () => {
@@ -8603,6 +8610,76 @@ function fktEdit(id){
     });
 }
 
+/* Funktionskatalog: Beschrieb pro Funktion (Tabelle funktion_beschrieb, supabase/funktion_beschrieb.sql).
+   Ein Beschrieb gilt ab einer Saison und hat eine Version. Beschriebe nennen keine Beträge: die Entschädigung steht pro Person in der Funktionsvereinbarung.
+   Pflege: Admin und Geschäftsstelle. Lesen: alle Angemeldeten. Direkt über REST gelesen und geschrieben (wie Patronate). */
+const FB_FELDER = [['zweck', 'Zweck', 44], ['aufgaben', 'Aufgaben', 140], ['erwartungen', 'Erwartungen', 44], ['voraussetzungen', 'Voraussetzungen', 44], ['kompetenzen', 'Kompetenzen', 34],
+  ['bestaetigt', 'Bestätigt durch', 0], ['stellvertretung', 'Stellvertretung', 34], ['umfang', 'Umfang', 34], ['nachweis', 'Nachweis', 34], ['arbeitsmittel', 'Arbeitsmittel', 34]];
+const fbDarf = () => src?.kind === 'sb' && !src?.vorschau && (istAdmin() || istGS());
+const fbSK = sid => String(sid || '').replace('-', '/');
+const fbNaechste = () => { const m = Math.max(...D.saisons.map(s => +String(s.id).slice(0, 4)).filter(n => n > 2000)); return m > 2000 ? `${m + 1}-${String(m + 2).slice(2)}` : ''; };
+async function fbLaden(){
+  const fb = ui.fb ||= {}; if (fb.laden || src?.kind !== 'sb') return; fb.laden = true;
+  try { fb.l = await sb('funktion_beschrieb?select=*&limit=5000'); fb.err = ''; } catch(e){ fb.l = []; fb.err = e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message; }
+  fb.laden = false; if (['funktionen', 'auszahlung'].includes(ui.view)) render();
+}
+const fbBereit = () => { const fb = ui.fb ||= {}; if (src?.kind !== 'sb') return false; if (!fb.l && !fb.laden) setTimeout(fbLaden, 0); return !!fb.l; };
+/* gültiger Beschrieb: höchste Version, die bis zur Saison sid gilt (ohne sid: die neuste) */
+const fbAkt = (fid, sid) => (ui.fb?.l || []).filter(b => b.funktionId === fid && (!sid || String(b.saisonAb) <= String(sid))).sort((a, b) => b.version - a.version)[0] || null;
+const fbNeuste = fid => fbAkt(fid, '');
+function fbBlock(f, b, unter = ''){
+  const zeilen = FB_FELDER.filter(([k]) => b[k]).map(([k, l]) => `<tr><td style="width:32mm;color:#666">${esc(l)}</td><td>${k === 'aufgaben' ? `<ul style="margin:0">${String(b[k]).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(b[k])}</td></tr>`).join('');
+  return `<div class="vbereich" style="margin-bottom:5mm"><h3>${esc(f?.name || b.funktionId)}${unter ? ` <span class="vmu" style="font-weight:400">· ${esc(unter)}</span>` : ''}</h3><table>${zeilen}</table>
+    <div class="vsm">${esc(ART[f?.abrechnung] || '')}${f?.abrechnung ? ' · ' : ''}gültig ab ${esc(fbSK(b.saisonAb))} · Version ${esc(b.version)}</div></div>`;
+}
+function fbPdfHTML(titel, unter, bloecke){
+  return `<div class="printlist vspdf"><div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">${esc(titel)}</span><span class="vf">${esc(D.verein?.name || 'FC Frauenfeld')}</span></h2><div class="vsub">${unter}</div></div></div>
+    ${bloecke.join('')}<div class="vfnl">Der Beschrieb nennt keine Beträge. Die Entschädigung steht pro Person in der Funktionsvereinbarung. Stand ${esc(new Date().toLocaleDateString('de-CH'))}.</div></div>`;
+}
+function fbKatalogPdf(){
+  if (!fbBereit()) return toast('Katalog wird geladen …');
+  const l = byPos(D.funktionen).map(f => [f, fbNeuste(f.id)]).filter(([, b]) => b);
+  if (!l.length) return toast('Noch keine Beschriebe erfasst');
+  pdfZeigen(fbPdfHTML('Funktionskatalog', `<span class="vlab">Funktionsbeschriebe</span> · ${l.length} Funktionen`, l.map(([f, b]) => fbBlock(f, b))), 'Funktionskatalog');
+}
+function fbEdit(fid){
+  const f = idx.f[fid]; if (!f) return;
+  const alt = fbNeuste(fid), darf = fbDarf(), b = alt || {funktionId: fid, version: 1, saisonAb: fbNaechste() || S().id};
+  if (!darf) { if (!alt) return toast('Für diese Funktion gibt es noch keinen Beschrieb'); return pdfZeigen(fbPdfHTML('Funktionsbeschrieb', `<span class="vlab">${esc(f.name)}</span>`, [fbBlock(f, alt)]), `Beschrieb ${f.name}`); }
+  const saisons = [...new Set([...D.saisons.map(s => s.id), fbNaechste(), b.saisonAb].filter(Boolean))].sort();
+  const feld = ([k, l, h]) => h ? `<label class="full">${esc(l)}${k === 'aufgaben' ? ' <span class="hint">(eine pro Zeile)</span>' : ''}<textarea name="${k}" style="min-height:${h}px">${esc(b[k] || '')}</textarea></label>` : ff(k, l, b[k] || '', 'text', 'w2');
+  dialog(`Beschrieb ${f.name}`, `<p class="hint" style="margin:0 0 10px">${esc(ART[f.abrechnung] || '')} · ${alt ? `Version ${alt.version}${alt.geaendertVon ? `, zuletzt ${esc(alt.geaendertVon)}` : ''}` : 'noch kein Beschrieb'}. Leere Felder erscheinen nicht im PDF. Keine Beträge: die stehen in der Funktionsvereinbarung.</p>
+    <div class="form">${fs('saisonAb', 'Gültig ab Saison', b.saisonAb, saisons.map(id => [id, fbSK(id)]))}${FB_FELDER.map(feld).join('')}</div>`,
+    `<button class="btn" value="vorschau" formnovalidate style="margin-right:auto">📄 Vorschau</button><button class="btn" value="cancel" formnovalidate>Abbrechen</button>${alt ? '<button class="btn" value="neu" title="Alte Version bleibt für bestehende Vereinbarungen erhalten">Als neue Version</button>' : ''}<button class="btn pri" value="ok">Speichern</button>`,
+    async (rv, v) => {
+      const zeile = {funktionId: fid, version: rv === 'neu' ? (alt?.version || 0) + 1 : b.version, saisonAb: v.saisonAb};
+      FB_FELDER.forEach(([k]) => { zeile[k] = String(v[k] || '').trim() || null; });
+      if (rv === 'vorschau') return pdfZeigen(fbPdfHTML('Funktionsbeschrieb', `<span class="vlab">${esc(f.name)}</span> · Vorschau, nicht gespeichert`, [fbBlock(f, zeile)]), `Beschrieb ${f.name}`);
+      try {
+        const r = await sb('funktion_beschrieb?on_conflict=funktionId,version', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=representation'}, body: JSON.stringify({...zeile, geaendertAm: new Date().toISOString(), geaendertVon: src.user})});
+        if (!r?.length) throw new Error('Keine Berechtigung');
+        ui.fb.l = ui.fb.l.filter(x => !(x.funktionId === fid && x.version === zeile.version)).concat(r); toast(rv === 'neu' ? `Version ${zeile.version} gespeichert` : 'Beschrieb gespeichert'); render();
+      } catch(e){ hinweis('Speichern nicht möglich: ' + e.message); }
+    });
+}
+/* Meine Dokumente: Beschriebe der eigenen Funktionen in der neusten Saison, in der die Person eine Funktion hat */
+function fbMeineDaten(){
+  const pid = src?.personId; if (!pid || !fbBereit()) return null;
+  const s = [...D.saisons].sort((a, b) => String(b.id).localeCompare(String(a.id))).find(s => s.zuordnungen.some(z => z.personId === pid)); if (!s) return null;
+  const l = s.zuordnungen.filter(z => z.personId === pid).map(z => ({z, f: idx.f[z.funktionId], b: fbAkt(z.funktionId, s.id) || fbNeuste(z.funktionId)})).filter(x => x.f && x.b);
+  return l.length ? {s, l} : null;
+}
+function fbMeineKarte(){
+  const d = fbMeineDaten(); if (!d) return '';
+  const zeile = ({z, f, b}) => `<details class="fn"><summary><b>${esc(z.rolle || f.name)}</b> · ${esc(tname(z.teamId))}</summary><dl>${FB_FELDER.filter(([k]) => b[k]).map(([k, l]) => `<dt>${esc(l)}</dt><dd>${k === 'aufgaben' ? String(b[k]).split('\n').filter(x => x.trim()).map(esc).join(' · ') : esc(b[k])}</dd>`).join('')}</dl></details>`;
+  return `<div class="card"><h2>📋 Meine Funktionen <small>${esc(d.s.name)} · was wir von dir erwarten</small><button class="btn sm" data-act="fbMeinePdf">📄 PDF</button></h2>${d.l.map(zeile).join('')}
+    <p class="hint" style="margin-bottom:0">Ab der Saison 2027/28 erscheint hier auch deine Funktionsvereinbarung. Fragen zu deinen Aufgaben? Melde dich bei deiner Sportchefin oder deinem Sportchef.</p></div>`;
+}
+function fbMeinePdf(){
+  const d = fbMeineDaten(); if (!d) return toast('Keine Beschriebe gefunden');
+  pdfZeigen(fbPdfHTML('Meine Funktionen', `<span class="vlab">${esc(pname(idx.p[src.personId]) || '')}</span> · ${esc(d.s.name)}`, d.l.map(({z, f, b}) => fbBlock(f, b, `${z.rolle || ''} ${tname(z.teamId)}`.trim()))), `Meine Funktionen ${d.s.name}`);
+}
+
 function saisonEdit(id){
   const s = D.saisons.find(x => x.id === id);
   dialog('Saison bearbeiten', `<div class="form">${ff('name', 'Name', s.name, 'text', 'w2')}${fs('status', 'Status', s.status, ['planung', 'laufend', 'abgeschlossen'])}<label class="full">Notiz<textarea name="notiz">${esc(s.notiz)}</textarea></label></div>`,
@@ -9241,7 +9318,7 @@ document.addEventListener('click', e => {
     profSave, meinSpesen: () => { ui.spTeam = id; ui.view = 'spesen'; render(); window.scrollTo(0, 0); },
     personEdit: () => personEdit(id), personDetail: () => personDetail(id), zuEdit: () => zuEdit(id, el.dataset.team, el.dataset.person), aushilfe: () => aushilfeDialog(el.dataset.team),
     teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => { if (!budgetDarf()) return toast('Budget bearbeiten dürfen nur Sportchefs und Admins'); ui.bmZurueck = {view: ui.view}; ui.bmTeam = id; ui.bmThema = ''; ui.view = 'budgetmatrix'; if (ui.bmZurueck.view === 'teamseite') ui.tsTeam = id; saveUi(); render(); window.scrollTo(0, 0); },
-    bmZurueck: () => { const z = ui.bmZurueck; ui.bmZurueck = null; ui.bmTeam = ''; ui.view = z?.view || 'teamseite'; saveUi(); render(); window.scrollTo(0, 0); }, fktEdit: () => fktEdit(id),
+    bmZurueck: () => { const z = ui.bmZurueck; ui.bmZurueck = null; ui.bmTeam = ''; ui.view = z?.view || 'teamseite'; saveUi(); render(); window.scrollTo(0, 0); }, fktEdit: () => fktEdit(id), fbEdit: () => fbEdit(id), fbKatalogPdf, fbMeinePdf,
     saisonEdit: () => saisonEdit(id), saisonNeu, treueCalc,
     beleg: () => { if (el.closest('dialog')) { $('#dlg').close('cancel'); } setTimeout(() => showBeleg(id, el.dataset.s, el.dataset.hj), 0); },
     printAlle: () => { const s = S(); const l = azSel(s).size ? azExport(s, ui.hj) : azListe(s, ui.hj); if (!l.length) return toast('Keine Belege'); pdfZeigen(l.map(x => belegHTML(s, x.p.id, ui.hj)).join(''), `Belege ${ui.hj} ${s.name}`); },
