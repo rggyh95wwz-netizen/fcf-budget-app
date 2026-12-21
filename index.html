@@ -598,7 +598,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 80';
+const APP_VERSION = 'PR 81';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4691,7 +4691,8 @@ const HILFE = [
     '«📷 Foto holen» zeigt, wer ein Foto braucht: neu im Export, neu als Spieler aktiv oder ein neueres Foto in Club Corner. «In Club Corner öffnen» öffnet die Person (oder direkt das Foto), dort Rechtsklick aufs Foto, «Bild kopieren», zurück und ⌘V (Ctrl+V). Alternativ «Datei …».',
     'Geänderte Fotos finden: Das Lesezeichen «FCF: Fotos prüfen» (unten in «Foto holen» in die Lesezeichenleiste ziehen) liest im Club-Corner-Mitgliederverzeichnis pro Foto den Zeitpunkt des Hochladens und kopiert die Liste. Zurück in «Foto holen» ⌘V drücken. Pro Seite des Verzeichnisses einmal ausführen. Das Lesezeichen schickt nichts weg.',
     'In der Person-Ansicht: Foto ersetzen mit ⌘V oder «Datei …», löschen, Club Corner öffnen. Ist die Person auch Trainer oder Funktionär, führt «Person ›» zur Person-Seite.',
-    'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt.']],
+    'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt.',
+    'Alle Fotos auf einmal (Start): Lesezeichen «📦 FCF: Alle Fotos holen» in die Lesezeichenleiste ziehen, in Club Corner im Mitgliederverzeichnis klicken. Es lädt die Fotos mit deinem Login und speichert ein ZIP in den Downloads. In «Foto holen» «ZIP hochladen»: Die App ordnet über Name und Geburtsdatum zu, verkleinert und speichert. Schon aktuelle Fotos werden übersprungen.']],
   ['whatsapp', '💬', 'WhatsApp-Versand', 'whatsapp', 'Pro Mitglied eine WhatsApp-Nachricht (Admin und Geschäftsstelle)', [
     'Empfänger aus Sportmember (mit Handynummer der Eltern), aus dem Club-Corner-Mitgliederverzeichnis (CSV) oder aus den Personen in FCF Staff (Trainer, Funktionäre). Nach Team und Rolle filtern.',
     'Text mit Platzhaltern schreiben: {Vorname}, {Nachname}, {Team}, {Kontaktperson}. Die Vorschau zeigt den Text für den ersten Empfänger.',
@@ -9692,18 +9693,51 @@ async function mgFotoSpeichern(ccId, blob){
   const m = ui.mgRows?.find(x => String(x.ccId) === String(ccId)); if (!m) return;
   if (!/^image\//.test(blob.type || '')) return toast('Das ist kein Bild. In Club Corner Rechtsklick aufs Foto, «Bild kopieren».');
   toast('Foto wird gespeichert …');
-  try {
-    const bild = await createImageBitmap(blob), f = Math.min(1, 800 / Math.max(bild.width, bild.height));
-    const cv = document.createElement('canvas'); cv.width = Math.round(bild.width * f); cv.height = Math.round(bild.height * f);
-    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bild, 0, 0, cv.width, cv.height);
-    const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
-    const pfad = `${m.ccId}.jpg`;
-    await sbStorage('POST', `object/fotos/${pfad}`, jpg, {'Content-Type': 'image/jpeg', 'x-upsert': 'true'});
-    const neu = {foto: pfad, fotoV: m.ccFotoV || null, fotoAm: new Date().toISOString(), fotoVon: src.user, geaendert: new Date().toISOString()};
-    await sb(`mitglieder?ccId=eq.${encodeURIComponent(m.ccId)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(neu)});
-    Object.assign(m, neu); if (ui.mgUrls) delete ui.mgUrls[pfad];
-    ui.mgAktiv = null; toast(`Foto von ${m.vorname} ${m.nachname} gespeichert`); render();
-  } catch(e){ toast('Foto nicht gespeichert: ' + e.message); }
+  try { await mgFotoHoch(m, blob); ui.mgAktiv = null; toast(`Foto von ${m.vorname} ${m.nachname} gespeichert`); render(); }
+  catch(e){ toast('Foto nicht gespeichert: ' + e.message); }
+}
+/* Bild verkleinern (max. 800 px, JPEG), in «fotos» speichern, Zeile nachführen. extra: z.B. Club-Corner-Stand aus dem ZIP */
+async function mgFotoHoch(m, blob, extra = {}){
+  const bild = await createImageBitmap(blob), f = Math.min(1, 800 / Math.max(bild.width, bild.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(bild.width * f); cv.height = Math.round(bild.height * f);
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bild, 0, 0, cv.width, cv.height);
+  const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
+  const pfad = `${m.ccId}.jpg`;
+  await sbStorage('POST', `object/fotos/${pfad}`, jpg, {'Content-Type': 'image/jpeg', 'x-upsert': 'true'});
+  const neu = {foto: pfad, fotoV: extra.ccFotoV || m.ccFotoV || null, fotoAm: new Date().toISOString(), fotoVon: src.user, geaendert: new Date().toISOString(), ...extra};
+  await sb(`mitglieder?ccId=eq.${encodeURIComponent(m.ccId)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(neu)});
+  Object.assign(m, neu); if (ui.mgUrls) delete ui.mgUrls[pfad];
+}
+/* ZIP aus dem Lesezeichen «FCF: Alle Fotos holen» (ohne Kompression): fcf.json = [[Name, Geburtsdatum, fp, v, Datei], …] */
+function mgZipLesen(buf){
+  const u = new Uint8Array(buf), dv = new DataView(buf), out = {};
+  let e = u.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('keine gültige ZIP-Datei');
+  let n = dv.getUint16(e + 10, true), o = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    const meth = dv.getUint16(o + 10, true), cs = dv.getUint32(o + 20, true), nl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), lo = dv.getUint32(o + 42, true);
+    const name = new TextDecoder().decode(u.subarray(o + 46, o + 46 + nl)), st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+    if (meth === 0) out[name] = u.subarray(st, st + cs); o += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function mgZipImport(file){
+  if (!ui.mgRows) await mgLaden(true);
+  let z, l; try { z = mgZipLesen(await file.arrayBuffer()); l = JSON.parse(new TextDecoder().decode(z['fcf.json'])); } catch(e){ return toast('ZIP nicht lesbar: ' + e.message); }
+  const rows = ui.mgRows || [], key = (n, g) => ccNorm(n) + '|' + g, map = new Map(rows.map(m => [key(m.nachname + m.vorname, mgGebTxt(m.geburtstag)), m]));
+  let ok = 0, gleich = 0, ohne = 0, fehler = 0; const fehlt = [];
+  ui.mgLauf = {n: l.length, i: 0}; render();
+  for (const [n, g, fp, v, datei] of l) {
+    ui.mgLauf.i++; if (ui.mgLauf.i % 10 === 0) render();
+    const m = map.get(key(n, g)), vv = Number(v) || null;
+    if (!m) { ohne++; fehlt.push(`${n} ${g}`); continue; }
+    if (m.foto && vv && m.fotoV === vv) { gleich++; continue; }
+    const b = z[datei]; if (!b?.length) { fehler++; continue; }
+    try { await mgFotoHoch(m, new Blob([b], {type: 'image/jpeg'}), {ccFoto: fp || null, ccFotoV: vv, ccFotoAm: new Date().toISOString(), fotoV: vv}); ok++; }
+    catch(e){ fehler++; }
+  }
+  ui.mgLauf = null; ui.mgUrls = {}; render();
+  hinweis(`${l.length} Fotos im ZIP: ${ok} gespeichert, ${gleich} schon aktuell${ohne ? `, ${ohne} nicht zugeordnet (Name oder Geburtsdatum anders: ${fehlt.slice(0, 5).join(', ')}${fehlt.length > 5 ? ' …' : ''})` : ''}${fehler ? `, ${fehler} mit Fehler` : ''}.`);
 }
 async function mgFotoLoeschen(ccId){
   const m = ui.mgRows?.find(x => String(x.ccId) === String(ccId)); if (!m?.foto) return;
@@ -9717,6 +9751,8 @@ async function mgFotoLoeschen(ccId){
 /* Lesezeichen für clubcorner.ch: liest pro Foto Name, Geburtsdatum und Foto-Adresse (fp, v) und kopiert sie.
    Schickt nichts weg. Im Mitgliederverzeichnis pro Seite einmal klicken. */
 const MG_LESEZEICHEN = `javascript:(()=>{const r=[];document.querySelectorAll('img[src*="cn=fotos"]').forEach(i=>{try{const u=new URL(i.getAttribute('src'),location.href),z=i.closest('td')||i.parentElement,tr=i.closest('tr')||z;const n=[...z.querySelectorAll('a')].map(a=>a.innerText.trim()).sort((a,b)=>b.length-a.length)[0]||'';const g=(tr.innerText.match(/\\d{2}\\.\\d{2}\\.\\d{4}/)||[''])[0];r.push([n,g,u.searchParams.get('fp'),u.searchParams.get('v')]);}catch(e){}});const s='FCFFOTOS1'+JSON.stringify(r);const ok=()=>alert(r.length+' Fotos gelesen und kopiert. Jetzt in FCF Staff bei «Foto holen» ⌘V drücken.');if(!r.length){alert('Keine Fotos auf dieser Seite gefunden. Bitte im Mitgliederverzeichnis ausführen.');return;}navigator.clipboard.writeText(s).then(ok,()=>prompt('Mit ⌘C kopieren:',s));})()`;
+/* Lesezeichen «FCF: Alle Fotos holen»: lädt auf clubcorner.ch (eigenes Login) alle Fotos der Seite und speichert sie als ZIP auf den Mac. Schickt nichts weg. */
+const MG_LESEZEICHEN_ZIP = `javascript:(async()=>{const I=[...document.querySelectorAll('img[src*="cn=fotos"]')];if(!I.length){alert('Keine Fotos auf dieser Seite gefunden. Bitte im Mitgliederverzeichnis ausführen.');return;}const E=new TextEncoder(),P=[],C=[],L=[];let o=0,k=0;const d=document.createElement('div');d.style='position:fixed;top:12px;right:12px;z-index:99999;background:#d0021b;color:#fff;padding:12px 16px;border-radius:8px;font:15px sans-serif';document.body.append(d);const h=(n,b)=>{const nb=E.encode(n),l=new DataView(new ArrayBuffer(30));l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint32(18,b.length,true);l.setUint32(22,b.length,true);l.setUint16(26,nb.length,true);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(20,b.length,true);c.setUint32(24,b.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,o,true);P.push(l,nb,b);C.push(c,nb);o+=30+nb.length+b.length;};for(const i of I){k++;d.textContent='FCF: Foto '+k+' von '+I.length;try{const u=new URL(i.getAttribute('src'),location.href),z=i.closest('td')||i.parentElement,tr=i.closest('tr')||z;const n=[...z.querySelectorAll('a')].map(a=>a.innerText.trim()).sort((a,b)=>b.length-a.length)[0]||'';const g=(tr.innerText.match(/\\d{2}\\.\\d{2}\\.\\d{4}/)||[''])[0];const r=await fetch(u.href,{credentials:'include'});if(!r.ok)continue;const b=new Uint8Array(await r.arrayBuffer());const f='f'+k+'.jpg';h(f,b);L.push([n,g,u.searchParams.get('fp'),u.searchParams.get('v'),f]);}catch(e){}}h('fcf.json',E.encode(JSON.stringify(L)));let cs=0;C.forEach(x=>cs+=x.byteLength);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,L.length+1,true);e.setUint16(10,L.length+1,true);e.setUint32(12,cs,true);e.setUint32(16,o,true);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([...P,...C,e],{type:'application/zip'}));a.download='fcf-fotos-'+new Date().toISOString().slice(0,10)+'.zip';document.body.append(a);a.click();d.textContent='FCF: '+L.length+' Fotos als ZIP gespeichert. Jetzt in FCF Staff hochladen.';setTimeout(()=>d.remove(),8000);})()`;
 async function mgFotosPruefen(txt){
   let l; try { l = JSON.parse(txt.slice(9)); } catch(e){ return toast('Liste aus Club Corner nicht lesbar'); }
   const rows = ui.mgRows || [], key = (n, g) => ccNorm(n) + '|' + g;
@@ -9737,7 +9773,8 @@ document.addEventListener('paste', e => {
   if (bild) { const id = ui.mgAktiv || ui.mgId; if (!id) return toast('Zuerst bei der Person «Bild einfügen» wählen'); e.preventDefault(); mgFotoSpeichern(id, bild.getAsFile()); return; }
   const t = e.clipboardData?.getData('text') || ''; if (t.startsWith('FCFFOTOS1')) { e.preventDefault(); mgFotosPruefen(t); }
 });
-document.addEventListener('change', e => { const inp = e.target.closest?.('input[data-mgdatei]'); if (inp?.files?.[0]) mgFotoSpeichern(inp.dataset.mgdatei, inp.files[0]); });
+document.addEventListener('change', e => { const inp = e.target.closest?.('input[data-mgdatei]'); if (inp?.files?.[0]) mgFotoSpeichern(inp.dataset.mgdatei, inp.files[0]);
+  const zp = e.target.closest?.('input[data-mgzip]'); if (zp?.files?.[0]) { if (ui.mgLauf) return toast('Ein Import läuft schon'); mgZipImport(zp.files[0]); } });
 
 const MG_ACTS = {
   mgTab: id => { ui.mgTab = id; ui.mgId = null; ui.mgAktiv = null; render(); window.scrollTo(0, 0); },
@@ -9783,6 +9820,11 @@ function mgHolen(rows, basis){
         <div style="display:flex;gap:6px"><label class="btn sm ghost" style="cursor:pointer;flex:1;text-align:center">Datei …<input type="file" accept="image/*" data-mgdatei="${esc(m.ccId)}" hidden></label><button class="btn sm ghost" style="flex:1" data-act="mgSpaeter" data-id="${esc(m.ccId)}">Später</button></div></div></div>`; };
   return `<div class="card mghow"><b>So geht es:</b><span>1 · Person in Club Corner öffnen</span><span>2 · Rechtsklick aufs Foto, «Bild kopieren»</span><span>3 · zurück hierher und ⌘V</span><label style="margin-left:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" data-mgalle ${alle ? 'checked' : ''}> auch alle übrigen ohne Foto (für den Start)</label></div>
     ${l.length ? sicht.map(karte).join('') + (l.length > 40 ? `<p class="hint">Die ersten 40 von ${l.length}.</p>` : '') : `<div class="card empty">Keine Fotos zu holen. Neue Mitglieder erscheinen hier nach dem nächsten Club-Corner-Import, geänderte Fotos nach «Fotos prüfen».</div>`}
+    <div class="card"><h3 style="margin:0 0 6px;font-size:15px">Alle Fotos auf einmal holen (für den Start)</h3>
+      <p class="hint" style="margin:0 0 10px">Ein zweites Lesezeichen lädt in Club Corner alle Fotos der Seite mit deinem Login und speichert sie als ZIP auf deinem Computer. Das ZIP lädst du hier hoch, die App ordnet die Fotos über Name und Geburtsdatum zu. Schon aktuelle Fotos überspringt sie.</p>
+      <ol class="hint" style="margin:0 0 10px;padding-left:18px"><li>Einmalig: den Knopf «📦 FCF: Alle Fotos holen» in die Lesezeichenleiste ziehen.</li><li>In Club Corner das <a href="${MG_CC}" target="_blank" rel="noopener">Mitgliederverzeichnis</a> ohne Namensfilter öffnen und das Lesezeichen klicken. Oben rechts zählt es mit, am Ende kommt das ZIP in die Downloads.</li><li>Hier «ZIP hochladen» wählen. Bei mehreren Seiten pro Seite wiederholen.</li></ol>
+      <div class="toolbar" style="margin:0"><a class="btn" style="text-decoration:none" href="${esc(MG_LESEZEICHEN_ZIP)}" onclick="event.preventDefault();toast('In die Lesezeichenleiste ziehen, nicht klicken')" draggable="true">📦 FCF: Alle Fotos holen</a>
+        <label class="btn pri" style="cursor:pointer">ZIP hochladen<input type="file" accept=".zip,application/zip" data-mgzip hidden></label>${ui.mgLauf ? `<span class="tag red">Foto ${ui.mgLauf.i} von ${ui.mgLauf.n} …</span>` : ''}</div></div>
     <div class="card"><h3 style="margin:0 0 6px;font-size:15px">Geänderte Fotos in Club Corner finden</h3>
       <p class="hint" style="margin:0 0 10px">Club Corner merkt sich bei jedem Foto, wann es hochgeladen wurde. Das Lesezeichen liest diese Zeitpunkte im Mitgliederverzeichnis und kopiert sie. Es schickt nichts weg.</p>
       <ol class="hint" style="margin:0 0 10px;padding-left:18px"><li>Einmalig: den roten Knopf unten in die Lesezeichenleiste ziehen.</li><li>In Club Corner das <a href="${MG_CC}" target="_blank" rel="noopener">Mitgliederverzeichnis</a> öffnen (alle Mitglieder, jede Seite).</li><li>Auf das Lesezeichen «FCF: Fotos prüfen» klicken.</li><li>Hierher zurück und ⌘V drücken. Neue und geänderte Fotos erscheinen oben.</li></ol>
