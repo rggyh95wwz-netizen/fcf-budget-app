@@ -611,7 +611,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 96';
+const APP_VERSION = 'PR 97';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -8330,6 +8330,7 @@ function smCard(){
     ${smFehlerHTML(s)}
     ${d?.fehler?.length ? `<p class="hint"><span class="tag red">${d.fehler.length} Teams nicht lesbar</span></p>` : ''}
     ${offen ? `<div class="notice warn" style="margin-top:10px">${offen} Sportmember-Teams sind noch keinem App-Team zugeordnet. <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
+    ${istAdmin() ? smUebersicht() : ''}
     <p class="hint" style="margin-top:10px">Personen und Notizen pro Team: <a data-act="nav" data-v="sportmember">Sportmember-Teams</a> · Wer wo fehlt: <a data-act="nav" data-v="mitgliederabgleich">Mitglieder-Abgleich</a></p>`;
 }
 function smCsv(){
@@ -8497,7 +8498,7 @@ function tmPlus(id){
 }
 function tmMerkCc(rows){ const n = new Set(rows.flatMap(r => r.teams || [])); n.forEach(t => tmMerk('cc', t)); if (n.size) persist(); }
 const TM_ACTS = {
-  tmWahl, tmPlus, smDateiLaden: smDatei,
+  tmWahl, tmPlus, smDateiLaden: smDatei, smAlleZip,
   tmOeffnen: () => { ui.view = 'teamzuordnung'; render(); },
   tmKonfliktOk: sid => tmSet(sid, 'konflikte', '', []),
   tmVorschlaege: sid => { const m = tmM(sid); let n = 0; TM_SYS.forEach(([k]) => tmNamen(k, sid).forEach(x => { const v = m[k][x.key]; if (!v || !(v === TM_AUS || idx.t[v])) { const r = tmRaten(k, x.key, sid); if (r) { m[k][x.key] = r; n++; } } })); persist(); tmGeaendert(); render(); toast(`${n} Vorschläge übernommen`); },
@@ -9943,10 +9944,9 @@ const sysTeams = m => [...new Set([...(m.spieler ? (m.appTeams?.length ? m.appTe
 const sysFl = (v, tip) => `<span class="sysfl ${v === true ? 'ja' : v === false ? 'nein' : 'leer'}" title="${esc(tip)}">${v === true ? '✓' : v === false ? '✗' : '–'}</span>`;
 const sysStand = () => { const sm = D.einstellungen.smStand; return `Sportmember ${sm ? 'Stand ' + new Date(sm).toLocaleDateString('de-CH') : 'noch nicht geladen'}, NDS aus dem letzten Import der laufenden Saison`; };
 /* Team-Seite: Mitglieder des Teams mit Club Corner / Sportmember / NDS / Foto */
-function tsMitglieder(t){
-  if (!foDarf() || !(foLeitung() || spMeineTeams(S()).some(x => x.id === t.id))) return '';
-  if (!ui.foRows) { foLaden().then(() => { if (ui.view === 'teamseite') render(); }); return '<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Lade …</p></div>'; }
-  const k = sysKontext(ui.foRows), tid = t.id;
+/* Liste eines Teams für Team-Seite und Sportmember-Übersicht: Mitglieder mit Flags, bei Admin + Sportmember auch Mitgliedsnummer und «zu viel» (sx) */
+function tsAbgleich(tid){
+  const k = ui.tsKontekt?.rows === ui.foRows ? ui.tsKontekt.k : (ui.tsKontekt = {rows: ui.foRows, k: sysKontext(ui.foRows)}).k;
   let l = ui.foRows.map(m => ({m, f: sysFlags(m, tid, k)})).filter(x => x.f.cc || x.f.sm || x.f.nds || (x.m.smTeams || []).includes(tid) || (x.m.ndsTeams || []).includes(tid));
   // Trainer/Funktionäre, die anderswo spielen, stehen in Club Corner auch bei ihrem Team (wie bei Namen lernen): weglassen, wenn über 5 Jahre vom Team-Median
   const jg = l.filter(x => !x.m.trainer && !x.m.funktionaer).map(x => +mgJahr(x.m.geburtstag)).filter(Boolean).sort((a, b) => a - b), med = jg[Math.floor(jg.length / 2)];
@@ -9961,14 +9961,20 @@ function tsMitglieder(t){
     const zu = m => { for (const [id, p] of frei) if (String(p.mitgliedNr || '').trim() === String(m.ccId)) { frei.delete(id); return p; }
       for (const [id, p] of frei) if (key(p.nachname, p.vorname) === key(m.nachname, m.vorname) && (!p.geburtstag || !m.geburtstag || String(p.geburtstag).slice(0, 10) === String(m.geburtstag).slice(0, 10))) { frei.delete(id); return p; } return null; };
     l.forEach(x => { x.sm = zu(x.m); if (x.sm) x.f = {...x.f, sm: true}; else if (x.f.cc) x.f = {...x.f, sm: false}; });
-    if (!ui.tsAnm && !ui.tsAnmLaedt) { ui.tsAnmLaedt = true; sb('anmeldungen?select=id,ccNr,vorname,nachname,erstellt&rolle=eq.mitglied').then(r => { ui.tsAnm = r; if (ui.view === 'teamseite') render(); }).catch(() => { ui.tsAnm = []; }); }
+    if (!ui.tsAnm && !ui.tsAnmLaedt) { ui.tsAnmLaedt = true; sb('anmeldungen?select=id,ccNr,vorname,nachname,erstellt&rolle=eq.mitglied').then(r => { ui.tsAnm = r; if (['teamseite', 'importe'].includes(ui.view)) render(); }).catch(() => { ui.tsAnm = []; }); }
     const anmN = new Map((ui.tsAnm || []).map(a => ['N-' + String(a.id).slice(-6).toUpperCase(), a]));
     const zuviel = [...frei.values()].filter(p => !staff.has(p.smId)).map(p => { const an = anmN.get(String(p.mitgliedNr || '').trim().toUpperCase());
       return {m: null, sm: p, anm: an, nachNr: an?.ccNr ? String(an.ccNr).trim() : '', f: {cc: false, sm: true, nds: null}}; });
     l = l.concat(zuviel);
     sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length};
-    ui.tsSm = {tid, ...sx};
   }
+  return {l, sx};
+}
+function tsMitglieder(t){
+  if (!foDarf() || !(foLeitung() || spMeineTeams(S()).some(x => x.id === t.id))) return '';
+  if (!ui.foRows) { foLaden().then(() => { if (ui.view === 'teamseite') render(); }); return '<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Lade …</p></div>'; }
+  const tid = t.id, r = tsAbgleich(tid), sx = r.sx; let l = r.l;
+  if (sx) ui.tsSm = {tid, ...sx};
   l.sort((a, b) => { const na = a.m || a.sm, nb = b.m || b.sm; return `${na.nachname} ${na.vorname}`.localeCompare(`${nb.nachname} ${nb.vorname}`, 'de'); });
   if (!l.length) return `<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Keine Spielerinnen und Spieler aus Club Corner für dieses Team. ${foLeitung() ? 'Ist das Team unter Importe › Team-Zuordnung zugeordnet?' : ''}</p></div>`;
   foUrls(l.filter(x => x.m).map(x => x.m.ccId));
@@ -9996,13 +10002,16 @@ function tsMitglieder(t){
 const SM_KOPF = ['Vorname', 'Nachname', 'Benutzername', 'Passwort', 'E-Mail', 'Straße', 'Stadt', 'Postleitzahl', 'Handynummer', 'Telefonnummer', 'Geburtstag', 'Mitgliedsnummer'];
 const smGeb = g => { const t = String(g || ''), d = (j, m, x) => new Date(Date.UTC(+j, +m - 1, +x)); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return d(m[1], m[2], m[3]);
   m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? d(m[3], m[2], m[1]) : null; };
-async function smXlsx(rows, name, ohneMail){
-  try { xlLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', () => window.ExcelJS).catch(e => { xlLib = null; throw e; }); await xlLib; }
-  catch(e){ return toast('Excel nicht möglich: ' + e.message); }
+async function smXlsxBuf(rows){
+  xlLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', () => window.ExcelJS).catch(e => { xlLib = null; throw e; }); await xlLib;
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Tabellenblatt1');
   ws.addRow(SM_KOPF).font = {bold: true}; rows.forEach(r => ws.addRow(r));
   ws.getColumn(11).numFmt = 'dd.mm.yyyy'; ws.columns.forEach(c => { c.width = 18; });
-  const buf = await wb.xlsx.writeBuffer(), a = document.createElement('a');
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+async function smXlsx(rows, name, ohneMail){
+  let buf; try { buf = await smXlsxBuf(rows); } catch(e){ return toast('Excel nicht möglich: ' + e.message); }
+  const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download = `Sportmember_${dateiTeil(name)}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -10010,11 +10019,45 @@ async function smXlsx(rows, name, ohneMail){
 }
 async function smDatei(art){
   const x = ui.tsSm; if (!x) return;
-  let rows, ohneMail = 0;
-  if (art === 'neu') rows = x.neue.map(({m}) => { const c = ui.ccKontakte?.get(String(m.ccId)) || {}; if (!c.email) ohneMail++;
-    return [m.vorname, m.nachname, '', '', c.email || '', c.adresse || '', c.ort || '', c.plz || '', c.handy || '', '', smGeb(m.geburtstag || c.geburtstag), String(m.ccId)]; });
-  else rows = x.upd.map(({m, sm}) => [sm.vorname, sm.nachname, '', '', sm.email || '', '', '', '', '', '', null, String(m.ccId)]);
+  const {rows, ohneMail} = smZeilen(art, x);
   return smXlsx(rows, `${tname(x.tid)}_${art === 'neu' ? 'Neue' : 'Mitgliedsnummern'}`, ohneMail);
+}
+function smZeilen(art, x){
+  let ohneMail = 0;
+  const rows = art === 'neu' ? x.neue.map(({m}) => { const c = ui.ccKontakte?.get(String(m.ccId)) || {}; if (!c.email) ohneMail++;
+    return [m.vorname, m.nachname, '', '', c.email || '', c.adresse || '', c.ort || '', c.plz || '', c.handy || '', '', smGeb(m.geburtstag || c.geburtstag), String(m.ccId)]; })
+    : x.upd.map(({m, sm}) => [sm.vorname, sm.nachname, '', '', sm.email || '', '', '', '', '', '', null, String(m.ccId)]);
+  return {rows, ohneMail};
+}
+/* Übersicht unter Importe: alle Teams mit Sportmember, Zahlen und alle Dateien als ZIP (eine Datei pro Team und Art) */
+function smUebersicht(){
+  const d = ui.sm?.data && !ui.sm.data.demo ? ui.sm.data : null; if (!d) return '';
+  if (!ui.foRows) { if (!ui.foLaedt) foLaden().then(() => { if (ui.view === 'importe') render(); }); return '<h3 style="margin-top:14px">Abgleich pro Team</h3><p class="muted">Lade Mitglieder …</p>'; }
+  const teams = D.teams.filter(t => t.aktiv !== false && teamSys(t.id, 'sm') === true).map(t => ({t, ...tsAbgleich(t.id)})).filter(x => x.sx);
+  ui.smUeb = teams;
+  if (!teams.length) return '<h3 style="margin-top:14px">Abgleich pro Team</h3><p class="muted">Kein Team arbeitet mit Sportmember (Importe › Team-Zuordnung, Spalte «Mit Sportmember»).</p>';
+  const s = k => teams.reduce((a, x) => a + (k === 'zuviel' ? x.sx.zuviel : x.sx[k].length), 0), kont = !!ui.ccKontakte;
+  const zahl = (v, rot) => v ? `<b class="${rot ? 'neg' : ''}">${v}</b>` : '<span class="muted">0</span>';
+  return `<h3 style="margin-top:14px">Abgleich pro Team <small class="hint">${teams.length} Teams mit Sportmember</small></h3>
+    <div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Neu für Sportmember</th><th class="ns n">Mitgliedsnr. nachtragen</th><th class="ns n">Zu viel in Sportmember</th><th class="ns"></th></tr></thead><tbody>
+    ${teams.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="n">${zahl(x.sx.neue.length, 1)}</td><td class="n">${zahl(x.sx.upd.length)}</td><td class="n">${zahl(x.sx.zuviel, 1)}</td><td><a data-act="tsOpen" data-id="${esc(x.t.id)}">Team-Seite ›</a></td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td class="n"><b>${s('neue')}</b></td><td class="n"><b>${s('upd')}</b></td><td class="n"><b>${s('zuviel')}</b></td><td></td></tr></tbody></table></div>
+    <div class="toolbar" style="margin-top:8px;flex-wrap:wrap"><button class="btn pri" data-act="smAlleZip" ${s('upd') || (kont && s('neue')) ? '' : 'disabled'}>⇩ Alle Dateien als ZIP</button>
+      <span class="muted">${kont ? 'Eine Datei pro Team und Art. In Sportmember jede Datei beim passenden Team unter «Mitglieder importieren» hochladen.' : 'Ohne ZIP-Import in dieser Sitzung nur die Update-Dateien (für Neue fehlen E-Mail und Adresse).'}</span></div>`;
+}
+async function smAlleZip(){
+  const teams = ui.smUeb || [], kont = !!ui.ccKontakte, files = []; let ohneMail = 0;
+  try {
+    for (const x of teams) for (const art of ['neu', 'upd']) {
+      if ((art === 'neu' && (!kont || !x.sx.neue.length)) || (art === 'upd' && !x.sx.upd.length)) continue;
+      const z = smZeilen(art, {tid: x.t.id, ...x.sx}); ohneMail += z.ohneMail;
+      files.push({name: `Sportmember_${zipTeil(x.t.name)}_${art === 'neu' ? 'Neue' : 'Mitgliedsnummern'}.xlsx`, data: await smXlsxBuf(z.rows)});
+    }
+  } catch(e){ return toast('Excel nicht möglich: ' + e.message); }
+  if (!files.length) return toast('Nichts zu tun');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob(files)); a.download = `Sportmember_Import_${new Date().toISOString().slice(0, 10)}.zip`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast(`${files.length} Dateien im ZIP${ohneMail ? `, ${ohneMail} Neue ohne E-Mail (in der Datei ergänzen)` : ''}`);
 }
 /* Neuanmeldung: Mitgliedsnummer für Sportmember = PersonID, bis dahin N-<letzte 6 Zeichen der Anmeldung> */
 const anmSmNr = a => String(a.ccNr || '').trim() || 'N-' + String(a.id).slice(-6).toUpperCase();
