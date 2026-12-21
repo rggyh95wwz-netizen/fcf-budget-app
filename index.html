@@ -415,6 +415,10 @@ td.kurz{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowra
 nav .navsuche{padding:0 4px 6px} nav .navsuche input{width:100%;font-size:13px}
 html.rail nav .navsuche{display:none}
 .appsuche{border:0;background:transparent;font-size:18px;cursor:pointer;padding:4px 6px}
+nav .navmelden{padding:0 4px 8px} nav .navmelden .btn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px} nav .navmelden .ico{width:16px;height:16px}
+html.rail nav .navmelden .btn b{display:none}
+.appmelden{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;font-size:14px;font-weight:600;padding:6px 10px;cursor:pointer}
+.subnav{flex-wrap:wrap}
 
 /* ---------- Beleg ---------- */
 .beleg{background:#fff;color:#111;width:210mm;min-height:290mm;padding:0 16mm 16mm;margin:0 auto 20px;font-size:9.6pt;line-height:1.35;position:relative;font-family:Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
@@ -568,7 +572,7 @@ let noData = false;      // keine Daten gefunden
 let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'budget'};
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
 if (location.hash === '#teamseite') ui.view = 'teamseite';
-{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.view = v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t;
+{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.view = v === 'einstellungen' && t === 'import' ? 'importe' : v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t;
     /* Link aus dem Vorstands-PDF: Saison, Halbjahr und Bereichsfilter mitgeben (wird nach dem Laden der Daten gesetzt) */
     const sc = q.get('sc'), sa = q.get('saison'), h = q.get('hj'); if (sc || sa || h) ui.link = {sc: /^[\w-]+$/.test(sc || '') ? sc : '', saison: /^[\w-]+$/.test(sa || '') ? sa : '', hj: ['H1', 'H2'].includes(h) ? h : ''};
     history.replaceState(null, '', location.pathname); } }
@@ -1599,6 +1603,7 @@ const ICONS = {
   vorschau: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z'
 };
 ICONS.gutschein = ICONS.einloesen;
+ICONS.importe = ICONS.mitgliederabgleich || ICONS.einstellungen;
 ICONS.vereinbarungen = 'M6 3h9l4 4v5M15 3v4h4M9 11h6M9 15h3M6 3v18h6M14 21l.8-2.8 5-5 2 2-5 5z';
 ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
 ICONS.kontakte = 'M4 5h16v14H4zM9 12a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM5.8 16.5c.5-1.6 1.7-2.5 3.2-2.5s2.7.9 3.2 2.5M14.5 9.5h3.5M14.5 13h3.5';
@@ -1607,19 +1612,46 @@ ICONS.sponsorenstart = 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20';
 /* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
-  ['Übersicht', [['dashboard', '◧', 'Dashboard'], ['statistik', '▤', 'Auswertungen'], ['teamseite', '▣', 'Team-Seite'], ['bewertung', '⭐', 'Spielerbewertung']]],
-  ['Budget planen', [['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['budgetlog', '🕘', 'Budget-Protokoll']]],
-  ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['vereinbarungen', '✍', 'Vereinbarungen'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
-  ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['einloesen', '🎟', 'Gutschein einlösen'], ['defekt', '🛠', 'Defekt melden'], ['defekte', '📋', 'Defekte']]],
-  ['Meldungen', [['abmelden', '🚫', 'Training abmelden']]],
-  ['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]],
-  ['Stammdaten', [['personen', '☺', 'Personen'], ['teams', '⚑', 'Teams'], ['funktionen', '⚙', 'Funktionskatalog'], ['anmeldungen', '📝', 'Neuanmeldungen'], ['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren'], ['kontakte', '☎', 'Kontakte Webseite'], ['mitgliederabgleich', '⇆', 'Mitglieder-Abgleich'], ['sportmember', '⇄', 'Sportmember-Teams'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
-  ['System', [['benutzer', '👥', 'Benutzer'], ['einstellungen', '⚒', 'Einstellungen'], ['hilfe', '?', 'Hilfe']]],
+  ['Start', [['dashboard', '◧', 'Start'], ['statistik', '▤', 'Auswertungen']]],
+  ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Personen']]],
+  ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
+  ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
+  ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['platzplan', '⚽', 'Platzplanung']]],
+  ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['defekte', '📋', 'Defekte']]],
+  ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
+  ['System', [['benutzer', '👥', 'Benutzer'], ['einstellungen', '⚒', 'Einstellungen'], ['importe', '⇆', 'Importe'], ['hilfe', '?', 'Hilfe']]],
+  /* Unterseiten: nicht im Menü, erreichbar über die Reiter (SUBNAV) und «Melden». Gruppe '_' wird nicht angezeigt. */
+  ['_', [['teams', '⚑', 'Teamliste'], ['budgetlog', '🕘', 'Budget-Protokoll'], ['einloesen', '🎟', 'Gutschein einlösen'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['patronate', '🤝', 'Patronate'], ['mitgliederabgleich', '⇆', 'Mitglieder-Abgleich'], ['sportmember', '⇄', 'Sportmember-Teams']]],
 ];
+/* Reiter über verwandten Seiten (2.0): je Gruppe die Seiten, die zusammengehören. Gezeigt wird nur, was die Rolle sehen darf. */
+const SUBNAV = [
+  [['teamseite', 'Team-Seite'], ['teams', 'Teamliste']],
+  [['budgetmatrix', 'Budget-Matrix'], ['budgetlog', 'Budget-Protokoll']],
+  [['ausstattung', 'Trainer-Ausstattung'], ['einloesen', 'Gutschein einlösen']],
+  [['sponsoren', 'Sponsoren'], ['patronate', 'Patronate']],
+  [['defekte', 'Defekte'], ['defekt', 'Defekt melden'], ['abmelden', 'Training abmelden']],
+  [['importe', 'Club Corner und Sportmember'], ['mitgliederabgleich', 'Mitglieder-Abgleich'], ['sportmember', 'Sportmember-Teams']],
+];
+const SUBNAV_TRAINER = [[['erfassung', 'Einsätze'], ['personenbudget', 'Budget'], ['auszahlung', 'Dokumente']]];
+const navAn = id => ui.view === id || (src?.kind === 'sb' && istTrainer() ? SUBNAV_TRAINER : SUBNAV).some(g => g.some(x => x[0] === id) && g.some(x => x[0] === ui.view));
+const navErlaubt = id => navListe().some(g => g[1].some(x => x[0] === id));
+function subnavHTML(){
+  if (!src) return '';
+  const tr = src.kind === 'sb' && istTrainer(), grp = (tr ? SUBNAV_TRAINER : SUBNAV).find(g => g.some(x => x[0] === ui.view)); if (!grp) return '';
+  const l = grp.filter(([id]) => navErlaubt(id)); if (l.length < 2) return '';
+  return `<div class="seg etabs subnav" style="margin:-4px 0 14px">${l.map(([id, n]) => `<button class="${ui.view === id ? 'on' : ''}" data-act="nav" data-v="${id}">${esc(n)}</button>`).join('')}</div>`;
+}
+/* «Melden» oben: Defekt melden oder Training abmelden, für alle Rollen, die das dürfen */
+const meldenDarf = () => !!src && (navErlaubt('defekt') || navErlaubt('abmelden'));
+function meldenDialog(){
+  const k = [['defekt', '🛠', 'Defekt melden', 'Etwas kaputt? Mit Foto an Anlage oder Material.'], ['abmelden', '🚫', 'Training abmelden', 'Fällt ein Training aus? Platz und Licht frei geben.']].filter(([id]) => navErlaubt(id));
+  dialog('Melden', `<div style="display:grid;gap:10px">${k.map(([id, ic, l, h]) => `<button class="btn" value="${id}" style="text-align:left;padding:12px 14px;font-size:16px"><span style="display:inline-flex;vertical-align:-4px;margin-right:6px">${ico(id, ic)}</span><b>${l}</b><br><span class="hint">${h}</span></button>`).join('')}</div>`,
+    `<button class="btn" value="cancel">Abbrechen</button>`, v => { if (v && v !== 'cancel') { ui.view = v; ui.sheet = false; render(); window.scrollTo(0, 0); } });
+}
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
 const TRAINER_VIEWS = ['platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
-const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Einsätze', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
+const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Entschädigung', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
@@ -1646,20 +1678,24 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich'], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen']);
-  return weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen']);
+  let r = weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
+  const alle = r.flatMap(g => g[1]).map(x => x[0]);
+  if (!alle.includes('sponsoren') && alle.includes('patronate') && src?.kind === 'sb' && !istTrainer()) r = r.map(([g, it]) => g === '_' ? [g, it.filter(x => x[0] !== 'patronate')] : [g, it]).map(([g, it]) => g === 'Verein' ? [g, [['patronate', '🤝', 'Patronate'], ...it]] : [g, it]);
+  return r;
 }
 function navListeRoh(){
-  if (istGS()) return [['Geschäftsstelle', [['anmeldungen', '📝', 'Neuanmeldungen'], ['funktionen', '⚙', 'Funktionskatalog'], ['sponsoren', '🏢', 'Sponsoren'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['Abrechnen', [['vereinbarungen', '✍', 'Vereinbarungen'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['System', [['hilfe', '?', 'Hilfe']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Mein Bereich']]], ['Meine Teams', [['teamseite', '▣', 'Mein Team'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager']] : [])], ['Meldungen', [['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']].concat(matChef() ? [['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', ['personenbudget', 'erfassung', 'auszahlung', 'personen'].map(v => NAV.flatMap(g => g[1]).find(x => x[0] === v)).map(([id, ic]) => [id, ic, TRAINER_LABEL[id]])], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
+  if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Start']]], ['Mein Team', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', [['erfassung', '✎', 'Meine Entschädigung'], ['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]], ['_', [['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
-const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['auszahlung', 'Dokumente']], leitung: [['dashboard', 'Übersicht'], ['teamseite', 'Teams'], ['spesen', 'Spesen'], ['ausstattung', 'Ausstattung']], shop: [['einloesen', 'Einlösen']], gs: [['anmeldungen', 'Anmeldungen'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Dokumente']]};
+const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['erfassung', 'Entschädigung']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
     (src && spLeitung() ? `<div class="navsuche"><input type="search" id="sucheNav" list="sucheListe" placeholder="🔍 Person oder Team" aria-label="Suchen">${sucheDatalist()}</div>` : '') +
-    nav.map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${ui.view === id ? 'on' : ''}"><span>${ico(id, ic)}</span>${l}</a>`).join('')).join('') +
+    (meldenDarf() ? `<div class="navmelden"><button class="btn sm" data-act="meldenDialog" data-tip="Melden" title="Defekt melden oder Training abmelden"><span>${ico('defekt', '🛠')}</span><b>Melden</b></button></div>` : '') +
+    nav.filter(g => g[0] !== '_').map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${navAn(id) ? 'on' : ''}"><span>${ico(id, ic)}</span>${l}</a>`).join('')).join('') +
     `<div class="save">${saveBox()}${versionZeile()}</div>`;
   const na = $('#nav a[data-v=anmeldungen]'); if (na && src?.anmOffen) na.insertAdjacentHTML('beforeend', `<span class="navcnt">${src.anmOffen}</span>`);
   renderAppNav(nav);
@@ -1671,15 +1707,15 @@ function renderAppNav(nav = navListe()){
   const tabs = set.filter(([id]) => it(id)).map(([id, l]) => [id, it(id)[1], l]);
   const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'FCF Staff';
   const besetzt = dirty || saving || conflict;
-  top.innerHTML = `<img src="logo.png" alt=""><b>${esc(titel)}</b>${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
+  top.innerHTML = `<img src="logo.png" alt=""><b>${esc(titel)}</b>${src && meldenDarf() ? '<button class="appmelden" data-act="meldenDialog">+ Melden</button>' : ''}${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
   const tabIds = tabs.map(t => t[0]);
-  $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id && !ui.sheet ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('') +
-    `<a data-act="appMehr" class="${ui.sheet || (!tabIds.includes(ui.view)) ? 'on' : ''}"><span>${ico('mehr', '☰')}</span>Mehr</a>`;
+  $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${navAn(id) && !ui.sheet ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('') +
+    `<a data-act="appMehr" class="${ui.sheet || !tabIds.some(navAn) ? 'on' : ''}"><span>${ico('mehr', '☰')}</span>Mehr</a>`;
   const sh = $('#appsheet'); sh.classList.toggle('on', !!ui.sheet && !!src);
   if (!ui.sheet || !src) { sh.innerHTML = ''; return; }
   const dunkel = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
   const konto = [src.vorschau ? ['ansichtEnde', ico('vorschau', '👁'), 'Vorschau beenden'] : null, feedbackMoeglich() ? ['feedback', ico('rueckmeldung', '💬'), 'Rückmeldung'] : null, ['reloadData', ico('reload', '↻'), 'Neu laden'], ['theme', dunkel ? ico('hell', '☀') : ico('dunkel', '🌙'), dunkel ? 'Hell' : 'Dunkel'], src.kind === 'sb' ? ['sbLogout', ico('logout', '⎋'), 'Abmelden'] : src.kind === 'gh' ? ['ghLogout', ico('logout', '⎋'), 'Abmelden'] : null].filter(Boolean);
-  sh.innerHTML = `<div><div class="h"></div>${nav.map(([g, its]) => `<div class="g">${esc(g)}</div><div class="gr">${its.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('')}</div>`).join('')}
+  sh.innerHTML = `<div><div class="h"></div>${nav.filter(g => g[0] !== '_').map(([g, its]) => `<div class="g">${esc(g)}</div><div class="gr">${its.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${ui.view === id ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('')}</div>`).join('')}
     <div class="g">Konto</div><div class="gr">${konto.map(([a, ic, l]) => `<a data-act="${a}"><span>${ic}</span>${l}</a>`).join('')}</div>
     <div class="st">${esc(src.user || '')}${src.rolle ? ' · ' + (ROLLEN[src.rolle] || '') : ''}${versionZeile()}</div></div>`;
 }
@@ -1735,7 +1771,7 @@ function saisonSel(withHj){
   return `<div class="sel">${scSel()}<select data-act="saison">${D.saisons.map(s => `<option value="${s.id}" ${s.id === S().id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` +
     (withHj ? `<select data-act="hj">${Object.entries(HJ).map(([k, v]) => `<option value="${k}" ${ui.hj === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : '') + `</div>`;
 }
-const pageTop = (title, withSaison = true, withHj = false, extra = '') => `<div class="top"><h1>${title}</h1><div class="sel">${extra}${withSaison ? saisonSel(withHj) : ''}</div></div>`;
+const pageTop = (title, withSaison = true, withHj = false, extra = '') => `<div class="top"><h1>${title}</h1><div class="sel">${extra}${withSaison ? saisonSel(withHj) : ''}</div></div>` + subnavHTML();
 
 document.addEventListener('mouseover', e => {
   const tip = $('#navtip'); if (!tip) return; const a = e.target.closest?.('#nav a[data-tip]');
@@ -1851,7 +1887,7 @@ V.teamseite = () => {
       <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Material</th><th class="ns">Position</th><th class="ns">Foto</th><th class="ns n">CHF</th></tr></thead><tbody>${mb.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(x.text.replace(/^Material: /, ''))}</td><td class="muted">${esc(D.budgetPositionen.find(p => p.id === x.positionId)?.name || x.positionId)}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${x.gratis ? `<span class="tag">Schenkung</span> <span class="muted">(${chf(x.wert)})</span>` : chf(x.betrag)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(mb.reduce((a, x) => a + x.betrag, 0))}</td></tr></tfoot></table></div>` : '')(matTeamIst(s, t.id, mode));
   }
   const modes = [['J', 'Übersicht'], ['H1', '1. HJ erfassen'], ['H2', '2. HJ erfassen']];
-  return `<div class="top"><h1>${tr ? 'Mein Team' : 'Team-Seite'}</h1><div class="sel">${saisonSel(false)}</div></div>
+  return `<div class="top"><h1>${tr ? 'Mein Team' : 'Team-Seite'}</h1><div class="sel">${saisonSel(false)}</div></div>${subnavHTML()}
     <div class="tsmain"><div class="toolbar" style="align-items:flex-end;flex-wrap:wrap"><div><div class="hint">${esc(t.kategorie || '')} · ${esc(s.name)}</div>
       <div style="display:flex;align-items:center;gap:6px"><details class="tspick" ${ui.tsPick ? 'open' : ''} ontoggle="ui.tsPick=this.open;if(this.open){const i=this.querySelector('input');i&&i.focus()}"><summary>${esc(t.name)} <span class="muted">▾</span></summary>
         <div class="tspop card"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:6px"><div class="tslist">${pick}</div></div></details>
@@ -4557,11 +4593,11 @@ const HILFE = [
     '«📄 PDF erstellen» macht ein PDF mit einer Seite pro Person im Aufbau von Formular 11. «Liste CSV» ist die Übersicht für den Treuhänder.',
     'img:hilfe/lohnausweis_2_pdf.png|So sieht ein Lohnausweis aus (Beispiel mit erfundenen Daten)',
     'Ist bei einer Person noch nicht alles ausbezahlt, steht «Entwurf» darauf. Erst verteilen, wenn alles ausbezahlt ist (in der Regel im Januar für das Vorjahr).',
-    'Teamspesen gehören nicht in den Lohnausweis, sie sind Vereinsaufwand. Lohnausweise enthalten AHV-Nr. und Adresse: nicht per Mail verschicken. Trainer holen ihren eigenen Lohnausweis selbst unter «Meine Dokumente».']],
+    'Teamspesen gehören nicht in den Lohnausweis, sie sind Vereinsaufwand. Lohnausweise enthalten AHV-Nr. und Adresse: nicht per Mail verschicken. Trainer holen ihren eigenen Lohnausweis selbst unter «Meine Entschädigung › Dokumente».']],
   ['lohngutschein', '🎽', 'Ausrüstung statt Lohn', 'auszahlung', 'Teil der Entschädigung als Gutschein für Arbeitsmittel', [
     'Einschalten unter Einstellungen → Verein & Ansätze: «Ausrüstungsgutschein statt Lohn» auf «ein», Höchstbetrag pro Halbjahr setzen (Standard CHF 500) und wählen, wie der Gutschein im Lohnausweis erscheint.',
-    'Jede Person entscheidet selbst in «Mein Bereich» → «Ausrüstung statt Lohn», wie viel sie als Gutschein will. Freiwillig, änderbar bis zur Auszahlung.',
-    'img:hilfe/lohngutschein_1_mein.png|Die Karte in «Mein Bereich» (Beispiel mit erfundenen Daten)',
+    'Jede Person entscheidet selbst auf «Start» → «Ausrüstung statt Lohn», wie viel sie als Gutschein will. Freiwillig, änderbar bis zur Auszahlung.',
+    'img:hilfe/lohngutschein_1_mein.png|Die Karte auf «Start» (Beispiel mit erfundenen Daten)',
     'Die Auszahlung sinkt um den gewählten Betrag: Brutto und Netto werden kleiner, auch in Zahlungsdatei TKB und Bexio. Der Gutschein geht zuerst vom pauschalen Spesenanteil ab, denn Arbeitsmittel sind Auslagen, die sonst die Spesenpauschale deckt. Ist er grösser, geht der Rest vom Lohnanteil ab. So kann man auch die ganze Entschädigung als Gutschein beziehen. Auf dem Beleg steht die Aufteilung.',
     'img:hilfe/lohngutschein_2_beleg.png|Beleg mit Ausrüstungsgutschein (erfundene Daten)',
     'Unter «Belege und Lohnausweise» zeigt die Spalte «Gutschein» die Wahl. Admin kann den Betrag dort auch eintragen. Der Gutschein wird automatisch erstellt und per Mail geschickt (Code und QR wie bei der Trainer-Ausstattung), sobald die Person als «ausbezahlt» markiert wird (Zahlungslauf, TKB-Datei oder Status). So gehen Lohn und Gutschein am selben Tag raus. Mit 🎟 geht es auch vorher von Hand. Danach ist die Wahl für dieses Halbjahr fest.',
@@ -4610,7 +4646,7 @@ const HILFE = [
     'Menü Abrechnen › Vereinbarungen. Oben die Saison und, wenn du willst, den Bereich wählen. Die Zahlen oben zeigen, wie viele angenommen, versandt, mit Frage oder noch im Entwurf sind.',
     '«＋ Aus Zuordnungen erstellen»: legt für jede Person mit Zuordnung in dieser Saison einen Entwurf an. Alle Funktionen einer Person stehen in einer Vereinbarung, die Beträge kommen aus dem Budget (Einheiten je hälftig H1/H2). Ändert sich das Budget, holt «↻» die neuen Beträge in den Entwurf.',
     '«Zur Freigabe» (oder «Freigabe anfragen» für alle Entwürfe): Der Bereich bestätigt. Danach gibt ein Vorstandsmitglied jede Vereinbarung einzeln frei, aber nie die eigene. «Zurück» setzt sie wieder auf Entwurf.',
-    '«✉ Senden» schickt der Person eine Mail. Sie sieht die Vereinbarung in «Meine Dokumente» und tippt «Einverstanden» oder «Frage melden». Nach 14 Tagen ohne Antwort ist das «vor … Tagen» rot, «Erinnern» schickt eine Erinnerung (höchstens eine pro Tag).',
+    '«✉ Senden» schickt der Person eine Mail. Sie sieht die Vereinbarung in «Meine Entschädigung › Dokumente» und tippt «Einverstanden» oder «Frage melden». Nach 14 Tagen ohne Antwort ist das «vor … Tagen» rot, «Erinnern» schickt eine Erinnerung (höchstens eine pro Tag).',
     'Frage offen: Die Frage kommt per Mail an den zuständigen Bereich. «Klären» → «Ohne Änderung» mit Antwort, oder Budget anpassen und «Neue Version erstellen». Die alte Version gilt dann als ersetzt, die neue geht wieder zur Freigabe.',
     'Ohne Login oder bei Minderjährigen: Vereinbarung als PDF drucken, unterschreiben lassen und mit «⬆ Papier» hochladen (PDF oder Foto). Sie gilt dann als angenommen.',
     '«📄 PDF» zeigt die Vereinbarung mit Status, Zeichnung und im Anhang den Funktionsbeschrieb in der Version, die beim Erstellen galt.']],
@@ -4657,7 +4693,7 @@ const HILFE = [
     'Wer einen Bereich verantwortet, sieht beim ersten Anmelden automatisch die eigenen Teams. Die Wahl bleibt gespeichert, bis du sie änderst.',
     'Wer für welches Team verantwortlich ist, legt der Admin unter Einstellungen › Listen & Saisons › «Bereiche und Verantwortung» fest.']],
   ['menue', '☰', 'Menü, Suche und Handy', '', 'Schneller ans Ziel', [
-    'Das Menü ist in Gruppen geordnet: Übersicht, Budget planen, Abrechnen (Entschädigung, Teamspesen, Zahlungslauf, Dokumente), Material (inkl. Defekt melden und Defekte), Meldungen (Training abmelden), Stammdaten und System.',
+    'Das Menü folgt der Saison: Start, Teams und Personen, Saison planen, Abrechnen, Sport, Material, Verein und System. Zusammengehörige Seiten stehen oben als Reiter (z. B. Budget-Matrix und Budget-Protokoll). «Melden» oben im Menü öffnet Defekt melden und Training abmelden.',
     'Am Computer klappst du das Menü mit « neben dem Logo ein. Mit » geht es wieder auf.',
     'Suche oben im Menü (am Handy 🔍): Person oder Team eintippen und wählen.',
     'Auf dem Handy ist das Menü unten, «Mehr» zeigt alles andere inkl. Hell/Dunkel und Abmelden.',
@@ -4669,10 +4705,10 @@ const HILFE = [
 const HILFE_TR = [
   ['start', '👋', 'So startest du', '', 'Einmal lesen, dann kannst du alles', [
     'E-Mail eingeben. Du bekommst einen Code per Mail. Code eingeben. Fertig.',
-    'Du landest auf «Mein Bereich». Dort siehst du das Wichtigste: Spesen, dein Geld, deine Teams.',
+    'Du landest auf «Start». Dort siehst du das Wichtigste: heute Training oder Spiel, was zu tun ist, deine Entschädigung, deine Teams.',
     'Auf dem Handy ist das Menü unten. Am Computer ist es links.',
     'Du siehst nur deine Teams und deine eigenen Beträge. Alles speichert sich von selbst.']],
-  ['mein', '⌂', 'Mein Bereich', 'mein', 'Deine Startseite', [
+  ['mein', '⌂', 'Start', 'mein', 'Deine Startseite', [
     'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.',
     'Teamspesen: grosser Knopf «Spesen erfassen» pro Team.',
     'Meine Entschädigung: so viel bekommst du voraussichtlich im Halbjahr. «Beleg ansehen» zeigt den Beleg.',
@@ -4714,7 +4750,7 @@ const HILFE_TR = [
     'Material einbuchen, an Teams abgeben, Bestand zählen.',
     'Nach der Abgabe die Quittung als PDF öffnen oder mit «✉ An Trainer senden» direkt dem Team schicken. Alte Quittungen findest du in den Buchungen unter «🧾 Quittung».']],
   ['defekt', '🛠', 'Defekt melden', 'defekt', 'Kaputtes Material oder Anlage melden', [
-    'Menü «Defekt melden» (am Handy unter «Mehr»). Auf «Mein Bereich» gibt es auch einen Knopf.',
+    'Oben auf «Melden» tippen, dann «Defekt melden».',
     '1. Antippen, was defekt ist, z. B. «Tor oder Tornetz» oder «Flutlicht».',
     '2. «📷 Foto machen oder wählen»: Am Handy öffnet sich die Kamera. Ein Foto hilft, den Schaden schnell zu finden.',
     '3. Team wählen und kurz sagen, wo genau (z. B. Platz 2, Garderobe 3). Eine Beschreibung ist freiwillig.',
@@ -4723,7 +4759,7 @@ const HILFE_TR = [
     'Unten bei «Meine Meldungen» siehst du, was mit deinen Meldungen passiert: Offen, In Arbeit, Erledigt oder Verworfen. Ist ein Defekt erledigt, bekommst du oft auch eine Mail.',
     'Steht nach dem Senden «Meldung gespeichert, Mail nicht verschickt»: Die Meldung ist trotzdem angekommen und erscheint in der Liste des Materialchefs. Du musst nichts nochmals melden.']],
   ['abmelden', '🚫', 'Training abmelden', 'abmelden', 'Ausfallendes Training der Anlage melden', [
-    'Menü «Training abmelden» (am Handy unter «Mehr»), oder auf «Mein Bereich» der Knopf «🚫 Training abmelden».',
+    'Oben auf «Melden» tippen, dann «Training abmelden».',
     'Team und Datum wählen. Zeit und Platz sind freiwillig, helfen aber, das richtige Training freizugeben.',
     'Einen Grund antippen (z. B. Spiel oder Turnier, Ferien, Wetter) und wenn nötig eine Bemerkung schreiben.',
     '«📨 Training abmelden»: Die Mail geht sofort an die Verantwortlichen der Anlage. Du bekommst eine Kopie, Antworten kommen direkt zu dir.']],
@@ -4768,12 +4804,12 @@ const HILFE_TR = [
     'Alles, was du speicherst, ist sofort auf der Webseite sichtbar.']],
   ['personenbudget', '👤', 'Mein Budget', 'personenbudget', 'Was du verdienen kannst', [
     'Hier siehst du dein Budget für die Saison und wie es berechnet ist.']],
-  ['erfassung', '✎', 'Meine Einsätze', 'erfassung', 'Trainings und Spiele', [
+  ['erfassung', '✎', 'Meine Entschädigung', 'erfassung', 'Einsätze, Budget und Dokumente', [
     'Die Trainings und Spiele kommen meistens aus der NDS (J+S).',
     'Prüfe, ob die Zahl stimmt. Wenn ja, drücke «Stimmt». Danach bestätigt der Bereich, der Vorstand gibt frei, dann wird ausbezahlt.',
     'Stimmt etwas nicht? Melde dich bei deiner Bereichsleitung. Nach der Freigabe kannst du nichts mehr ändern.']],
   ['auszahlung', '📥', 'Meine Dokumente', 'auszahlung', 'Belege, Lohnausweis und Quittungen herunterladen', [
-    'Menü «Meine Dokumente» (am Handy unten «Belege und Lohnausweise»). Hier liegen alle PDFs, die dich betreffen.',
+    'Menü «Meine Entschädigung», Reiter «Dokumente». Hier liegen alle PDFs, die dich betreffen.',
     'Oben das Jahr wählen. Darunter siehst du nur die Dokumente dieses Jahres, getrennt nach Art.',
     '₣ Auszahlungen: pro Halbjahr ein Beleg mit Brutto, AHV/ALV-Abzug und Nettobetrag. «Ansehen» zeigt ihn in der App, «📄 PDF» öffnet oder speichert ihn.',
     '🧾 Lohnausweis: pro Kalenderjahr einer über alle deine Entschädigungen. Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt.',
@@ -4784,13 +4820,13 @@ const HILFE_TR = [
     '«🗜 … als ZIP» lädt alle Dokumente des gewählten Jahres auf einmal herunter. Die Dateien heissen Datum_Art_Name.pdf, z. B. 20260131_Entschaedigung_Muster_Anna.pdf. Am iPhone landet das ZIP in der App «Dateien», ein Tipp darauf entpackt es.',
     'Belege und Lohnausweis enthalten deine IBAN und AHV-Nummer. Gut aufbewahren und nur an die Steuerverwaltung weitergeben.']],
   ['lohnausweis', '🧾', 'Mein Lohnausweis', 'auszahlung', 'Für die Steuererklärung', [
-    'In «Meine Dokumente» oben das Jahr wählen, dann beim Lohnausweis auf «📄 PDF» tippen. Es öffnet sich ein PDF zum Speichern oder Drucken.',
+    'In «Meine Entschädigung › Dokumente» oben das Jahr wählen, dann beim Lohnausweis auf «📄 PDF» tippen. Es öffnet sich ein PDF zum Speichern oder Drucken.',
     'Der Lohnausweis fasst alle Entschädigungen eines Kalenderjahres zusammen (Januar bis Juni und Juli bis Dezember).',
     'In der Steuererklärung trägst du den Nettolohn aus Ziffer 11 ein. Ziffer 13.2.3 zeigt den pauschalen Spesenanteil.',
     'Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt. Warte dann, bis alles ausbezahlt ist (meist im Januar).',
     'Fehlen AHV-Nummer, Geburtsdatum oder Adresse, trag sie unter «Mein Profil» ein.']],
   ['lohngutschein', '🎽', 'Ausrüstung statt Lohn', 'mein', 'Teil deiner Entschädigung als Gutschein', [
-    'Auf «Mein Bereich» findest du die Karte «Ausrüstung statt Lohn», wenn der Verein das anbietet.',
+    'Auf «Start» findest du die Karte «Ausrüstung statt Lohn», wenn der Verein das anbietet.',
     'img:hilfe/lohngutschein_1_mein.png|So sieht die Karte aus (Beispiel)',
     'Betrag eingeben (höchstens der angezeigte Höchstbetrag pro Halbjahr) und «Speichern». Mit «Ganz auszahlen» nimmst du die Wahl zurück. Ändern geht bis zur Auszahlung.',
     'Deine Auszahlung sinkt um diesen Betrag. Dafür bekommst du bei der Auszahlung einen Gutschein mit Code per Mail, den du im Shop für Arbeitsmittel einlöst, z. B. Trainerkleider oder Schuhe. Kein Bargeld.',
@@ -4924,7 +4960,7 @@ function ueberblickHTML(){
     ['Material & Ausstattung', 'Materiallager mit Bestand, Abgaben an Teams mit Quittung, Gutscheine für Trainer-Kleider, die der Shop per QR-Code einlöst.', 'Materialchef, Admin, Shop'],
     ['Spielerbewertung', 'Jedes Halbjahr bewerten die Trainer G bis D ihre Spielerinnen und Spieler nach gleichen Kriterien. Die Sportleitung vergleicht Teams und Jahrgänge.', 'Trainer, Sportchef, Admin'],
     ['Neuanmeldungen', 'Online-Formular für Spieler, Trainer und Funktionäre statt Papier. Checkliste bis zur Erfassung in Club Corner.', 'Admin, Geschäftsstelle'],
-    ['Trainer-Bereich', 'Startseite mit Spesen, Geld und Teams, eigenes Profil, «Meine Dokumente» mit allen PDFs und Jahres-ZIP.', 'Trainer, Funktionäre'],
+    ['Trainer-Bereich', 'Startseite mit Spesen, Geld und Teams, eigenes Profil, «Meine Entschädigung › Dokumente» mit allen PDFs und Jahres-ZIP.', 'Trainer, Funktionäre'],
     ['Hilfe & Rückmeldung', 'Hilfe pro Rolle mit Link und PDF pro Thema. Fehler und Ideen gehen direkt aus der App an den Admin.', 'alle']];
   const rollen = [['Admin', 'Alles: Daten, Benutzer, Einstellungen, Auszahlung.'], ['Geschäftsstelle', 'Wie Admin, Schwerpunkt Neuanmeldungen und Auszahlung.'], ['Sportchef', 'Seine Teams: Budget, Einsätze, Spesen prüfen, Bewertungen.'],
     ['Vorstand', 'Sieht alles, ändert nichts. Ohne IBAN, AHV-Nummer, Adressen und Spielerbewertungen.'], ['Trainer', 'Eigene Teams und eigenes Geld, Spesen, Bewertung (G bis D).'], ['Funktionär', 'Wie Trainer, ohne Spielerbewertung.'],
@@ -5106,7 +5142,7 @@ function profSave(){
   v.iban = v.iban.replace(/\s+/g, '').toUpperCase();
   Object.assign(p, v); persist(); render(); toast('Profil gespeichert');
 }
-/* Trainer: «Meine Dokumente». Alle eigenen PDFs an einem Ort, einzeln oder pro Kalenderjahr als ZIP.
+/* Trainer: «Meine Entschädigung › Dokumente». Alle eigenen PDFs an einem Ort, einzeln oder pro Kalenderjahr als ZIP.
    Entschädigung und Lohnausweis: nur die eigene Person. Teamspesen und Materialquittungen: die eigenen Teams der jeweiligen Saison. */
 function dokListe(pid){
   const p = idx.p[pid], out = [], nm = zipPName(p);
@@ -5136,7 +5172,7 @@ function meineBelege(){
   const zeile = e => `<div class="kl-zeile"><div class="kl-haupt"><b>${esc(e.titel)}</b><div class="hint">${esc(e.info)} · <span class="tag ${['ausbezahlt', 'definitiv', 'freigegeben'].includes(e.status) ? 'pau' : ''}">${esc(e.status)}</span></div></div>
     <div class="kl-betrag">CHF ${chf(e.betrag)}</div><div style="display:flex;gap:6px">${e.beleg ? `<button class="btn" data-act="beleg" data-id="${e.beleg[0]}" data-s="${e.beleg[1]}" data-hj="${e.beleg[2]}">Ansehen</button>` : ''}<button class="btn" data-act="dokPdf" data-k="${esc(e.k)}">📄 PDF</button></div></div>`;
   const teil = (g, titel, sub, leer) => { const x = l.filter(e => e.gruppe === g); return x.length || leer ? `<div class="card"><h2>${titel} <small>${sub}</small></h2>${x.length ? `<div class="kartenliste">${x.map(zeile).join('')}</div>` : `<p class="muted">${leer}</p>`}</div>` : ''; };
-  return pageTop('Meine Dokumente', false) + `<div class="card dokkopf"><h2>⬇ Herunterladen <small>alle deine PDFs an einem Ort</small></h2>
+  return pageTop(src?.kind === 'sb' && istTrainer() ? 'Meine Entschädigung' : 'Meine Dokumente', false) + `<div class="card dokkopf"><h2>⬇ Herunterladen <small>alle deine PDFs an einem Ort</small></h2>
     <div class="toolbar" style="align-items:center"><label class="hint" style="display:flex;gap:6px;align-items:center">Jahr <select data-dokjahr>${jahre.map(j => `<option value="${j}" ${String(j) === jahr ? 'selected' : ''}>${j}</option>`).join('')}<option value="alle" ${jahr === 'alle' ? 'selected' : ''}>Alle Jahre</option></select></label>
       <button class="btn pri" data-act="dokZip" ${l.length ? '' : 'disabled'}>🗜 ${l.length} ${l.length === 1 ? 'Dokument' : 'Dokumente'} als ZIP</button></div>
     <p class="hint" style="margin-bottom:0">Das ZIP enthält alle Dokumente des Jahres als PDF: Auszahlungsbelege, Lohnausweis, Teamspesen-Abrechnungen und Materialquittungen deiner Teams. Belege und Lohnausweis enthalten deine IBAN und AHV-Nummer: gut aufbewahren und nur an die Steuerverwaltung weitergeben.</p></div>
@@ -5553,7 +5589,7 @@ V.personenbudget = () => {
   const gruppe = ui.pbGruppe !== false, drag = gruppe && pbDragOk();
   const grp = gruppe ? {key: r => r.z.teamId || '', order: k => k ? num(idx.t[k]?.pos) : 1e9, attr: k => drag ? `data-pbdrop="${esc(k)}"` : '',
     head: (k, l) => `<div class="tgrpk"><b>${esc(k ? tname(k) : 'Ohne Team')}</b><span class="muted">${l.length} ${l.length === 1 ? 'Zuordnung' : 'Zuordnungen'} · Budget ${chf0(l.reduce((a, r) => a + budget(r.z), 0))} · Ist ${chf0(l.reduce((a, r) => a + istJahr(s, r.z), 0))}</span>${k ? `<a class="btn sm" data-act="zuEdit" data-team="${esc(k)}">+ in diesem Team</a>` : ''}</div>`} : null;
-  return pageTop('Budget Personen') + budgetFreigabeLeiste(s) +
+  return pageTop(src?.kind === 'sb' && istTrainer() ? 'Meine Entschädigung' : 'Budget Personen') + budgetFreigabeLeiste(s) +
     `<div class="card"><h2>Zuordnungen ${esc(s.name)} <small>Person × Team × Funktion, mit Ansatz und Jahresbudget</small></h2>
     <div class="toolbar">${searchBox('pb')}
       <select data-qs="pbTeam"><option value="">Alle Teams</option>${D.teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
@@ -5745,7 +5781,7 @@ V.erfassung = () => {
       ${vd ? `<p class="hint">Vergleich mit der ${esc(vglLang(vr))}: links der Betrag damals, rechts die Abweichung zu jetzt. Farbig markiert ist eine grosse Abweichung (ab CHF ${VGL_ABS} und ${Math.round(VGL_PROZ * 100)} %). Graue Zeilen «jetzt kein Betrag» haben damals etwas bekommen, jetzt nicht.${vd.total ? '' : ' <b>Für dieses Halbjahr sind noch keine Beträge in der App.</b> Frühere Auszahlungen aus der Excel-Zeit trägt die Geschäftsstelle unter Dokumente → «📝 Nachtrag» ein.'}</p>` : ''}
       <p class="hint">Eine Zeile pro Person. Die Runden zeigen, wo sie steht (der tiefste Stand ihrer Funktionen). ▸ klappt ihre Funktionen auf: Einheiten kommen aus dem NDS-Import, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach sagt die Person «Stimmt», der Bereich bestätigt, der Vorstand gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».</p></div>`;
   }
-  return pageTop(trainer ? 'Meine Einsätze' : 'Entschädigung', true, true) + kopf + `<div class="card">${tb}${table('ent', cols, sicht, {sort: {key: trainer ? 'f' : 'p'}, group,
+  return pageTop(trainer ? 'Meine Entschädigung' : 'Entschädigung', true, true) + kopf + `<div class="card">${tb}${table('ent', cols, sicht, {sort: {key: trainer ? 'f' : 'p'}, group,
       foot: {[trainer || fp ? 'f' : 'p']: `${sicht.length} ${sicht.length === 1 ? 'Funktion' : 'Funktionen'}`, b: chf0(sum(sicht))}})}
     <p class="hint">${trainer ? 'Einheiten kommen meist aus der NDS. Prüfe die Zahl und drücke «Stimmt». Stimmt etwas nicht? Melde dich bei deiner Bereichsleitung.'
       : 'Jede Zeile ist eine Funktion einer Person. Einheiten kommen aus dem NDS-Import, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach sagt die Person «Stimmt», der Bereich bestätigt (bei Pauschalen erledigt das der Knopf), der Vorstand gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».'}</p></div>`;
@@ -5975,7 +6011,7 @@ V.zahlungslauf = () => {
         {key: 'f', label: 'Grund', v: r => r.fehler, h: r => `<span class="tag red">${esc(r.fehler)}</span>`}], err)}` : '<p><span class="tag pau">alles bereit</span> Alle Zahlungen haben IBAN und Adresse.</p>') +
     schritt(3, 'Dateien erstellen', `<p class="hint" style="margin-top:0">In der TKB-Datei kannst du einzelne Zahlungen abwählen. Hochladen im TKB E-Banking unter Zahlungen → Datei hochladen.</p><div class="toolbar"><button class="btn pri" data-act="painDatei">🏦 Zahlungsdatei TKB</button><button class="btn" data-act="bxDatei">📒 Buchungen Bexio</button></div>`) +
     schritt(4, 'Als bezahlt markieren', `<p class="hint" style="margin-top:0">Nach der Freigabe im E-Banking. Setzt Belege und Teamspesen der Datei auf «ausbezahlt» mit dem Ausführungsdatum. Stand: ${ausN} von ${pm.length} Personen und ${spAus} Teamspesen ausbezahlt.</p><div class="toolbar"><button class="btn" data-act="zlMarkieren" ${ok.length ? '' : 'disabled'}>✓ ${ok.length} Zahlungen als ausbezahlt markieren</button></div>${zlLaeufe(s, hj).map(l => `<div class="toolbar" style="margin-top:6px"><span class="tag pau">ausbezahlt</span><span>${zlDatum(l.datum)}: ${l.belege.length + l.spesen.length} Zahlungen, CHF ${chf(l.total)}</span><button class="btn sm" data-act="zlRueck" data-id="${esc(l.datum)}" title="Zu früh markiert? Zurück auf offen bzw. freigegeben">↺ Rückgängig</button></div>`).join('')}`) +
-    schritt(5, 'Informieren', src?.kind === 'sb' && istAdmin() ? `<p class="hint" style="margin-top:0">Mail an alle mit Status «ausbezahlt», die noch keine Info haben. Ohne IBAN, AHV und Adresse im Mail. Die zuständige Bereichsleitung ist im CC, im Mail steht, wem man Fehler meldet. Die Teamspesen-Abrechnung sieht die Empfängerin in «Meine Dokumente».</p><div class="toolbar"><button class="btn" data-act="belegInfoAlle">✉ Ausbezahlte informieren</button></div>` : '<p class="hint" style="margin-top:0">Info-Mails versendet der Admin. Belege und Abrechnungen liegen für alle in «Meine Dokumente».</p>');
+    schritt(5, 'Informieren', src?.kind === 'sb' && istAdmin() ? `<p class="hint" style="margin-top:0">Mail an alle mit Status «ausbezahlt», die noch keine Info haben. Ohne IBAN, AHV und Adresse im Mail. Die zuständige Bereichsleitung ist im CC, im Mail steht, wem man Fehler meldet. Die Teamspesen-Abrechnung sieht die Empfängerin in «Meine Entschädigung › Dokumente».</p><div class="toolbar"><button class="btn" data-act="belegInfoAlle">✉ Ausbezahlte informieren</button></div>` : '<p class="hint" style="margin-top:0">Info-Mails versendet der Admin. Belege und Abrechnungen liegen für alle in «Meine Entschädigung › Dokumente».</p>');
 };
 /* Eine Stufe zurück: ausbezahlt → freigegeben → eingereicht (eingereicht → offen ist «Zurück an Trainer») */
 async function spStufeZurueck(tids){
@@ -6047,7 +6083,7 @@ V.auszahlung = () => {
       {key: 'ahv', label: 'AHV/ALV', n: 1, v: r => r.a.ahv, h: r => r.a.pflicht ? chf(r.a.ahv) : '<span class="muted">–</span>'},
       ...(lgAktiv() ? [{key: 'gutschein', label: 'Gutschein', n: 1, v: r => r.a.gutschein, h: r => { const g = lgGutschein(s, r.p.id, hj), adm = src?.kind !== 'sb' || istAdmin();
         return g ? `<span title="${esc(g.code)}">${chf(r.a.gutschein)} <span class="tag ${GS_STATUS[gsStatus(g)]?.[1] || ''}">${esc(GS_STATUS[gsStatus(g)]?.[0] || '')}</span></span>`
-          : `<span style="white-space:nowrap">${adm && st(r.p.id).status !== 'ausbezahlt' ? `<input type="number" min="0" step="10" data-beleg="${r.p.id}" data-f="gutschein" value="${esc(lgWahl(s, r.p.id, hj) || '')}" placeholder="0" style="width:80px" title="Gewählter Betrag (Person wählt selbst in «Mein Bereich»)">` : (r.a.gutschein ? chf(r.a.gutschein) : '<span class="muted">–</span>')}${adm && r.a.gutschein > 0 && !src?.vorschau ? ` <button class="btn sm" data-act="lgErstellen" data-id="${r.p.id}" title="Gutschein mit Code erstellen und per Mail schicken">🎟</button>` : ''}</span>`; }}] : []),
+          : `<span style="white-space:nowrap">${adm && st(r.p.id).status !== 'ausbezahlt' ? `<input type="number" min="0" step="10" data-beleg="${r.p.id}" data-f="gutschein" value="${esc(lgWahl(s, r.p.id, hj) || '')}" placeholder="0" style="width:80px" title="Gewählter Betrag (Person wählt selbst auf «Start»)">` : (r.a.gutschein ? chf(r.a.gutschein) : '<span class="muted">–</span>')}${adm && r.a.gutschein > 0 && !src?.vorschau ? ` <button class="btn sm" data-act="lgErstellen" data-id="${r.p.id}" title="Gutschein mit Code erstellen und per Mail schicken">🎟</button>` : ''}</span>`; }}] : []),
       ...(list.some(x => x.a.vzPos?.length) ? [{key: 'verzicht', label: 'Verzicht / nicht ausgeübt', n: 1, v: r => r.a.verzicht + num(r.a.nichtAus), h: r => r.a.vzPos?.length ? `<span title="${esc(vzListeText(r.a.vzPos).join(' · '))}">${chf(r.a.verzicht + num(r.a.nichtAus))}</span><div class="hint" style="max-width:180px;white-space:normal;text-align:left">${esc(r.a.vzPos.map(x => `${x.vzArt === 'nicht' ? 'nicht ausgeübt: ' : ''}«${x.verzicht}»`).join(', '))}</div>` : '<span class="muted">–</span>'}] : []),
       {key: 'netto', label: 'Netto', n: 1, v: r => r.a.netto, h: r => `<b>${chf(r.a.netto)}</b>`},
       {key: 'iban', label: 'IBAN', v: r => r.p.iban, h: r => r.p.iban ? `<span class="muted" title="${esc(ibanFormat(r.p.iban))}">${esc(String(r.p.iban).replace(/\s+/g, '').replace(/^(.{4}).*(.{3})$/, '$1 … $2'))}</span>` : '<span class="tag red">fehlt</span>'},
@@ -6794,12 +6830,14 @@ V.funktionen = () => { const fbOk = fbBereit(), fbErr = ui.fb?.err, fbSp = src?.
     ], D.funktionen)}</div>`; };
 
 V.benutzer = () => src?.kind === 'sb' && istAdmin() && src.mfaSperre ? pageTop('Benutzer', false) : src?.kind === 'sb' && istAdmin() ? pageTop('Benutzer', false) + '<div class="card" id="benutzerCard"><h2>Benutzer &amp; Rollen</h2><p class="muted">Lade …</p></div>' : pageTop('Benutzer', false) + '<div class="card empty">Nur für Admins.</div>';
+V.importe = () => V.einstellungen();
 V.einstellungen = () => {
   const v = D.verein, E = D.einstellungen;
-  const tabs = [['verein', 'Verein & Ansätze'], ['listen', 'Listen & Saisons'], ...(!readOnly() && (src?.kind !== 'sb' || istAdmin()) ? [['import', 'Club Corner & Sportmember']] : []), ...(src?.kind === 'sb' && istAdmin() ? [['mail', 'Mailversand']] : []), ['daten', 'Daten']];
-  if (!tabs.some(t => t[0] === ui.einTab)) ui.einTab = 'verein';
+  const imp = ui.view === 'importe', tabs = imp ? [['import', 'Club Corner & Sportmember']] : [['verein', 'Verein & Ansätze'], ['listen', 'Listen & Saisons'], ...(src?.kind === 'sb' && istAdmin() ? [['mail', 'Mailversand']] : []), ['daten', 'Daten']];
+  if (imp && (readOnly() || (src?.kind === 'sb' && !istAdmin()))) return pageTop('Importe', false) + '<div class="card empty">Nur für Admins.</div>';
+  if (!tabs.some(t => t[0] === ui.einTab)) ui.einTab = tabs[0][0];
   setTimeout(() => document.querySelectorAll('#main [data-etab]').forEach(el => el.style.display = el.dataset.etab === ui.einTab ? '' : 'none'), 0);
-  return pageTop('Einstellungen', false) + `<div class="seg etabs" style="margin-bottom:14px">${tabs.map(([k, l]) => `<button class="${ui.einTab === k ? 'on' : ''}" data-act="einTab" data-id="${k}">${l}</button>`).join('')}</div>` +
+  return pageTop(imp ? 'Importe' : 'Einstellungen', false) + `<div class="seg etabs" style="margin-bottom:14px${imp ? ';display:none' : ''}">${tabs.map(([k, l]) => `<button class="${ui.einTab === k ? 'on' : ''}" data-act="einTab" data-id="${k}">${l}</button>`).join('')}</div>` +
     `<div class="grid2" data-etab="verein"><div class="card"><h2>Verein (für Belege)</h2><div class="form">
       ${fi('v.name', 'Vereinsname', v.name)}${fi('v.kurz', 'Kürzel', v.kurz)}${fi('v.adresse', 'Adresse', v.adresse)}${fi('v.plz', 'PLZ', v.plz)}${fi('v.ort', 'Ort', v.ort)}${fi('v.email', 'E-Mail', v.email)}${fi('v.iban', 'IBAN Vereinskonto (Zahlungsdatei)', v.iban ? ibanFormat(v.iban) : '')}
       ${fi('v.visum', 'Visum / Unterschrift Verein', v.visum)}<label class="full">Zahlungshinweis auf Beleg<textarea data-set="v.zahlungshinweis">${esc(v.zahlungshinweis)}</textarea></label><label class="full">Lohnausweis Ziffer 15, Bemerkung (z. B. «Spesenreglement vom Kanton TG genehmigt am …»)<textarea data-set="e.lwBemerkung">${esc(E.lwBemerkung || '')}</textarea></label></div></div>
@@ -8935,7 +8973,7 @@ function vbPdfHTML(v){
       ${v.bestaetigtAm ? `Bestätigt durch den Bereich:<br><b>${esc(v.bestaetigtName || vbWer(v.bestaetigtVon))}</b>, ${esc(vbDat(v.bestaetigtAm))}<br>` : '<span class="vmu">Noch nicht bestätigt</span><br>'}
       ${v.freigabeAm ? `Gezeichnet durch den Vorstand:<br><b>${esc(v.freigabeName || vbWer(v.freigabeVon))}</b>, ${esc(vbDat(v.freigabeAm))}` : '<span class="vmu">Noch nicht freigegeben</span>'}</td>
       <td style="border:none;vertical-align:top"><span class="vlab">Funktionär/in</span><br>${person}</td></tr></table>
-    <div class="vfnl">Frage zur Vereinbarung? In FCF Staff unter «Meine Dokumente» auf «Frage melden» tippen, mit der Nr. ${esc(v.nr)}.</div>
+    <div class="vfnl">Frage zur Vereinbarung? In FCF Staff unter «Meine Entschädigung › Dokumente» auf «Frage melden» tippen, mit der Nr. ${esc(v.nr)}.</div>
     ${anhang.length ? `<div style="break-before:page"></div><div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">Anhang</span><span class="vf">Funktionsbeschriebe</span></h2><div class="vsub">zur Vereinbarung ${esc(v.nr)} · ${esc(pname(p))}</div></div></div>${anhang.join('')}` : ''}</div>`;
 }
 async function vbPdf(id){
@@ -9264,7 +9302,7 @@ function belegFehlerAn(s, a, p, nr, hj){
   const scs = [...new Set(a.pos.map(x => zu[x.z.teamId]).filter(Boolean))].map(id => { const q = idx.p[id], k = kt[id]; return {name: q ? pname(q) : `${k?.vorname || ''} ${k?.nachname || ''}`.trim(), email: q?.email || k?.email || ''}; }).filter(x => x.email);
   const betreff = `Fehler auf Beleg ${nr}`, text = `Hallo\n\nAuf meinem Beleg ${nr} (${HJ[hj]}, ${s.name}) stimmt etwas nicht:\n\n…\n\nFreundliche Grüsse\n${pname(p)}`;
   const href = mail => `mailto:${mail}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
-  return [...scs.map(x => ({wer: 'Bereich', name: x.name, mail: x.email.trim(), href: href(x.email.trim())})), ...(v.email ? [{wer: 'Geschäftsstelle', name: '', mail: v.email.trim(), href: href(v.email.trim())}] : [])];
+  return [...scs.map(x => ({wer: 'Sportchef', name: x.name, mail: x.email.trim(), href: href(x.email.trim())})), ...(v.email ? [{wer: 'Geschäftsstelle', name: '', mail: v.email.trim(), href: href(v.email.trim())}] : [])];
 }
 const oderListe = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' oder ' + l.at(-1) : l[0] || '';
 function belegFehler(s, a, p, nr, hj){
@@ -9472,7 +9510,7 @@ function render(){
   $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   document.querySelectorAll('#main .tabs').forEach(t => { const a = t.querySelector('a.on'); if (a && t.scrollWidth > t.clientWidth) { const ra = a.getBoundingClientRect(), rt = t.getBoundingClientRect(); t.scrollLeft += ra.left - rt.left - (rt.width - ra.width) / 2; } });
-  if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
+  if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'importe', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
   ccStandBalken(); mailWarnung();
   if (ui.view === 'anmeldungen' && anmDarf()) anmLaden();
   if (ui.view === 'bewertung' && bwDarf()) bwLaden(ui.bwVorher !== 'bewertung'); ui.bwVorher = ui.view;
@@ -9499,6 +9537,7 @@ document.addEventListener('click', e => {
     nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetlog') ui.blog = null; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
     navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },
     appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
+    meldenDialog: () => meldenDialog(),
     appUpdate: () => location.reload(),
     theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} renderAppNav(); },
     spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
@@ -9600,7 +9639,7 @@ document.addEventListener('click', e => {
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
     einTab: () => { ui.einTab = id; render(); },
-    ccStandGehe: () => { ui.view = 'einstellungen'; ui.einTab = 'import'; render(); window.scrollTo(0, 0); },
+    ccStandGehe: () => { ui.view = 'importe'; ui.einTab = 'import'; render(); window.scrollTo(0, 0); },
     mwZeigen: () => { ui.view = 'einstellungen'; ui.einTab = 'mail'; render(); window.scrollTo(0, 0); },
     mwGesehen: () => { try { localStorage.setItem(MW_KEY, (ui.mw?.l || [])[0]?.zeit || new Date().toISOString()); } catch(e){} $('#mailWarn')?.remove(); },
     sucheDialog, spesenErinnerung, pbExcel, pbPdf, entVorstandPdf,
@@ -9631,7 +9670,7 @@ document.addEventListener('click', e => {
       else { e.ok = true; e.status = 'bestaetigt'; e.statusAm = new Date().toISOString(); e.statusVon = src?.user || ''; }
       persist(); render(); },
     erKorr: () => { ui.erKorr = !el.textContent.includes('ausblenden'); render(); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, maStatus: () => { (ui.ma ||= {}).status = id; render(); }, maDetail: () => maDetail(id), maCsv, maNdsTeams, maTeams: () => { ui.view = 'einstellungen'; ui.einTab = 'import'; (ui.sm ||= {}).tab = 'teams'; render(); setTimeout(() => $('#smCard')?.scrollIntoView(), 50); }, smTeamWahl: () => { ui.smTeam = +id; render(); }, ...Object.fromEntries(Object.entries(WA_ACTS).map(([k, f]) => [k, () => f(id)])), smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, maStatus: () => { (ui.ma ||= {}).status = id; render(); }, maDetail: () => maDetail(id), maCsv, maNdsTeams, maTeams: () => { ui.view = 'importe'; ui.einTab = 'import'; (ui.sm ||= {}).tab = 'teams'; render(); setTimeout(() => $('#smCard')?.scrollIntoView(), 50); }, smTeamWahl: () => { ui.smTeam = +id; render(); }, ...Object.fromEntries(Object.entries(WA_ACTS).map(([k, f]) => [k, () => f(id)])), smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
