@@ -106,7 +106,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .anwb{display:inline-block;width:90px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle;margin-right:8px}.anwb i{display:block;height:100%;border-radius:4px}
 .azcb{width:16px;height:16px;vertical-align:-3px;margin:0 4px 0 0;cursor:pointer}tr.azsel td,table.fix1 tr.azsel td:first-child{background:var(--accentSoft)}.azselinfo{display:inline-flex;gap:8px;align-items:center;font-size:13px}
 .bwkopf{display:flex;gap:14px;align-items:center;margin:0 0 12px}.bwkopfbild{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none;background:var(--panel2);display:grid;place-items:center;font-weight:700;color:var(--muted);font-size:24px}
-.nlwrap{max-width:560px}.nlteams{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}.nlteams button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}.nlteams button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.nlteams small{opacity:.7;margin-left:5px}
+.nlwrap{max-width:560px}.nlteamsel{margin-bottom:10px}.nlteamsel select{width:100%;font-size:16px;padding:10px 12px}.nlteams{display:flex;flex-wrap:wrap;gap:6px;overflow-x:auto;padding:2px 0 10px}.nlteams button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}.nlteams button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.nlteams small{opacity:.7;margin-left:5px}
 .nltabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--panel2);padding:4px;border-radius:12px;margin-bottom:12px}.nltabs button{border:0;background:transparent;color:var(--text);padding:9px 2px;border-radius:9px;font:inherit;font-size:14px;cursor:pointer}.nltabs button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 .nlstand{text-align:right;color:var(--muted);font-size:13px;margin:-4px 0 6px}.nlcard{padding:14px}.nlfoto{width:100%;aspect-ratio:1;border-radius:12px;object-fit:cover;display:block;background:var(--panel2)}
 .nlhint{text-align:center;color:var(--muted);font-size:14px;margin-top:6px;min-height:20px}.nlname{text-align:center;font-size:24px;font-weight:700;margin-top:12px;min-height:32px}
@@ -609,7 +609,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 85';
+const APP_VERSION = 'PR 86';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -9816,8 +9816,8 @@ async function foLaden(neu = false){
   if (ui.foRows && !neu) return ui.foRows; if (ui.foLaedt) return ui.foLaedt;
   const hol = async cols => { const out = []; for (let o = 0; ; o += 1000) { const r = await sb(`mitglieder?select=${cols}&aktiv=is.true&order=nachname,vorname`, {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); out.push(...r); if (r.length < 1000) break; } return out; };
   ui.foLaedt = (async () => { let r = [];
-    try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,appTeams'); }
-    catch(e){ try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler'); } catch(e2){ r = []; } }
+    try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer,appTeams'); }
+    catch(e){ try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer'); } catch(e2){ r = []; } }
     ui.foRows = r; ui.foMap = new Map(r.map(m => [String(m.ccId), m])); ui.foLaedt = null; return r; })();
   return ui.foLaedt;
 }
@@ -9844,7 +9844,10 @@ const nlDarf = () => foDarf() && (foLeitung() || spMeineTeams(S()).length > 0);
 const nlTeams = () => foLeitung() ? D.teams.filter(t => t.aktiv !== false) : spMeineTeams(S());
 function nlSpieler(tid){
   const sp = new Set((ui.nlSp || []).filter(x => x.teamId === tid && x.aktiv !== false).map(x => String(x.id)));
-  return (ui.foRows || []).filter(m => m.spieler !== false && ((m.appTeams || []).includes(tid) || sp.has(String(m.ccId))));
+  const l = (ui.foRows || []).filter(m => m.spieler !== false && ((m.appTeams || []).includes(tid) || sp.has(String(m.ccId))));
+  // Trainer/Funktionäre, die anderswo spielen, stehen in Club Corner auch bei ihrem Team: weglassen, wenn sie über 5 Jahre vom Team-Median abweichen
+  const jg = l.filter(m => !m.trainer && !m.funktionaer).map(m => +mgJahr(m.geburtstag)).filter(Boolean).sort((a, b) => a - b), med = jg[Math.floor(jg.length / 2)];
+  return med ? l.filter(m => sp.has(String(m.ccId)) || !(m.trainer || m.funktionaer) || Math.abs(+mgJahr(m.geburtstag) - med) <= 5) : l;
 }
 const nlMit = tid => nlSpieler(tid).filter(m => m.foto);
 const nlMisch = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
@@ -9872,7 +9875,8 @@ V.namen = () => {
   if (!ui.nl) nlStart();
   const n = ui.nl, teams = nlTeams().filter(t => nlSpieler(t.id).length), alle = nlSpieler(n.team), mit = alle.filter(m => m.foto);
   if (!teams.length) return top + `<div class="card empty">Noch keine Spielerinnen und Spieler gefunden.${foLeitung() ? ' Die Teams kommen aus dem Club Corner Import und der Team-Zuordnung (Mitglieder-Abgleich › Teams zuordnen).' : ' Die Geschäftsstelle importiert sie aus Club Corner.'}</div>`;
-  const kopf = `<div class="nlteams">${teams.map(t => `<button class="${t.id === n.team ? 'on' : ''}" data-act="nlTeam" data-id="${esc(t.id)}">${esc(t.name)}<small>${nlSpieler(t.id).length}</small></button>`).join('')}</div>
+  const kopf = (teams.length > 3 ? `<div class="nlteamsel"><select data-nlteam aria-label="Team">${teams.map(t => `<option value="${esc(t.id)}" ${t.id === n.team ? 'selected' : ''}>${esc(t.name)} (${nlSpieler(t.id).length})</option>`).join('')}</select></div>`
+      : `<div class="nlteams">${teams.map(t => `<button class="${t.id === n.team ? 'on' : ''}" data-act="nlTeam" data-id="${esc(t.id)}">${esc(t.name)}<small>${nlSpieler(t.id).length}</small></button>`).join('')}</div>`) + `
     <div class="nltabs">${[['quiz', 'Zuordnen'], ['flash', 'Karteikarten'], ['memo', 'Memory'], ['list', 'Übersicht']].map(([k, l]) => `<button class="${n.mode === k ? 'on' : ''}" data-act="nlModus" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body = '', stand = '';
   if (n.mode === 'list') { foUrls(alle.map(m => m.ccId)); stand = `${alle.length} Spieler/innen, ${mit.length} mit Foto`;
@@ -9913,6 +9917,7 @@ const NL_ACTS = {
 };
 document.addEventListener('change', e => {
   if (e.target.matches?.('[data-nlvn]')) { ui.nl.vn = e.target.checked; render(); }
+  if (e.target.matches?.('[data-nlteam]')) { ui.nl.team = e.target.value; nlStart(); render(); }
   if (e.target.matches?.('[data-nlpaare]')) { ui.nl.memN = +e.target.value; nlMemo(); render(); }
 });
 
