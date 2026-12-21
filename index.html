@@ -121,6 +121,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .mghow{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;align-items:center}.mgdet{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}.mgkv{display:grid;grid-template-columns:170px 1fr;row-gap:6px;font-size:14px}
 @media (max-width:760px){.mgholen{flex-wrap:wrap}.mgknoepfe{min-width:0;width:100%}.mgdet{grid-template-columns:1fr}.mgkv{grid-template-columns:130px 1fr}}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.sysfl{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin:0 1px}.sysfl.ja{background:var(--okSoft);color:var(--ok)}.sysfl.nein{background:#fde4e4;color:#c0161b}.sysfl.leer{color:var(--muted)}td.c,th.c{text-align:center}.syszahl{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.syszahl span{padding:5px 11px;border-radius:10px;background:var(--panel2);font-size:13px}.syszahl span.r{color:#c0161b}.sysrow{display:flex;gap:4px;align-items:center;font-size:12px}.sysrow>span:first-child{min-width:52px}.tsmit{margin-top:16px}
 .tmchip{cursor:pointer;margin:2px 4px 2px 0;font-size:12px;color:var(--ink,inherit)}.tmchip.tmvor{border-style:dashed;background:transparent}.tmplus{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px}.tmplus:hover{color:var(--accent)}.tmtab td.tmzelle{white-space:normal}.tmtab tr.tmkat td{background:var(--panel2);font-weight:600;font-size:13px}.tmkonf{border-left:4px solid var(--accent)}
 .tag.ein{background:#e8efff;color:#2b55b8;border-color:#cdd9fb}.tag.pau{background:var(--okSoft);color:var(--ok);border-color:transparent}.tag.eins{background:var(--warnSoft);color:var(--warn);border-color:transparent}
 tr.zsaison td{border-top:2px solid var(--line)}
@@ -610,7 +611,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 91';
+const APP_VERSION = 'PR 92';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1926,7 +1927,7 @@ V.teamseite = () => {
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
       ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>
       <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
-      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div></div>`;
+      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' ? tsMitglieder(t) : ''}</div>`;
 };
 
 /* ---------- Budget-Matrix: Saison-Parameter, Team-Eckdaten, Formeln und Übersteuerungen ----------
@@ -4437,6 +4438,7 @@ const HILFE = [
     'Reiter «Anwesenheit»: wie regelmässig die Spielerinnen und Spieler der NDS-Teams da sind, in Prozent. Oben pro Team die durchschnittliche Anwesenheit, wie viele ab 80 % und wie viele unter 50 % sind. Ein Klick auf ein Team zeigt darunter nur dessen Spieler, sonst stehen alle nach Team gruppiert, die regelmässigsten zuoberst. Grün ab 80 %, orange ab 50 %, rot darunter.',
     'Anwesenheit = Einheiten mit Eintrag in der NDS-Anwesenheitsliste geteilt durch alle durchgeführten Einheiten des Kurses (Training und Wettkampf). Wer später ins Team kam, hat dadurch einen tieferen Wert. Gespeichert werden pro Kurs und Halbjahr nur Name, Vorname und die zwei Zahlen, keine Geburtsdaten. Die Auswertung sieht nur die Sportleitung.']],
   ['teamseite', '▣', 'Team-Seite', 'teamseite', 'Alles zu einem Team auf einer Seite', [
+    'Unten die Mitglieder des Teams: pro Person grün oder rot, ob sie in Club Corner, Sportmember und im NDS-Kurs eingetragen ist und ein Foto hat, mit «Was tun».',
     'Oben das Team wählen (▾ oder ‹ ›). Rechts gibt es drei Ansichten: Übersicht, 1. HJ erfassen und 2. HJ erfassen.',
     'Übersicht: alles zur Saison auf einen Blick. Oben Teambudget, Betreuung (Personen gegenüber Budget), Ist bisher mit Rest und Staff. Links der Staff mit Abrechnungsart, Menge × Ansatz, Budget, Ist pro Halbjahr und Rest. Rechts das Teambudget pro Position mit Berechnung, Budget, Ist und Rest, inklusive Materialbezug und Ausstattungs-Gutscheinen.',
     'In der Übersicht planst du auch: «+ Person zuordnen» fügt jemanden zum Staff hinzu, «bearbeiten» ändert eine Zuordnung. «Budget bearbeiten» öffnet die Budget-Matrix nur für dieses Team, mit allen Eckdaten, Formeln und Positionen.',
@@ -4710,7 +4712,8 @@ const HILFE = [
     '«📷 Foto holen» zeigt, wer noch ein Foto braucht: neu im Export oder neu als Spieler aktiv. «In Club Corner öffnen» öffnet die Person (oder direkt das Foto), dort Rechtsklick aufs Foto, «Bild kopieren», zurück und ⌘V (Ctrl+V). Alternativ «Datei …».',
     'In der Person-Ansicht: Foto ersetzen mit ⌘V oder «Datei …», löschen, Club Corner öffnen. Ist die Person auch Trainer oder Funktionär, führt «Person ›» zur Person-Seite.',
     'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt.',
-    'Neue und geänderte Fotos aus Club Corner holt der Admin alle auf einmal unter Importe › «Alles aus Club Corner holen» (ein Lesezeichen, ZIP hochladen).']],
+    'Neue und geänderte Fotos aus Club Corner holt der Admin alle auf einmal unter Importe › «Alles aus Club Corner holen» (ein Lesezeichen, ZIP hochladen).',
+    'Spalte CC · SM · NDS: pro Team grün = eingetragen, rot = fehlt, – = nicht nötig oder keine Daten. Filter «Fehlt irgendwo». Sportmember wird nach jedem ZIP-Import automatisch geladen und abgeglichen, die NDS nach jedem NDS-Import.']],
   ['teamzuordnung', '⇋', 'Team-Zuordnung', 'teamzuordnung', 'Welches Team heisst in Club Corner, Sportmember und NDS wie (Admin)', [
     'Pro Saison eine Zeile pro Team der App, daneben die Namen in Club Corner, Sportmember und der NDS (J+S-Kurs). Ein Team kann pro System mehrere Namen haben.',
     'Diese eine Zuordnung nutzen Mitglieder (welche Trainer welche Spieler sehen), Spielerbewertung, Namen lernen, NDS-Import und Sportmember-Abgleich.',
@@ -4773,6 +4776,7 @@ const HILFE_TR = [
     'Android: Seite in Chrome öffnen, Menü ⋮, «Zum Startbildschirm hinzufügen».',
     'Danach öffnest du FCF Staff wie jede andere App.']],
   ['teamseite', '▣', 'Mein Team', 'teamseite', 'Dein Team auf einen Blick', [
+    'Unten die Mitglieder deines Teams: grün = eingetragen, rot = fehlt in Club Corner, Sportmember oder im NDS-Kurs. So siehst du, wen du noch einladen oder nachtragen musst.',
     'Hier siehst du dein Team, den Staff und wie viel Geld das Team hat.',
     'Oben rechts: «Übersicht» zeigt Budget, Ausgaben und Rest der ganzen Saison. «1. HJ erfassen» und «2. HJ erfassen» sind zum Eintragen.',
     'Hast du mehrere Teams? Oben beim Teamnamen wechseln.',
@@ -8204,7 +8208,7 @@ function ccApply(){
   const mv = x.mvListe; ui.cc = null; reindex(); persist(); render();
   toast(`${neuN} Personen neu, ${upd} aktualisiert`);
   if (mv) { ccMvSpeichern(mv, D.einstellungen.ccImport.zeit);
-    mgSync(mv, D.einstellungen.ccImport.zeit).then(() => { const f = ui.mgZipWart; ui.mgZipWart = null; if (f) { ui.mgRows = null; return mgZipImport(f, true); } }).catch(e => toast('Mitglieder: ' + e.message)); }
+    mgSync(mv, D.einstellungen.ccImport.zeit).then(() => { const f = ui.mgZipWart; ui.mgZipWart = null; if (f) { ui.mgRows = null; if (istAdmin()) smLaden(); return mgZipImport(f, true); } }).catch(e => toast('Mitglieder: ' + e.message)); }
   else ui.mgZipWart = null;
 }
 
@@ -8225,6 +8229,7 @@ async function smLaden(demo){
     const j = await r.json().catch(() => ({error: `Antwort ${r.status}`}));
     if (!r.ok) throw Object.assign(new Error(j.error || `Antwort ${r.status}`), {setup: j.setup, mfa: j.mfa});
     ui.sm = {...ui.sm, laden: false, data: j, tab: ui.sm.tab || 'teams'};
+    if (!j.demo) mgSystemeNachfuehren();
   } catch(e){ ui.sm = {...ui.sm, laden: false, fehler: e.message, setup: !!e.setup, mfa: !!e.mfa}; }
   render();
 }
@@ -8467,6 +8472,7 @@ function tmGeaendert(){
     if (src?.kind !== 'sb' || !istAdmin()) return;
     ui.mgAtOk = false; ui.mgRows ? mgAppTeamsNachfuehren() : mgLaden(true);
     bwSync().then(n => { if (n) toast(`Spielerbewertung: ${n} Spieler/innen nachgeführt`); });
+    mgSystemeNachfuehren();
   }, 1500);
 }
 /* Alle Namen eines Systems, die die App kennt: gespeicherte und aus den Daten (Mitgliederliste, Sportmember) */
@@ -9360,7 +9366,7 @@ async function anwSpeichern(sid, hj, js){
       const rows = [...new Map(j.liste.filter(x => x.nachname).map(x => [x.nachname + '|' + x.vorname, {saisonId: sid, halbjahr: hj, kurs: j.kurs, teamId: j.kt.id, nachname: x.nachname, vorname: x.vorname, anwesend: x.anwesend, einheiten: j.eh}])).values()];
       if (rows.length) await sb('anwesenheit', {method: 'POST', body: JSON.stringify(rows), headers: {Prefer: 'return=minimal'}});
     }
-    ui.anw = null; toast('Anwesenheit pro Spieler gespeichert');
+    ui.anw = null; toast('Anwesenheit pro Spieler gespeichert'); mgSystemeNachfuehren();
   } catch(e) { toast(/anwesenheit|relation|schema cache/i.test(e.message) ? 'Anwesenheit pro Spieler: Die Tabelle fehlt noch (supabase/anwesenheit.sql ausführen)' : 'Anwesenheit nicht gespeichert: ' + e.message); }
 }
 async function anwLaden(sid){
@@ -9815,7 +9821,7 @@ async function mgSync(liste, zeit){
     catch(e){ if (!/appTeams/.test(e.message)) throw e; rows.forEach(r => delete r.appTeams); for (let i = 0; i < rows.length; i += 500) await sbUpsert('mitglieder', rows.slice(i, i + 500), ['ccId']); }   // Spalte fehlt noch (mitglieder_trainer.sql)
     await sb(`mitglieder?zuletztImport=lt.${encodeURIComponent(zeit)}&aktiv=is.true`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({aktiv: false, geaendert: zeit})});
     await sb(`mitglieder?zuletztImport=is.null&aktiv=is.true`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({aktiv: false, geaendert: zeit})});
-    ui.mgRows = null; mgLaden(true); ui.foRows = null; tmMerkCc(rows); bwSync();
+    ui.mgRows = null; mgLaden(true); ui.foRows = null; tmMerkCc(rows); bwSync(); mgSystemeNachfuehren();
   } catch(e){ if (!/mitglieder|relation|schema cache/i.test(e.message)) toast('Mitgliederliste nicht nachgeführt: ' + e.message); }
 }
 
@@ -9919,16 +9925,84 @@ async function foLaden(neu = false){
   if (ui.foRows && !neu) return ui.foRows; if (ui.foLaedt) return ui.foLaedt;
   const hol = async cols => { const out = []; for (let o = 0; ; o += 1000) { const r = await sb(`mitglieder?select=${cols}&aktiv=is.true&order=nachname,vorname`, {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); out.push(...r); if (r.length < 1000) break; } return out; };
   ui.foLaedt = (async () => { let r = [];
-    try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer,appTeams'); }
-    catch(e){ try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer'); } catch(e2){ r = []; } }
+    try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer,appTeams,smTeams,ndsTeams'); }
+    catch(e0){ try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer,appTeams'); }
+    catch(e){ try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer'); } catch(e2){ r = []; } } }
     ui.foRows = r; ui.foMap = new Map(r.map(m => [String(m.ccId), m])); ui.foLaedt = null; return r; })();
   return ui.foLaedt;
+}
+/* ---------- Wo steht ein Mitglied: Club Corner, Sportmember, NDS ----------
+   mitglieder.smTeams / ndsTeams = App-Team-Kürzel, in denen die Person als Spieler/in in Sportmember bzw. im NDS-Kurs (laufende Saison) steht.
+   null = noch nie nachgeführt. Nachgeführt vom Admin nach Sportmember-Laden, NDS-Import, Club-Corner-Import und Änderung der Team-Zuordnung. */
+async function mgSystemeNachfuehren(){
+  if (src?.kind !== 'sb' || !istAdmin()) return;
+  if (ui.mgSysLaeuft) { ui.mgSysNochmal = true; return; }
+  ui.mgSysLaeuft = true;
+  try {
+    const mit = []; for (let o = 0; ; o += 1000) { const r = await sb('mitglieder?select=ccId,nachname,vorname,geburtstag,smTeams,ndsTeams&aktiv=is.true', {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); mit.push(...r); if (r.length < 1000) break; }
+    if (!mit.length) return;
+    const key = (n, v) => ccNorm(n) + '|' + ccNorm(v), byK = new Map(), byKG = new Map();
+    mit.forEach(m => { const k = key(m.nachname, m.vorname); byK.set(k, [...(byK.get(k) || []), m]); if (m.geburtstag) byKG.set(k + '|' + String(m.geburtstag).slice(0, 10), m); });
+    const finde = (n, v, g) => (g && byKG.get(key(n, v) + '|' + String(g).slice(0, 10))) || (byK.get(key(n, v))?.length === 1 ? byK.get(key(n, v))[0] : null);
+    const neu = {};
+    // NDS: Teilnehmende der laufenden Saison (Tabelle anwesenheit, Team aus dem Import)
+    const anw = await sb(`anwesenheit?select=nachname,vorname,teamId&saisonId=eq.${encodeURIComponent(tmSid())}`).catch(() => null);
+    if (anw) { const nd = new Map(); anw.forEach(r => { const m = r.teamId && finde(r.nachname, r.vorname); if (m) nd.set(String(m.ccId), (nd.get(String(m.ccId)) || new Set()).add(r.teamId)); });
+      neu.ndsTeams = new Map(mit.map(m => [String(m.ccId), [...(nd.get(String(m.ccId)) || [])].sort()])); }
+    // Sportmember: nur wenn in dieser Sitzung echt geladen, nur Spieler-Rollen
+    const d = ui.sm?.data;
+    if (d && !d.demo) { const P = new Map(d.personen.map(p => [p.smId, p])), sm = new Map();
+      d.mitgliedschaften.filter(x => !SM_STAFF.includes(x.rolle)).forEach(x => { const p = P.get(x.smId), tid = tmTeam('sm', String(x.smTeamId)), m = p && tid && finde(p.nachname, p.vorname, p.geburtstag);
+        if (m) sm.set(String(m.ccId), (sm.get(String(m.ccId)) || new Set()).add(tid)); });
+      neu.smTeams = new Map(mit.map(m => [String(m.ccId), [...(sm.get(String(m.ccId)) || [])].sort()]));
+      D.einstellungen.smStand = new Date().toISOString(); persist(); }
+    for (const [col, ziel] of Object.entries(neu)) {
+      const gr = new Map(); mit.forEach(m => { const z = ziel.get(String(m.ccId)) || [], a = m[col]; if (Array.isArray(a) && JSON.stringify([...a].sort()) === JSON.stringify(z)) return; const k = JSON.stringify(z); gr.set(k, [...(gr.get(k) || []), m.ccId]); });
+      for (const [k, ids] of gr) for (let i = 0; i < ids.length; i += 150) await sb(`mitglieder?ccId=in.(${ids.slice(i, i + 150).map(encodeURIComponent).join(',')})`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({[col]: JSON.parse(k)})});
+    }
+    ui.foRows = null; ui.mgRows = null; if (['teamseite', 'mitglieder'].includes(ui.view)) render();
+  } catch(e){ if (!/smTeams|ndsTeams|schema cache/.test(e.message)) toast('Sportmember/NDS bei den Mitgliedern nicht nachgeführt: ' + e.message); }
+  finally { ui.mgSysLaeuft = false; if (ui.mgSysNochmal) { ui.mgSysNochmal = false; mgSystemeNachfuehren(); } }
+}
+/* Flags pro Mitglied und App-Team: true = steht dort, false = fehlt, null = nicht nötig oder (noch) keine Daten */
+function sysKontext(rows){
+  return {smDa: rows.some(m => Array.isArray(m.smTeams)), ndsTeams: new Set(rows.flatMap(m => m.ndsTeams || []))};
+}
+function sysFlags(m, tid, k){
+  const has = a => (a || []).includes(tid), cc = !!m.spieler && (m.appTeams?.length ? m.appTeams : mgAppTeams(m.teams)).includes(tid);
+  return {cc,
+    sm: teamSys(tid, 'sm') === false || !k.smDa ? null : has(m.smTeams),
+    nds: teamSys(tid, 'js') === false || !k.ndsTeams.has(tid) ? null : has(m.ndsTeams)};
+}
+const sysTeams = m => [...new Set([...(m.spieler ? (m.appTeams?.length ? m.appTeams : mgAppTeams(m.teams)) : []), ...(m.smTeams || []), ...(m.ndsTeams || [])])].filter(t => idx.t[t]);
+const sysFl = (v, tip) => `<span class="sysfl ${v === true ? 'ja' : v === false ? 'nein' : 'leer'}" title="${esc(tip)}">${v === true ? '✓' : v === false ? '✗' : '–'}</span>`;
+const sysStand = () => { const sm = D.einstellungen.smStand; return `Sportmember ${sm ? 'Stand ' + new Date(sm).toLocaleDateString('de-CH') : 'noch nicht geladen'}, NDS aus dem letzten Import der laufenden Saison`; };
+/* Team-Seite: Mitglieder des Teams mit Club Corner / Sportmember / NDS / Foto */
+function tsMitglieder(t){
+  if (!foDarf() || !(foLeitung() || spMeineTeams(S()).some(x => x.id === t.id))) return '';
+  if (!ui.foRows) { foLaden().then(() => { if (ui.view === 'teamseite') render(); }); return '<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Lade …</p></div>'; }
+  const k = sysKontext(ui.foRows), tid = t.id;
+  const l = ui.foRows.map(m => ({m, f: sysFlags(m, tid, k)})).filter(x => x.f.cc || x.f.sm || x.f.nds || (x.m.smTeams || []).includes(tid) || (x.m.ndsTeams || []).includes(tid))
+    .sort((a, b) => `${a.m.nachname} ${a.m.vorname}`.localeCompare(`${b.m.nachname} ${b.m.vorname}`, 'de'));
+  if (!l.length) return `<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Keine Spielerinnen und Spieler aus Club Corner für dieses Team. ${foLeitung() ? 'Ist das Team unter Importe › Team-Zuordnung zugeordnet?' : ''}</p></div>`;
+  foUrls(l.map(x => x.m.ccId));
+  const tun = x => [x.f.cc ? '' : 'In Club Corner nicht im Team', x.f.sm === false ? 'In Sportmember einladen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
+  const n = f => l.filter(f).length, ok = n(x => !tun(x).length);
+  const z = [[ok, 'überall ok', ''], [n(x => x.f.sm === false), 'fehlt in Sportmember', 'r'], [n(x => x.f.nds === false), 'fehlt in NDS', 'r'], [n(x => !x.f.cc), 'nicht im Club-Corner-Team', 'r'], [n(x => !x.m.foto), 'ohne Foto', 'r']].filter(([v], i) => i === 0 || v);
+  return `<div class="card tsmit"><h2>Mitglieder (${l.length}) <small>${esc(sysStand())}</small></h2>
+    <div class="syszahl">${z.map(([v, s, c]) => `<span class="${c}"><b>${v}</b> ${s}</span>`).join('')}</div>
+    <div class="tw" style="max-height:none"><table><thead><tr><th class="ns" style="width:44px"></th><th class="ns">Name</th><th class="ns">Jg.</th><th class="ns c">Club Corner</th><th class="ns c">Sportmember</th><th class="ns c">NDS (J+S)</th><th class="ns c">Foto</th><th class="ns">Was tun</th></tr></thead><tbody>
+    ${l.map(x => `<tr><td>${bwAv({id: x.m.ccId, vorname: x.m.vorname, nachname: x.m.nachname})}</td><td><b>${esc(x.m.nachname)}</b> ${esc(x.m.vorname)}</td><td>${esc(String(x.m.geburtstag || '').slice(0, 4))}</td>
+      <td class="c">${sysFl(x.f.cc, x.f.cc ? 'In Club Corner im Team' : 'In Club Corner nicht in diesem Team')}</td><td class="c">${sysFl(x.f.sm, x.f.sm === null ? 'Für dieses Team nicht nötig oder noch nicht geladen' : x.f.sm ? 'Im Sportmember-Team' : 'Fehlt im Sportmember-Team')}</td>
+      <td class="c">${sysFl(x.f.nds, x.f.nds === null ? 'Kein J+S oder noch kein NDS-Import' : x.f.nds ? 'Im NDS-Kurs' : 'Fehlt im NDS-Kurs')}</td><td class="c">${sysFl(!!x.m.foto, x.m.foto ? 'Foto vorhanden' : 'Foto fehlt')}</td>
+      <td class="muted" style="white-space:normal">${esc(tun(x).join(', '))}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">Grün = eingetragen, rot = fehlt dort, – = für dieses Team nicht nötig oder noch keine Daten.${foLeitung() ? ' Welches Team wo wie heisst: Importe › Team-Zuordnung.' : ''}</p></div>`;
 }
 const foM = id => ui.foMap?.get(String(id));
 const foUrl = m => { const u = m?.foto && ui.mgUrls?.[m.foto]; return u && u !== '-' ? u : ''; };
 const foUrls = ids => mgUrls(ids.map(foM).filter(Boolean));
 function foNeuZeichnen(){
-  if (['mitglieder', 'namen'].includes(ui.view)) render(); else if (ui.view === 'bewertung') bwRender();
+  if (['mitglieder', 'namen', 'teamseite'].includes(ui.view)) render(); else if (ui.view === 'bewertung') bwRender();
   document.querySelectorAll('#dlg [data-foid]').forEach(el => { const u = foUrl(foM(el.dataset.foid)); if (u && el.tagName !== 'IMG') el.outerHTML = `<img class="${el.className}" style="${el.getAttribute('style') || ''}" src="${esc(u)}" alt="">`; });
 }
 const bwIni = p => esc((p.vorname || '?')[0] + (p.nachname || '')[0]);
@@ -10042,20 +10116,22 @@ const MG_ACTS = {
 /* Ohne Team: passiert beim Saisonwechsel oder Teamumbau in Club Corner. «Jung» = unter 23, also wohl Spieler/in, die ein Team braucht */
 const mgJungAb = () => new Date().getFullYear() - 22;
 function mgListe(rows, basis){
-  const q = ccNorm(ui.q?.mg || ''), ft = ui.mgFTeam || '', fr = ui.mgFRolle || '', ff = ui.mgFFoto || '', fa = ui.mgFAktiv || 'aktiv';
+  const q = ccNorm(ui.q?.mg || ''), ft = ui.mgFTeam || '', fr = ui.mgFRolle || '', ff = ui.mgFFoto || '', fa = ui.mgFAktiv || 'aktiv', fsy = ui.mgFSys || '', sk = sysKontext(rows);
+  const sysF = m => sysTeams(m).map(t => ({t, ...sysFlags(m, t, sk)})), sysFehlt = (m, w) => sysF(m).some(f => w === 'cc' ? !f.cc : w ? f[w] === false : !f.cc || f.sm === false || f.nds === false);
   const teams = [...new Set(rows.flatMap(m => m.teams || []))].sort((a, b) => a.localeCompare(b, 'de'));
   const l = rows.filter(m => (fa === 'alle' || (fa === 'aktiv') === !!m.aktiv) && (!q || ccNorm(m.nachname + m.vorname).includes(q) || ccNorm(m.vorname + m.nachname).includes(q) || String(m.ccId).includes(ui.q.mg.trim()))
-    && (!ft || (ft === '_ohne' ? !(m.teams || []).length : ft === '_jung' ? !(m.teams || []).length && +mgJahr(m.geburtstag) >= mgJungAb() : (m.teams || []).includes(ft))) && (!fr || m[fr]) && (!ff || (ff === 'mit' ? !!m.foto : ff === 'ohne' ? !m.foto : !!mgGrund(m, basis))));
+    && (!ft || (ft === '_ohne' ? !(m.teams || []).length : ft === '_jung' ? !(m.teams || []).length && +mgJahr(m.geburtstag) >= mgJungAb() : (m.teams || []).includes(ft))) && (!fr || m[fr]) && (!ff || (ff === 'mit' ? !!m.foto : ff === 'ohne' ? !m.foto : !!mgGrund(m, basis))) && (!fsy || sysFehlt(m, fsy === 'fehlt' ? '' : fsy)));
   const sel = (k, v, opts) => `<select data-mgf="${k}" aria-label="Filter">${opts.map(([w, t]) => `<option value="${esc(w)}" ${v === w ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const sicht = l.slice(0, 300); mgUrls(sicht);
   return `<div class="toolbar" style="flex-wrap:wrap"><input type="search" placeholder="🔍 Name oder PersonID" data-q="mg" value="${esc(ui.q?.mg || '')}" style="width:220px">
     ${sel('mgFTeam', ft, [['', 'Alle Teams'], ['_ohne', `Ohne Team (${rows.filter(m => m.aktiv && !(m.teams || []).length).length})`], ['_jung', `Ohne Team, Jg. ${mgJungAb()} und jünger (${rows.filter(m => m.aktiv && !(m.teams || []).length && +mgJahr(m.geburtstag) >= mgJungAb()).length})`], ...teams.map(t => [t, t])])}${sel('mgFRolle', fr, [['', 'Alle Rollen'], ['spieler', 'Spieler/innen'], ['trainer', 'Trainer/innen'], ['funktionaer', 'Funktionär/innen'], ['schiri', 'Schiris']])}
-    ${sel('mgFFoto', ff, [['', 'Foto: alle'], ['mit', 'mit Foto'], ['ohne', 'ohne Foto'], ['holen', 'Foto holen']])}${sel('mgFAktiv', fa, [['aktiv', 'Aktive'], ['inaktiv', 'Nicht mehr im Export'], ['alle', 'Alle']])}
+    ${sel('mgFFoto', ff, [['', 'Foto: alle'], ['mit', 'mit Foto'], ['ohne', 'ohne Foto'], ['holen', 'Foto holen']])}${sel('mgFAktiv', fa, [['aktiv', 'Aktive'], ['inaktiv', 'Nicht mehr im Export'], ['alle', 'Alle']])}${sel('mgFSys', fsy, [['', 'CC · SM · NDS: alle'], ['fehlt', 'Fehlt irgendwo'], ['cc', 'Nicht im CC-Team'], ['sm', 'Fehlt in Sportmember'], ['nds', 'Fehlt in NDS']])}
     <span class="muted" style="margin-left:auto">${l.length} von ${rows.length}</span></div>
-  <div class="card" style="padding:0"><div class="tw"><table class="mgtab"><thead><tr><th class="ns" style="width:48px"></th><th class="ns">Name</th><th class="ns">Jahrgang</th><th class="ns">Rollen und Teams</th><th class="ns">FCF Staff</th><th class="ns">Foto</th></tr></thead><tbody>
+  <div class="card" style="padding:0"><div class="tw"><table class="mgtab"><thead><tr><th class="ns" style="width:48px"></th><th class="ns">Name</th><th class="ns">Jahrgang</th><th class="ns">Rollen und Teams</th><th class="ns" title="${esc(sysStand())}">CC · SM · NDS</th><th class="ns">FCF Staff</th><th class="ns">Foto</th></tr></thead><tbody>
   ${sicht.map(m => { const g = mgGrund(m, basis), p = mgPerson(m);
     return `<tr${m.aktiv ? '' : ' class="muted"'}><td>${mgBild(m)}</td><td><a data-act="mgOpen" data-id="${esc(m.ccId)}"><b>${esc(m.nachname)}</b> ${esc(m.vorname)}</a>${mgNeu(m, basis) ? ' <span class="tag red">neu</span>' : ''}${m.aktiv ? '' : ' <span class="tag">nicht mehr im Export</span>'}${m.aktiv && !(m.teams || []).length ? ' <span class="tag eins">ohne Team</span>' : ''}</td><td>${esc(mgJahr(m.geburtstag))}</td>
       <td>${mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ')} <span class="muted" style="font-size:12px">${esc((m.teams || []).join(', '))}</span></td>
+      <td style="white-space:nowrap">${sysF(m).map(f => `<div class="sysrow"><span>${esc(f.t)}</span>${sysFl(f.cc, 'Club Corner')}${sysFl(f.sm, 'Sportmember')}${sysFl(f.nds, 'NDS')}</div>`).join('') || '<span class="muted">–</span>'}</td>
       <td>${p ? `<a data-act="mgPerson" data-id="${esc(p.id)}">Person ›</a>` : '<span class="muted">–</span>'}</td>
       <td>${m.foto ? (g ? '<span class="tag eins">neues Foto</span>' : '<span class="tag pau">vorhanden</span>') : g ? '<span class="tag red">holen</span>' : '<span class="tag">fehlt</span>'}</td></tr>`; }).join('')}
   </tbody></table></div></div>${l.length > 300 ? `<p class="hint">Die ersten 300 von ${l.length} werden gezeigt. Suche oder Filter grenzen ein.</p>` : ''}`;
