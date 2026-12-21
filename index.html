@@ -105,6 +105,10 @@ td input[type=number]{width:80px;padding:3px 6px}
 td input[type=text]{width:150px;padding:3px 6px}
 .anwb{display:inline-block;width:90px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle;margin-right:8px}.anwb i{display:block;height:100%;border-radius:4px}
 .azcb{width:16px;height:16px;vertical-align:-3px;margin:0 4px 0 0;cursor:pointer}tr.azsel td,table.fix1 tr.azsel td:first-child{background:var(--accentSoft)}.azselinfo{display:inline-flex;gap:8px;align-items:center;font-size:13px}
+.mgfoto{border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle}.mgfoto.leer{border:1.5px dashed var(--line);color:var(--muted)}
+.mgholen{display:flex;gap:16px;align-items:center;margin-bottom:10px}.mgholen.on{border:2px solid var(--accent)}.mgdrop{width:84px;height:104px;border-radius:10px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none;text-align:center;font-size:12px}.mgholen.on .mgdrop{border:2px dashed var(--accent);background:var(--accentSoft);color:var(--accent)}.mgknoepfe{display:flex;flex-direction:column;gap:6px;min-width:220px}
+.mghow{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;align-items:center}.mgdet{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}.mgkv{display:grid;grid-template-columns:170px 1fr;row-gap:6px;font-size:14px}
+@media (max-width:760px){.mgholen{flex-wrap:wrap}.mgknoepfe{min-width:0;width:100%}.mgdet{grid-template-columns:1fr}.mgkv{grid-template-columns:130px 1fr}}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
 .tag.ein{background:#e8efff;color:#2b55b8;border-color:#cdd9fb}.tag.pau{background:var(--okSoft);color:var(--ok);border-color:transparent}.tag.eins{background:var(--warnSoft);color:var(--warn);border-color:transparent}
 tr.zsaison td{border-top:2px solid var(--line)}
@@ -594,7 +598,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 79';
+const APP_VERSION = 'PR 80';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1592,6 +1596,7 @@ const ICONS = {
   personen: 'M12 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5',
   teams: 'M6 21V3M6 4h12l-3 4.5 3 4.5H6',
   funktionen: 'M4 9h9.5a5.5 5.5 0 1 1-5.5 5.5V12H4zM13.5 9 20 6v3',
+  mitglieder: 'M4 7.5h3l1.5-2h7l1.5 2h3v11.5H4zM12 16.5a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7z',
   anmeldungen: 'M10 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM3 21c0-3.9 3.1-7 7-7 1.4 0 2.6.4 3.7 1M18 14v6M15 17h6',
   benutzer: 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7zM2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 13.8c2 .9 3.5 3 3.5 5.7',
   einstellungen: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
@@ -1625,7 +1630,7 @@ ICONS.sponsorenstart = 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20';
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
   ['Start', [['dashboard', '◧', 'Start'], ['statistik', '▤', 'Auswertungen']]],
-  ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Personen']]],
+  ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Personen'], ['mitglieder', '📷', 'Mitglieder']]],
   ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
   ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['platzplan', '⚽', 'Platzplanung']]],
@@ -1690,7 +1695,7 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen'] : ['anmeldungen']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen']);
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen', 'mitglieder'] : ['anmeldungen', 'mitglieder']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen']);
   let r = weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
   const alle = r.flatMap(g => g[1]).map(x => x[0]);
   if (!alle.includes('sponsoren') && alle.includes('patronate') && src?.kind === 'sb' && !istTrainer()) r = r.map(([g, it]) => g === '_' ? [g, it.filter(x => x[0] !== 'patronate')] : [g, it]).map(([g, it]) => g === 'Verein' ? [g, [['patronate', '🤝', 'Patronate'], ...it]] : [g, it]);
@@ -4680,6 +4685,13 @@ const HILFE = [
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.',
     'Sponsoring: Firmen fragen über das Sponsoring-Formular auf der Vereinswebseite an (auch über «Patronat übernehmen» auf einer freien Spielerkarte). Die Anfrage erscheint hier mit Rolle «Sponsoring»: gewünschte Pakete mit Preis, Firma, Kontaktperson und Logo. Info-Mail an Admins, Geschäftsstelle und das Team «Sponsoring».',
     'Bei einem Spieler-Patronat überträgt «🤝 Als Patronat übernehmen» Logo, Name und Webseite auf die Spielerkarte; das ist sofort auf der Webseite sichtbar. Checkliste Sponsoring: Kontakt, Vereinbarung, Rechnung, bezahlt, Logo auf der Webseite, Dankesmail («✉ Danke»).']],
+  ['mitglieder', '📷', 'Mitglieder', 'mitglieder', 'Zentrale Mitgliederliste mit Foto (Admin und Geschäftsstelle)', [
+    'Eine Zeile pro Mensch im Verein, Schlüssel ist die PersonID aus Club Corner. Name, Geburtsdatum, Rollen und Teams kommen aus dem Mitgliederverzeichnis und werden bei jedem Club-Corner-Import (Importe) nachgeführt. Wer nicht mehr im Export steht, wird als «nicht mehr im Export» markiert, nicht gelöscht.',
+    'Das Foto liegt genau einmal pro Person, privat in FCF Staff. Sehen können es nur Admins und die Geschäftsstelle.',
+    '«📷 Foto holen» zeigt, wer ein Foto braucht: neu im Export, neu als Spieler aktiv oder ein neueres Foto in Club Corner. «In Club Corner öffnen» öffnet die Person (oder direkt das Foto), dort Rechtsklick aufs Foto, «Bild kopieren», zurück und ⌘V (Ctrl+V). Alternativ «Datei …».',
+    'Geänderte Fotos finden: Das Lesezeichen «FCF: Fotos prüfen» (unten in «Foto holen» in die Lesezeichenleiste ziehen) liest im Club-Corner-Mitgliederverzeichnis pro Foto den Zeitpunkt des Hochladens und kopiert die Liste. Zurück in «Foto holen» ⌘V drücken. Pro Seite des Verzeichnisses einmal ausführen. Das Lesezeichen schickt nichts weg.',
+    'In der Person-Ansicht: Foto ersetzen mit ⌘V oder «Datei …», löschen, Club Corner öffnen. Ist die Person auch Trainer oder Funktionär, führt «Person ›» zur Person-Seite.',
+    'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt.']],
   ['whatsapp', '💬', 'WhatsApp-Versand', 'whatsapp', 'Pro Mitglied eine WhatsApp-Nachricht (Admin und Geschäftsstelle)', [
     'Empfänger aus Sportmember (mit Handynummer der Eltern), aus dem Club-Corner-Mitgliederverzeichnis (CSV) oder aus den Personen in FCF Staff (Trainer, Funktionäre). Nach Team und Rolle filtern.',
     'Text mit Platzhaltern schreiben: {Vorname}, {Nachname}, {Team}, {Kontaktperson}. Die Vorschau zeigt den Text für den ersten Empfänger.',
@@ -4880,6 +4892,7 @@ const HILFE_ZWECK = {
 "teams": "Die Liste aller Teams des Vereins. Teams sind die Grundlage für Budgets, Zuordnungen und Spesen.",
 "funktionen": "Beschreibt die Aufgaben im Verein, zum Beispiel Trainer, Koordinator oder Schiri, und wie jede entschädigt wird. Daraus rechnet die App die Beträge.",
 "bewertung": "Damit die Selektion auf mehr als einem Eindruck beruht: Jedes Halbjahr bewerten die Trainer alle Spielerinnen und Spieler G bis D nach den gleichen Kriterien. Die Sportleitung vergleicht über Teams und Jahrgänge und sieht Entwicklung und Alterseffekt.",
+"mitglieder": "Damit jede Person nur einmal erfasst ist und ihr Foto nur an einem Ort liegt: eine Liste aller Mitglieder aus Club Corner, mit Foto, als Grundlage für Spielerbewertung, Team-Seite und Webseite.",
 "anmeldungen": "Neue Mitglieder, Trainer und Funktionäre melden sich online an statt mit einem Papierformular. Du bekommst alle Angaben geordnet wie in Club Corner und arbeitest sie mit einer Checkliste ab.",
 "benutzer": "Regelt, wer die App benutzen darf und was er oder sie sieht. Hier lädst du neue Personen ein und schützt heikle Daten mit 2FA.",
 "einstellungen": "Die Grundeinstellungen, die überall in der App gelten: Ansätze, Listen, Mailversand und Datenimport. Meist braucht es sie nur einmal pro Saison.",
@@ -4975,6 +4988,7 @@ function ueberblickHTML(){
     ['Teamspesen', 'Quittung fotografieren, Ende Halbjahr einreichen, Bereich prüft und bestätigt, dann Auszahlung.', 'Trainer, Sportchef, Admin'],
     ['Material & Ausstattung', 'Materiallager mit Bestand, Abgaben an Teams mit Quittung, Gutscheine für Trainer-Kleider, die der Shop per QR-Code einlöst.', 'Materialchef, Admin, Shop'],
     ['Spielerbewertung', 'Jedes Halbjahr bewerten die Trainer G bis D ihre Spielerinnen und Spieler nach gleichen Kriterien. Die Sportleitung vergleicht Teams und Jahrgänge.', 'Trainer, Sportchef, Admin'],
+    ['Mitglieder', 'Eine Liste aller Mitglieder aus Club Corner, jede Person einmal, mit Foto. «Foto holen» zeigt, wo ein neues Foto fehlt.', 'Admin, Geschäftsstelle'],
     ['Neuanmeldungen', 'Online-Formular für Spieler, Trainer und Funktionäre statt Papier. Checkliste bis zur Erfassung in Club Corner.', 'Admin, Geschäftsstelle'],
     ['Trainer-Bereich', 'Startseite mit Spesen, Geld und Teams, eigenes Profil, «Meine Entschädigung › Dokumente» mit allen PDFs und Jahres-ZIP.', 'Trainer, Funktionäre'],
     ['Hilfe & Rückmeldung', 'Hilfe pro Rolle mit Link und PDF pro Thema. Fehler und Ideen gehen direkt aus der App an den Admin.', 'alle']];
@@ -7278,6 +7292,7 @@ function anmDetail(id){
     `<button type="button" class="btn gefahr" data-ab="loeschen" style="margin-right:auto">Anmeldung löschen</button>
      ${(a.dateien || []).length ? '<button type="button" class="btn" data-ab="dateien">🗑 Ausweis &amp; Foto löschen</button>' : ''}
      <button type="button" class="btn" data-ab="rueckfrage">✉ Rückfrage</button><button type="button" class="btn" data-ab="willkommen">✉ Begrüssung</button>
+     ${a.ccNr && (a.dateien || []).some(f => f.typ === 'foto') ? '<button type="button" class="btn" data-ab="mgfoto" title="Profilfoto als Foto in «Mitglieder» speichern">📷 Foto zu Mitglieder</button>' : ''}
      ${ANM_STAFF.includes(a.rolle) && !a.personId && istAdmin() ? '<button type="button" class="btn" data-ab="person">👤 Als Person übernehmen</button>' : ''}
      ${a.personId && idx.p[a.personId] && istAdmin() ? '<button type="button" class="btn" data-ab="abgleich" title="Angaben der Anmeldung mit der Person vergleichen">⇄ Mit Person abgleichen</button>' : ''}
      <button class="btn pri" value="cancel">Fertig</button>`);
@@ -7295,6 +7310,7 @@ function anmDetail(id){
   };
   $('#dlgFoot').onclick = async e => {
     const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
+    if (ab === 'mgfoto') { await mgFotoAusAnm(a); return; }
     if (ab === 'dateien') { anmZu(); if (!await frage('Ausweis und Foto endgültig löschen? Das geht nicht rückgängig.', 'Löschen', true)) return anmDetail(a.id); await anmDateienLoeschen(a).catch(fehler); return anmDetail(a.id); }
     if (ab === 'loeschen') { anmZu(); if (!await frage(`Anmeldung von ${a.vorname} ${a.nachname} mit allen Dateien endgültig löschen?`, 'Löschen', true)) return anmDetail(a.id);
       try { if ((a.dateien || []).length) await sbStorage('DELETE', 'object/anmeldungen', JSON.stringify({prefixes: a.dateien.map(f => f.pfad)}), {'Content-Type': 'application/json'}); await sbDelete('anmeldungen', ['id'], {id: a.id}); ui.anmRows = ui.anmRows.filter(x => x !== a); src.anmOffen = ui.anmRows.filter(anmOffen).length; renderNav(); anmListe(); toast('Anmeldung gelöscht'); } catch(err){ toast('Nicht gelöscht: ' + err.message); }
@@ -8206,7 +8222,7 @@ function ccApply(){
   D.einstellungen.ccImporte = [D.einstellungen.ccImport, ...(D.einstellungen.ccImporte || [])].slice(0, 50);   // Verlauf, neuester zuerst
   const mv = x.mvListe; ui.cc = null; reindex(); persist(); render();
   toast(`${neuN} Personen neu, ${upd} aktualisiert`);
-  if (mv) ccMvSpeichern(mv, D.einstellungen.ccImport.zeit);
+  if (mv) { ccMvSpeichern(mv, D.einstellungen.ccImport.zeit); mgSync(mv, D.einstellungen.ccImport.zeit); }
 }
 
 /* Sportmember (= Holdsport) Abgleich mit Club Corner: Mitglieder und Teammitgliedschaften.
@@ -8242,7 +8258,7 @@ function smCcAusMv(h, rows){
   rows.forEach(r => {
     const g = n => ccClean(r[ix(n)]), id = g('PersonID'); if (!id) return;
     const p = P.get(id) || {ccId: id, nachname: g('Name'), vorname: g('Vorname'), geburtstag: smDat(g('Geburtsdatum')), email: (g('E-Mail Privat') || g('E-Mail Geschäftlich')).toLowerCase(),
-      mails: [g('E-Mail Privat'), g('E-Mail Geschäftlich')].filter(Boolean).map(m => m.toLowerCase()), handy: g('Tel. Mobil') || g('Tel. Privat'), adresse: g('Strasse'), plz: g('PLZ'), ort: g('Ort'), teams: new Set(), trainer: g('Trainer aktiv') === 'x', funktionaer: g('Funktionär aktiv') === 'x', schiri: g('Schiedsrichter aktiv') === 'x' || g('SR-Mini aktiv') === 'x'};
+      mails: [g('E-Mail Privat'), g('E-Mail Geschäftlich')].filter(Boolean).map(m => m.toLowerCase()), handy: g('Tel. Mobil') || g('Tel. Privat'), adresse: g('Strasse'), plz: g('PLZ'), ort: g('Ort'), teams: new Set(), spieler: g('Spieler aktiv') === 'x', trainer: g('Trainer aktiv') === 'x', funktionaer: g('Funktionär aktiv') === 'x', schiri: g('Schiedsrichter aktiv') === 'x' || g('SR-Mini aktiv') === 'x'};
     teamIx.forEach(i => { const t = smTeamName(r[i]); if (t) p.teams.add(t); });
     P.set(id, p);
   });
@@ -9607,6 +9623,223 @@ function conflictCard(){
   return `<div class="notice">Die Datei <code>${esc(conflict)}</code> wurde inzwischen von jemand anderem geändert. Deine letzte Änderung ist noch nicht gespeichert.
     <div class="toolbar" style="margin-top:8px"><button class="btn pri" data-act="reloadData">Neu laden (meine letzte Änderung verwerfen)</button><button class="btn" data-act="forceSave">Trotzdem überschreiben</button></div></div>`;
 }
+/* ===== Mitglieder: zentrale Liste mit Foto (Etappe 1, PR 80) =====
+   Eine Zeile pro Mensch in «mitglieder», Schlüssel Club-Corner-PersonID (ccId). Nachgeführt bei jedem
+   Club-Corner-Import (Mitgliederverzeichnis). Foto einmal pro ccId im privaten Bucket «fotos».
+   Neue oder geänderte Fotos: Lesezeichen «FCF: Fotos prüfen» liest auf clubcorner.ch den Foto-Zeitstempel (v=…),
+   ⌘V in «Foto holen» vergleicht. Holen: Club Corner öffnen, Bild kopieren, ⌘V. Nur Admin und Geschäftsstelle. */
+const MG_CC = 'https://www.clubcorner.ch/vereine/1784/mitgliederverzeichnis';
+const mgDarf = () => src?.kind === 'sb' && (istAdmin() || istGS());
+const mgGebTxt = g => { const m = String(g || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+const mgJahr = g => String(g || '').slice(0, 4);
+/* Link ins Club-Corner-Mitgliederverzeichnis, gefiltert auf Nachname und Geburtsdatum (auch abgemeldete) */
+const mgCcLink = m => { const q = (k, v) => `mitgliederverzeichnis_search%5B${k}%5D=${encodeURIComponent(v)}`, g = mgGebTxt(m.geburtstag);
+  return `${MG_CC}?${[q('spieler_ohne_teamzugehoerigkeiten', 0), q('spieler_ohne_abmelden_markierte', 0), q('name_vorname', m.nachname), q('geburtstag_von', g), q('geburtstag_bis', g)].join('&')}&commit=Filtern`; };
+/* Foto direkt in Club Corner (bekannt, sobald das Lesezeichen gelaufen ist) */
+const mgCcBild = m => m.ccFoto ? `https://www.clubcorner.ch/azure_blob_private?cn=fotos&fp=${encodeURIComponent(m.ccFoto)}&v=${m.ccFotoV || ''}` : '';
+const mgBasis = rows => rows.reduce((a, m) => !a || m.erstImport < a ? m.erstImport : a, '');
+const mgNeu = (m, basis) => basis && new Date(m.erstImport) - new Date(basis) > 3600e3;
+/* Warum ein Foto geholt werden soll ('' = nicht nötig) */
+function mgGrund(m, basis){
+  if (!m.aktiv) return '';
+  if (m.ccFotoV && m.fotoV && m.ccFotoV !== m.fotoV) return m.foto ? 'neues Foto in Club Corner' : 'Foto in Club Corner';
+  if (m.foto) return '';
+  if (mgNeu(m, basis)) return 'neu im Export ' + new Date(m.erstImport).toLocaleDateString('de-CH', {day: 'numeric', month: 'numeric'});
+  if (m.spielerSeit) return 'neu Spieler aktiv';
+  return '';
+}
+const mgRollen = m => [m.spieler ? ['Spieler/in', ''] : null, m.trainer ? ['Trainer/in', 'ein'] : null, m.funktionaer ? ['Funktionär/in', 'vio'] : null, m.schiri ? ['Schiri', 'ein'] : null].filter(Boolean);
+const mgPerson = m => D.personen.find(p => p.ccId && String(p.ccId) === String(m.ccId));
+
+async function mgLaden(neu = false){
+  if (!mgDarf() || ui.mgLaedt || (ui.mgRows && !neu)) return;
+  ui.mgLaedt = true;
+  try { const out = []; for (let o = 0; ; o += 1000) { const r = await sb('mitglieder?select=*&order=nachname,vorname', {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); out.push(...r); if (r.length < 1000) break; }
+    ui.mgRows = out; ui.mgFehler = ''; }
+  catch(e){ ui.mgRows = []; ui.mgFehler = /mitglieder|relation|schema cache/i.test(e.message) ? 'Die Tabelle «mitglieder» fehlt noch (supabase/mitglieder.sql).' : e.message; }
+  ui.mgLaedt = false; if (ui.view === 'mitglieder') render();
+}
+/* Signierte Bild-Adressen für die sichtbaren Fotos, gesammelt in einem Aufruf */
+async function mgUrls(liste){
+  const urls = ui.mgUrls ||= {}, fehlt = liste.filter(m => m.foto && !urls[m.foto]).map(m => m.foto).slice(0, 300);
+  if (!fehlt.length || ui.mgSigniert) return;
+  ui.mgSigniert = true;
+  try { const r = await sbStorage('POST', 'object/sign/fotos', JSON.stringify({expiresIn: 3600, paths: fehlt}), {'Content-Type': 'application/json'});
+    (r || []).forEach(x => { if (x.signedURL) urls[x.path] = sbCfg().url + '/storage/v1' + x.signedURL; else urls[x.path] = '-'; }); }
+  catch(e){ fehlt.forEach(p => { urls[p] = '-'; }); }
+  ui.mgSigniert = false; if (ui.view === 'mitglieder') render();
+}
+const mgBild = (m, gr = 36) => { const u = m.foto && ui.mgUrls?.[m.foto];
+  return u && u !== '-' ? `<img class="mgfoto" src="${esc(u)}" alt="" style="width:${gr}px;height:${gr}px">` : `<span class="mgfoto leer" style="width:${gr}px;height:${gr}px;font-size:${Math.round(gr / 2.6)}px">${m.foto ? '…' : '📷'}</span>`; };
+
+/* Beim Club-Corner-Import: Liste nachführen. Gleiche Spalten in jeder Zeile (PostgREST nimmt die Spalten der ersten Zeile). */
+async function mgSync(liste, zeit){
+  if (src?.kind !== 'sb' || !liste?.length || !mgDarf()) return;
+  try {
+    const alt = new Map(); for (let o = 0; ; o += 1000) { const r = await sb('mitglieder?select=ccId,spieler,spielerSeit,zuletztImport', {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); r.forEach(x => alt.set(String(x.ccId), x)); if (r.length < 1000) break; }
+    const rows = liste.map(c => { const a = alt.get(String(c.ccId)), sp = !!c.spieler;
+      return {ccId: String(c.ccId), nachname: c.nachname || '', vorname: c.vorname || '', geburtstag: c.geburtstag || '', teams: [...(c.teams || [])], spieler: sp, trainer: !!c.trainer, funktionaer: !!c.funktionaer, schiri: !!c.schiri, aktiv: true, zuletztImport: zeit,
+        spielerSeit: !sp ? null : a?.spielerSeit || (a && a.zuletztImport && !a.spieler ? zeit : null), geaendert: zeit}; });
+    for (let i = 0; i < rows.length; i += 500) await sbUpsert('mitglieder', rows.slice(i, i + 500), ['ccId']);
+    await sb(`mitglieder?zuletztImport=lt.${encodeURIComponent(zeit)}&aktiv=is.true`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({aktiv: false, geaendert: zeit})});
+    await sb(`mitglieder?zuletztImport=is.null&aktiv=is.true`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({aktiv: false, geaendert: zeit})});
+    ui.mgRows = null; mgLaden(true);
+  } catch(e){ if (!/mitglieder|relation|schema cache/i.test(e.message)) toast('Mitgliederliste nicht nachgeführt: ' + e.message); }
+}
+
+/* Foto verkleinern (max. 800 px lange Seite, JPEG) und speichern */
+async function mgFotoSpeichern(ccId, blob){
+  const m = ui.mgRows?.find(x => String(x.ccId) === String(ccId)); if (!m) return;
+  if (!/^image\//.test(blob.type || '')) return toast('Das ist kein Bild. In Club Corner Rechtsklick aufs Foto, «Bild kopieren».');
+  toast('Foto wird gespeichert …');
+  try {
+    const bild = await createImageBitmap(blob), f = Math.min(1, 800 / Math.max(bild.width, bild.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bild.width * f); cv.height = Math.round(bild.height * f);
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bild, 0, 0, cv.width, cv.height);
+    const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86));
+    const pfad = `${m.ccId}.jpg`;
+    await sbStorage('POST', `object/fotos/${pfad}`, jpg, {'Content-Type': 'image/jpeg', 'x-upsert': 'true'});
+    const neu = {foto: pfad, fotoV: m.ccFotoV || null, fotoAm: new Date().toISOString(), fotoVon: src.user, geaendert: new Date().toISOString()};
+    await sb(`mitglieder?ccId=eq.${encodeURIComponent(m.ccId)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(neu)});
+    Object.assign(m, neu); if (ui.mgUrls) delete ui.mgUrls[pfad];
+    ui.mgAktiv = null; toast(`Foto von ${m.vorname} ${m.nachname} gespeichert`); render();
+  } catch(e){ toast('Foto nicht gespeichert: ' + e.message); }
+}
+async function mgFotoLoeschen(ccId){
+  const m = ui.mgRows?.find(x => String(x.ccId) === String(ccId)); if (!m?.foto) return;
+  if (!await frage(`Foto von ${m.vorname} ${m.nachname} löschen?`, 'Löschen', true)) return;
+  try { await sbStorage('DELETE', 'object/fotos', JSON.stringify({prefixes: [m.foto]}), {'Content-Type': 'application/json'});
+    await sb(`mitglieder?ccId=eq.${encodeURIComponent(m.ccId)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({foto: null, fotoV: null, fotoAm: null, fotoVon: null})});
+    Object.assign(m, {foto: null, fotoV: null, fotoAm: null, fotoVon: null}); toast('Foto gelöscht'); render(); }
+  catch(e){ toast('Nicht gelöscht: ' + e.message); }
+}
+
+/* Lesezeichen für clubcorner.ch: liest pro Foto Name, Geburtsdatum und Foto-Adresse (fp, v) und kopiert sie.
+   Schickt nichts weg. Im Mitgliederverzeichnis pro Seite einmal klicken. */
+const MG_LESEZEICHEN = `javascript:(()=>{const r=[];document.querySelectorAll('img[src*="cn=fotos"]').forEach(i=>{try{const u=new URL(i.getAttribute('src'),location.href),z=i.closest('td')||i.parentElement,tr=i.closest('tr')||z;const n=[...z.querySelectorAll('a')].map(a=>a.innerText.trim()).sort((a,b)=>b.length-a.length)[0]||'';const g=(tr.innerText.match(/\\d{2}\\.\\d{2}\\.\\d{4}/)||[''])[0];r.push([n,g,u.searchParams.get('fp'),u.searchParams.get('v')]);}catch(e){}});const s='FCFFOTOS1'+JSON.stringify(r);const ok=()=>alert(r.length+' Fotos gelesen und kopiert. Jetzt in FCF Staff bei «Foto holen» ⌘V drücken.');if(!r.length){alert('Keine Fotos auf dieser Seite gefunden. Bitte im Mitgliederverzeichnis ausführen.');return;}navigator.clipboard.writeText(s).then(ok,()=>prompt('Mit ⌘C kopieren:',s));})()`;
+async function mgFotosPruefen(txt){
+  let l; try { l = JSON.parse(txt.slice(9)); } catch(e){ return toast('Liste aus Club Corner nicht lesbar'); }
+  const rows = ui.mgRows || [], key = (n, g) => ccNorm(n) + '|' + g;
+  const map = new Map(rows.map(m => [key(m.nachname + m.vorname, mgGebTxt(m.geburtstag)), m]));
+  const zeit = new Date().toISOString(), upd = []; let ohne = 0;
+  l.forEach(([n, g, fp, v]) => { const m = map.get(key(n, g)); if (!m) { ohne++; return; } const vv = Number(v) || null;
+    // Erstes Mal gesehen: nur merken (fotoV = gesehen), sonst würde der Start alle Fotos als neu melden
+    if (vv && (vv !== m.ccFotoV || fp !== m.ccFoto)) upd.push({m, neu: {ccFoto: fp || null, ccFotoV: vv, ccFotoAm: zeit, ...(m.ccFotoV ? {} : {fotoV: vv})}}); });
+  try { for (const {m, neu} of upd) { await sb(`mitglieder?ccId=eq.${encodeURIComponent(m.ccId)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(neu)}); Object.assign(m, neu); } }
+  catch(e){ return toast('Nicht gespeichert: ' + e.message); }
+  const basis = mgBasis(rows), offen = rows.filter(m => mgGrund(m, basis)).length;
+  ui.mgTab = 'holen'; render();
+  hinweis(`${l.length} Fotos aus Club Corner gelesen, ${upd.length} neu oder geändert${ohne ? `, ${ohne} nicht zugeordnet (Name oder Geburtsdatum anders)` : ''}. ${offen} Fotos sind jetzt zu holen.`);
+}
+document.addEventListener('paste', e => {
+  if (ui.view !== 'mitglieder' || !mgDarf() || e.target.closest?.('input,textarea')) return;
+  const items = [...(e.clipboardData?.items || [])], bild = items.find(i => i.kind === 'file' && i.type.startsWith('image/'));
+  if (bild) { const id = ui.mgAktiv || ui.mgId; if (!id) return toast('Zuerst bei der Person «Bild einfügen» wählen'); e.preventDefault(); mgFotoSpeichern(id, bild.getAsFile()); return; }
+  const t = e.clipboardData?.getData('text') || ''; if (t.startsWith('FCFFOTOS1')) { e.preventDefault(); mgFotosPruefen(t); }
+});
+document.addEventListener('change', e => { const inp = e.target.closest?.('input[data-mgdatei]'); if (inp?.files?.[0]) mgFotoSpeichern(inp.dataset.mgdatei, inp.files[0]); });
+
+const MG_ACTS = {
+  mgTab: id => { ui.mgTab = id; ui.mgId = null; ui.mgAktiv = null; render(); window.scrollTo(0, 0); },
+  mgOpen: id => { ui.mgId = id; ui.mgAktiv = null; render(); window.scrollTo(0, 0); },
+  mgZurueck: () => { ui.mgId = null; render(); },
+  mgCc: id => { const m = ui.mgRows?.find(x => String(x.ccId) === String(id)); if (!m) return; ui.mgAktiv = id; window.open(mgCcBild(m) || mgCcLink(m), '_blank', 'noopener'); render(); },
+  mgEinf: id => { ui.mgAktiv = ui.mgAktiv === id ? null : id; render(); if (ui.mgAktiv) toast('Jetzt ⌘V drücken (Ctrl+V)'); },
+  mgSpaeter: id => { (ui.mgSpaeter ||= []).push(String(id)); if (ui.mgAktiv === id) ui.mgAktiv = null; render(); },
+  mgFotoWeg: id => mgFotoLoeschen(id),
+  mgPerson: id => personDetail(id),
+  mgNeuLaden: () => { ui.mgUrls = {}; mgLaden(true); },
+};
+
+function mgListe(rows, basis){
+  const q = ccNorm(ui.q?.mg || ''), ft = ui.mgFTeam || '', fr = ui.mgFRolle || '', ff = ui.mgFFoto || '', fa = ui.mgFAktiv || 'aktiv';
+  const teams = [...new Set(rows.flatMap(m => m.teams || []))].sort((a, b) => a.localeCompare(b, 'de'));
+  const l = rows.filter(m => (fa === 'alle' || (fa === 'aktiv') === !!m.aktiv) && (!q || ccNorm(m.nachname + m.vorname).includes(q) || ccNorm(m.vorname + m.nachname).includes(q) || String(m.ccId).includes(ui.q.mg.trim()))
+    && (!ft || (m.teams || []).includes(ft)) && (!fr || m[fr]) && (!ff || (ff === 'mit' ? !!m.foto : ff === 'ohne' ? !m.foto : !!mgGrund(m, basis))));
+  const sel = (k, v, opts) => `<select data-mgf="${k}" aria-label="Filter">${opts.map(([w, t]) => `<option value="${esc(w)}" ${v === w ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const sicht = l.slice(0, 300); mgUrls(sicht);
+  return `<div class="toolbar" style="flex-wrap:wrap"><input type="search" placeholder="🔍 Name oder PersonID" data-q="mg" value="${esc(ui.q?.mg || '')}" style="width:220px">
+    ${sel('mgFTeam', ft, [['', 'Alle Teams'], ...teams.map(t => [t, t])])}${sel('mgFRolle', fr, [['', 'Alle Rollen'], ['spieler', 'Spieler/innen'], ['trainer', 'Trainer/innen'], ['funktionaer', 'Funktionär/innen'], ['schiri', 'Schiris']])}
+    ${sel('mgFFoto', ff, [['', 'Foto: alle'], ['mit', 'mit Foto'], ['ohne', 'ohne Foto'], ['holen', 'Foto holen']])}${sel('mgFAktiv', fa, [['aktiv', 'Aktive'], ['inaktiv', 'Nicht mehr im Export'], ['alle', 'Alle']])}
+    <span class="muted" style="margin-left:auto">${l.length} von ${rows.length}</span></div>
+  <div class="card" style="padding:0"><div class="tw"><table class="mgtab"><thead><tr><th class="ns" style="width:48px"></th><th class="ns">Name</th><th class="ns">Jahrgang</th><th class="ns">Rollen und Teams</th><th class="ns">FCF Staff</th><th class="ns">Foto</th></tr></thead><tbody>
+  ${sicht.map(m => { const g = mgGrund(m, basis), p = mgPerson(m);
+    return `<tr${m.aktiv ? '' : ' class="muted"'}><td>${mgBild(m)}</td><td><a data-act="mgOpen" data-id="${esc(m.ccId)}"><b>${esc(m.nachname)}</b> ${esc(m.vorname)}</a>${mgNeu(m, basis) ? ' <span class="tag red">neu</span>' : ''}${m.aktiv ? '' : ' <span class="tag">nicht mehr im Export</span>'}</td><td>${esc(mgJahr(m.geburtstag))}</td>
+      <td>${mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ')} <span class="muted" style="font-size:12px">${esc((m.teams || []).join(', '))}</span></td>
+      <td>${p ? `<a data-act="mgPerson" data-id="${esc(p.id)}">Person ›</a>` : '<span class="muted">–</span>'}</td>
+      <td>${m.foto ? (g ? '<span class="tag eins">neues Foto</span>' : '<span class="tag pau">vorhanden</span>') : g ? '<span class="tag red">holen</span>' : '<span class="tag">fehlt</span>'}</td></tr>`; }).join('')}
+  </tbody></table></div></div>${l.length > 300 ? `<p class="hint">Die ersten 300 von ${l.length} werden gezeigt. Suche oder Filter grenzen ein.</p>` : ''}`;
+}
+
+function mgHolen(rows, basis){
+  const sp = new Set(ui.mgSpaeter || []), alle = !!ui.mgAlleOhne, gr = m => mgGrund(m, basis) || (alle && m.aktiv && !m.foto ? 'noch kein Foto' : '');
+  const l = rows.filter(m => gr(m) && !sp.has(String(m.ccId))).sort((a, b) => a.nachname.localeCompare(b.nachname, 'de')), sicht = l.slice(0, 40);
+  mgUrls(sicht);
+  const karte = m => { const on = String(ui.mgAktiv) === String(m.ccId);
+    return `<div class="card mgholen${on ? ' on' : ''}"><div class="mgdrop">${on ? '<span>⌘V<br>Bild hier<br>einfügen</span>' : m.foto ? mgBild(m, 84) : '<span style="font-size:26px">📷</span>'}</div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:15px">${esc(m.nachname)} ${esc(m.vorname)}</div><div class="muted" style="font-size:13px;margin:2px 0 6px">Jahrgang ${esc(mgJahr(m.geburtstag))} · PersonID ${esc(m.ccId)}</div>
+        ${mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ')} <span class="tag eins">${esc(gr(m))}</span></div>
+      <div class="mgknoepfe"><button class="btn ${on ? '' : 'pri'}" data-act="mgCc" data-id="${esc(m.ccId)}">1 · In Club Corner öffnen ↗</button><button class="btn ${on ? 'pri' : ''}" data-act="mgEinf" data-id="${esc(m.ccId)}">2 · Kopiertes Bild einfügen (⌘V)</button>
+        <div style="display:flex;gap:6px"><label class="btn sm ghost" style="cursor:pointer;flex:1;text-align:center">Datei …<input type="file" accept="image/*" data-mgdatei="${esc(m.ccId)}" hidden></label><button class="btn sm ghost" style="flex:1" data-act="mgSpaeter" data-id="${esc(m.ccId)}">Später</button></div></div></div>`; };
+  return `<div class="card mghow"><b>So geht es:</b><span>1 · Person in Club Corner öffnen</span><span>2 · Rechtsklick aufs Foto, «Bild kopieren»</span><span>3 · zurück hierher und ⌘V</span><label style="margin-left:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" data-mgalle ${alle ? 'checked' : ''}> auch alle übrigen ohne Foto (für den Start)</label></div>
+    ${l.length ? sicht.map(karte).join('') + (l.length > 40 ? `<p class="hint">Die ersten 40 von ${l.length}.</p>` : '') : `<div class="card empty">Keine Fotos zu holen. Neue Mitglieder erscheinen hier nach dem nächsten Club-Corner-Import, geänderte Fotos nach «Fotos prüfen».</div>`}
+    <div class="card"><h3 style="margin:0 0 6px;font-size:15px">Geänderte Fotos in Club Corner finden</h3>
+      <p class="hint" style="margin:0 0 10px">Club Corner merkt sich bei jedem Foto, wann es hochgeladen wurde. Das Lesezeichen liest diese Zeitpunkte im Mitgliederverzeichnis und kopiert sie. Es schickt nichts weg.</p>
+      <ol class="hint" style="margin:0 0 10px;padding-left:18px"><li>Einmalig: den roten Knopf unten in die Lesezeichenleiste ziehen.</li><li>In Club Corner das <a href="${MG_CC}" target="_blank" rel="noopener">Mitgliederverzeichnis</a> öffnen (alle Mitglieder, jede Seite).</li><li>Auf das Lesezeichen «FCF: Fotos prüfen» klicken.</li><li>Hierher zurück und ⌘V drücken. Neue und geänderte Fotos erscheinen oben.</li></ol>
+      <a class="btn pri" style="text-decoration:none" href="${esc(MG_LESEZEICHEN)}" onclick="event.preventDefault();toast('In die Lesezeichenleiste ziehen, nicht klicken')" draggable="true">📌 FCF: Fotos prüfen</a></div>
+    ${sp.size ? `<p class="hint">${sp.size} auf später verschoben (bis zum Neuladen).</p>` : ''}`;
+}
+
+function mgDetail(m, basis){
+  mgUrls([m]); const p = mgPerson(m), g = mgGrund(m, basis), on = String(ui.mgAktiv) === String(m.ccId) || !ui.mgAktiv;
+  const z = (l, v) => `<span class="muted">${l}</span><span>${v}</span>`;
+  return `<div style="margin:-6px 0 12px"><a data-act="mgZurueck">‹ Alle Mitglieder</a></div>
+  <div class="mgdet"><div class="card" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 10px">${mgBild(m, 150)}</div>
+    <div class="hint">${m.foto ? `Foto vom ${esc(new Date(m.fotoAm).toLocaleDateString('de-CH'))}${m.fotoVon ? ' · ' + esc(String(m.fotoVon).split('@')[0]) : ''}` : 'Noch kein Foto'}${g ? `<br><span class="tag red">${esc(g)}</span>` : ''}</div>
+    <div class="toolbar" style="justify-content:center;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="mgCc" data-id="${esc(m.ccId)}">Club Corner ↗</button><label class="btn sm" style="cursor:pointer">Datei …<input type="file" accept="image/*" data-mgdatei="${esc(m.ccId)}" hidden></label>${m.foto ? `<button class="btn sm ghost" data-act="mgFotoWeg" data-id="${esc(m.ccId)}">Löschen</button>` : ''}</div>
+    <p class="hint" style="margin:8px 0 0">${on ? 'Bild kopieren und hier ⌘V drücken, um es zu speichern oder zu ersetzen.' : ''}</p></div>
+  <div><div class="card"><h3 style="margin:0 0 10px;font-size:15px">Stammdaten</h3><div class="mgkv">
+    ${z('PersonID', esc(m.ccId))}${z('Geburtsdatum', esc(mgGebTxt(m.geburtstag)))}${z('Rollen', mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ') || '–')}${z('Teams in Club Corner', esc((m.teams || []).join(', ') || '–'))}
+    ${z('Im Export', m.aktiv ? `ja, zuletzt ${m.zuletztImport ? esc(new Date(m.zuletztImport).toLocaleDateString('de-CH')) : '–'}` : 'nicht mehr im letzten Export')}${z('Erstmals erfasst', esc(new Date(m.erstImport).toLocaleDateString('de-CH')))}
+    ${m.spielerSeit ? z('Spieler aktiv seit', esc(new Date(m.spielerSeit).toLocaleDateString('de-CH'))) : ''}</div>
+    <p class="hint" style="margin:10px 0 0">Name und Geburtsdatum kommen aus Club Corner und werden dort geändert.</p></div>
+  <div class="card"><h3 style="margin:0 0 10px;font-size:15px">Wo die Person vorkommt</h3><div class="tw"><table><thead><tr><th class="ns">Bereich</th><th class="ns">Was</th></tr></thead><tbody>
+    <tr><td>Club Corner</td><td>${mgRollen(m).map(([t]) => t).join(', ') || '–'}</td></tr>
+    <tr><td>FCF Staff (Personen)</td><td>${p ? `<a data-act="mgPerson" data-id="${esc(p.id)}">${esc(pname(p))} ›</a>` : '<span class="muted">keine Trainer- oder Funktionärsperson</span>'}</td></tr>
+  </tbody></table></div></div></div></div>`;
+}
+
+V.mitglieder = () => {
+  const top = pageTop('Mitglieder', false, false, mgDarf() ? '<button class="btn sm" data-act="mgNeuLaden" title="Neu laden">↻</button>' : '');
+  if (!mgDarf()) return top + '<div class="card empty">Nur für Admins und die Geschäftsstelle.</div>';
+  if (!ui.mgRows) { mgLaden(); return top + '<div class="card"><p class="muted">Lade …</p></div>'; }
+  if (ui.mgFehler) return top + `<div class="card empty">${esc(ui.mgFehler)}</div>`;
+  const rows = ui.mgRows, basis = mgBasis(rows), akt = rows.filter(m => m.aktiv), holen = rows.filter(m => mgGrund(m, basis)).length;
+  const m = ui.mgId && rows.find(x => String(x.ccId) === String(ui.mgId));
+  if (m) return pageTop(`${esc(m.nachname)} ${esc(m.vorname)}`, false) + mgDetail(m, basis);
+  const kpi = (l, v, s, cls = '') => `<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
+  const imp = rows.reduce((a, x) => x.zuletztImport > a ? x.zuletztImport : a, '');
+  const mitF = akt.filter(x => x.foto).length, tab = ui.mgTab === 'holen' ? 'holen' : 'liste';
+  return top + `<div class="kpis">${kpi('Mitglieder', akt.length, imp ? 'Club Corner, Import ' + new Date(imp).toLocaleDateString('de-CH') : 'aus Club Corner')}${kpi('mit Foto', mitF, akt.length ? Math.round(mitF / akt.length * 100) + ' %' : '')}${kpi('Foto holen', holen, 'neu, neu Spieler oder neues Foto', holen ? 'red' : '')}</div>
+    <div class="tabs" style="margin-bottom:12px"><a class="${tab === 'liste' ? 'on' : ''}" data-act="mgTab" data-id="liste">Alle Mitglieder</a><a class="${tab === 'holen' ? 'on' : ''}" data-act="mgTab" data-id="holen">📷 Foto holen${holen ? ` (${holen})` : ''}</a></div>
+    ${tab === 'holen' ? mgHolen(rows, basis) : mgListe(rows, basis)}`;
+};
+document.addEventListener('change', e => { const s = e.target.closest?.('select[data-mgf]'); if (s) { ui[s.dataset.mgf] = s.value; render(); } if (e.target.matches?.('input[data-mgalle]')) { ui.mgAlleOhne = e.target.checked; render(); } });
+/* Neuanmeldung: Profilfoto direkt als Mitglieder-Foto übernehmen (Club-Corner-Nr. = PersonID) */
+async function mgFotoAusAnm(a){
+  const f = (a.dateien || []).find(x => x.typ === 'foto'), cc = String(a.ccNr || '').replace(/\s/g, '');
+  if (!f || !cc) return toast('Zuerst die Club-Corner-Nummer eintragen');
+  try {
+    if (!ui.mgRows) { await mgLaden(true); }
+    if (!ui.mgRows?.find(x => String(x.ccId) === cc)) {
+      const d = a.daten || {}, row = {ccId: cc, nachname: d.nachname || a.nachname || '', vorname: d.vorname || a.vorname || '', geburtstag: d.geburtsdatum || a.geburtsdatum || '', spieler: a.rolle === 'mitglied', trainer: a.rolle === 'trainer', funktionaer: a.rolle === 'funktionaer'};
+      await sbUpsert('mitglieder', [row], ['ccId']); ui.mgRows = null; await mgLaden(true);
+    }
+    const blob = await (await fetch(await anmDateiUrl(f.pfad))).blob();
+    await mgFotoSpeichern(cc, blob);
+  } catch(e){ toast('Foto nicht übernommen: ' + e.message); }
+}
+
 function render(){
   if (ANM !== null) return anmRender();
   saveUi(); renderNav();
@@ -9653,6 +9886,7 @@ document.addEventListener('click', e => {
     ...Object.fromEntries(Object.entries(PP_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(SO_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(KX_ACTS).map(([k, f]) => [k, () => f(id)])),
+    ...Object.fromEntries(Object.entries(MG_ACTS).map(([k, f]) => [k, () => f(id)])),
     mailTest: async () => { toast('Testmail wird verschickt …'); const j = await mailSenden('test'); toast(j.ok ? `Testmail an ${j.an || src.user} gesendet` : 'Fehler: ' + j.error); mailLaden(); },
     ...Object.fromEntries(Object.entries(GS_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(LG_ACTS).map(([k, f]) => [k, () => f(id, el)])),
