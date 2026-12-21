@@ -9936,20 +9936,22 @@ const MG_ACTS = {
   mgNeuLaden: () => { ui.mgUrls = {}; mgLaden(true); },
 };
 
+/* Ohne Team: passiert beim Saisonwechsel oder Teamumbau in Club Corner. «Jung» = unter 23, also wohl Spieler/in, die ein Team braucht */
+const mgJungAb = () => new Date().getFullYear() - 22;
 function mgListe(rows, basis){
   const q = ccNorm(ui.q?.mg || ''), ft = ui.mgFTeam || '', fr = ui.mgFRolle || '', ff = ui.mgFFoto || '', fa = ui.mgFAktiv || 'aktiv';
   const teams = [...new Set(rows.flatMap(m => m.teams || []))].sort((a, b) => a.localeCompare(b, 'de'));
   const l = rows.filter(m => (fa === 'alle' || (fa === 'aktiv') === !!m.aktiv) && (!q || ccNorm(m.nachname + m.vorname).includes(q) || ccNorm(m.vorname + m.nachname).includes(q) || String(m.ccId).includes(ui.q.mg.trim()))
-    && (!ft || (m.teams || []).includes(ft)) && (!fr || m[fr]) && (!ff || (ff === 'mit' ? !!m.foto : ff === 'ohne' ? !m.foto : !!mgGrund(m, basis))));
+    && (!ft || (ft === '_ohne' ? !(m.teams || []).length : ft === '_jung' ? !(m.teams || []).length && +mgJahr(m.geburtstag) >= mgJungAb() : (m.teams || []).includes(ft))) && (!fr || m[fr]) && (!ff || (ff === 'mit' ? !!m.foto : ff === 'ohne' ? !m.foto : !!mgGrund(m, basis))));
   const sel = (k, v, opts) => `<select data-mgf="${k}" aria-label="Filter">${opts.map(([w, t]) => `<option value="${esc(w)}" ${v === w ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const sicht = l.slice(0, 300); mgUrls(sicht);
   return `<div class="toolbar" style="flex-wrap:wrap"><input type="search" placeholder="🔍 Name oder PersonID" data-q="mg" value="${esc(ui.q?.mg || '')}" style="width:220px">
-    ${sel('mgFTeam', ft, [['', 'Alle Teams'], ...teams.map(t => [t, t])])}${sel('mgFRolle', fr, [['', 'Alle Rollen'], ['spieler', 'Spieler/innen'], ['trainer', 'Trainer/innen'], ['funktionaer', 'Funktionär/innen'], ['schiri', 'Schiris']])}
+    ${sel('mgFTeam', ft, [['', 'Alle Teams'], ['_ohne', `Ohne Team (${rows.filter(m => m.aktiv && !(m.teams || []).length).length})`], ['_jung', `Ohne Team, Jg. ${mgJungAb()} und jünger (${rows.filter(m => m.aktiv && !(m.teams || []).length && +mgJahr(m.geburtstag) >= mgJungAb()).length})`], ...teams.map(t => [t, t])])}${sel('mgFRolle', fr, [['', 'Alle Rollen'], ['spieler', 'Spieler/innen'], ['trainer', 'Trainer/innen'], ['funktionaer', 'Funktionär/innen'], ['schiri', 'Schiris']])}
     ${sel('mgFFoto', ff, [['', 'Foto: alle'], ['mit', 'mit Foto'], ['ohne', 'ohne Foto'], ['holen', 'Foto holen']])}${sel('mgFAktiv', fa, [['aktiv', 'Aktive'], ['inaktiv', 'Nicht mehr im Export'], ['alle', 'Alle']])}
     <span class="muted" style="margin-left:auto">${l.length} von ${rows.length}</span></div>
   <div class="card" style="padding:0"><div class="tw"><table class="mgtab"><thead><tr><th class="ns" style="width:48px"></th><th class="ns">Name</th><th class="ns">Jahrgang</th><th class="ns">Rollen und Teams</th><th class="ns">FCF Staff</th><th class="ns">Foto</th></tr></thead><tbody>
   ${sicht.map(m => { const g = mgGrund(m, basis), p = mgPerson(m);
-    return `<tr${m.aktiv ? '' : ' class="muted"'}><td>${mgBild(m)}</td><td><a data-act="mgOpen" data-id="${esc(m.ccId)}"><b>${esc(m.nachname)}</b> ${esc(m.vorname)}</a>${mgNeu(m, basis) ? ' <span class="tag red">neu</span>' : ''}${m.aktiv ? '' : ' <span class="tag">nicht mehr im Export</span>'}</td><td>${esc(mgJahr(m.geburtstag))}</td>
+    return `<tr${m.aktiv ? '' : ' class="muted"'}><td>${mgBild(m)}</td><td><a data-act="mgOpen" data-id="${esc(m.ccId)}"><b>${esc(m.nachname)}</b> ${esc(m.vorname)}</a>${mgNeu(m, basis) ? ' <span class="tag red">neu</span>' : ''}${m.aktiv ? '' : ' <span class="tag">nicht mehr im Export</span>'}${m.aktiv && !(m.teams || []).length ? ' <span class="tag eins">ohne Team</span>' : ''}</td><td>${esc(mgJahr(m.geburtstag))}</td>
       <td>${mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ')} <span class="muted" style="font-size:12px">${esc((m.teams || []).join(', '))}</span></td>
       <td>${p ? `<a data-act="mgPerson" data-id="${esc(p.id)}">Person ›</a>` : '<span class="muted">–</span>'}</td>
       <td>${m.foto ? (g ? '<span class="tag eins">neues Foto</span>' : '<span class="tag pau">vorhanden</span>') : g ? '<span class="tag red">holen</span>' : '<span class="tag">fehlt</span>'}</td></tr>`; }).join('')}
