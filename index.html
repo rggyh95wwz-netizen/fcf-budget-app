@@ -611,7 +611,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 93';
+const APP_VERSION = 'PR 94';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -8313,62 +8313,19 @@ function smAbgleich(){
   });
   return {paare, nurSm, nurCc, unsicher, teamDiff, datenDiff, smT, ccTeams: [...new Set(s.cc.flatMap(c => [...c.teams]))].sort((a, b) => a.localeCompare(b, 'de'))};
 }
+/* Importe › Sportmember: nur Stand und «neu laden». Zuordnung unter Team-Zuordnung, Personen/Notizen unter Sportmember-Teams,
+   Abweichungen im Mitglieder-Abgleich, auf der Team-Seite und in Mitglieder. Nach jedem ZIP-Import lädt die App Sportmember selbst. */
 function smCard(){
-  ccMvAuto();
-  const s = ui.sm || {}, d = s.data;
-  const head = `<h2>Sportmember Abgleich <small>Mitglieder und Teams mit Club Corner vergleichen</small></h2>
-    <p class="hint">Liest alle Teams, Mitglieder und Team-Notizen aus Sportmember (nur lesen) und vergleicht sie mit dem Club-Corner-Mitgliederverzeichnis. Club Corner ist Master für Personendaten. Es wird nichts gespeichert ausser der Team-Zuordnung. Korrekturen machst du von Hand in Sportmember oder Club Corner.</p>
-    <div class="toolbar" style="flex-wrap:wrap"><button class="btn pri" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : d && !d.demo ? 'Sportmember neu laden' : 'Sportmember laden'}</button>
-      <button class="btn" data-act="smDemo" ${s.laden ? 'disabled' : ''} title="Öffentliches Demo-Konto von Holdsport, um die Verbindung zu testen">Mit Demo-Konto testen</button>
-      <label class="btn" style="cursor:pointer">Club Corner Mitgliederverzeichnis wählen<input type="file" id="smCc" accept=".csv,text/csv" hidden></label>
-      ${d || s.cc ? '<button class="btn" data-act="smReset">Zurücksetzen</button>' : ''}</div>`;
-  let out = head;
-  out += smFehlerHTML(s);
-  const st = [];
-  if (d) { const z = d.zusammenfassung; st.push(`<b>Sportmember${d.demo ? ' (Demo-Konto)' : ''}:</b> ${z.teams} Teams, ${z.personen} Personen, ${z.mitgliedschaften} Teammitgliedschaften · Kontaktdaten sichtbar bei ${z.mitKontakt} · Mitgliedsnummer bei ${z.mitMitgliedNr} · Klubfelder bei ${z.mitKlubfeldern}${d.fehler?.length ? ` · <span class="tag red">${d.fehler.length} Teams nicht lesbar</span>` : ''}`); }
-  if (s.cc) st.push(`<b>Club Corner:</b> ${s.cc.length} Personen aus ${ccMvStand(s)}${s.ccImport ? ' (ohne Kontaktdaten, für «Daten verschieden» die Datei wählen)' : ''}`);
-  if (st.length) out += `<p style="margin-top:10px">${st.join('<br>')}</p>`;
-  if (!d) return out;
-  const a = smAbgleich();
-  const tabs = [['teams', `Teams (${d.teams.length})`]];
-  if (a) tabs.push(['nurCc', `Nur in Club Corner (${a.nurCc.length})`], ['nurSm', `Nur in Sportmember (${a.nurSm.length})`], ['team', `Team verschieden (${a.teamDiff.length})`], ['daten', `Daten verschieden (${a.datenDiff.length})`], ['unsicher', `Unsicher (${a.unsicher.length})`], ['ok', `Gefunden (${a.paare.length})`]);
-  else tabs.push(['personen', `Personen (${d.personen.length})`]);
-  if (d.notizen) tabs.push(['notizen', `Notizen (${d.notizen.length})`]);
-  const tab = tabs.some(t => t[0] === s.tab) ? s.tab : 'teams';
-  out += `<div class="seg etabs" style="margin:10px 0;flex-wrap:wrap">${tabs.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="smTab" data-id="${k}">${l}</button>`).join('')}</div>`;
-  const tbl = (kopf, zeilen, leer = 'Keine') => `<div class="tw" style="max-height:480px"><table><thead><tr>${kopf.map(k => `<th class="ns">${k}</th>`).join('')}</tr></thead><tbody>${zeilen.join('') || `<tr><td colspan="${kopf.length}" class="empty">${leer}</td></tr>`}</tbody></table></div>`;
-  const smP = p => `<b>${esc(p.nachname)}</b> ${esc(p.vorname)}${p.geburtstag ? `<br><span class="muted">${esc(smDatTxt(p.geburtstag))}</span>` : ''}`;
-  const smTeams = ms => ms.map(m => `${esc(m.team)}${m.rolle !== 'spieler' ? ` <span class="muted">(${esc(SM_ROLLE[m.rolle] || m.rolle)})</span>` : ''}`).join(', ');
-  const ccP = c => `<b>${esc(c.nachname)}</b> ${esc(c.vorname)}<br><span class="muted">${esc(smDatTxt(c.geburtstag))} · CC ${esc(c.ccId)}</span>`;
-  if (tab === 'teams') {
-    const auto = t => tmRaten('sm', String(t.smTeamId)), cur = t => tmWert('sm', String(t.smTeamId)) || '';
-    out += '<p class="hint">Ordne jedem Sportmember-Team sein Team in der App zu (dieselbe Zuordnung wie unter Importe › Team-Zuordnung). Ohne Zuordnung wird das Team beim Team-Vergleich nicht berücksichtigt. Teams ohne App-Team (z. B. Gruppen, Pool, Eltern) stellst du auf «nicht nötig»: Ihre Mitglieder zählen dann im Abgleich nicht.</p>';
-    out += tbl(['Sportmember-Team', 'Mitglieder', 'Rolle des Logins', 'Team in der App'], d.teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="n">${t.anzahl}</td><td class="muted">${esc(SM_ROLLE[t.meineRolle] || '')}</td><td><select data-smteam="${t.smTeamId}"><option value="">– offen –</option><option value="${TM_AUS}" ${cur(t) === TM_AUS ? 'selected' : ''}>✕ nicht nötig</option>${D.teams.filter(x => x.aktiv !== false).map(x => `<option value="${esc(x.id)}" ${cur(t) === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${!cur(t) && auto(t) ? ` <button class="btn sm" data-act="smTeamAuto" data-id="${t.smTeamId}|${esc(auto(t))}">${esc(idx.t[auto(t)]?.name || auto(t))} übernehmen</button>` : ''}</td></tr>`));
-  } else if (tab === 'personen') {
-    const mem = new Map(); d.mitgliedschaften.forEach(m => mem.set(m.smId, [...(mem.get(m.smId) || []), m]));
-    out += tbl(['Person', 'Teams', 'E-Mail', 'Handy'], d.personen.map(p => `<tr><td>${smP(p)}</td><td style="white-space:normal">${smTeams(mem.get(p.smId) || [])}</td><td>${esc(p.email)}</td><td>${esc(p.handy)}</td></tr>`));
-  } else if (tab === 'nurCc') {
-    out += '<p class="hint">Mitglied in Club Corner, aber in keinem Sportmember-Team. In Sportmember einladen oder in Club Corner abmelden.</p>' + tbl(['Club Corner', 'Teams in CC', 'E-Mail'], a.nurCc.map(c => `<tr><td>${ccP(c)}</td><td>${esc([...c.teams].join(', '))}</td><td>${esc(c.email)}</td></tr>`), 'Alle gefunden');
-  } else if (tab === 'nurSm') {
-    out += '<p class="hint">In einem Sportmember-Team, aber nicht in Club Corner gefunden. In Club Corner erfassen (Neuanmeldung?) oder aus dem Team entfernen.</p>' + tbl(['Sportmember', 'Teams', 'E-Mail'], a.nurSm.map(x => `<tr><td>${smP(x.p)}</td><td style="white-space:normal">${smTeams(x.ms)}</td><td>${esc(x.p.email)}</td></tr>`), 'Alle gefunden');
-  } else if (tab === 'team') {
-    out += '<p class="hint">Gleiche Person, aber die Teams passen nicht. Nur zugeordnete Teams werden verglichen.</p>' + tbl(['Person', 'Teams in CC', 'Teams in Sportmember', 'Fehlt in Sportmember', 'Fehlt in CC'], a.teamDiff.map(x => `<tr><td>${smP(x.p)}</td><td>${esc([...x.c.teams].join(', '))}</td><td style="white-space:normal">${smTeams(x.ms)}</td><td>${x.fehltSm.map(t => `<span class="tag red">${esc(t)}</span>`).join(' ')}</td><td>${x.fehltCc.map(t => `<span class="tag red">${esc(t)}</span>`).join(' ')}</td></tr>`), 'Alle Teams stimmen');
-  } else if (tab === 'daten') {
-    out += '<p class="hint">Club Corner ist Master: Sportmember nachführen (oder Club Corner, falls dort veraltet).</p>' + tbl(['Person', 'Feld', 'Club Corner', 'Sportmember'], a.datenDiff.flatMap(x => x.df.map((f, i) => `<tr>${i ? '<td></td>' : `<td rowspan="1">${smP(x.p)}</td>`}<td>${esc(f[0])}</td><td>${esc(f[1])}</td><td>${esc(f[2])}</td></tr>`)), 'Keine Abweichungen');
-  } else if (tab === 'unsicher') {
-    out += '<p class="hint">Nur die E-Mail passt, Name oder Geburtstag nicht. Oft Eltern-Adresse bei Geschwistern. Bitte prüfen.</p>' + tbl(['Sportmember', 'Club Corner (gleiche E-Mail)', 'E-Mail'], a.unsicher.map(x => `<tr><td>${smP(x.p)}</td><td>${ccP(x.c)}</td><td>${esc(x.p.email)}</td></tr>`));
-  } else if (tab === 'notizen') {
-    const zt = z => new Date(z).toLocaleDateString('de-CH'), gr = new Map();
-    [...d.notizen].sort((x, y) => String(y.zeit).localeCompare(String(x.zeit))).forEach(n => gr.set(n.team, [...(gr.get(n.team) || []), n]));
-    out += `<p class="hint">Die angehefteten Infos der Teams aus Sportmember, neueste zuerst. Nur lesen.${d.ohneNotizen ? ` ${d.ohneNotizen} Teams ohne Zugriff: Notizen sieht nur, wer im Team ist.` : ''}</p>`
-      + ([...gr].map(([team, l]) => `<details class="smnotiz" ${gr.size <= 3 ? 'open' : ''} style="margin-bottom:8px"><summary style="cursor:pointer"><b>${esc(team)}</b> <span class="muted">(${l.length})</span></summary>
-        ${l.map(n => `<div style="border-top:1px solid var(--line);padding:8px 0 6px 14px"><b>${esc(n.titel || 'ohne Titel')}</b> <span class="muted">· ${esc(zt(n.zeit))} · ${esc(n.von)}</span>
-          ${n.text ? `<div style="white-space:pre-line;margin-top:3px">${esc(n.text)}</div>` : ''}${/^https:\/\/api\.holdsport\.dk\//.test(n.anhang) ? `<div style="margin-top:3px"><a href="${esc(n.anhang)}" target="_blank" rel="noopener noreferrer">📎 ${esc(n.anhangName || 'Anhang')}</a></div>` : ''}</div>`).join('')}</details>`).join('') || '<p class="empty">Keine Notizen</p>');
-  } else if (tab === 'ok') {
-    out += tbl(['Person', 'Club Corner', 'Gefunden über', 'Teams in Sportmember'], a.paare.map(x => `<tr><td>${smP(x.p)}</td><td class="muted">CC ${esc(x.c.ccId)}</td><td>${x.wie === 'nur Name' ? '<span class="tag eins">nur Name</span>' : esc(x.wie)}</td><td style="white-space:normal">${smTeams(x.ms)}</td></tr>`));
-  }
-  if (a && !['teams', 'notizen'].includes(tab)) out += `<div class="toolbar" style="margin-top:10px"><span class="sp"></span><button class="btn" data-act="smCsv">Liste als CSV</button></div>`;
-  return out;
+  const s = ui.sm || {}, d = s.data && !s.data.demo ? s.data : null, z = d?.zusammenfassung, stand = D.einstellungen.smStand;
+  const offen = d ? d.teams.filter(t => { const v = tmWert('sm', String(t.smTeamId)); return !v || !(v === TM_AUS || idx.t[v]); }).length : 0;
+  return `<h2>Sportmember <small>Teams und Mitglieder, nur lesen</small></h2>
+    <p class="hint">Die App lädt Sportmember nach jedem ZIP-Import (Alles aus Club Corner holen) automatisch und hält fest, wer in welchem Team steht. Das zeigt die Team-Seite, Mitglieder und der Mitglieder-Abgleich in Grün und Rot. Gespeichert werden nur die Team-Kürzel, keine Kontaktdaten.</p>
+    <div class="toolbar" style="flex-wrap:wrap"><button class="btn" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : 'Sportmember jetzt neu laden'}</button>
+      <span class="muted">${d ? `Geladen: ${z.teams} Teams, ${z.personen} Personen` : 'In dieser Sitzung noch nicht geladen'}${stand ? ` · zuletzt abgeglichen ${esc(new Date(stand).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}` : ''}</span></div>
+    ${smFehlerHTML(s)}
+    ${d?.fehler?.length ? `<p class="hint"><span class="tag red">${d.fehler.length} Teams nicht lesbar</span></p>` : ''}
+    ${offen ? `<div class="notice warn" style="margin-top:10px">${offen} Sportmember-Teams sind noch keinem App-Team zugeordnet. <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
+    <p class="hint" style="margin-top:10px">Personen und Notizen pro Team: <a data-act="nav" data-v="sportmember">Sportmember-Teams</a> · Wer wo fehlt: <a data-act="nav" data-v="mitgliederabgleich">Mitglieder-Abgleich</a></p>`;
 }
 function smCsv(){
   const a = smAbgleich(); if (!a) return;
