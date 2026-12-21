@@ -609,7 +609,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 88';
+const APP_VERSION = 'PR 89';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1642,7 +1642,7 @@ ICONS.sponsorenstart = 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20';
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
   ['Start', [['dashboard', '◧', 'Start'], ['statistik', '▤', 'Auswertungen']]],
-  ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Personen'], ['mitglieder', '📷', 'Mitglieder']]],
+  ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Staff'], ['mitglieder', '📷', 'Mitglieder']]],
   ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
   ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung']]],
@@ -3703,7 +3703,7 @@ V.kontakte = () => {
   return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap">
       <div class="seg etabs">${KX_ANSICHTEN.map(([id, n]) => `<button class="${id === a ? 'on' : ''}" data-act="kxAnsicht" data-id="${id}">${n} (${kx.l.filter(k => k.ansicht === id && k.sichtbar).length})</button>`).join('')}</div>
       <span class="sp"></span><button class="btn" data-act="kxNeuLaden">↻ Neu laden</button>${darf ? '<button class="btn" data-act="kxCode">⧉ Code für Webseite</button>' : ''}</div>
-    <p class="hint" style="margin-top:0">Die Liste kommt aus den Zuordnungen der laufenden Saison (Personen › zuordnen). Wer dort neu eingetragen wird, erscheint automatisch. Änderungen hier sind sofort auf der Webseite sichtbar.
+    <p class="hint" style="margin-top:0">Die Liste kommt aus den Zuordnungen der laufenden Saison (Staff › zuordnen). Wer dort neu eingetragen wird, erscheint automatisch. Änderungen hier sind sofort auf der Webseite sichtbar.
       Private Telefonnummern und E-Mails erscheinen nur mit Einwilligung der Person, sonst die Funktionsadresse (z. B. spielbetrieb@fcf.ch) oder nichts.</p>
     ${teams.map(t => { const tl = l.filter(k => k.teamId === t); return `<div class="card" style="margin-bottom:12px;padding:0"><div style="padding:10px 14px;font-weight:700">${esc(tl[0].team_name)} <span class="hint">${tl.filter(k => k.sichtbar).length} von ${tl.length} sichtbar</span></div>
       <div class="tw"><table><thead><tr><th>Webseite</th><th>Name</th><th>Titel</th><th>Telefon</th><th>E-Mail</th><th></th></tr></thead><tbody>${tl.map(zeile).join('')}</tbody></table></div></div>`; }).join('') || '<div class="card empty">Keine Zuordnungen in dieser Saison.</div>'}`;
@@ -4490,7 +4490,7 @@ const HILFE = [
     'Gespeichert ist sofort auch auf der Webseite sichtbar (Holdsport lädt die Karten live). Öffentlich sind nur Karten mit «Auf der Webseite zeigen».',
     'Nur Admin und Geschäftsstelle: «⧉ Code für Webseite» zeigt den Code für einen Einbettungs-Block auf der Webseite, nur nötig, wenn ein weiteres Team auf die Webseite kommt.',
     'Nur Admin und Geschäftsstelle: «📁 Ordner wählen» übernimmt Karten aus einem Ordner (pro Team ein Ordner Frauen/Herren, darin pro Person ein Ordner mit spieler.md, foto und logo). Karten mit gleichem Namen werden aktualisiert.',
-    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist (unter Personen zuordnen). Der Vorstand sieht die Seite nur.']],
+    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist (unter Staff zuordnen). Der Vorstand sieht die Seite nur.']],
   ['sponsoren', '🏢', 'Sponsoren', 'sponsoren', 'Sponsoren, Verträge, Rechnungsliste für Bexio und Sponsoring-Pakete', [
     'Unter «Sponsoren» erfasst du jeden Sponsor mit Kontaktperson, Adresse, E-Mail, Telefon, Webseite, Logo und der Kontakt-Nr. in Bexio. Inaktive Sponsoren erscheinen nie auf der Webseite.',
     'Verträge: Leistung (z. B. Gold-Sponsor, Matchball), Betrag, Rhythmus (pro Saison, Kalenderjahr, Halbjahr oder einmalig), Beginn und Ende sowie ein oder mehrere Teams. Ohne Team ist es ein Vereinssponsor.',
@@ -4537,7 +4537,7 @@ const HILFE = [
     'Logo und Webseite pflegst du beim Sponsor selbst (Tab «Sponsoren», Sponsor antippen). Ohne Logo erscheint der Name.',
     '«⧉ Code» (Admin, Geschäftsstelle) gibt den Einbettungscode für Holdsport. Er steht schon oben auf der Startseite und muss nur neu eingefügt werden, wenn der Block gelöscht wurde.']],
   ['kontakte', '☎', 'Kontakte Webseite', 'kontakte', 'Vorstand, Funktionäre, Schiedsrichter und Trainer auf der Webseite', [
-    'Die Webseite zeigt Vorstand, Funktionäre, Schiedsrichter und die Trainer pro Team direkt aus FCF Staff. Grundlage sind die Zuordnungen der laufenden Saison: Wer unter Personen einem Team zugeordnet ist, erscheint automatisch, wer nicht mehr zugeordnet ist, verschwindet.',
+    'Die Webseite zeigt Vorstand, Funktionäre, Schiedsrichter und die Trainer pro Team direkt aus FCF Staff. Grundlage sind die Zuordnungen der laufenden Saison: Wer unter Staff einem Team zugeordnet ist, erscheint automatisch, wer nicht mehr zugeordnet ist, verschwindet.',
     'Oben Vorstand, Funktionäre, Schiedsrichter oder Trainer wählen. «👁 sichtbar» bzw. «— verborgen» schaltet eine Person auf der Webseite ein oder aus. Mini-Schiris, Wäschedienst und Event-Helfer sind von Anfang an verborgen.',
     '«✎» öffnet die Einstellungen: Titel (leer = automatisch aus der Funktion), Reihenfolge, Funktionstelefon und Funktions-E-Mail (z. B. spielbetrieb@fcf.ch). Eine Funktionsadresse erscheint immer und hat Vorrang vor privaten Angaben.',
     'Einwilligung: Private Telefonnummer oder E-Mail erscheinen nur, wenn das Häkchen gesetzt ist. Nur setzen, wenn die Person zugestimmt hat. Die Einwilligung gilt für alle Funktionen der Person.',
@@ -4659,9 +4659,9 @@ const HILFE = [
     'Standardmässig kommen nur Positionen mit Status «ausbezahlt» hinein, mit ihrem Auszahlungsdatum. Pro Beleg entstehen drei Buchungen: Lohnanteil (Lohn an Bank), Spesenanteil (Spesen an Bank) und AHV-Abzug (Bank an AHV). Teamspesen: Teamspesen an Bank.',
     '«CSV erstellen» lädt die Datei herunter (Spalten Datum, Beleg, Soll, Haben, Betrag, Text, Team). Bexio hat keinen eingebauten Import für Buchungen: Importiert wird über eine Import-App aus dem Bexio-Marketplace, dort die Spalten einmal zuordnen.']],
   ['person', '☺', 'Person-Seite', 'person', 'Alles zu einer Person', [
-    'Ein Klick auf einen Namen (Suche oben, Personen, Budget, Entschädigung, Belege) öffnet die Person-Seite. Oben stehen Budget der Saison, Entschädigung im gewählten Halbjahr, Stand der Funktionsvereinbarung und ob im Profil etwas fehlt.',
+    'Ein Klick auf einen Namen (Suche oben, Staff, Budget, Entschädigung, Belege) öffnet die Person-Seite. Oben stehen Budget der Saison, Entschädigung im gewählten Halbjahr, Stand der Funktionsvereinbarung und ob im Profil etwas fehlt.',
     'Reiter: Übersicht (Funktionen der Saison und Stand der Entschädigung), Funktionen (alle Saisons, mit «bearbeiten»), Entschädigung (Schritte bis zur Auszahlung, «In der Entschädigung öffnen»), Belege (alle Halbjahre mit Beleg-PDF) und Daten (Kontakt, J+S, «Bearbeiten»). IBAN und AHV sehen nur Admin und Geschäftsstelle.']],
-  ['personen', '☺', 'Personen', 'personen', 'Stammdaten der Personen', [
+  ['personen', '☺', 'Staff', 'personen', 'Trainer und Funktionäre (früher «Personen»)', [
     'Suchen, neue Person erfassen und bearbeiten. J+S-Diplom und «gültig bis» bestimmen den J+S-Zuschlag.',
     'Unten im Dialog «Person bearbeiten» stehen die Rollen pro Saison: Team, Funktion und Budget, neueste Saison zuoberst. «Ändern» öffnet die Zuordnung, «＋ Rolle hinzufügen» legt eine neue in der gewählten Saison an. Die Person wird dabei zuerst gespeichert, danach kommst du in ihren Dialog zurück.',
     'img:hilfe/personen_1_rollen.png|Rollen pro Saison im Dialog «Person bearbeiten» (Beispiel)',
@@ -4738,7 +4738,7 @@ const HILFE = [
     'Wer einen Bereich verantwortet, sieht beim ersten Anmelden automatisch die eigenen Teams. Die Wahl bleibt gespeichert, bis du sie änderst.',
     'Wer für welches Team verantwortlich ist, legt der Admin unter Einstellungen › Listen & Saisons › «Bereiche und Verantwortung» fest.']],
   ['menue', '☰', 'Menü, Suche und Handy', '', 'Schneller ans Ziel', [
-    'Das Menü folgt der Saison: Start, Teams und Personen, Saison planen, Abrechnen, Sport, Material, Verein und System. Zusammengehörige Seiten stehen oben als Reiter (z. B. Budget-Matrix und Budget-Protokoll). «Melden» oben im Menü öffnet Defekt melden und Training abmelden.',
+    'Das Menü folgt der Saison: Start, Teams und Personen (Teams, Staff, Mitglieder), Saison planen, Abrechnen, Sport, Material, Verein und System. Zusammengehörige Seiten stehen oben als Reiter (z. B. Budget-Matrix und Budget-Protokoll). «Melden» oben im Menü öffnet Defekt melden und Training abmelden.',
     'Am Computer klappst du das Menü mit « neben dem Logo ein. Mit » geht es wieder auf.',
     'Suche oben im Menü (am Handy 🔍): Person oder Team eintippen und wählen.',
     'Auf dem Handy ist das Menü unten, «Mehr» zeigt alles andere inkl. Hell/Dunkel und Abmelden.',
@@ -4910,7 +4910,7 @@ const HILFE_ZWECK = {
 "zahlungen": "Statt jede Auszahlung einzeln im E-Banking zu erfassen, lädst du eine Datei mit allen Zahlungen hoch. Und die Buchhaltung bekommt die passenden Buchungen für Bexio, ohne Abtippen.",
 "auszahlung": "Macht aus den erfassten Einsätzen die Auszahlung pro Halbjahr, inklusive AHV-Abzug. Jede Person bekommt einen korrekten Beleg, die Buchhaltung eine Liste.",
 "person": "Damit du bei Fragen zu einer Person nicht in mehreren Listen suchen musst: Funktionen, Geld, Vereinbarung und Daten an einem Ort.",
-"personen": "Das Verzeichnis aller Trainer und Funktionäre mit Kontakt- und Auszahlungsdaten. Diese Angaben braucht es für Belege, Mails und Auszahlungen.",
+"personen": "Staff: das Verzeichnis aller Trainer und Funktionäre mit Kontakt- und Auszahlungsdaten. Diese Angaben braucht es für Belege, Mails und Auszahlungen.",
 "teams": "Die Liste aller Teams des Vereins. Teams sind die Grundlage für Budgets, Zuordnungen und Spesen.",
 "funktionen": "Beschreibt die Aufgaben im Verein, zum Beispiel Trainer, Koordinator oder Schiri, und wie jede entschädigt wird. Daraus rechnet die App die Beträge.",
 "bewertung": "Damit die Selektion auf mehr als einem Eindruck beruht: Jedes Halbjahr bewerten die Trainer alle Spielerinnen und Spieler G bis D nach den gleichen Kriterien. Die Sportleitung vergleicht über Teams und Jahrgänge und sieht Entwicklung und Alterseffekt.",
@@ -6826,7 +6826,7 @@ V.personen = () => {
   const ohne = !!ui.q.peOhne, nurIban = !!ui.q.peIban && (src?.kind !== 'sb' || istAdmin());
   const rows = D.personen.filter(p => !(src?.kind === 'sb' && istTrainer()) || p.id === src.personId).filter(p => !nurIban || (!p.iban && s.zuordnungen.some(z => z.personId === p.id))).filter(p => scPersonOk(s, p.id)).filter(p => match('pe', p.vorname, p.nachname, p.ort, p.email, p.notiz, p.ccRollen)).map(p => ({p, zs: s.zuordnungen.filter(z => z.personId === p.id)})).filter(r => !ohne || (!r.zs.length && r.p.aktiv !== false));
   const nOhne = D.personen.filter(p => p.aktiv !== false && !s.zuordnungen.some(z => z.personId === p.id)).length;
-  return pageTop('Personen', true, false) +
+  return pageTop('Staff', true, false) +
     `<div class="card"><h2>Personen <small>${D.personen.length} erfasst, Funktionen/Budget für ${esc(s.name)}</small></h2>
     <div class="toolbar">${searchBox('pe')}<label class="hint"><input type="checkbox" data-qcheck="peOhne" ${ohne ? 'checked' : ''}> nur ohne Zuteilung in ${esc(s.name)} (${nOhne})</label>${src?.kind !== 'sb' || istAdmin() ? `<label class="hint"><input type="checkbox" data-qcheck="peIban" ${nurIban ? 'checked' : ''}> nur ohne IBAN</label>` : ''}<span class="sp"></span><button class="btn" data-act="csvPersonen">CSV</button><button class="btn pri" data-act="personEdit">+ Person</button></div>
     ${table('pe', [
@@ -7651,7 +7651,7 @@ function personDetail(id){
 }
 V.person = () => {
   const id = ui.psId, p = idx.p[id], s = S(), hj = ui.hj || 'H1';
-  if (!p) return pageTop('Person', false) + `<div class="card empty">Keine Person gewählt. <a data-act="nav" data-v="personen" style="cursor:pointer">Zu den Personen</a></div>`;
+  if (!p) return pageTop('Person', false) + `<div class="card empty">Keine Person gewählt. <a data-act="nav" data-v="personen" style="cursor:pointer">Zum Staff</a></div>`;
   const tab = ui.psTab || 'ueber', privat = src?.kind !== 'sb' || istAdmin();
   const zs = s.zuordnungen.filter(z => z.personId === id), bud = zs.reduce((a, z) => a + budget(z), 0);
   const a = abrechnung(s, id, hj), vb = vbBereit() ? vbAktuell(s.id, id) : null;
@@ -7677,7 +7677,7 @@ V.person = () => {
     ${readOnly() ? '' : `<div style="margin-top:10px"><button class="btn pri" data-act="personEdit" data-id="${id}">Bearbeiten</button></div>`}</div>`;
   const ueberTab = `<div><div class="card"><h2>Funktionen <small>${esc(s.name)}</small></h2>${zs.length ? `<table class="kv">${zs.map(z => zeile(esc(tname(z.teamId)), `${esc(z.rolle || fname(z.funktionId))} <span class="muted">· CHF ${chf0(budget(z))}</span>`)).join('')}</table>` : '<p class="muted">Keine Funktion in dieser Saison.</p>'}</div>${entTab}</div>`;
   const inhalt = {ueber: ueberTab, fkt: fktTab, ent: entTab, belege: belTab, daten: datTab}[tab] || ueberTab;
-  return pageTop(esc(pname(p)), true, true) + `<p style="margin:-6px 0 12px"><a data-act="nav" data-v="personen" style="cursor:pointer">‹ Alle Personen</a>${p.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}</p>` + kpis + tabs + inhalt;
+  return pageTop(esc(pname(p)), true, true) + `<p style="margin:-6px 0 12px"><a data-act="nav" data-v="personen" style="cursor:pointer">‹ Staff</a>${p.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}</p>` + kpis + tabs + inhalt;
 };
 function personDialog(id){
   const p = idx.p[id];
@@ -10001,7 +10001,7 @@ function mgDetail(m, basis){
     <p class="hint" style="margin:10px 0 0">Name und Geburtsdatum kommen aus Club Corner und werden dort geändert.</p></div>
   <div class="card"><h3 style="margin:0 0 10px;font-size:15px">Wo die Person vorkommt</h3><div class="tw"><table><thead><tr><th class="ns">Bereich</th><th class="ns">Was</th></tr></thead><tbody>
     <tr><td>Club Corner</td><td>${mgRollen(m).map(([t]) => t).join(', ') || '–'}</td></tr>
-    <tr><td>FCF Staff (Personen)</td><td>${p ? `<a data-act="mgPerson" data-id="${esc(p.id)}">${esc(pname(p))} ›</a>` : '<span class="muted">keine Trainer- oder Funktionärsperson</span>'}</td></tr>
+    <tr><td>FCF Staff › Staff</td><td>${p ? `<a data-act="mgPerson" data-id="${esc(p.id)}">${esc(pname(p))} ›</a>` : '<span class="muted">keine Trainer- oder Funktionärsperson</span>'}</td></tr>
   </tbody></table></div></div></div></div>`;
 }
 
