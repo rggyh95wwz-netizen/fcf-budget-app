@@ -8086,11 +8086,11 @@ function bwImport(){
     const x = ui.bwImp, el = $('#bwImp'); if (!x) return;
     const teams = [...new Set(x.sp.map(p => p.ccTeam))].sort((a, b) => a.localeCompare(b, 'de'));
     const opts = v => [['', 'nicht übernehmen']].concat(bwTeams().map(t => [t.id, t.name])).map(([k, l]) => `<option value="${esc(k)}" ${v === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
-    const n = x.sp.filter(p => x.map[p.ccTeam]).length, weg = bwImpWeg(x);
+    const n = new Set(x.sp.filter(p => x.map[p.ccTeam]).map(p => p.id)).size, weg = bwImpWeg(x);
     el.innerHTML = `<p><b>${new Set(x.sp.map(p => p.id)).size}</b> aktive Spielerinnen und Spieler gelesen. Ordne die Teams aus Club Corner den Teams der App zu (nur G bis D wird übernommen):</p>
       <div class="tw" style="max-height:320px"><table><thead><tr><th class="ns">Team in Club Corner</th><th class="ns n">Anzahl</th><th class="ns">Team in der App</th></tr></thead><tbody>
       ${teams.map(t => `<tr><td>${esc(t || '(ohne Team)')}</td><td class="n">${x.sp.filter(p => p.ccTeam === t).length}</td><td><select data-bwmap="${esc(t)}">${opts(x.map[t] || '')}</select></td></tr>`).join('')}</tbody></table></div>
-      <p class="hint">Es werden <b>${n}</b> übernommen.${weg.length ? ` <b>${weg.length}</b> stehen bei diesen Teams nicht mehr in Club Corner und werden inaktiv: ${weg.slice(0, 12).map(p => esc(bwName(p))).join(', ')}${weg.length > 12 ? ' …' : ''}.` : ''} Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht.</p>`;
+      <p class="hint">Es werden <b>${n}</b> übernommen.${weg.length ? ` <b>${weg.length}</b> stehen bei diesen Teams nicht mehr in Club Corner und werden inaktiv: ${weg.slice(0, 12).map(p => esc(bwName(p))).join(', ')}${weg.length > 12 ? ' …' : ''}.` : ''} Teams, die in Club Corner fehlen, bleiben unverändert. Bewertungen werden nie gelöscht.</p>`;
     el.querySelectorAll('[data-bwmap]').forEach(s => { s.onchange = () => { x.map[s.dataset.bwmap] = s.value; zeig(); }; });
     $('#bwImpOk').disabled = !n;
   };
