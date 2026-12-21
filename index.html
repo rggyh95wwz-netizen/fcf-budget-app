@@ -609,7 +609,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 89';
+const APP_VERSION = 'PR 90';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4444,8 +4444,8 @@ const HILFE = [
   ['bewertung', '⭐', 'Spielerbewertung', 'bewertung', 'Spielerinnen und Spieler G bis D pro Halbjahr bewerten (Selektion)', [
     'Trainer bewerten jedes Halbjahr alle Spielerinnen und Spieler ihres Teams, pro Kriterium eine Zahl von 1 bis 5 antippen. Jede Trainerin und jeder Trainer bewertet einzeln, die Note einer Person ist der Schnitt aller Wertungen. Die Kriterien und Gewichte sind die des Vereins: G bis E mit 7 Kriterien (inkl. Eltern und Vereinswerte), D mit 5 Kriterien.',
     'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Trainer von Teams ohne Bewertung, Funktionäre, Vorstand, Shop, Spieler und Eltern sehen die Spielerbewertung gar nicht, auch nicht im Menü.',
-    'Spieler kommen aus Club Corner: «⇪ Spieler aus Club Corner» und das Mitgliederverzeichnis (CSV) wählen. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
-    'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
+    'Spieler kommen aus der Mitgliederliste (letzter Club-Corner-Import): «⇪ Spieler aus Club Corner» öffnen, die App liest die Spieler mit ihren Teams direkt. Eine CSV-Datei ist nur noch als Notlösung möglich. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
+    'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in Club Corner fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
     'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind. Die Streifen im Hintergrund sind die Jahrgänge mit Anzahl.',
     'Im Bewertungsfenster: oben das Netz (rot die Person, blau der Team-Schnitt, gestrichelt das letzte Halbjahr), pro Kriterium der Team-Schnitt als blauer Punkt mit ▲▼, die gewichtete Gesamtnote, das Alter im Team (Streifen pro Jahrgang, der eigene Jahrgang rot hinterlegt, Platz von alt nach jung) und die Entwicklung über die Halbjahre.',
     'Auf eine Person tippen öffnet das Profil: Netz gegen Team und Jahrgang, die letzten Halbjahre, jede einzelne Trainer-Wertung mit Datum, alle Kommentare und die Entwicklung. «Selbst bewerten» öffnet das Bewertungsfenster.',
@@ -8055,17 +8055,23 @@ async function bwImportLesen(file){
   });
   return out;
 }
+/* Spieler aus der Mitgliederliste (letzter Club-Corner-Import), ohne Datei. Pro Person ein Eintrag pro Club-Corner-Team. */
+async function bwAusMitgliedern(){
+  const rows = await foLaden(true);
+  return rows.filter(m => m.spieler).flatMap(m => (m.teams || []).map(t => ({id: String(m.ccId), vorname: m.vorname || '', nachname: m.nachname || '', geb: String(m.geburtstag || '').slice(0, 7), ccTeam: t})));
+}
 /* Inaktiv wird nur, wer in einem Team ist, das in der Datei vorkommt, und dort nicht mehr steht (eine Teil-Datei löscht so nichts) */
 function bwImpWeg(x){
   const ids = new Set(x.sp.filter(p => x.map[p.ccTeam]).map(p => p.id)), teams = new Set(x.sp.map(p => x.map[p.ccTeam]).filter(Boolean));
   return (ui.bw.sp || []).filter(p => p.aktiv !== false && teams.has(p.teamId) && !ids.has(p.id));
 }
 function bwImport(){
-  dialog('Spieler aus Club Corner übernehmen', `<p class="hint">Wähle das <b>Mitgliederverzeichnis</b> aus Club Corner (CSV). Die Datei wird nur hier im Browser gelesen. Übernommen werden nur Club-Corner-ID, Vorname, Nachname, Geburtsmonat und Team der aktiven Spielerinnen und Spieler. Adressen, Kontakte und das genaue Geburtsdatum werden nicht gespeichert.</p>
-    <input type="file" id="bwFile" accept=".csv,text/csv"><div id="bwImp" style="margin-top:12px"></div>`, '<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok" id="bwImpOk" disabled>Übernehmen</button>', async rv => {
+  dialog('Spieler aus Club Corner übernehmen', `<p class="hint">Die Spieler kommen aus der <b>Mitgliederliste</b>, also aus dem letzten Club Corner Import (Importe). Ist der älter, zuerst dort einen neuen Lauf machen.</p>
+    <details style="margin:0 0 8px"><summary class="hint" style="cursor:pointer">Oder eine Datei wählen (Mitgliederverzeichnis CSV)</summary><p class="hint">Die Datei wird nur hier im Browser gelesen. Übernommen werden nur Club-Corner-ID, Vorname, Nachname, Geburtsmonat und Team der aktiven Spielerinnen und Spieler. Adressen, Kontakte und das genaue Geburtsdatum werden nicht gespeichert.</p>
+    <input type="file" id="bwFile" accept=".csv,text/csv"></details><div id="bwImp" style="margin-top:12px"><p class="muted">Lade die Mitgliederliste …</p></div>`, '<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok" id="bwImpOk" disabled>Übernehmen</button>', async rv => {
     const x = ui.bwImp; if (rv !== 'ok' || !x) return;
     const map = x.map, vorhanden = new Map((ui.bw.sp || []).map(p => [p.id, p])), jetzt = new Date().toISOString();
-    const rows = x.sp.filter(p => map[p.ccTeam]).map(p => ({id: p.id, vorname: p.vorname, nachname: p.nachname, geb: p.geb, ccTeam: p.ccTeam, teamId: map[p.ccTeam], aktiv: true, geaendert: jetzt}));
+    const rows = [...new Map(x.sp.filter(p => map[p.ccTeam]).map(p => [p.id, {id: p.id, vorname: p.vorname, nachname: p.nachname, geb: p.geb, ccTeam: p.ccTeam, teamId: map[p.ccTeam], aktiv: true, geaendert: jetzt}])).values()];
     const weg = bwImpWeg(x);
     try {
       for (let i = 0; i < rows.length; i += 200) await sbUpsert('spieler', rows.slice(i, i + 200), ['id']);
@@ -8080,21 +8086,24 @@ function bwImport(){
     const x = ui.bwImp, el = $('#bwImp'); if (!x) return;
     const teams = [...new Set(x.sp.map(p => p.ccTeam))].sort((a, b) => a.localeCompare(b, 'de'));
     const opts = v => [['', 'nicht übernehmen']].concat(bwTeams().map(t => [t.id, t.name])).map(([k, l]) => `<option value="${esc(k)}" ${v === k ? 'selected' : ''}>${esc(l)}</option>`).join('');
-    const n = x.sp.filter(p => x.map[p.ccTeam]).length, weg = bwImpWeg(x);
-    el.innerHTML = `<p><b>${x.sp.length}</b> aktive Spielerinnen und Spieler gelesen. Ordne die Teams aus Club Corner den Teams der App zu (nur G bis D wird übernommen):</p>
+    const n = new Set(x.sp.filter(p => x.map[p.ccTeam]).map(p => p.id)).size, weg = bwImpWeg(x);
+    el.innerHTML = `<p><b>${new Set(x.sp.map(p => p.id)).size}</b> aktive Spielerinnen und Spieler gelesen. Ordne die Teams aus Club Corner den Teams der App zu (nur G bis D wird übernommen):</p>
       <div class="tw" style="max-height:320px"><table><thead><tr><th class="ns">Team in Club Corner</th><th class="ns n">Anzahl</th><th class="ns">Team in der App</th></tr></thead><tbody>
       ${teams.map(t => `<tr><td>${esc(t || '(ohne Team)')}</td><td class="n">${x.sp.filter(p => p.ccTeam === t).length}</td><td><select data-bwmap="${esc(t)}">${opts(x.map[t] || '')}</select></td></tr>`).join('')}</tbody></table></div>
-      <p class="hint">Es werden <b>${n}</b> übernommen.${weg.length ? ` <b>${weg.length}</b> stehen bei diesen Teams nicht mehr in Club Corner und werden inaktiv: ${weg.slice(0, 12).map(p => esc(bwName(p))).join(', ')}${weg.length > 12 ? ' …' : ''}.` : ''} Teams, die in der Datei fehlen, bleiben unverändert. Bewertungen werden nie gelöscht.</p>`;
+      <p class="hint">Es werden <b>${n}</b> übernommen.${weg.length ? ` <b>${weg.length}</b> stehen bei diesen Teams nicht mehr in Club Corner und werden inaktiv: ${weg.slice(0, 12).map(p => esc(bwName(p))).join(', ')}${weg.length > 12 ? ' …' : ''}.` : ''} Teams, die in Club Corner fehlen, bleiben unverändert. Bewertungen werden nie gelöscht.</p>`;
     el.querySelectorAll('[data-bwmap]').forEach(s => { s.onchange = () => { x.map[s.dataset.bwmap] = s.value; zeig(); }; });
     $('#bwImpOk').disabled = !n;
   };
+  const nimm = sp => { const alt = bwCfg().ccMap || {}, map = {}, a = t => t in alt ? alt[t] : 'FC Frauenfeld ' + t in alt ? alt['FC Frauenfeld ' + t] : undefined;
+    sp.forEach(p => { if (!(p.ccTeam in map)) { const v = a(p.ccTeam); map[p.ccTeam] = v !== undefined ? (bwArt(v) ? v : '') : bwTeamRaten(p.ccTeam); } });
+    ui.bwImp = {sp, map}; zeig(); };
   $('#bwFile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const sp = await bwImportLesen(f), alt = bwCfg().ccMap || {}, map = {};
-      sp.forEach(p => { if (!(p.ccTeam in map)) map[p.ccTeam] = p.ccTeam in alt ? (bwArt(alt[p.ccTeam]) ? alt[p.ccTeam] : '') : bwTeamRaten(p.ccTeam); });
-      ui.bwImp = {sp, map}; zeig(); }
+    try { nimm(await bwImportLesen(f)); }
     catch(err){ $('#bwImp').innerHTML = `<p class="neg">${esc(err.message)}</p>`; }
   };
+  bwAusMitgliedern().then(sp => { if (ui.bwImp || !$('#bwImp')) return; if (!sp.length) { $('#bwImp').innerHTML = '<p class="neg">Die Mitgliederliste ist leer. Zuerst unter Importe Club Corner importieren oder eine Datei wählen.</p>'; return; } nimm(sp); })
+    .catch(err => { if ($('#bwImp') && !ui.bwImp) $('#bwImp').innerHTML = `<p class="neg">Mitgliederliste nicht lesbar: ${esc(err.message)}. Bitte eine Datei wählen.</p>`; });
 }
 function bwSetup(){
   const cur = bwCfg().teams || BW_STD;
