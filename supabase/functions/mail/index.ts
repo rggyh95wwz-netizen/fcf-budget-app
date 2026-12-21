@@ -83,8 +83,8 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const was: Record<string, string[]> = {
       trainer: ["dein Team, den Staff und das Teambudget sehen", "Teamspesen mit Foto der Quittung erfassen", "bei den Teams G bis D deine Spielerinnen und Spieler pro Halbjahr bewerten", "deine Einsätze, dein Budget und deine Belege pro Halbjahr ansehen", "Gutscheine für die Trainer-Ausstattung erhalten"],
       funktionaer: ["deine Teams und deine Funktionen sehen", "Spesen mit Foto der Quittung erfassen", "deine Einsätze, dein Budget und deine Belege pro Halbjahr ansehen"],
-      vorstand: ["alle Teams, Budgets, Spesen und Auszahlungen ansehen (nur lesen, ohne private Personendaten)"],
-      sportchef: ["alle Teams, Budgets und Zuteilungen verwalten", "Teamspesen prüfen und freigeben", "Gutscheine für die Trainer-Ausstattung ausstellen"],
+      vorstand: ["alle Teams, Budgets, Spesen und Auszahlungen sehen, das Budget bearbeiten und Entschädigungen freigeben (ohne private Personendaten)"],
+      sportchef: ["alle Teams, Budgets und Zuteilungen verwalten", "Teamspesen prüfen und bestätigen", "Gutscheine für die Trainer-Ausstattung ausstellen"],
       admin: ["alles verwalten, inklusive Auszahlungen und Benutzer"],
       shop: ["Gutscheine der Trainer prüfen und als bezogen markieren"],
       geschaeftsstelle: ["alles verwalten wie ein Admin, inklusive Auszahlungen und Benutzer", "neue Mitglieder-Anmeldungen bearbeiten (bei jeder Anmeldung bekommst du eine Mail)"],
@@ -104,20 +104,20 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       nachher: async () => { await db.from("benutzer").update({ eingeladen: new Date().toISOString() }).eq("email", email); } };
   } },
 
-  // Teamspesen freigegeben oder ausbezahlt: Info an die Person, die das Geld bekommt
+  // Teamspesen bestätigt oder ausbezahlt: Info an die Person, die das Geld bekommt
   spesen_status: { rollen: LEITUNG, bauen: async ({ db, body, verein, origin, info }) => {
     const { saisonId, teamId, halbjahr } = body; if (!saisonId || !teamId || !halbjahr) throw new Fehler(400, "Angaben fehlen");
     const { data: a } = await db.from("spesen_abr").select("*").eq("saisonId", saisonId).eq("teamId", teamId).eq("halbjahr", halbjahr).maybeSingle();
-    if (!a || !["geprueft", "ausbezahlt"].includes(a.status)) throw new Fehler(409, "Abrechnung ist nicht freigegeben");
+    if (!a || !["geprueft", "ausbezahlt"].includes(a.status)) throw new Fehler(409, "Abrechnung ist nicht bestätigt");
     if (!a.empfaengerId) throw new Fehler(422, "Kein Empfänger gewählt");
     const ref = `${saisonId}-${halbjahr}-${teamId}-${a.status}`;
     if (!body.nochmals && await schonGesendet(db, "spesen_status", ref)) return { skip: "schon informiert" } as Mail;
     const [t, { data: team }, sn] = await Promise.all([emailVon(db, a.empfaengerId), db.from("teams").select("name").eq("id", teamId).maybeSingle(), saisonName(db, saisonId)]);
     const aus = a.status === "ausbezahlt", betrag = Number(body.betrag || 0);
     const satz = aus ? `Die Teamspesen von ${team?.name || teamId} für das ${HJT[halbjahr]} ${sn} wurden ausbezahlt${betrag ? `: CHF ${chf(betrag)}` : ""}.`
-      : `Die Teamspesen von ${team?.name || teamId} für das ${HJT[halbjahr]} ${sn} wurden geprüft und freigegeben${betrag ? ` (CHF ${chf(betrag)})` : ""}. Die Auszahlung folgt.`;
+      : `Die Teamspesen von ${team?.name || teamId} für das ${HJT[halbjahr]} ${sn} wurden vom Bereich bestätigt${betrag ? ` (CHF ${chf(betrag)})` : ""}. Die Auszahlung folgt.`;
     const ab = String(body.absender || info.email);
-    return { an: t.an, personId: a.empfaengerId, ref, betreff: `Teamspesen ${team?.name || teamId} ${aus ? "ausbezahlt" : "freigegeben"}`,
+    return { an: t.an, personId: a.empfaengerId, ref, betreff: `Teamspesen ${team?.name || teamId} ${aus ? "ausbezahlt" : "bestätigt"}`,
       text: [`Hallo ${t.vorname}`, "", satz, "", `Details in der App: ${appLink(origin)}`, "", "Sportliche Grüsse", ab].join("\n"),
       html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p>${knopf(appLink(origin), "Abrechnung ansehen")}`, ab) };
   } },
@@ -161,8 +161,8 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const fehlerHtml = fa.length ? `<p style="font-size:13px;color:#444"><b>Stimmt etwas nicht?</b> ${esc(fSatz.replace("Stimmt etwas nicht? ", ""))}${oder(fa.map((x: any) => `${esc(x.wer)} <a href="${esc(fHref(x.mail))}" style="color:#d61f2c">${esc(x.name ? `${x.name} (${x.mail})` : x.mail)}</a>`))}.</p>` : "";
     const cc = [...new Set(fa.filter((x: any) => x.wer === "Sportchef").map((x: any) => x.mail.toLowerCase()))].filter((m) => m !== t.an.toLowerCase()).join(", ");   // zuständiger Sportchef im CC
     return { an: t.an, cc: cc || undefined, personId, ref, betreff: `Dein Beleg ${HJT[halbjahr]} ${sn}`,
-      text: [`Hallo ${t.vorname}`, "", satz, "Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).", "", appLink(origin), ...(fehlerTxt ? ["", fehlerTxt] : []), "", "Sportliche Grüsse", ab].join("\n"),
-      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>Den Beleg findest du in der App unter «Meine Dokumente» (als PDF speicherbar).</p>${knopf(appLink(origin), "Meine Dokumente")}${fehlerHtml}`, ab) };
+      text: [`Hallo ${t.vorname}`, "", satz, "Den Beleg findest du in der App unter «Meine Entschädigung › Dokumente» (als PDF speicherbar).", "", appLink(origin), ...(fehlerTxt ? ["", fehlerTxt] : []), "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>Den Beleg findest du in der App unter «Meine Entschädigung › Dokumente» (als PDF speicherbar).</p>${knopf(appLink(origin), "Dokumente öffnen")}${fehlerHtml}`, ab) };
   } },
 
   // Rückmeldung aus der App (Fehler, Vorschlag, Frage) an alle aktiven Admins. Jede Rolle darf senden, max. 10 pro Stunde.
@@ -335,11 +335,11 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const fkt = (Array.isArray(v.positionen) ? v.positionen : []).map((p: any) => `${p.funktion || p.funktionId || ""}${p.team ? " · " + p.team : ""}`).filter(Boolean).join(", ");
     const satz = erinnerung ? `Kurze Erinnerung: Deine Funktionsvereinbarung für die ${sn} wartet noch auf deine Bestätigung.`
       : `Deine Funktionsvereinbarung für die ${sn} ist bereit${fkt ? ` (${fkt})` : ""}.`;
-    const tun = "Bitte lies sie in der App unter «Meine Dokumente» durch und tippe auf «Einverstanden». Stimmt etwas nicht, tippe auf «Frage melden».";
+    const tun = "Bitte lies sie in der App unter «Meine Entschädigung › Dokumente» durch und tippe auf «Einverstanden». Stimmt etwas nicht, tippe auf «Frage melden».";
     return { an: t.an, personId: v.personId, ref: erinnerung ? heute : id,
       betreff: `${erinnerung ? "Erinnerung: " : ""}Deine Funktionsvereinbarung ${sn}`,
       text: [`Hallo ${t.vorname}`, "", satz, tun, "", appLink(origin), "", `Nr. ${v.nr}, Version ${v.version}`, "", "Sportliche Grüsse", ab].join("\n"),
-      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>${esc(tun)}</p>${knopf(appLink(origin), "Meine Dokumente")}<p style="font-size:12px;color:#666">Nr. ${esc(v.nr)}, Version ${esc(v.version)}</p>`, ab),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p><p>${esc(tun)}</p>${knopf(appLink(origin), "Dokumente öffnen")}<p style="font-size:12px;color:#666">Nr. ${esc(v.nr)}, Version ${esc(v.version)}</p>`, ab),
       nachher: async () => {
         if (erinnerung) return;
         const { error: e } = await db.from("vereinbarungen").update({ status: "versandt", versandtAm: new Date().toISOString() }).eq("id", id).eq("status", "freigegeben");
@@ -362,7 +362,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     if (!an.length) throw new Fehler(422, "Niemand für die Antwort hinterlegt");
     const [ich, sn] = await Promise.all([emailVon(db, v.personId).catch(() => ({ an: info.email, vorname: "", name: info.email })), saisonName(db, v.saisonId)]);
     const satz = `${ich.name} hat eine Frage zur Funktionsvereinbarung ${v.nr} (${sn}, Version ${v.version}):`;
-    const tun = "In der App unter Abrechnen › Vereinbarungen auf «Klären» tippen: antworten oder eine neue Version erstellen.";
+    const tun = "In der App unter Saison planen › Vereinbarungen auf «Klären» tippen: antworten oder eine neue Version erstellen.";
     return { an: an.join(", "), ref: `${id}-frage`, betreff: `Frage zur Vereinbarung: ${ich.name}`,
       text: ["Hallo", "", satz, "", String(v.frage || ""), "", tun, appLink(origin), "", "Sportliche Grüsse", ich.name].join("\n"),
       html: rahmen(`<p>Hallo</p><p>${esc(satz)}</p><blockquote style="border-left:3px solid #d61f2c;margin:0;padding:4px 12px;white-space:pre-wrap">${esc(v.frage)}</blockquote><p>${esc(tun)}</p>${knopf(appLink(origin), "Zur App")}`, ich.name) };

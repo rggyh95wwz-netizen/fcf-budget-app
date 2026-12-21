@@ -479,7 +479,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .vspdf .vqr{display:flex;align-items:center;gap:6px;text-align:right;font-size:7.4pt;color:#555}.vspdf .vqr span{color:#888}
 .vspdf h3{color:#8e1e1b;font-size:11pt;font-weight:700;margin:4mm 0 1.5mm}
 .vspdf table{width:100%;border-collapse:collapse;table-layout:fixed}.printlist.vspdf table th{background:none;text-align:left;font-weight:500;font-size:7.8pt;line-height:1.2;color:#666;padding:3px 6px;border-bottom:1px solid #d0312d;white-space:normal;overflow:hidden;vertical-align:bottom}.printlist.vspdf table th.vokh{white-space:normal;text-align:center}
-.vspdf td{padding:3.4px 6px;border-bottom:1px solid #e6e6e6;vertical-align:top}.vspdf .n{text-align:right;white-space:nowrap}.vspdf .vnw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vspdf td{padding:3.4px 6px;border-bottom:1px solid #e6e6e6;vertical-align:top;white-space:normal}.vspdf .n{text-align:right;white-space:nowrap}.vspdf .vnw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vspdf .vpn{color:#888;font-weight:400;font-size:.9em}.vspdf tr.vtot td{font-weight:700;border-top:1.5px solid #d0312d;border-bottom:none}
 .vspdf tr.kopf td{background:#f6dcdd;color:#8e1e1b;font-weight:700;font-size:9.4pt;padding:5px 6px;border-bottom:none}.vspdf tr.kopf span{font-weight:400}
 .vspdf .vmu{color:#666}.vspdf .vrot{color:#c62828;font-weight:500}.vspdf .vbd{font-size:7.4pt;font-weight:500}.vspdf .vfn{color:#8e1e1b;font-size:6.6pt;margin-left:2px}
@@ -524,6 +524,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   .printlist{page-break-after:always}
   .printquer{width:297mm}.printquer .printlist:last-child{page-break-after:auto}
   .vspdf tr,.vspdf .vinfo,.vspdf .vbereich,.vspdf .vsig{break-inside:avoid}
+  .vspdf .vfb{break-inside:avoid}
   #printArea tr{break-inside:avoid;page-break-inside:avoid}#printArea .vzel{display:inline-block;width:100%;vertical-align:top}   /* Safari teilt Tabellenzeilen trotz break-inside: Name + Funktion als ein Block, der nicht geteilt wird */#printArea thead{display:table-header-group}
   /* Safari druckt das Streifenmuster (Verlauf mit Transparenz) schwarz: im Druck einfarbiger Kopf */
   #printArea .dkopf,#printArea .vkopf{background-image:none!important;background-color:#f2f2f2!important}
@@ -593,7 +594,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 78';
+const APP_VERSION = 'PR 79';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -8826,7 +8827,7 @@ const fbAkt = (fid, sid) => (ui.fb?.l || []).filter(b => b.funktionId === fid &&
 const fbNeuste = fid => fbAkt(fid, '');
 function fbBlock(f, b, unter = ''){
   const zeilen = FB_FELDER.filter(([k]) => b[k]).map(([k, l]) => `<tr><td style="width:32mm;color:#666">${esc(l)}</td><td>${k === 'aufgaben' ? `<ul style="margin:0">${String(b[k]).split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(b[k])}</td></tr>`).join('');
-  return `<div class="vbereich" style="margin-bottom:5mm"><h3>${esc(f?.name || b.funktionId)}${unter ? ` <span class="vmu" style="font-weight:400">· ${esc(unter)}</span>` : ''}</h3><table>${zeilen}</table>
+  return `<div class="vfb pdfstelle" style="margin-bottom:5mm"><h3>${esc(f?.name || b.funktionId)}${unter ? ` <span class="vmu" style="font-weight:400">· ${esc(unter)}</span>` : ''}</h3><table>${zeilen}</table>
     <div class="vsm">${esc(ART[f?.abrechnung] || '')}${f?.abrechnung ? ' · ' : ''}gültig ab ${esc(fbSK(b.saisonAb))} · Version ${esc(b.version)}</div></div>`;
 }
 function fbPdfHTML(titel, unter, bloecke){
@@ -8835,7 +8836,7 @@ function fbPdfHTML(titel, unter, bloecke){
 }
 function fbKatalogPdf(){
   if (!fbBereit()) return toast('Katalog wird geladen …');
-  const l = byPos(D.funktionen).map(f => [f, fbNeuste(f.id)]).filter(([, b]) => b);
+  const l = [...D.funktionen].sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9) || String(a.id).localeCompare(String(b.id))).map(f => [f, fbNeuste(f.id)]).filter(([, b]) => b);
   if (!l.length) return toast('Noch keine Beschriebe erfasst');
   pdfZeigen(fbPdfHTML('Funktionskatalog', `<span class="vlab">Funktionsbeschriebe</span> · ${l.length} Funktionen`, l.map(([f, b]) => fbBlock(f, b))), 'Funktionskatalog');
 }
@@ -9079,7 +9080,7 @@ function vbPdfHTML(v){
       ${v.freigabeAm ? `Gezeichnet durch den Vorstand:<br><b>${esc(v.freigabeName || vbWer(v.freigabeVon))}</b>, ${esc(vbDat(v.freigabeAm))}` : '<span class="vmu">Noch nicht freigegeben</span>'}</td>
       <td style="border:none;vertical-align:top"><span class="vlab">Funktionär/in</span><br>${person}</td></tr></table>
     <div class="vfnl">Frage zur Vereinbarung? In FCF Staff unter «Meine Entschädigung › Dokumente» auf «Frage melden» tippen, mit der Nr. ${esc(v.nr)}.</div>
-    ${anhang.length ? `<div style="break-before:page"></div><div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">Anhang</span><span class="vf">Funktionsbeschriebe</span></h2><div class="vsub">zur Vereinbarung ${esc(v.nr)} · ${esc(pname(p))}</div></div></div>${anhang.join('')}` : ''}</div>`;
+    ${anhang.length ? `</div><div class="printlist vspdf" style="break-before:page"><div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">Anhang</span><span class="vf">Funktionsbeschriebe</span></h2><div class="vsub">zur Vereinbarung ${esc(v.nr)} · ${esc(pname(p))}</div></div></div>${anhang.join('')}` : ''}</div>`;
 }
 async function vbPdf(id){
   const v = vbFind(id) || ui.vbMein?.find(x => x.id === id); if (!v) return;
@@ -9497,7 +9498,7 @@ async function pdfAusHTML(html, quer = false){
       const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794, onclone: pdfSchriftAngleichen});
       const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, left0 = el.getBoundingClientRect().left, rand = Math.round(seiteH * 10 / PH);
       // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
-      const stellen = [...el.querySelectorAll('tr, .pdfstelle')].filter(tr => !tr.classList.contains('kopf')).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
+      const stellen = [...el.querySelectorAll('tr, .pdfstelle')].filter(tr => !tr.classList.contains('kopf') && !(tr.tagName === 'TR' && tr.closest('.vfb'))).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
       // Ende des Inhalts (ohne Innenabstand unten): sonst entsteht eine fast leere Seite, wenn der letzte Umbruch genau am Inhaltsende liegt
       const ende = Math.min(c.height, Math.round(Math.max(0, ...[...el.querySelectorAll('*')].map(x => x.getBoundingClientRect().bottom - top0)) * f) + 4);
       let y = 0, folge = false;
