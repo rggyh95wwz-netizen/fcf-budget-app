@@ -611,7 +611,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 92';
+const APP_VERSION = 'PR 93';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -9949,10 +9949,10 @@ async function mgSystemeNachfuehren(){
     const anw = await sb(`anwesenheit?select=nachname,vorname,teamId&saisonId=eq.${encodeURIComponent(tmSid())}`).catch(() => null);
     if (anw) { const nd = new Map(); anw.forEach(r => { const m = r.teamId && finde(r.nachname, r.vorname); if (m) nd.set(String(m.ccId), (nd.get(String(m.ccId)) || new Set()).add(r.teamId)); });
       neu.ndsTeams = new Map(mit.map(m => [String(m.ccId), [...(nd.get(String(m.ccId)) || [])].sort()])); }
-    // Sportmember: nur wenn in dieser Sitzung echt geladen, nur Spieler-Rollen
+    // Sportmember: nur wenn in dieser Sitzung echt geladen, alle Rollen (Trainer stehen dort auch im Team)
     const d = ui.sm?.data;
     if (d && !d.demo) { const P = new Map(d.personen.map(p => [p.smId, p])), sm = new Map();
-      d.mitgliedschaften.filter(x => !SM_STAFF.includes(x.rolle)).forEach(x => { const p = P.get(x.smId), tid = tmTeam('sm', String(x.smTeamId)), m = p && tid && finde(p.nachname, p.vorname, p.geburtstag);
+      d.mitgliedschaften.forEach(x => { const p = P.get(x.smId), tid = tmTeam('sm', String(x.smTeamId)), m = p && tid && finde(p.nachname, p.vorname, p.geburtstag);
         if (m) sm.set(String(m.ccId), (sm.get(String(m.ccId)) || new Set()).add(tid)); });
       neu.smTeams = new Map(mit.map(m => [String(m.ccId), [...(sm.get(String(m.ccId)) || [])].sort()]));
       D.einstellungen.smStand = new Date().toISOString(); persist(); }
@@ -9982,8 +9982,11 @@ function tsMitglieder(t){
   if (!foDarf() || !(foLeitung() || spMeineTeams(S()).some(x => x.id === t.id))) return '';
   if (!ui.foRows) { foLaden().then(() => { if (ui.view === 'teamseite') render(); }); return '<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Lade …</p></div>'; }
   const k = sysKontext(ui.foRows), tid = t.id;
-  const l = ui.foRows.map(m => ({m, f: sysFlags(m, tid, k)})).filter(x => x.f.cc || x.f.sm || x.f.nds || (x.m.smTeams || []).includes(tid) || (x.m.ndsTeams || []).includes(tid))
+  let l = ui.foRows.map(m => ({m, f: sysFlags(m, tid, k)})).filter(x => x.f.cc || x.f.sm || x.f.nds || (x.m.smTeams || []).includes(tid) || (x.m.ndsTeams || []).includes(tid))
     .sort((a, b) => `${a.m.nachname} ${a.m.vorname}`.localeCompare(`${b.m.nachname} ${b.m.vorname}`, 'de'));
+  // Trainer/Funktionäre, die anderswo spielen, stehen in Club Corner auch bei ihrem Team (wie bei Namen lernen): weglassen, wenn über 5 Jahre vom Team-Median
+  const jg = l.filter(x => !x.m.trainer && !x.m.funktionaer).map(x => +mgJahr(x.m.geburtstag)).filter(Boolean).sort((a, b) => a - b), med = jg[Math.floor(jg.length / 2)];
+  if (med) l = l.filter(x => !(x.m.trainer || x.m.funktionaer) || Math.abs(+mgJahr(x.m.geburtstag) - med) <= 5);
   if (!l.length) return `<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Keine Spielerinnen und Spieler aus Club Corner für dieses Team. ${foLeitung() ? 'Ist das Team unter Importe › Team-Zuordnung zugeordnet?' : ''}</p></div>`;
   foUrls(l.map(x => x.m.ccId));
   const tun = x => [x.f.cc ? '' : 'In Club Corner nicht im Team', x.f.sm === false ? 'In Sportmember einladen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
