@@ -611,7 +611,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 95';
+const APP_VERSION = 'PR 96';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -7016,6 +7016,7 @@ const ANM_CHECK = [
   ['cc', 'In Club Corner erfasst', a => !anmSp(a)],
   ['transfer', 'Transfer mit dem alten Verein geklärt', a => a.rolle === 'mitglied' && a.daten?.transfer === 'ja'],
   ['pass', 'Spielerpass beantragt', a => a.rolle === 'mitglied'],
+  ['sm', 'In Sportmember im Team (Mitgliedsnummer)', a => anmSmTeam(a)],
   ['nds', 'In NDS-Kurs aufgenommen (J+S)', a => a.rolle === 'mitglied' && anmAlter(a.daten?.geburtsdatum || a.geburtsdatum) >= 0 && anmAlter(a.daten?.geburtsdatum || a.geburtsdatum) < 18],
   ['team', 'Trainer bzw. Bereich informiert', a => !anmSp(a)],
   ['beitrag', 'Mitgliederbeitrag verrechnet', a => a.rolle === 'mitglied'],
@@ -7325,12 +7326,14 @@ function anmDetail(id){
     <div><h3>Ausweis und Foto</h3><div class="anmbilder" id="anmBilder">${(a.dateien || []).length ? a.dateien.map(f => `<a class="anmbild" data-pfad="${esc(f.pfad)}" target="_blank" rel="noopener"><span>${f.mime === 'application/pdf' ? '📄' : '⏳'}</span><small>${esc(ANM_DATEI[f.typ]?.[0] || f.typ)}</small></a>`).join('') : `<p class="muted">${a.dateienGeloescht ? 'Gelöscht am ' + esc(new Date(a.dateienGeloescht).toLocaleDateString('de-CH')) : 'Keine Dateien'}</p>`}</div>
       <h3>Checkliste</h3><div class="anmcheckl">${anmCheckListe(a).map(([key, l]) => `<label><input type="checkbox" data-haken="${key}" ${ch[key] ? 'checked' : ''} ${key === 'geloescht' && (a.dateien || []).length ? 'disabled' : ''}><span>${esc(l)}${ch[key] ? `<small class="hint"> · ${esc(new Date(ch[key].am).toLocaleDateString('de-CH'))} ${esc(String(ch[key].von || '').split('@')[0])}</small>` : ''}</span></label>`).join('')}</div>
       <div class="form" style="margin-top:12px"><label>Club-Corner-Mitgliedsnummer<input name="ccNr" value="${esc(a.ccNr || '')}" placeholder="nach dem Erfassen"></label>
+        ${anmSmTeam(a) ? `<label>Mitgliedsnummer in Sportmember<span style="display:flex;gap:6px;align-items:center"><span class="tag ${a.ccNr ? 'pau' : 'ein'}" id="anmSmNr">${esc(anmSmNr(a))}</span><button type="button" class="btn sm ghost" data-kopie="${esc(anmSmNr(a))}" title="Kopieren">📋</button></span><small class="hint">${a.ccNr ? 'PersonID aus Club Corner.' : 'Vorläufig. Sobald die PersonID eingetragen ist, schlägt die Team-Seite die Update-Datei vor.'}</small></label>` : ''}
         <label>Status<select name="status">${Object.entries(ANM_STATUS).map(([s2, [l]]) => `<option value="${s2}" ${a.status === s2 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="full">Notiz (intern)<textarea name="notiz" rows="2">${esc(a.notiz || '')}</textarea></label></div>
     </div></div></div>`,
     `<button type="button" class="btn gefahr" data-ab="loeschen" style="margin-right:auto">Anmeldung löschen</button>
      ${(a.dateien || []).length ? '<button type="button" class="btn" data-ab="dateien">🗑 Ausweis &amp; Foto löschen</button>' : ''}
      <button type="button" class="btn" data-ab="rueckfrage">✉ Rückfrage</button><button type="button" class="btn" data-ab="willkommen">✉ Begrüssung</button>
+     ${anmSmTeam(a) ? '<button type="button" class="btn" data-ab="smdatei" title="Datei für «Mitglieder importieren» beim Team in Sportmember">⇩ Sportmember-Datei</button>' : ''}
      ${a.ccNr && (a.dateien || []).some(f => f.typ === 'foto') ? '<button type="button" class="btn" data-ab="mgfoto" title="Profilfoto als Foto in «Mitglieder» speichern">📷 Foto zu Mitglieder</button>' : ''}
      ${ANM_STAFF.includes(a.rolle) && !a.personId && istAdmin() ? '<button type="button" class="btn" data-ab="person">👤 Als Person übernehmen</button>' : ''}
      ${a.personId && idx.p[a.personId] && istAdmin() ? '<button type="button" class="btn" data-ab="abgleich" title="Angaben der Anmeldung mit der Person vergleichen">⇄ Mit Person abgleichen</button>' : ''}
@@ -7345,11 +7348,13 @@ function anmDetail(id){
       const vorher = a.status; await anmPatch(a, {checkliste: c}).catch(fehler); B.querySelector('[name=status]').value = a.status;
       if (a.status === 'erledigt' && vorher !== 'erledigt') toast('Alles erledigt 🎉'); else toast('Gespeichert');
       if (t.dataset.haken === 'cc' && t.checked && !a.ccNr) B.querySelector('[name=ccNr]').focus(); return; }
-    if (['ccNr', 'notiz', 'status'].includes(t.name)) { await anmPatch(a, {[t.name]: t.value.trim(), ...(t.name === 'status' ? {status: t.value} : {})}).catch(fehler); toast('Gespeichert'); }
+    if (['ccNr', 'notiz', 'status'].includes(t.name)) { await anmPatch(a, {[t.name]: t.value.trim(), ...(t.name === 'status' ? {status: t.value} : {})}).catch(fehler); toast('Gespeichert');
+      const nr = B.querySelector('#anmSmNr'); if (nr && t.name === 'ccNr') { nr.textContent = anmSmNr(a); nr.className = 'tag ' + (a.ccNr ? 'pau' : 'ein'); nr.nextElementSibling.dataset.kopie = anmSmNr(a); } }
   };
   $('#dlgFoot').onclick = async e => {
     const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
     if (ab === 'mgfoto') { await mgFotoAusAnm(a); return; }
+    if (ab === 'smdatei') return anmSmDatei(a);
     if (ab === 'dateien') { anmZu(); if (!await frage('Ausweis und Foto endgültig löschen? Das geht nicht rückgängig.', 'Löschen', true)) return anmDetail(a.id); await anmDateienLoeschen(a).catch(fehler); return anmDetail(a.id); }
     if (ab === 'loeschen') { anmZu(); if (!await frage(`Anmeldung von ${a.vorname} ${a.nachname} mit allen Dateien endgültig löschen?`, 'Löschen', true)) return anmDetail(a.id);
       try { if ((a.dateien || []).length) await sbStorage('DELETE', 'object/anmeldungen', JSON.stringify({prefixes: a.dateien.map(f => f.pfad)}), {'Content-Type': 'application/json'}); await sbDelete('anmeldungen', ['id'], {id: a.id}); ui.anmRows = ui.anmRows.filter(x => x !== a); src.anmOffen = ui.anmRows.filter(anmOffen).length; renderNav(); anmListe(); toast('Anmeldung gelöscht'); } catch(err){ toast('Nicht gelöscht: ' + err.message); }
@@ -9956,9 +9961,12 @@ function tsMitglieder(t){
     const zu = m => { for (const [id, p] of frei) if (String(p.mitgliedNr || '').trim() === String(m.ccId)) { frei.delete(id); return p; }
       for (const [id, p] of frei) if (key(p.nachname, p.vorname) === key(m.nachname, m.vorname) && (!p.geburtstag || !m.geburtstag || String(p.geburtstag).slice(0, 10) === String(m.geburtstag).slice(0, 10))) { frei.delete(id); return p; } return null; };
     l.forEach(x => { x.sm = zu(x.m); if (x.sm) x.f = {...x.f, sm: true}; else if (x.f.cc) x.f = {...x.f, sm: false}; });
-    const zuviel = [...frei.values()].filter(p => !staff.has(p.smId)).map(p => ({m: null, sm: p, f: {cc: false, sm: true, nds: null}}));
+    if (!ui.tsAnm && !ui.tsAnmLaedt) { ui.tsAnmLaedt = true; sb('anmeldungen?select=id,ccNr,vorname,nachname,erstellt&rolle=eq.mitglied').then(r => { ui.tsAnm = r; if (ui.view === 'teamseite') render(); }).catch(() => { ui.tsAnm = []; }); }
+    const anmN = new Map((ui.tsAnm || []).map(a => ['N-' + String(a.id).slice(-6).toUpperCase(), a]));
+    const zuviel = [...frei.values()].filter(p => !staff.has(p.smId)).map(p => { const an = anmN.get(String(p.mitgliedNr || '').trim().toUpperCase());
+      return {m: null, sm: p, anm: an, nachNr: an?.ccNr ? String(an.ccNr).trim() : '', f: {cc: false, sm: true, nds: null}}; });
     l = l.concat(zuviel);
-    sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm), upd: l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), zuviel: zuviel.filter(x => !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length};
+    sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length};
     ui.tsSm = {tid, ...sx};
   }
   l.sort((a, b) => { const na = a.m || a.sm, nb = b.m || b.sm; return `${na.nachname} ${na.vorname}`.localeCompare(`${nb.nachname} ${nb.vorname}`, 'de'); });
@@ -9966,7 +9974,7 @@ function tsMitglieder(t){
   foUrls(l.filter(x => x.m).map(x => x.m.ccId));
   const nrTag = x => { if (!x.sm) return '<span class="muted">–</span>'; const nr = String(x.sm.mitgliedNr || '').trim();
     return !nr ? '<span class="tag eins">leer</span>' : x.m && nr === String(x.m.ccId) ? `<span class="tag pau">${esc(nr)}</span>` : /^N-/i.test(nr) ? `<span class="tag ein">${esc(nr)}</span>` : `<span class="tag eins" title="Nicht die PersonID">${esc(nr)}</span>`; };
-  const tun = x => !x.m ? [/^N-/i.test(String(x.sm.mitgliedNr || '')) ? 'Neuanmeldung läuft, noch nicht in Club Corner' : 'Zu viel in Sportmember: in Club Corner nicht in diesem Team'] :
+  const tun = x => !x.m ? [x.nachNr ? `Neuanmeldung, PersonID ${x.nachNr} bekannt: Mitgliedsnummer nachtragen (Update-Datei)` : x.anm ? `Neuanmeldung vom ${new Date(x.anm.erstellt).toLocaleDateString('de-CH')} läuft, noch nicht in Club Corner` : /^N-/i.test(String(x.sm.mitgliedNr || '')) ? 'N-Nummer ohne offene Neuanmeldung' : 'Zu viel in Sportmember: in Club Corner nicht in diesem Team'] :
     [x.f.cc ? '' : 'In Club Corner nicht im Team', x.f.sm === false ? 'In Sportmember einladen' : '', x.sm && sx?.upd.includes(x) ? 'Mitgliedsnummer nachtragen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
   const n = f => l.filter(f).length, ok = n(x => !tun(x).length);
   const z = [[ok, 'überall ok', ''], [n(x => x.m && x.f.sm === false), 'fehlt in Sportmember', 'r'], [sx?.zuviel || 0, 'zu viel in Sportmember', 'r'], [sx?.upd.length || 0, 'ohne Mitgliedsnummer', ''], [n(x => x.f.nds === false), 'fehlt in NDS', 'r'], [n(x => x.m && !x.f.cc), 'nicht im Club-Corner-Team', 'r'], [n(x => x.m && !x.m.foto), 'ohne Foto', 'r']].filter(([v], i) => i === 0 || v);
@@ -9985,24 +9993,36 @@ function tsMitglieder(t){
 /* Sportmember-Importdatei (Vorlage «Mitglieder importieren»): neue = fehlende Spieler/innen mit Kontaktdaten aus dem letzten Club-Corner-Export,
    upd = schon im Team, nur Mitgliedsnummer nachtragen. Sportmember ergänzt bestehende Mitglieder, wenn Vorname, Nachname und E-Mail gleich sind,
    darum stehen bei upd Name und E-Mail genau wie in Sportmember. */
-async function smDatei(art){
-  const x = ui.tsSm; if (!x) return;
+const SM_KOPF = ['Vorname', 'Nachname', 'Benutzername', 'Passwort', 'E-Mail', 'Straße', 'Stadt', 'Postleitzahl', 'Handynummer', 'Telefonnummer', 'Geburtstag', 'Mitgliedsnummer'];
+const smGeb = g => { const t = String(g || ''), d = (j, m, x) => new Date(Date.UTC(+j, +m - 1, +x)); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return d(m[1], m[2], m[3]);
+  m = t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? d(m[3], m[2], m[1]) : null; };
+async function smXlsx(rows, name, ohneMail){
   try { xlLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', () => window.ExcelJS).catch(e => { xlLib = null; throw e; }); await xlLib; }
   catch(e){ return toast('Excel nicht möglich: ' + e.message); }
-  const K = ['Vorname', 'Nachname', 'Benutzername', 'Passwort', 'E-Mail', 'Straße', 'Stadt', 'Postleitzahl', 'Handynummer', 'Telefonnummer', 'Geburtstag', 'Mitgliedsnummer'];
-  const geb = g => { const m = String(g || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
-  let rows, ohneMail = 0;
-  if (art === 'neu') rows = x.neue.map(({m}) => { const c = ui.ccKontakte?.get(String(m.ccId)) || {}; if (!c.email) ohneMail++;
-    return [m.vorname, m.nachname, '', '', c.email || '', c.adresse || '', c.ort || '', c.plz || '', c.handy || '', '', geb(m.geburtstag || c.geburtstag), String(m.ccId)]; });
-  else rows = x.upd.map(({m, sm}) => [sm.vorname, sm.nachname, '', '', sm.email || '', '', '', '', '', '', null, String(m.ccId)]);
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Tabellenblatt1');
-  ws.addRow(K).font = {bold: true}; rows.forEach(r => ws.addRow(r));
+  ws.addRow(SM_KOPF).font = {bold: true}; rows.forEach(r => ws.addRow(r));
   ws.getColumn(11).numFmt = 'dd.mm.yyyy'; ws.columns.forEach(c => { c.width = 18; });
   const buf = await wb.xlsx.writeBuffer(), a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  a.download = `Sportmember_${dateiTeil(tname(x.tid))}_${art === 'neu' ? 'Neue' : 'Mitgliedsnummern'}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+  a.download = `Sportmember_${dateiTeil(name)}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  toast(`${rows.length} Zeilen heruntergeladen${ohneMail ? `, ${ohneMail} ohne E-Mail (in der Datei ergänzen, sonst nimmt Sportmember sie nicht)` : ''}`);
+  toast(`${rows.length === 1 ? '1 Zeile' : rows.length + ' Zeilen'} heruntergeladen${ohneMail ? `, ${ohneMail} ohne E-Mail (in der Datei ergänzen, sonst nimmt Sportmember sie nicht)` : ''}`);
+}
+async function smDatei(art){
+  const x = ui.tsSm; if (!x) return;
+  let rows, ohneMail = 0;
+  if (art === 'neu') rows = x.neue.map(({m}) => { const c = ui.ccKontakte?.get(String(m.ccId)) || {}; if (!c.email) ohneMail++;
+    return [m.vorname, m.nachname, '', '', c.email || '', c.adresse || '', c.ort || '', c.plz || '', c.handy || '', '', smGeb(m.geburtstag || c.geburtstag), String(m.ccId)]; });
+  else rows = x.upd.map(({m, sm}) => [sm.vorname, sm.nachname, '', '', sm.email || '', '', '', '', '', '', null, String(m.ccId)]);
+  return smXlsx(rows, `${tname(x.tid)}_${art === 'neu' ? 'Neue' : 'Mitgliedsnummern'}`, ohneMail);
+}
+/* Neuanmeldung: Mitgliedsnummer für Sportmember = PersonID, bis dahin N-<letzte 6 Zeichen der Anmeldung> */
+const anmSmNr = a => String(a.ccNr || '').trim() || 'N-' + String(a.id).slice(-6).toUpperCase();
+const anmSmTeam = a => a.rolle === 'mitglied' && a.teamId && teamSys(a.teamId, 'sm') !== false;
+function anmSmDatei(a){
+  const d = a.daten || {};
+  return smXlsx([[d.vorname || a.vorname, d.nachname || a.nachname, '', '', d.email || a.email || '', d.adresse || '', d.ort || '', d.plz || '', d.handy || '', d.telefon || '', smGeb(d.geburtsdatum || a.geburtsdatum), anmSmNr(a)]],
+    `${tname(a.teamId)}_${d.vorname || a.vorname}_${d.nachname || a.nachname}`, (d.email || a.email) ? 0 : 1);
 }
 const foM = id => ui.foMap?.get(String(id));
 const foUrl = m => { const u = m?.foto && ui.mgUrls?.[m.foto]; return u && u !== '-' ? u : ''; };
