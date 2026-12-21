@@ -4700,7 +4700,7 @@ const HILFE = [
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
     'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'Fehler kommen am Schluss mit «Fehler wiederholen» nochmals. «nur Vornamen» blendet die Nachnamen aus.',
-    'Die Spielerinnen und Spieler kommen aus der Mitgliederliste (Club Corner Import). Trainer sehen nur ihre eigenen Teams, Admin, Geschäftsstelle und Sportchef alle. Ein Team ist leer, wenn sein Club-Corner-Team noch keinem Team in FCF Staff zugeordnet ist (Mitglieder-Abgleich › Teams zuordnen).',
+    'Die Spielerinnen und Spieler kommen aus der Mitgliederliste (Club Corner Import). Trainer sehen nur ihre eigenen Teams, Admin, Geschäftsstelle und Sportchef alle. Ein Team ist leer, wenn sein Club-Corner-Team noch keinem Team in FCF Staff zugeordnet ist (Mitglieder-Abgleich › «Teams für NDS zuordnen»).',
     'Die Fotos bleiben privat in FCF Staff. Wer kein Foto hat, erscheint nur in der Übersicht.']],
   ['mitglieder', '📷', 'Mitglieder', 'mitglieder', 'Zentrale Mitgliederliste mit Foto (Admin und Geschäftsstelle)', [
     'Eine Zeile pro Mensch im Verein, Schlüssel ist die PersonID aus Club Corner. Name, Geburtsdatum, Rollen und Teams kommen aus dem Mitgliederverzeichnis und werden bei jedem Club-Corner-Import (Importe) nachgeführt. Wer nicht mehr im Export steht, wird als «nicht mehr im Export» markiert, nicht gelöscht.',
@@ -9874,7 +9874,7 @@ V.namen = () => {
   if (!ui.foRows || !ui.nlSp) { nlLaden(); return top + '<div class="card"><p class="muted">Lade …</p></div>'; }
   if (!ui.nl) nlStart();
   const n = ui.nl, teams = nlTeams().filter(t => nlSpieler(t.id).length), alle = nlSpieler(n.team), mit = alle.filter(m => m.foto);
-  if (!teams.length) return top + `<div class="card empty">Noch keine Spielerinnen und Spieler gefunden.${foLeitung() ? ' Die Teams kommen aus dem Club Corner Import und der Team-Zuordnung (Mitglieder-Abgleich › Teams zuordnen).' : ' Die Geschäftsstelle importiert sie aus Club Corner.'}</div>`;
+  if (!teams.length) return top + `<div class="card empty">Noch keine Spielerinnen und Spieler gefunden.${foLeitung() ? ' Die Teams kommen aus dem Club Corner Import und der Team-Zuordnung (Mitglieder-Abgleich › «Teams für NDS zuordnen»).' : ' Die Geschäftsstelle importiert sie aus Club Corner.'}</div>`;
   const kopf = (teams.length > 3 ? `<div class="nlteamsel"><select data-nlteam aria-label="Team">${teams.map(t => `<option value="${esc(t.id)}" ${t.id === n.team ? 'selected' : ''}>${esc(t.name)} (${nlSpieler(t.id).length})</option>`).join('')}</select></div>`
       : `<div class="nlteams">${teams.map(t => `<button class="${t.id === n.team ? 'on' : ''}" data-act="nlTeam" data-id="${esc(t.id)}">${esc(t.name)}<small>${nlSpieler(t.id).length}</small></button>`).join('')}</div>`) + `
     <div class="nltabs">${[['quiz', 'Zuordnen'], ['flash', 'Karteikarten'], ['memo', 'Memory'], ['list', 'Übersicht']].map(([k, l]) => `<button class="${n.mode === k ? 'on' : ''}" data-act="nlModus" data-id="${k}">${l}</button>`).join('')}</div>`;
