@@ -419,6 +419,16 @@ nav .navmelden{padding:0 4px 8px} nav .navmelden .btn{width:100%;display:flex;al
 html.rail nav .navmelden .btn b{display:none}
 .appmelden{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;font-size:14px;font-weight:600;padding:6px 10px;cursor:pointer}
 .subnav{flex-wrap:wrap}
+.fahrplan .fpl{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.fps{display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:10px;border:1px solid var(--line);cursor:pointer;color:var(--text);text-decoration:none;min-width:0}
+.fps:hover{background:var(--panel2)} .fps b{font-size:14px} .fps .hint{font-size:12px;line-height:1.35}
+.fpn{width:24px;height:24px;border-radius:50%;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.fps.ok .fpn{background:#dcf2e3;color:#14532d} .fps.jetzt{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)} .fps.jetzt .fpn{background:var(--accent);color:#fff} .fps.leer{opacity:.6}
+.startgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start} @media (max-width:900px){.startgrid{grid-template-columns:1fr}}
+.startgrid table{width:100%;table-layout:auto} .startgrid table td{white-space:normal;padding-left:4px;padding-right:4px} .startgrid table td:last-child{width:1%;white-space:nowrap}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}
+.heute{border:2px solid #2f8a6a} .heute .hk{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .heute .hz{display:grid;grid-template-columns:96px 1fr;gap:2px 8px;font-size:14px;margin-top:6px}
+.heute svg{width:100%;max-width:420px;height:auto;margin-top:10px;display:block}
 
 /* ---------- Beleg ---------- */
 .beleg{background:#fff;color:#111;width:210mm;min-height:290mm;padding:0 16mm 16mm;margin:0 auto 20px;font-size:9.6pt;line-height:1.35;position:relative;font-family:Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
@@ -4216,7 +4226,7 @@ function ccVerlaufHTML(){
 }
 function ccStandBalken(){
   if (src?.kind !== 'sb' || src.vorschau || !istAdmin() || ui.mfa || !D) return;
-  const m = $('#main'); $('#ccStand')?.remove(); if (!m) return;
+  const m = $('#main'); $('#ccStand')?.remove(); if (!m || !['dashboard', 'importe'].includes(ui.view)) return;
   const h = ccImportStd(), alt = h === null || h > CC_IMPORT_MAX_STD;
   m.insertAdjacentHTML('afterbegin', `<div id="ccStand" class="ccstand ${alt ? 'alt' : ''}"><span>${alt ? '⚠ ' : ''}Club Corner Import: ${h === null ? `fehlt noch: <b>${esc(ccFehlend().join(', '))}</b>` : `ältester Export (${esc(ccAeltester())}) vor <b>${ccStdText(h)}</b>`}</span>${alt || ui.view !== 'einstellungen' ? `<button class="btn" data-act="ccStandGehe">${alt ? 'Jetzt importieren' : 'Import'}</button>` : ''}</div>`);
 }
@@ -5083,6 +5093,42 @@ function ibanOk(v){
 }
 const ibanFormat = v => String(v || '').replace(/\s+/g, '').toUpperCase().replace(/(.{4})/g, '$1 ').trim();
 const karte = (titel, inhalt, extra = '') => `<div class="card mk"${extra}><h2>${titel}</h2>${inhalt}</div>`;
+/* «Heute» auf dem Start (2.0): Training oder Heimspiel der eigenen Teams aus der Platzplanung (pp_infoscreen, nur bestätigte Tage), mit Lageplan. */
+async function heuteLaden(datum){
+  const h = ui.heute = {datum, laden: true};
+  try { const [j, g] = await Promise.all([sbRpc('pp_infoscreen', {datum}), sb('pp_garderoben?select=id,name').catch(() => [])]); h.j = j; h.g = Object.fromEntries((g || []).map(x => [x.id, x.name])); }
+  catch(e){ h.err = e.message; }
+  h.laden = false; if (['mein', 'dashboard'].includes(ui.view)) render();
+}
+function heuteKarte(teamIds){
+  if (src?.kind !== 'sb' || !teamIds.length) return '';
+  const datum = ppIso(new Date()), h = ui.heute;
+  if (!h || h.datum !== datum) { setTimeout(() => heuteLaden(datum), 0); return ''; }
+  if (!h.j) return '';
+  const pl = Object.fromEntries((h.j.plaetze || []).map(p => [p.id, p])), gn = l => (l || []).map(id => h.g?.[id] || id).join(', ') || '–';
+  const pn = id => pl[id]?.name || id || '–', tag = new Date().toLocaleDateString('de-CH', {weekday: 'short', day: 'numeric', month: 'numeric'});
+  const zeit = (hm, plus) => { const [a, b] = String(hm).split(':').map(Number), m = a * 60 + b + plus; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(((m % 60) + 60) % 60).padStart(2, '0')}`; };
+  const karte = (platz, teil) => {
+    const S = 1, R = v => v * S; let s = '';
+    for (const [id, [x, y, w, hh, o]] of Object.entries(PP_GEO)) { if (!pl[id] && id !== platz) continue; const on = id === platz;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="2" fill="${on ? (pl[id]?.belag === 'Kunstrasen' ? '#2f8a6a' : '#5a9e55') : '#cfd8cc'}" stroke="#fff" stroke-width="1.2"/>`;
+      if (on && teil && teil !== 'ganz') { const k = PP_TEILE[teil][2]; let r;
+        if (k.length === 2) r = o === 'v' ? [x, y + (k[0] === 1 ? 0 : hh / 2), w, hh / 2] : [x + (k[0] === 1 ? 0 : w / 2), y, w / 2, hh];
+        else { const i = k[0] - 1; r = [x + (i % 2) * w / 2, y + Math.floor(i / 2) * hh / 2, w / 2, hh / 2]; }
+        s += `<rect x="${r[0] + 1.5}" y="${r[1] + 1.5}" width="${r[2] - 3}" height="${r[3] - 3}" rx="2" fill="#c8102e" opacity=".9"/>`; }
+      s += `<text x="${x + w / 2}" y="${y + hh / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${on ? '#fff' : '#59636e'}">${esc(String(pl[id]?.name || id).replace(/^Platz\s*/, ''))}</text>`; }
+    return `<svg viewBox="-4 -4 383 223" role="img" aria-label="Lageplan, ${esc(pn(platz))} markiert" font-family="system-ui,sans-serif"><rect x="-4" y="-4" width="383" height="223" rx="8" fill="#eef3ec"/>${s}</svg>`; };
+  const k = [];
+  (h.j.spiele || []).filter(x => teamIds.includes(x.teamId)).forEach(x => k.push(`<div class="card heute"><div class="hk"><span class="tag pau">Heute · Heimspiel</span><span class="hint">${esc(tag)}</span></div>
+    <h2 style="margin:8px 0 2px">${esc(x.anstoss)} ${x.gegner ? 'gegen ' + esc(x.gegner) : ''}</h2><div class="hint">${esc(x.team)}</div>
+    <div class="hz"><span class="muted">Platz</span><b>${esc(pn(x.platz))}</b><span class="muted">Garderobe</span><b>${esc(gn(x.garderoben))}</b><span class="muted">Platz belegt</span><b>ab ${esc(zeit(x.anstoss, -num(x.vorher || 0)))}</b></div>${x.platz ? karte(x.platz, 'ganz') : ''}
+    <div class="toolbar" style="margin-top:10px"><button class="btn" data-act="meinSpesen" data-id="${esc(x.teamId)}">Nach dem Spiel: Spesen erfassen</button></div></div>`));
+  (h.j.training || []).filter(x => teamIds.includes(x.teamId)).forEach(x => { const sl = PP_SLOTS.find(y => y[0] === x.slot) || [x.slot, '', ''];
+    k.push(`<div class="card heute"><div class="hk"><span class="tag pau">Heute · Training</span><span class="hint">${esc(tag)}</span></div>
+    <h2 style="margin:8px 0 2px">${esc(sl[1])} bis ${esc(sl[2])}</h2><div class="hint">${esc(x.team)}</div>
+    <div class="hz"><span class="muted">Platz</span><b>${esc(pn(x.platz))}${x.teil && x.teil !== 'ganz' ? ', ' + esc(PP_TEILE[x.teil]?.[0] || x.teil) : ''}${pl[x.platz]?.belag ? ` <span class="muted">(${esc(pl[x.platz].belag)})</span>` : ''}</b><span class="muted">Garderobe</span><b>${esc(gn(x.garderoben))}</b></div>${karte(x.platz, x.teil)}</div>`); });
+  return k.join('');
+}
 V.mein = () => {
   const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1';
   const teams = spMeineTeams(s), fehlt = profilFehlt(p), a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0};
@@ -5095,10 +5141,10 @@ V.mein = () => {
       ${offen ? `<button class="btn pri gross" data-act="meinSpesen" data-id="${t.id}">📷 Spesen erfassen</button>` : `<button class="btn" data-act="meinSpesen" data-id="${t.id}">Ansehen</button>`}</div>`; }).join('') || '<p class="muted">Du bist keinem Team zugeordnet.</p>';
   const geld = `<div class="mein-zahl">CHF ${chf(a.netto)}</div><div class="hint">${esc(HJ[hj])} · ${a.brutto ? (bst === 'ausbezahlt' ? '<span class="tag pau">ausbezahlt</span>' : 'voraussichtlich, noch nicht ausbezahlt') : 'noch keine Einsätze erfasst'}</div>
     <div class="hint" style="margin-top:6px">Budget ${esc(s.name)}: CHF ${chf0(bud)}</div>
-    <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="auszahlung">📥 Meine Dokumente</button><button class="btn" data-act="nav" data-v="personenbudget">Mein Budget</button></div>`;
+    <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="erfassung">Einsätze</button><button class="btn" data-act="nav" data-v="personenbudget">Budget</button><button class="btn" data-act="nav" data-v="auszahlung">Dokumente</button></div>`;
   const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
-  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${profil}${gsMeinKompakt(s)}
-    <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('📮 Melden', `<p class="hint" style="margin:0 0 10px">Etwas kaputt? Mit Foto melden. Fällt ein Training aus? Abmelden, damit Platz und Licht frei werden.</p><button class="btn pri gross" data-act="nav" data-v="defekt">🛠 Defekt melden</button> <button class="btn gross" data-act="nav" data-v="abmelden">🚫 Training abmelden</button>`)}${karte('Meine Entschädigung', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
+  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${heuteKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
+    <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('Meine Entschädigung', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
 };
 /* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */
 function lgKarte(s, pid, hj){
@@ -5193,8 +5239,27 @@ function dokZip(){
   const l = alle.filter(e => jahr === 'alle' || e.jahr === +jahr).sort((a, b) => a.name.localeCompare(b.name));
   zipErstellen(null, '', l, `Dokumente_${zipTeil(zipPName(idx.p[pid]))}_${jahr === 'alle' ? 'alle' : jahr}`);
 }
+/* Saison-Fahrplan (2.0): wo die Saison steht, von Funktionskatalog bis Auszahlung. Jeder Schritt führt zur passenden Seite. */
+function saisonFahrplan(s, hj){
+  const st = [], add = (titel, ok, txt, sub, v, extra = '') => st.push({titel, ok, txt, sub, v, extra});
+  const nF = D.funktionen.length; add('Funktionskatalog', nF > 0, `${nF} Funktionen`, '', 'funktionen');
+  const f = bFreigabe(s.id); add('Budget', !!f, f ? 'freigegeben' : bfOk() ? 'in Planung' : 'Budget-Matrix', f ? bZeit(f.am).split(',')[0] : '', 'budgetmatrix');
+  if (vbBereit()) { const l = (ui.vb.l || []).filter(v => v.saisonId === s.id && v.status !== 'ersetzt'), ids = [...new Set(l.map(v => v.personId))], an = ids.filter(pid => vbAktuell(s.id, pid)?.status === 'angenommen').length;
+    if (l.length) add('Vereinbarungen', an === ids.length, `${an} von ${ids.length} angenommen`, '', 'vereinbarungen');
+    else add('Vereinbarungen', null, 'keine für diese Saison', '', 'vereinbarungen'); }
+  const zs = entZuord(s, hj), n = zs.length, c = k => zs.filter(z => ENT_STUFEN.indexOf(entSt(s, hj, z)) >= ENT_STUFEN.indexOf(k)).length, hk = HJk[hj];
+  const pe = personenMitBetrag(s, hj), aus = pe.filter(x => s.belege[hj]?.[x.p.id]?.status === 'ausbezahlt').length;
+  add(`Einsätze ${hk}`, n > 0 && c('erfasst') === n, `${c('erfasst')} von ${n} erfasst`, 'Team-Seite, NDS-Import', 'erfassung', `data-hj="${hj}"`);
+  add('Bestätigen', n > 0 && c('bestaetigt') === n, `${c('bestaetigt')} von ${n}`, 'Bereiche', 'erfassung', `data-hj="${hj}"`);
+  add('Freigeben', n > 0 && c('freigegeben') === n, `${c('freigegeben')} von ${n}`, 'Vorstand', 'erfassung', `data-hj="${hj}"`);
+  add('Auszahlen', pe.length > 0 && aus === pe.length, `${aus} von ${pe.length} Belegen`, 'Zahlungslauf', zlDarf() ? 'zahlungslauf' : 'auszahlung', `data-hj="${hj}"`);
+  const jetzt = st.findIndex(x => x.ok === false);
+  return `<div class="card fahrplan"><h2>Saison-Fahrplan ${esc(String(s.name).replace(/^Saison\s*/, ''))} <small>${esc(HJ[hj])} · Klick auf einen Schritt öffnet die Seite</small></h2><div class="fpl">${st.map((x, i) => {
+    const k = x.ok ? 'ok' : i === jetzt ? 'jetzt' : x.ok === null ? 'leer' : '';
+    return `<a class="fps ${k}" data-act="go" data-v="${x.v}" ${x.extra}><span class="fpn">${x.ok ? '✓' : i + 1}</span><b>${esc(x.titel)}</b><span class="hint">${esc(x.txt)}${x.sub ? `<br>${esc(x.sub)}` : ''}</span></a>`; }).join('')}</div></div>`;
+}
 V.dashboard = () => {
-  const s = S(); const zs = s.zuordnungen;
+  const s = S(); const zs = s.zuordnungen, hj = ui.hj || 'H1';
   const bud = zs.reduce((a, z) => a + budget(z), 0);
   const i1 = zs.reduce((a, z) => a + ist(s, z, 'H1'), 0), i2 = zs.reduce((a, z) => a + ist(s, z, 'H2'), 0);
   const personen = new Set(zs.filter(z => z.personId).map(z => z.personId));
@@ -5207,23 +5272,19 @@ V.dashboard = () => {
   const b1 = bel('H1'), b2 = bel('H2');
   const byBereich = {};
   zs.forEach(z => { const b = idx.f[z.funktionId]?.bereich || 'Andere'; byBereich[b] ||= {a: 0, b: 0}; byBereich[b].a += budget(z); byBereich[b].b += istJahr(s, z); });
-  return pageTop('Dashboard') +
-    (s.notiz ? `<div class="notice ok">${esc(s.notiz)}</div>` : '') + ztListe(s, ui.hj || 'H1') +   // «Für dich zu tun» (früher im Halbjahresabschluss)
-    `<div class="kpis">
-      <div class="kpi"><div class="l">Budget Personal (Personen)</div><div class="v">${chf0(bud)}</div><div class="s">${zs.length} Zuordnungen, ${personen.size} Personen</div></div>
-      <div class="kpi"><div class="l">Ist 1. Halbjahr</div><div class="v">${chf0(i1)}</div><div class="s">${pct(i1, bud)} vom Jahresbudget</div></div>
-      <div class="kpi"><div class="l">Ist 2. Halbjahr</div><div class="v">${chf0(i2)}</div><div class="s">${pct(i2, bud)} vom Jahresbudget</div></div>
-      <div class="kpi"><div class="l">Restbudget</div><div class="v ${bud - i1 - i2 < 0 ? 'neg' : ''}">${chf0(bud - i1 - i2)}</div><div class="s">Budget minus Ist</div></div>
-      <div class="kpi"><div class="l">Teambudget Aufwand</div><div class="v">${chf0(aufw)}</div><div class="s">davon Betreuung ${chf0(betr)}</div></div>
-      <div class="kpi"><div class="l">Teambudget Ertrag / DB</div><div class="v">${chf0(ertr)}</div><div class="s ${ertr - aufw < 0 ? 'neg' : 'pos'}">DB ${chf0(ertr - aufw)}</div></div>
-    </div>
-    <div class="grid2">
-      <div class="card"><h2>Budget vs. Ist nach Bereich <small>CHF</small></h2>${bars(Object.entries(byBereich).sort((a, b) => b[1].a - a[1].a).map(([k, v]) => ({l: k, a: v.a, b: v.b, t: `${chf0(v.b)} / ${chf0(v.a)}`})), ['Budget', 'Ist (1.+2. HJ)'])}</div>
-      <div class="card"><h2>Zu erledigen <small>${esc(s.name)}</small></h2>${zuErledigen(s, {b1, b2, offen, ohneIban})}
-        ${offen.length ? `<p class="hint" style="margin-top:10px">Ohne Person: ${offen.slice(0, 8).map(z => esc(`${tname(z.teamId)} – ${z.rolle || fname(z.funktionId)}`)).join(', ')}${offen.length > 8 ? ' …' : ''}</p>` : ''}
-      </div>
-    </div>
-    <div class="card"><h2>Personalbudget pro Team <small>Teambudget Betreuung vs. Personenbudget vs. Ist</small></h2>${teamCompareTable(s)}</div>`;
+  const ich = idx.p[src?.personId], std = new Date().getHours(), gruss = std < 11 ? 'Guten Morgen' : std < 18 ? 'Hallo' : 'Guten Abend';
+  return pageTop(ich?.vorname ? `${gruss}, ${esc(ich.vorname)}` : 'Start', true, true) +
+    (s.notiz ? `<div class="notice ok">${esc(s.notiz)}</div>` : '') + saisonFahrplan(s, hj) +
+    `<div class="startgrid"><div>${ztListe(s, hj)}</div>
+      <div><div class="card"><h2>Hinweise <small>${esc(s.name)}</small></h2><div id="startHinweise"></div>${zuErledigen(s, {b1, b2, offen, ohneIban, start: true})}
+        ${offen.length ? `<p class="hint" style="margin-top:10px">Ohne Person: ${offen.slice(0, 8).map(z => esc(`${tname(z.teamId)}: ${z.rolle || fname(z.funktionId)}`)).join(', ')}${offen.length > 8 ? ' …' : ''}</p>` : ''}</div>
+      <div class="card"><h2>Budget ${esc(s.name)} <small><a data-act="nav" data-v="statistik" style="cursor:pointer">Auswertungen ›</a></small></h2>
+        <div class="kv"><span>Budget Personal</span><b>${chf0(bud)}</b></div><div class="kv"><span>Ist 1. HJ</span><b>${chf0(i1)}</b></div><div class="kv"><span>Ist 2. HJ</span><b>${chf0(i2)}</b></div>
+        <div class="kv"><span>Rest</span><b class="${bud - i1 - i2 < 0 ? 'neg' : ''}">${chf0(bud - i1 - i2)}</b></div><div class="kv"><span>Teambudget Aufwand</span><b>${chf0(aufw)}</b></div><div class="kv"><span>Ertrag / DB</span><b>${chf0(ertr)} / <span class="${ertr - aufw < 0 ? 'neg' : 'pos'}">${chf0(ertr - aufw)}</span></b></div>
+        <p class="hint" style="margin:8px 0 0">${zs.length} Zuordnungen, ${personen.size} Personen, davon Betreuung ${chf0(betr)}</p></div></div></div>
+    <details class="card"><summary><b>Budget im Detail</b> <span class="muted">· nach Bereich und pro Team</span></summary>
+      <h2 style="margin-top:14px">Budget vs. Ist nach Bereich <small>CHF</small></h2>${bars(Object.entries(byBereich).sort((a, b) => b[1].a - a[1].a).map(([k, v]) => ({l: k, a: v.a, b: v.b, t: `${chf0(v.b)} / ${chf0(v.a)}`})), ['Budget', 'Ist (1.+2. HJ)'])}
+      <h2 style="margin-top:18px">Personalbudget pro Team <small>Teambudget Betreuung vs. Personenbudget vs. Ist</small></h2>${teamCompareTable(s)}</details>`;
 };
 
 
@@ -5235,11 +5296,11 @@ function zuErledigen(s, x){
   const gs = (s.gutscheine || []).filter(g => gsStatus(g) === 'versendet'), gsBald = gs.filter(g => g.gueltigBis && new Date(g.gueltigBis) <= in30);
   const unbest = ['H1', 'H2'].map(hj => ({hj, n: s.zuordnungen.filter(z => scOk(z.teamId) && entRelevant(s, hj, z) && entSt(s, hj, z) === 'bestaetigt').length}));
   const zeile = (ic, txt, n, act, dv, extra = '', warn = false) => n ? `<tr><td>${ic} ${txt}</td><td class="n"><b class="${warn ? 'neg' : ''}">${n}</b></td><td><a class="btn sm" data-act="${act}" data-v="${dv}" ${extra}>öffnen</a></td></tr>` : '';
-  z.push(zeile('🧾', 'Teamspesen eingereicht, zu prüfen', ein.length, 'go', 'spesen', `data-hj="${ein[0]?.halbjahr || ui.hj}"`, true));
-  if (adm) z.push(zeile('₣', 'Teamspesen bestätigt, auszuzahlen', frei.length, 'go', 'spesen', `data-hj="${frei[0]?.halbjahr || ui.hj}"`));
+  if (!x.start) z.push(zeile('🧾', 'Teamspesen eingereicht, zu prüfen', ein.length, 'go', 'spesen', `data-hj="${ein[0]?.halbjahr || ui.hj}"`, true));
+  if (adm && !x.start) z.push(zeile('₣', 'Teamspesen bestätigt, auszuzahlen', frei.length, 'go', 'spesen', `data-hj="${frei[0]?.halbjahr || ui.hj}"`));
   const erf0 = ['H1', 'H2'].map(hj => ({hj, n: s.zuordnungen.filter(z => scOk(z.teamId) && entRelevant(s, hj, z) && entSt(s, hj, z) === 'erfasst').length}));
-  if (entBestDarf()) erf0.forEach(u => z.push(zeile('✎', `Einsätze ${HJk[u.hj]} erfasst, zu bestätigen (Bereich)`, u.n, 'go', 'erfassung', `data-hj="${u.hj}"`)));
-  unbest.forEach(u => z.push(zeile('✎', `Einsätze ${HJk[u.hj]} bestätigt, zur Freigabe (Vorstand)`, u.n, 'go', 'erfassung', `data-hj="${u.hj}"`, entFreiDarf())));
+  if (entBestDarf() && !x.start) erf0.forEach(u => z.push(zeile('✎', `Einsätze ${HJk[u.hj]} erfasst, zu bestätigen (Bereich)`, u.n, 'go', 'erfassung', `data-hj="${u.hj}"`)));
+  if (!x.start) unbest.forEach(u => z.push(zeile('✎', `Einsätze ${HJk[u.hj]} bestätigt, zur Freigabe (Vorstand)`, u.n, 'go', 'erfassung', `data-hj="${u.hj}"`, entFreiDarf())));
   if (adm) [['H1', x.b1], ['H2', x.b2]].forEach(([hj, b]) => z.push(zeile('₣', `Belege ${HJk[hj]} noch nicht ausbezahlt`, b.n - b.aus, 'go', 'auszahlung', `data-hj="${hj}"`)));
   if (src?.kind === 'sb' && istAdmin()) z.push(zeile('📝', 'Neuanmeldungen offen', src.anmOffen || 0, 'go', 'anmeldungen', '', true));
   z.push(zeile('🎟', 'Gutscheine läuft in 30 Tagen ab', gsBald.length, 'go', 'ausstattung', '', true));
@@ -5249,7 +5310,7 @@ function zuErledigen(s, x){
   if (src?.kind === 'sb' && istAdmin()) z.push(`<tr id="todoEinl" style="display:none"></tr>`);
   const html = z.filter(Boolean).join('');
   if (src?.kind === 'sb' && istAdmin()) setTimeout(async () => { try { const st = await sbRpc('benutzer_status'); const nie = st.filter(r => !r.letzter_login).length, nichtEing = st.filter(r => !r.letzter_login && !r.eingeladen).length; const el = $('#todoEinl'); if (el && nie) { el.style.display = ''; el.innerHTML = `<td>✉ Zugänge noch nie angemeldet${nichtEing ? ` (${nichtEing} nicht eingeladen)` : ''}</td><td class="n"><b>${nie}</b></td><td><a class="btn sm" data-act="go" data-v="benutzer">öffnen</a></td>`; tabellenBeschriften(); } } catch(e){} }, 0);
-  return `<table><tbody>${html || '<tr><td class="muted">Alles erledigt 🎉</td></tr>'}</tbody></table>`;
+  return `<table><tbody>${html || `<tr><td class="muted">${x.start ? 'Keine weiteren Hinweise.' : 'Alles erledigt 🎉'}</td></tr>`}</tbody></table>`;
 }
 function teamCompareRows(s){
   return D.teams.filter(t => scOk(t.id) && (s.teamBudget[t.id] || s.zuordnungen.some(z => z.teamId === t.id))).map(t => {
@@ -5905,7 +5966,7 @@ function entNaechst(r){
   return `<span class="stakt">${k}${zur}</span>`;
 }
 /* «Zu tun»: was ich jetzt machen muss, und was bei anderen liegt. Beide Abläufe in einer Liste. */
-function ztListe(s, hj){
+function ztListe(s, hj, kompakt = false){
   const lt = spLeitung(), zl = zlDarf(), typ = ui.ztTyp || '', mein = [], andere = [], best = entBestDarf(), frei = entFreiDarf();
   const zs = lt ? entZuord(s, hj) : entZuord(s, hj, true), proTeam = new Map();
   zs.forEach(z => proTeam.set(z.teamId, (proTeam.get(z.teamId) || []).concat(z)));
@@ -5930,12 +5991,12 @@ function ztListe(s, hj){
   }
   spMeineTeams(s).forEach(t => {
     const a = spAbr(s, t.id, hj) || {}, st = a.status || 'offen', c = spCalc(s, t.id, hj), bel = c.ein.filter(x => x.art !== 'waesche'), rf = bel.filter(x => x.pruefung === 'frage').length;
-    const it = {art: 'S', titel: t.name, betrag: c.auszahlung, st}, nb = `${bel.length} ${bel.length === 1 ? 'Beleg' : 'Belege'}`;
+    const it = {art: 'S', titel: t.name, betrag: c.auszahlung, st}, nb = `${bel.length} ${bel.length === 1 ? 'Quittung' : 'Quittungen'}`;
     if (st === 'offen') {
       if (lt) andere.push({...it, info: bel.length ? `${nb}, noch nicht eingereicht` : 'noch nichts erfasst', bei: 'Trainer', akt: stKnopf('spOpen', 'Ansehen', 0, `data-id="${t.id}"`, 1)});
-      else mein.push({...it, info: (bel.length ? `${nb} erfasst, noch nicht eingereicht` : 'noch nichts erfasst') + (rf ? `, ${rf} Rückfrage vom Bereich` : ''), akt: stKnopf('meinSpesen', bel.length ? 'Einreichen' : 'Belege erfassen', 1, `data-id="${t.id}"`, 1)});
+      else mein.push({...it, info: (bel.length ? `${nb} erfasst, noch nicht eingereicht` : 'noch nichts erfasst') + (rf ? `, ${rf} Rückfrage vom Bereich` : ''), akt: stKnopf('meinSpesen', bel.length ? 'Einreichen' : 'Quittungen erfassen', 1, `data-id="${t.id}"`, 1)});
     } else if (st === 'eingereicht') (lt ? mein : andere).push({...it, info: `${nb}, eingereicht${a.eingereichtAm ? ' ' + new Date(a.eingereichtAm).toLocaleDateString('de-CH') : ''}${rf ? `, ${rf} Rückfrage offen` : ''}`, bei: 'Bereich', akt: lt ? stKnopf('spOpen', 'Prüfen ›', 1, `data-id="${t.id}"`, 1) : ''});
-    else if (st === 'geprueft' && !zl) andere.push({...it, info: 'freigegeben, kommt in den nächsten Zahlungslauf', bei: 'Geschäftsstelle'});
+    else if (st === 'geprueft' && !zl) andere.push({...it, info: 'bestätigt, kommt in den nächsten Zahlungslauf', bei: 'Geschäftsstelle'});
   });
   if (zl) {
     const pe = personenMitBetrag(s, hj).filter(({p}) => { const b = s.belege[hj]?.[p.id]; return b?.status !== 'ausbezahlt' && !b?.nachtrag && entFreiPerson(s, hj, p.id); });
@@ -5947,11 +6008,13 @@ function ztListe(s, hj){
   const zelle = it => it.art === 'S' && SP_STATUS[it.st] ? `<span class="rndz">${stRunden(SP_STUFEN, it.st, SP_STATUS[it.st][0])}<span class="tag ${SP_STATUS[it.st][1]}">${esc(SP_STATUS[it.st][0])}</span></span>` : ENT_ST[it.st] ? `<span class="rndz">${entRunden(it.st)}<span class="tag ${ENT_ST[it.st][1]}">${esc(ENT_ST[it.st][0])}</span></span>` : '';
   const zeile = (it, m) => `<div class="ztz${m ? '' : ' zta'}"><span class="tag ${ART_L[it.art][1]}">${ART_L[it.art][0]}</span><span class="ztt"><b>${esc(it.titel)}</b><span class="hint">${esc(it.info)}</span></span><span class="ztb">${chf0(it.betrag)}</span><span class="zts">${zelle(it)}</span><span class="stakt">${m ? '' : `<span class="muted" style="font-size:13px">${{Trainer: 'beim Trainer', Bereich: 'beim Bereich', 'Geschäftsstelle': 'bei der Geschäftsstelle'}[it.bei]}</span>`}${readOnly() ? '' : it.akt || ''}</span></div>`;
   const chips = [['', 'Alle'], ['E', 'Entschädigung'], ['S', 'Teamspesen']].map(([k, l]) => `<button class="btn sm${typ === k ? ' pri' : ''}" data-act="ztTyp" data-id="${k}">${l} <b>${mein.filter(it => !k || it.art === k || it.art === 'B').length}</b></button>`).join('');
-  const M = mein.filter(passt), A = andere.filter(passt);
-  return `<div class="toolbar" style="margin:4px 0 10px">${chips}</div>
+  const gsOk = it => !istGS() || it.art !== 'E' || it.titel === 'Zahlungslauf';   // GS arbeitet über den Zahlungslauf, ohne Entschädigungs-Menü
+  const M = mein.filter(it => passt(it) && gsOk(it)), A = andere.filter(it => passt(it) && gsOk(it));
+  if (kompakt && !M.length && !A.length) return '';
+  return `${kompakt ? '' : `<div class="toolbar" style="margin:4px 0 10px">${chips}</div>`}
     <div class="card ztmein"><h2>Für dich zu tun <small>${M.length}</small></h2>${M.map(it => zeile(it, 1)).join('') || '<p class="pos" style="margin:4px 0">✓ Nichts mehr zu tun.</p>'}</div>
-    <details class="card ztwarte"${ui.ztWarte ? ' open' : ''} ontoggle="ui.ztWarte=this.open"><summary><b>Wartet auf andere</b> <span class="muted">· ${A.length} · antippen zum Aufklappen</span></summary>${A.map(it => zeile(it, 0)).join('') || '<p class="muted" style="margin:4px 0">Nichts.</p>'}</details>
-    <p class="hint">Entschädigung und Teamspesen in einer Liste, mit denselben Status-Wörtern. Oben steht nur, was du selbst tun musst, mit dem passenden Knopf. Darunter, was bei anderen liegt. Erledigtes verschwindet.</p>`;
+    ${kompakt && !A.length ? '' : `<details class="card ztwarte"${ui.ztWarte ? ' open' : ''} ontoggle="ui.ztWarte=this.open"><summary><b>Wartet auf andere</b> <span class="muted">· ${A.length} · antippen zum Aufklappen</span></summary>${A.map(it => zeile(it, 0)).join('') || '<p class="muted" style="margin:4px 0">Nichts.</p>'}</details>`}
+    ${kompakt ? '' : '<p class="hint">Entschädigung und Teamspesen in einer Liste, mit denselben Status-Wörtern. Oben steht nur, was du selbst tun musst, mit dem passenden Knopf. Darunter, was bei anderen liegt. Erledigtes verschwindet.</p>'}`;
 }
 V.zutun = () => V.dashboard();   // frühere Ansicht, «Für dich zu tun» steht jetzt im Dashboard
 
@@ -8788,7 +8851,7 @@ const vbWer = mail => { const m = String(mail || '').toLowerCase(); const p = m 
 async function vbLaden(){
   const v = ui.vb ||= {}; if (v.laden || src?.kind !== 'sb') return; v.laden = true;
   try { v.l = await sb('vereinbarungen?select=*&order=version.desc&limit=5000'); v.err = ''; } catch(e){ v.l = []; v.err = e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message; }
-  v.ver = src.version; v.laden = false; if (['vereinbarungen', 'auszahlung', 'erfassung', 'zahlungslauf'].includes(ui.view)) render();
+  v.ver = src.version; v.laden = false; if (['vereinbarungen', 'auszahlung', 'erfassung', 'zahlungslauf', 'dashboard'].includes(ui.view)) render();
 }
 const vbBereit = () => { const v = ui.vb ||= {}; if (src?.kind !== 'sb') return false; if ((!v.l || v.ver !== src.version) && !v.laden) setTimeout(vbLaden, 0); return !!v.l; };
 /* nach eigener Änderung: Datenstand übernehmen, damit nicht alles neu geladen wird */
