@@ -609,7 +609,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 86';
+const APP_VERSION = 'PR 87';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -8039,7 +8039,7 @@ function bwNetz(kr, w, note, ts, v, p){
 /* Spieler aus dem Club Corner Mitgliederverzeichnis: nur PersonID, Name, Vorname, Geburtsmonat und Team. Alles andere wird im Browser verworfen. */
 function bwTeamRaten(cc){
   const s = String(cc || '');
-  const r = [[/Jun\.?\s*G\b/i, 'G'], [/Jun\.?\s*F\b/i, 'F'], [/Jun\.?\s*E\b/i, 'E'], [/Jun\.?\s*D-?7/i, 'D7'], [/FF-?11/i, 'FF11'], [/FF-?14/i, 'FF14'], [/Jun\.?\s*D-?9.*(1\/S|Promo|Prom)/i, 'D-Prom'], [/Jun\.?\s*D-?9/i, 'D9b']];
+  const r = [[/Jun\.?\s*G\b/i, 'G'], [/Jun\.?\s*F\b/i, 'F'], [/Jun\.?\s*E\b/i, 'E'], [/Jun\.?\s*D-?7/i, 'D7'], [/FF-?11/i, 'FF11'], [/FF-?14/i, 'FF14'], [/Jun\.?\s*D-?9\s*(P\b|Prom)/i, 'D-Prom'], [/Jun\.?\s*D-?9/i, 'D9b']];
   const hit = r.find(([re]) => re.test(s)); return hit && bwArt(hit[1]) ? hit[1] : '';
 }
 async function bwImportLesen(file){
@@ -9844,7 +9844,9 @@ const nlDarf = () => foDarf() && (foLeitung() || spMeineTeams(S()).length > 0);
 const nlTeams = () => foLeitung() ? D.teams.filter(t => t.aktiv !== false) : spMeineTeams(S());
 function nlSpieler(tid){
   const sp = new Set((ui.nlSp || []).filter(x => x.teamId === tid && x.aktiv !== false).map(x => String(x.id)));
-  const l = (ui.foRows || []).filter(m => m.spieler !== false && ((m.appTeams || []).includes(tid) || sp.has(String(m.ccId))));
+  // Teams der Spielerbewertung (G bis D): deren Spielerliste gilt, sie ist von der Sportleitung geprüft
+  if (sp.size) return (ui.foRows || []).filter(m => sp.has(String(m.ccId)));
+  const l = (ui.foRows || []).filter(m => m.spieler !== false && (m.appTeams || []).includes(tid));
   // Trainer/Funktionäre, die anderswo spielen, stehen in Club Corner auch bei ihrem Team: weglassen, wenn sie über 5 Jahre vom Team-Median abweichen
   const jg = l.filter(m => !m.trainer && !m.funktionaer).map(m => +mgJahr(m.geburtstag)).filter(Boolean).sort((a, b) => a - b), med = jg[Math.floor(jg.length / 2)];
   return med ? l.filter(m => sp.has(String(m.ccId)) || !(m.trainer || m.funktionaer) || Math.abs(+mgJahr(m.geburtstag) - med) <= 5) : l;
