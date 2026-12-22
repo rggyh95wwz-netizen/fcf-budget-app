@@ -635,7 +635,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 106';
+const APP_VERSION = 'PR 107';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -3826,16 +3826,16 @@ function hpSlotDialog(s = {}){
       teamId: f.teamId || null, bezeichnung: f.bezeichnung.trim() || null, provisorisch: f.provisorisch, ab: f.ab || null, notiz: f.notiz.trim() || null}], 'id'); ppErsetzen(pp.slots, r); toast('Slot gespeichert');
   }, async () => { if (!confirm('Slot löschen?')) return false; await ppDel('hp_slots', `id=eq.${encodeURIComponent(s.id)}`); pp.slots = pp.slots.filter(x => x.id !== s.id); });
 }
-/* Aushang: Kunstrasen und Hallen auf einer Seite A4 quer (auf A3 vergrössert drucken geht auch) */
+/* Aushang: Kunstrasen und Hallen auf einer Seite A4 quer (auf A3 vergrössert drucken geht auch). Ohne Kontaktpersonen und Telefon, das Blatt hängt öffentlich. */
 function hpPdfHTML(w){
   const slots = ui.pp.slots.filter(s => s.winterId === w.id), tage = slots.some(s => s.wochentag > 5) ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5], F = {frauen: '#c8102e', herren: '#1f4e8c', kinder: '#2f8a4a', spez: '#59636e'};
   const stil = s => { const f = hpFrei(s), hell = f || s.provisorisch, c = f ? '#8a5200' : F[hpGruppe(s)]; return `box-sizing:border-box;border-radius:4px;border:1px ${hell ? 'dashed' : 'solid'} ${c};background:${hell ? '#fff' : c};color:${hell ? c : '#fff'};font-size:10px;line-height:1.25`; };
   const ab = s => s.ab ? ` (ab ${esc(hpDat(s.ab))})` : '';
   const chip = s => `<div style="display:flex;justify-content:space-between;gap:4px;margin:1px 0;padding:2px 6px;${stil(s)}"><span>${hpZeit(s.von)}–${hpZeit(s.bis)}</span><b>${s.provisorisch && !hpFrei(s) ? 'prov. ' : ''}${esc(hpLabel(s))}${ab(s)}</b></div>`;
-  const td = 'border:1px solid #c9ced6;padding:1.5px 4px;vertical-align:middle;font-size:10px;line-height:1.25', th = `${td};text-align:left;background:#f0f2f5;font-weight:700`, kopf = '<colgroup><col style="width:45mm"><col style="width:12mm">' + tage.map(() => '<col>').join('') + '</colgroup>', tab = 'width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:6px';
+  const td = 'border:1px solid #c9ced6;padding:1.5px 4px;vertical-align:middle;font-size:10px;line-height:1.25', th = `${td};text-align:left;background:#f0f2f5;font-weight:700`, kopf = '<colgroup><col style="width:27mm"><col style="width:12mm">' + tage.map(() => '<col>').join('') + '</colgroup>', tab = 'width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:6px';
   const feld = h => { const eig = slots.filter(s => s.halleId === h.id), n = h.raeume.length || 1; if (!eig.length) return '';
     return `<table style="${tab}">${kopf}<thead><tr><th colspan="2" style="${th}">${esc(h.name)}</th>${tage.map(d => `<th style="${th}">${HP_TAG[d]}</th>`).join('')}</tr></thead><tbody>
-      <tr><td colspan="2" style="${td};color:#444">${esc([h.kontakt, h.telefon].filter(Boolean).join(', '))}</td>${tage.map(() => `<td style="${td}"><div style="display:flex;text-align:center;font-size:8.5px;color:#444">${h.raeume.map(x => `<span style="flex:1">${esc(x)}</span>`).join('')}</div></td>`).join('')}</tr>
+      <tr><td colspan="2" style="${td};color:#444"></td>${tage.map(() => `<td style="${td}"><div style="display:flex;text-align:center;font-size:8.5px;color:#444">${h.raeume.map(x => `<span style="flex:1">${esc(x)}</span>`).join('')}</div></td>`).join('')}</tr>
       ${hpFeldZeiten(eig).map(z => `<tr><td colspan="2" style="${td}"><b>${z}</b></td>${tage.map(d => { const l = eig.filter(s => s.wochentag === d && `${hpZeit(s.von)}–${hpZeit(s.bis)}` === z), reihen = [];
         /* absolute Lage statt CSS-Grid: html2canvas (PDF in Chrome) kennt kein Grid. Überschneidungen kommen in eine weitere Reihe. */
         l.forEach(s => { const i = hpTeile(s, h).map(x => h.raeume.indexOf(x)).filter(x => x >= 0), v = i.length ? Math.min(...i) : 0, e = i.length ? Math.max(...i) : n - 1; let k = reihen.findIndex(r => r.every(x => x.e < v || x.v > e)); if (k < 0) k = reihen.push([]) - 1; reihen[k].push({s, v, e}); });
@@ -3845,8 +3845,8 @@ function hpPdfHTML(w){
   return `<div class="printlist" style="width:297mm;box-sizing:border-box;padding:7mm 10mm 5mm;background:#fff;color:#111;font-family:Roboto,Inter,Arial,sans-serif">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><div><div style="font-size:20px;font-weight:700">Winter-Trainingsplan ${esc(w.name)}</div><div style="font-size:11px;color:#444">${esc([...titel, ...(hallen.length ? ['Hallen'] : [])].join(' und '))} · ${hpDat(w.von)} bis ${hpDat(w.bis)} · Stand ${new Date().toLocaleDateString('de-CH')}</div>${(w.pausen || []).map(p => `<div style="font-size:11px;font-weight:700">${esc(p.grund || 'Pause')}: ${hpDat(p.von)} bis ${hpDat(p.bis)}</div>`).join('')}</div><img src="logo.png" style="height:42px"></div>
     ${ui.pp.hallen.filter(hpFeld).map(feld).join('')}
-    ${hallen.length ? `<table style="${tab}">${kopf}<thead><tr><th colspan="2" style="${th}">Halle und Kontakt</th>${tage.map(d => `<th style="${th}">${HP_TAG[d]}</th>`).join('')}</tr></thead><tbody>
-    ${hallen.map(({h, r, eig}) => r.map((raum, i) => `<tr>${i ? '' : `<td rowspan="${r.length}" style="${td}"><b style="font-size:11px">${esc(h.name)}</b><br><span style="font-size:9px">${esc(h.kontakt || '')}${h.telefon ? `${h.kontakt ? ', ' : ''}<span style="white-space:nowrap">${esc(h.telefon)}</span>` : ''}</span></td>`}<td style="${td}">${esc(raum)}</td>${tage.map(d => `<td style="${td}">${eig.filter(s => (s.raum || '') === raum && s.wochentag === d).sort(hpSort).map(chip).join('')}</td>`).join('')}</tr>`).join('')).join('')}</tbody></table>` : ''}
+    ${hallen.length ? `<table style="${tab}">${kopf}<thead><tr><th colspan="2" style="${th}">Halle</th>${tage.map(d => `<th style="${th}">${HP_TAG[d]}</th>`).join('')}</tr></thead><tbody>
+    ${hallen.map(({h, r, eig}) => r.map((raum, i) => `<tr>${i ? '' : `<td rowspan="${r.length}" style="${td}"><b style="font-size:11px">${esc(h.name)}</b></td>`}<td style="${td}">${esc(raum)}</td>${tage.map(d => `<td style="${td}">${eig.filter(s => (s.raum || '') === raum && s.wochentag === d).sort(hpSort).map(chip).join('')}</td>`).join('')}</tr>`).join('')).join('')}</tbody></table>` : ''}
     <div style="font-size:9.5px;line-height:1.4">${leg.map(([k, l]) => `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${F[k]};margin-right:4px"></span><span style="margin-right:12px">${l}</span>`).join('')}<span>Gestrichelt = frei oder provisorisch</span></div>
     ${w.hinweise ? `<div style="font-size:9.5px;line-height:1.4;margin-top:4px">${w.hinweise.split('\n').map(esc).join('<br>')}</div>` : ''}</div>`;
 }
@@ -4921,7 +4921,7 @@ const HILFE = [
     'Die App warnt, wenn ein Raum doppelt belegt ist oder ein Team gleichzeitig an zwei Orten steht. Im Kinderfussball gilt das nicht, dort trainieren mehrere Gruppen.',
     'Neuer Winter: «+ Winter» übernimmt auf Wunsch alle Slots vom letzten Winter, mit oder ohne Teams.',
     '«Für Trainer sichtbar»: Solange der Schalter aus ist, sehen Trainer nichts. Eingeschaltet stehen ihre Trainingszeiten im Winter mit Halle und Kontaktperson auf dem Start.',
-    '«⇩ PDF» macht den Aushang: Kunstrasen und Hallen mit Kontaktpersonen auf einer Seite (A4 quer). Die Hinweise unten auf dem Blatt änderst du beim Winter (✎).',
+    '«⇩ PDF» macht den Aushang: Kunstrasen und Hallen auf einer Seite (A4 quer), ohne Kontaktpersonen und Telefonnummern. Die Hinweise unten auf dem Blatt änderst du beim Winter (✎).',
     'Bearbeiten können Admin und Sportchef. Die Telefonnummern sieht man nur mit Anmeldung, sie erscheinen nie auf dem Infoscreen.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
     'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
