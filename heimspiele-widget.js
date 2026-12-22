@@ -117,7 +117,7 @@
     })).then(function (l) {
       l = [].concat.apply([], l).filter(function (s, i, a) { return !/^(matchball|spieler)/i.test(s.leistung || '') && a.map(function (x) { return x.firma; }).indexOf(s.firma) === i; }).slice(0, 2);
       return Promise.all(l.map(function (s) {
-        return (s.logo && !/^https?:/i.test(s.logo) ? lade(SB + '/storage/v1/object/public/patronate/' + s.logo.split('/').map(encodeURIComponent).join('/') + '?bild=1') : Promise.resolve(null)).then(function (b) { return {firma: s.firma, bild: b}; });
+        return (s.logo && !/^https?:/i.test(s.logo) ? lade(SB + '/storage/v1/object/public/patronate/' + s.logo.split('/').map(encodeURIComponent).join('/') + '?bild=1') : Promise.resolve(null)).then(function (b) { return {firma: s.firma, bild: b, logo: s.logo, webseite: s.webseite}; });
       }));
     });
   }
@@ -139,7 +139,7 @@
   /* Nur die Bilder teilen: mit Text oder Link bietet WhatsApp den Status teils nicht an */
   function teile(b) { return navigator.share({files: b.map(function (d) { return d.file; })}).catch(function (e) { if (e && e.name !== 'AbortError') laden(b); }); }
   /* Auch FCF Staff (Startseite der Trainer) zeichnet und teilt damit */
-  window.fcfHeimspiele = {bilder: bilder, zeitraum: zeitraum, gegner: gegner, ort: ort, amHandy: amHandy, kannTeilen: kannTeilen, teile: teile, laden: laden};
+  window.fcfHeimspiele = {bilder: bilder, sponsoren: teamsponsoren, zeitraum: zeitraum, gegner: gegner, ort: ort, amHandy: amHandy, kannTeilen: kannTeilen, teile: teile, laden: laden};
   function zeigen(el, l) {
     var g = gruppen(l);
     return bilder(l).then(function (b) {
