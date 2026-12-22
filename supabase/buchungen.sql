@@ -21,6 +21,11 @@ create table if not exists buchungen (
   "entschiedenVon" text, "entschiedenAm" timestamptz,
   check (bis > von), check (art <> 'testspiel' or objekt = 'kunstrasen'), check (art <> 'bus' or objekt in ('ford', 'vw')),
   constraint buchungen_frei exclude using gist (objekt with =, tstzrange(von, bis) with &&) where (status in ('angefragt', 'bestaetigt')));
+-- Busfahrten mit Spielzeit und Ort (2026-12-22, PR 103). "zeitOffen" = aus dem alten Busplan übernommen, Abfahrt und Rückgabe fehlen noch
+alter table buchungen add column if not exists spielzeit time;
+alter table buchungen add column if not exists ort text;
+alter table buchungen add column if not exists "zeitOffen" boolean not null default false;
+update buchungen set "zeitOffen" = true where art = 'bus' and bemerkung = 'Aus dem Busplan übernommen, Zeiten noch offen' and not "zeitOffen";
 create index if not exists buchungen_von on buchungen (von);
 create index if not exists buchungen_team on buchungen ("teamId");
 create table if not exists bu_einstellungen (
@@ -81,7 +86,7 @@ begin
     nb as (select id, lag(mein) over w or lead(mein) over w as nachbar from basis where art = 'bus' and status = 'bestaetigt' window w as (partition by objekt order by von))
     select json_build_object('einstellungen', (select row_to_json(e) from bu_einstellungen e where id = 1), 'darfTest', dt, 'darfBus', db,
       'buchungen', coalesce((select json_agg(json_build_object('id', b.id, 'art', b.art, 'objekt', b.objekt, 'von', b.von, 'bis', b.bis, 'teamId', b."teamId", 'gegner', b.gegner, 'titel', b.titel,
-          'status', b.status, 'verband', b.verband, 'mein', b.mein, 'tage', b.tage, 'erstelltAm', b."erstelltAm",
+          'status', b.status, 'verband', b.verband, 'ort', b.ort, 'spielzeit', to_char(b.spielzeit, 'HH24:MI'), 'zeitOffen', b."zeitOffen", 'mein', b.mein, 'tage', b.tage, 'erstelltAm', b."erstelltAm",
           'fahrer', case when b.art = 'bus' then coalesce(nullif(trim(concat_ws(' ', f.vorname, f.nachname)), ''), b."fahrerText") end,
           'fahrerTel', case when b.art = 'bus' and (b.mein or b.darf or coalesce(nb.nachbar, false)) then fp.telefon end,
           'fahrerId', case when b.mein or b.darf then b."fahrerId" end, 'kosten', case when b.mein or b.darf then b.kosten end,
@@ -105,7 +110,7 @@ begin
   b.art := d ->> 'art'; if b.art is null or b.art not in ('testspiel', 'bus') then raise exception 'Art fehlt'; end if;
   if not bu_darf(b.art) and t.id not in (select app_teams()) then raise exception 'Du kannst nur für deine Teams buchen' using errcode = '42501'; end if;
   b.gegner := left(nullif(trim(d ->> 'gegner'), ''), 120);
-  if b.gegner is null then raise exception '%', case b.art when 'bus' then 'Ziel und Zweck angeben' else 'Gegner angeben' end; end if;
+  if b.gegner is null then raise exception '%', case b.art when 'bus' then 'Gegner oder Zweck angeben' else 'Gegner angeben' end; end if;
   b.von := (d ->> 'von')::timestamp at time zone ltz; tag := (b.von at time zone ltz)::date; if b.von is null then raise exception 'Datum fehlt'; end if;
   if b.art = 'testspiel' then
     b.objekt := 'kunstrasen'; b.bis := b.von + make_interval(mins => e.dauer);
@@ -117,17 +122,39 @@ begin
     b.bis := (d ->> 'bis')::timestamp at time zone ltz; if b.bis is null or b.bis <= b.von then raise exception 'Die Rückgabe muss nach der Abfahrt sein'; end if;
     if b.von < now() then raise exception 'Die Abfahrt liegt in der Vergangenheit'; end if;
     b.tage := (b.bis at time zone ltz)::date - tag + 1; if b.tage > 31 then raise exception 'Höchstens 31 Tage'; end if;
-    b.kosten := bu_tarif(b.tage, bu_nachwuchs(t.id));
+    b.kosten := bu_tarif(b.tage, bu_nachwuchs(t.id)); b.ort := left(nullif(trim(d ->> 'ort'), ''), 120); b.spielzeit := nullif(d ->> 'spielzeit', '')::time;
+    if b.ort is null then raise exception 'Ort angeben'; end if;
     b."fahrerId" := nullif(d ->> 'fahrerId', ''); b."fahrerText" := left(nullif(trim(d ->> 'fahrerText'), ''), 80);
     if b."fahrerId" is not null and not exists (select 1 from zuordnungen where "teamId" = t.id and "personId" = b."fahrerId") then raise exception 'Diese Person gehört nicht zum Team'; end if;
     if b."fahrerId" is null and b."fahrerText" is null then raise exception 'Fahrerin oder Fahrer angeben'; end if;
   end if;
   if (select count(*) from buchungen where "vonMail" = lower(app_email()) and status = 'angefragt') >= 20 then raise exception 'Zu viele offene Anfragen'; end if;
-  insert into buchungen (art, objekt, von, bis, "teamId", gegner, "fahrerId", "fahrerText", kontakt, bemerkung, tage, kosten, "personId", "vonMail")
-  values (b.art, b.objekt, b.von, b.bis, t.id, b.gegner, b."fahrerId", b."fahrerText", left(nullif(trim(d ->> 'kontakt'), ''), 200), left(nullif(trim(d ->> 'bemerkung'), ''), 500), b.tage, b.kosten, app_person(), lower(app_email()))
+  insert into buchungen (art, objekt, von, bis, "teamId", gegner, "fahrerId", "fahrerText", kontakt, bemerkung, tage, kosten, "personId", "vonMail", ort, spielzeit)
+  values (b.art, b.objekt, b.von, b.bis, t.id, b.gegner, b."fahrerId", b."fahrerText", left(nullif(trim(d ->> 'kontakt'), ''), 200), left(nullif(trim(d ->> 'bemerkung'), ''), 500), b.tage, b.kosten, app_person(), lower(app_email()), b.ort, b.spielzeit)
   returning id into b.id;
   return b.id;
 exception when exclusion_violation then raise exception '%', case b.art when 'bus' then 'Der Bus ist in dieser Zeit schon vergeben' else 'Dieser Slot ist schon vergeben' end;
+end $$;
+
+-- Busfahrt anpassen: Zeiten, Spielzeit, Ort. Der Bus bleibt bestätigt. Mehr Miettage geht nur über die Leitung oder eine neue Anfrage.
+create or replace function bu_aendern(bid text, d jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare b buchungen; v timestamptz := (d ->> 'von')::timestamp at time zone 'Europe/Zurich'; e timestamptz := (d ->> 'bis')::timestamp at time zone 'Europe/Zurich'; n int;
+begin
+  perform bu_schreibt();
+  select * into b from buchungen where id = bid for update; if b.id is null or b.art <> 'bus' then raise exception 'Buchung nicht gefunden'; end if;
+  if not (bu_darf('bus') or coalesce(b."teamId" in (select app_teams()), false) or (b."personId" is not null and b."personId" = app_person())) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  if b.status not in ('angefragt', 'bestaetigt') then raise exception 'Diese Buchung ist schon erledigt'; end if;
+  if b.bis < now() then raise exception 'Der Termin ist vorbei'; end if;
+  if v is null or e is null or e <= v then raise exception 'Die Rückgabe muss nach der Abfahrt sein'; end if;
+  if v < now() and v is distinct from b.von then raise exception 'Die Abfahrt liegt in der Vergangenheit'; end if;
+  if e < now() then raise exception 'Die Rückgabe liegt in der Vergangenheit'; end if;
+  n := (e at time zone 'Europe/Zurich')::date - (v at time zone 'Europe/Zurich')::date + 1; if n > 31 then raise exception 'Höchstens 31 Tage'; end if;
+  if not bu_darf('bus') and n > coalesce(b.tage, 1) then raise exception 'Für mehr Tage bitte neu anfragen'; end if;
+  if coalesce(trim(d ->> 'gegner'), '') = '' then raise exception 'Gegner oder Zweck angeben'; end if;
+  if coalesce(trim(d ->> 'ort'), '') = '' then raise exception 'Ort angeben'; end if;
+  update buchungen set von = v, bis = e, gegner = left(trim(d ->> 'gegner'), 120), ort = left(trim(d ->> 'ort'), 120), spielzeit = nullif(d ->> 'spielzeit', '')::time, "zeitOffen" = false,
+    bemerkung = nullif(b.bemerkung, 'Aus dem Busplan übernommen, Zeiten noch offen'), tage = n, kosten = bu_tarif(n, bu_nachwuchs(b."teamId")) where id = bid;
+exception when exclusion_violation then raise exception 'Der Bus ist in dieser Zeit schon vergeben';
 end $$;
 
 create or replace function bu_entscheiden(bid text, ja boolean, grund text default null, verband boolean default null) returns void language plpgsql security definer set search_path = public as $$
@@ -145,6 +172,7 @@ begin
     "entschiedenVon" = lower(app_email()), "entschiedenAm" = now() where id = bid;
   perform bu_heimspiel(bid);
 end $$;
+-- Termin löschen (Team, Spiko oder Leitung): mit Grund, der Eintrag bleibt als «abgesagt» gespeichert, der Termin ist sofort frei
 create or replace function bu_absagen(bid text, grund text default null) returns void language plpgsql security definer set search_path = public as $$
 declare b buchungen;
 begin
@@ -153,6 +181,7 @@ begin
   if not (bu_darf(b.art) or (b.art <> 'sperre' and (coalesce(b."teamId" in (select app_teams()), false) or (b."personId" is not null and b."personId" = app_person())))) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
   if b.status not in ('angefragt', 'bestaetigt') then raise exception 'Diese Buchung ist schon erledigt'; end if;
   if b.bis < now() then raise exception 'Der Termin ist vorbei'; end if;
+  if b.art <> 'sperre' and coalesce(trim(bu_absagen.grund), '') = '' then raise exception 'Bitte einen Grund angeben'; end if;
   update buchungen set status = 'abgesagt', grund = left(nullif(trim(bu_absagen.grund), ''), 500), "entschiedenVon" = lower(app_email()), "entschiedenAm" = now() where id = bid;
   perform bu_heimspiel(bid);
 end $$;
@@ -189,7 +218,8 @@ create or replace function belegung_web(von date default null, bis date default 
       join hp_winter w on d.tag between w.von and w.bis and not exists (select 1 from jsonb_array_elements(w.pausen) p where d.tag between (p ->> 'von')::date and (p ->> 'bis')::date)
       join hp_slots s on s."winterId" = w.id and s.wochentag = extract(isodow from d.tag) and (s.ab is null or s.ab <= d.tag) and (s."teamId" is not null or s.bezeichnung is not null)
       join hp_hallen h on h.id = s."halleId" and h.art = 'platz'), '[]'::json),
-    'busse', coalesce((select json_agg(json_build_object('bus', b.objekt, 'von', (b.von at time zone 'Europe/Zurich')::date, 'bis', (b.bis at time zone 'Europe/Zurich')::date, 'status', b.status) order by b.von) from b where b.objekt <> 'kunstrasen'), '[]'::json))
+    'busse', coalesce((select json_agg(json_build_object('bus', b.objekt, 'von', (b.von at time zone 'Europe/Zurich')::date, 'bis', (b.bis at time zone 'Europe/Zurich')::date,
+      'ab', to_char(b.von at time zone 'Europe/Zurich', 'HH24:MI'), 'zurueck', to_char(b.bis at time zone 'Europe/Zurich', 'HH24:MI'), 'offen', b."zeitOffen", 'status', b.status) order by b.von) from b where b.objekt <> 'kunstrasen'), '[]'::json))
 $$;
 
 -- Öffentlich: bestätigte Testspiele eines Teams für den Kalender-Link in Sportmember (Edge Function «kalender»). Ohne Personen.
@@ -200,7 +230,7 @@ create or replace function kalender_web(team text) returns json language sql sta
 $$;
 
 do $$ declare f text; begin
-  foreach f in array array['ist_spiko()', 'bu_darf(text)', 'bu_liste(date)', 'bu_fahrer(text)', 'bu_anfragen(jsonb)', 'bu_entscheiden(text, boolean, text, boolean)', 'bu_absagen(text, text)', 'bu_sperren(jsonb)', 'bu_zeitraum(date, date, int)'] loop
+  foreach f in array array['ist_spiko()', 'bu_darf(text)', 'bu_liste(date)', 'bu_fahrer(text)', 'bu_anfragen(jsonb)', 'bu_aendern(text, jsonb)', 'bu_entscheiden(text, boolean, text, boolean)', 'bu_absagen(text, text)', 'bu_sperren(jsonb)', 'bu_zeitraum(date, date, int)'] loop
     execute 'revoke all on function ' || f || ' from public, anon'; execute 'grant execute on function ' || f || ' to authenticated'; end loop;
   foreach f in array array['bu_schreibt()', 'bu_heimspiel(text)', 'bu_nachwuchs(text)', 'bu_tarif(int, text)'] loop execute 'revoke all on function ' || f || ' from public, anon, authenticated'; end loop;
 end $$;

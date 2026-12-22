@@ -18,6 +18,6 @@ Deno.serve(async (req) => {
   const zeilen = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FCF Staff//Platzreservation//DE", "CALSCALE:GREGORIAN", `X-WR-CALNAME:${t("Platzreservationen " + d.team)}`, "X-WR-TIMEZONE:Europe/Zurich",
     ...d.spiele.flatMap((s: Record<string, any>) => ["BEGIN:VEVENT", `UID:${s.id}@fcf-staff`, `DTSTAMP:${z(s.stand)}`, `DTSTART:${z(s.von)}`, `DTEND:${z(s.bis)}`,
       `SUMMARY:${t(`Platzreservation Kunstrasen: Testspiel gegen ${s.gegner || "offen"}`)}`, "LOCATION:Kunstrasen\\, Kleine Allmend\\, Frauenfeld",
-      `DESCRIPTION:${t(s.verband ? "Reservation des Platzes. Das Spiel ist im Club Corner eingetragen und steht darum auch im Verbandskalender." : "Reservation des Platzes. Internes Testspiel, nicht über den Verband.")}`, "END:VEVENT"]), "END:VCALENDAR", ""];
+      `DESCRIPTION:${t(s.verband == null ? "Reservation des Platzes." : s.verband ? "Reservation des Platzes. Das Spiel ist im Club Corner eingetragen und steht darum auch im Verbandskalender." : "Reservation des Platzes. Internes Testspiel, nicht über den Verband.")}`, "END:VEVENT"]), "END:VCALENDAR", ""];
   return new Response(zeilen.map(falten).join("\r\n"), { headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "public, max-age=900", "Content-Disposition": `inline; filename="platzreservation-${team}.ics"` } });
 });
