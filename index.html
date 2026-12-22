@@ -17,6 +17,7 @@ if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIn
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FCF Staff">
 <link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
 <script>try { const t = localStorage.getItem('fcf_theme'); if (t) document.documentElement.dataset.theme = t; if (localStorage.getItem('fcf_nav_rail') === '1') document.documentElement.classList.add('rail'); } catch(e){}</script>
 <title>FCF Staff</title>
 <link rel="icon" type="image/png" href="favicon.png">
@@ -555,6 +556,9 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .buz.buplus{min-height:34px;padding:4px 10px;font-size:13px}
 .buz.zeit b{white-space:normal}
 .buanf{padding:12px 0;border-top:1px solid var(--line)}.card h2+.buanf{border-top:0;padding-top:0}.buanf h3{margin:0 0 6px}.budat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:5px 12px}.budat b{overflow-wrap:anywhere}
+.bllab{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;padding:0}.blup{display:block;border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center;cursor:pointer;background:var(--panel2)}.blup:focus-within{outline:2px solid var(--accent)}.blup input{position:absolute;opacity:0;width:1px;height:1px}.blup img{display:block;max-width:100%;max-height:200px;margin:0 auto 6px;border-radius:6px}
+.form>.blfoto,.form>.blwahl,.form>p.w2{grid-column:1/-1;min-width:0}.blwahl{border:0;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}.blwahl legend{float:left;width:100%}.blwahl label{flex:1;min-width:90px;border:1.5px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center;cursor:pointer;margin:0;color:var(--text);font-size:15px}.blwahl label:has(input:checked){border-color:var(--accent);background:var(--accentSoft);font-weight:600}.blwahl label:focus-within{outline:2px solid var(--accent)}.blwahl input{position:absolute;opacity:0;width:1px;height:1px}
+#blMangel[hidden]{display:none}.blkarte h2,.card h2:has(>.tag){display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.blzeit{font-size:21px;font-weight:700}.blwer{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.blwer>div:nth-child(2){display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.blknopf{margin-top:12px;flex-wrap:wrap}.awbilder{display:grid;gap:10px}.awbilder img{width:100%;max-height:60vh;object-fit:contain;border-radius:8px;background:var(--panel2)}
 .buwahl{display:grid;gap:10px}.buwahl label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}.buwahl label:has(input:checked){border-color:var(--accent);background:var(--accentSoft)}.buwahl input{width:20px;height:20px;flex:none}.buwahl small{display:block;color:var(--muted)}
 /* Platzplanung */
 table.hpplan{table-layout:fixed;min-width:940px}.hpplan td{vertical-align:middle;white-space:normal!important;border-left:1px solid var(--line);padding:4px 6px!important;position:relative}
@@ -624,7 +628,7 @@ let noData = false;      // keine Daten gefunden
 let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'budget'};
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
 if (location.hash === '#teamseite') ui.view = 'teamseite';
-{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.view = v === 'einstellungen' && t === 'import' ? 'importe' : v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t;
+{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.view = v === 'einstellungen' && t === 'import' ? 'importe' : v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t; if (v === 'buchungen' && ['bus', 'test'].includes(t)) ui.buTab = t;
     /* Link aus dem Vorstands-PDF: Saison, Halbjahr und Bereichsfilter mitgeben (wird nach dem Laden der Daten gesetzt) */
     const sc = q.get('sc'), sa = q.get('saison'), h = q.get('hj'); if (sc || sa || h) ui.link = {sc: /^[\w-]+$/.test(sc || '') ? sc : '', saison: /^[\w-]+$/.test(sa || '') ? sa : '', hj: ['H1', 'H2'].includes(h) ? h : ''};
     history.replaceState(null, '', location.pathname); } }
@@ -635,7 +639,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 108';
+const APP_VERSION = 'PR 109';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1154,6 +1158,7 @@ function mfaCard(){
 }
 async function sbLogout(quiet){
   try { if (src?.vorschau) await sbRpc('ansicht_beenden'); } catch(e){}
+  try { if (!quiet && sbSess && pushAktiv()) await pushAus(true); } catch(e){}
   try { if (!quiet && sbSess) await sbAuth('logout'); } catch(e){}
   sbSess = null; ui.mfa = null; try { localStorage.removeItem(SB_SESS_KEY); } catch(e){}
   src = null; D = emptyData(); migrate(); render();
@@ -4931,6 +4936,10 @@ const HILFE = [
     'Busse: Anfragen gehen an bus@fcf.ch und werden von Geschäftsstelle, Admin oder Sportchef bestätigt. 1 bis 2 Tage sind gratis, 3 bis 8 Tage kosten CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.',
     'Jede Fahrt hat Abfahrt, Rückgabe, Gegner oder Zweck, Ort und Spielzeit. Pro Tag sind mehrere Fahrten mit demselben Bus möglich. Mit «Ändern» passt das Team die Zeiten selber an. Bei Fahrten aus dem alten Busplan steht «Zeit offen»: Sie halten den Bus von 8 bis 20 Uhr frei, bis jemand die Zeit einträgt.',
     'Bei einer eigenen Fahrt siehst du, wer den Bus vorher hatte und wer ihn danach hat, mit Telefon.',
+    'Logbuch (Reiter Vereinsbusse › Logbuch): Am Tag der Fahrt erfasst die Fahrerin oder der Fahrer Abfahrt und Rückgabe mit Foto vom Kilometerstand, dazu Tank und Zustand. Du siehst pro Bus alle Fahrten, kannst einen Kilometerstand mit ✎ korrigieren, an eine fehlende Rückgabe erinnern und alles als Excel laden.',
+    'Mängel am Bus kommen sofort per Mail an bus@fcf.ch. Sie stehen bei jeder weiteren Fahrt als «Schon gemeldet», bis du im Logbuch «Erledigt» antippst.',
+    'Führerausweise: Wer einen Bus fährt, schickt einmal Fotos beider Seiten. Admin oder Geschäftsstelle prüfen sie: «Darf fahren» oder «Zurückweisen» mit Grund. Die Fotos sehen nur sie und die Person selbst. Fehlt der Ausweis, bleibt die Fahrt gültig, die App erinnert aber daran.',
+    'Fährt jemand ohne Zugang zur App, bitte den Ausweis zeigen lassen und das Logbuch bei der Rückgabe selber eintragen.',
     'Löschen: Das Team löscht eigene Termine selber, Spiko (Testspiele) und Leitung alle. Der Grund ist Pflicht. Der Termin ist sofort wieder frei, und eine Mail mit dem Grund geht an das Team, die Fahrerin oder den Fahrer und an Spiko oder Busverwaltung. Den Gegner informiert das Team selber.',
     '«+ Sperren» hält Platz oder Bus frei, zum Beispiel für Kurse oder einen Service. Der Text steht auf der Webseite, darum keine Personennamen.',
     'Sportmember: «Kalender-Link» kopieren und beim Team als WebCal importieren (am Computer). Die Einträge heissen «Platzreservation Kunstrasen». Verbandsspiele stehen zusätzlich im Kalender des Verbands.',
@@ -5096,6 +5105,9 @@ const HILFE_TR = [
     'Fällt es aus? «Löschen» antippen und den Grund angeben. Der Termin ist dann für andere frei, alle Betroffenen bekommen eine Mail. Den Gegner informierst du selber.',
     'Bus: Abfahrt, Rückgabe, Ort und Spielzeit eintragen. So kann am gleichen Tag noch ein anderes Team fahren. Steht «Zeit eintragen», fehlt die Zeit noch.',
     'Beim Bus siehst du, wer ihn vor dir hatte und wer ihn nach dir hat, mit Telefon.',
+    'Am Tag der Fahrt steht der Bus zuoberst auf «Start». Vor dem Losfahren «Abfahrt erfassen», am Schluss «Rückgabe erfassen»: Kilometerstand fotografieren und eintippen, Zustand wählen, bei der Rückgabe auch den Tank. Ist etwas kaputt, «Mangel» wählen, beschreiben und fotografieren.',
+    'Wer fährt, fotografiert einmal den Führerausweis (Vorder- und Rückseite). Die Geschäftsstelle prüft ihn, du bekommst Bescheid. Die Fotos kannst du jederzeit löschen.',
+    'Erinnerungen kommen als Mail oder als Mitteilung aufs Handy: «Mitteilungen einschalten» antippen. Am iPhone zuerst in Safari «Teilen», dann «Zum Home-Bildschirm», und die App dort öffnen.',
     'Kalender-Link für Sportmember: kopieren und am Computer beim Team als WebCal importieren.']],
   ['abmelden', '🚫', 'Training abmelden', 'abmelden', 'Ausfallendes Training der Anlage melden', [
     'Oben auf «Melden» tippen, dann «Training abmelden».',
@@ -5492,7 +5504,7 @@ const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darf
 const buKann = art => src?.kind === 'sb' && !src.vorschau && buTeams(art).length > 0;
 async function buLaden(){
   if (ui.bu?.laden) return; const alt = ui.bu; ui.bu = {...(alt || {}), laden: true};
-  try { ui.bu = {...await sbRpc('bu_liste'), ok: true}; }
+  try { const [bu, bl] = await Promise.all([sbRpc('bu_liste'), sbRpc('bl_liste').catch(() => null)]); ui.bl = bl; ui.bu = {...bu, ok: true}; }
   catch(e){ ui.bu = {ok: true, buchungen: [], err: e.status === 404 || /schema cache|does not exist|Could not find/i.test(e.message) ? 'fehlt' : e.message}; }
   if (['buchungen', 'mein', 'teamseite'].includes(ui.view)) render();
 }
@@ -5503,9 +5515,11 @@ V.buchungen = () => {
   if (bu.err === 'fehlt') return top + '<div class="notice warn">Die Buchungen sind noch nicht eingerichtet: Der Admin muss einmal das SQL «buchungen.sql» im Supabase SQL Editor ausführen.</div>';
   if (bu.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(bu.err)}</div>`;
   const bus = ui.buTab === 'bus', offen = bu.buchungen.filter(b => b.status === 'angefragt' && b.art !== 'sperre' && buDarf(b)), n = art => { const x = offen.filter(b => b.art === art).length; return x ? ` (${x})` : ''; };
+  const sub = bus && ui.bl?.leitung ? ui.buSub || 'plan' : 'plan', pruef = (ui.bl?.ausweise || []).filter(a => a.status === 'offen').length;
   return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg etabs">${[['test', 'Testspiele' + n('testspiel')], ['bus', 'Vereinsbusse' + n('bus')]].map(([k, l]) => `<button class="${(k === 'bus') === bus ? 'on' : ''}" data-act="buTab" data-id="${k}">${l}</button>`).join('')}</div><span class="sp"></span>
       ${(bus ? bu.darfBus : bu.darfTest) && !src.vorschau ? `<button class="btn" data-act="buSperre">+ Sperren</button>` : ''}${!bus && spLeitung() && bu.darfTest && !src.vorschau ? '<button class="btn" data-act="buZeitraum">Zeitraum</button>' : ''}${spLeitung() ? '<button class="btn" data-act="buWeb" title="Code für das Widget auf der Vereins-Webseite kopieren">Webseite</button>' : ''}<button class="btn" data-act="buNeuLaden">↻ Neu laden</button></div>
-    ${buOffenHTML(offen.filter(b => (b.art === 'bus') === bus))}${bus ? buBusHTML() : buTestHTML()}${buMeineHTML(b => (b.art === 'bus') === bus)}${bus ? '' : buKalHTML()}`;
+    ${bus && ui.bl?.leitung ? `<div class="seg etabs" style="margin-bottom:12px">${[['plan', 'Busplan'], ['log', 'Logbuch'], ['ausweis', 'Führerausweise' + (ui.bl.pruefen && pruef ? ` (${pruef})` : '')]].map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-act="buSub" data-id="${k}">${l}</button>`).join('')}</div>` : ''}
+    ${sub === 'log' ? blLogHTML() : sub === 'ausweis' ? awListeHTML() : `${bus ? blKarten() : ''}${buOffenHTML(offen.filter(b => (b.art === 'bus') === bus))}${bus ? buBusHTML() : buTestHTML()}${buMeineHTML(b => (b.art === 'bus') === bus)}${bus ? awKarte() + pushKarte() : buKalHTML()}`}`;
 };
 /* Zelle im Plan: belegt (Klick zeigt Details), frei (Klick bucht) oder gesperrt */
 const buZelle = b => `<button class="buz ${b.status === 'angefragt' ? 'anfr' : b.art === 'sperre' ? 'sperr' : 'fix'}${b.mein ? ' mein' : ''}" data-act="buDetail" data-id="${esc(b.id)}"><b>${esc(buName(b))}</b><small>${esc(b.art === 'sperre' ? `${buZeit(b.von)} bis ${buZeit(b.bis)}` : (b.teamId ? b.gegner : '') || BU_STATUS[b.status][0])}</small></button>`;
@@ -5545,11 +5559,12 @@ function buOffenHTML(l){
   const z = (k, v) => v ? `<span class="muted">${k}</span><b>${esc(v)}</b>` : '';
   return `<div class="card"><h2>${l.length} ${l.length === 1 ? 'Anfrage' : 'Anfragen'} offen</h2>${l.map(b => `<div class="buanf"><h3>${esc(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) + ': ' : '')}${esc(buName(b))}${b.art === 'bus' ? '' : ' gegen ' + esc(b.gegner)}</h3>
       <div class="budat">${z('Wann', buWann(b))}${b.art === 'bus' ? z('Gegner oder Zweck', b.gegner) + z('Ort', b.ort) + z('Spielzeit', b.spielzeit) + z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', ')) + z('Kosten', `${b.tage} ${b.tage === 1 ? 'Tag' : 'Tage'}, ${buKosten(b)}`) : z('Platz', 'Kleine Allmend, Kunstrasen') + z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}${z('Angefragt von', b.vonName)}</div>
+      ${b.art === 'bus' && awHinweis(b) ? `<div class="notice warn" style="margin:10px 0 0">${esc(awHinweis(b))}. Du kannst trotzdem bestätigen, die App erinnert daran.</div>` : ''}
       ${src.vorschau ? '' : `<div class="toolbar" style="flex-wrap:wrap;margin-top:10px">${b.art === 'bus' ? '' : `<a class="btn" style="text-decoration:none;color:inherit" href="https://www.clubcorner.ch" target="_blank" rel="noopener">Club Corner öffnen</a><button class="btn" data-act="buKopie" data-id="${esc(b.id)}">Angaben kopieren</button>`}<button class="btn pri" data-act="buJa" data-id="${esc(b.id)}">Bestätigen${b.art === 'bus' ? '' : ' …'}</button><button class="btn" data-act="buNein" data-id="${esc(b.id)}">Ablehnen …</button></div>`}</div>`).join('')}</div>`;
 }
 const buVerband = b => b.art !== 'testspiel' || b.status !== 'bestaetigt' || b.verband == null ? '' : b.verband ? 'Verbandsspiel, im Club Corner eingetragen' : 'Nur intern, nicht über den Verband';
 const buMeineZeile = b => `<div class="mein-zeile"><div><b>${esc(buWann(b))}</b> <span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span><div>${b.art === 'bus' ? `Bus ${esc(buBus(b.objekt))}: ${esc([buName(b), buZiel(b), b.spielzeit ? 'Spiel ' + b.spielzeit : ''].filter(Boolean).join(', '))}` : `Testspiel ${esc(buName(b))}${b.teamId ? ' gegen ' + esc(b.gegner || '') : ''}`}</div>
-    <div class="hint">${esc([buVerband(b), b.status === 'angefragt' ? (b.art === 'bus' ? 'Wartet auf die Geschäftsstelle. Der Bus ist für dich reserviert.' : 'Wartet auf den Spiko. Der Slot ist für dich reserviert.') : '', b.grund ? 'Grund: ' + b.grund : '', b.art === 'bus' ? 'Kosten: ' + buKosten(b) : ''].filter(Boolean).join(' · '))}</div>${b.art === 'bus' && b.status === 'bestaetigt' ? buNachbarn(b) : ''}</div>
+    <div class="hint">${esc([buVerband(b), b.status === 'angefragt' ? (b.art === 'bus' ? 'Wartet auf die Geschäftsstelle. Der Bus ist für dich reserviert.' : 'Wartet auf den Spiko. Der Slot ist für dich reserviert.') : '', b.grund ? 'Grund: ' + b.grund : '', b.art === 'bus' ? 'Kosten: ' + buKosten(b) : ''].filter(Boolean).join(' · '))}</div>${b.art === 'bus' ? awHinweis(b) && `<div class="neg" style="font-size:13px">${esc(awHinweis(b))}</div>` || '' : ''}${b.art === 'bus' && b.status === 'bestaetigt' ? buNachbarn(b) : ''}</div>
     ${buAktiv(b) && !src.vorschau && (b.mein || buDarf(b)) ? `${b.art === 'bus' ? `<button class="btn${b.zeitOffen ? ' pri' : ''}" data-act="buAendern" data-id="${esc(b.id)}">${b.zeitOffen ? 'Zeit eintragen' : 'Ändern'}</button>` : ''}<button class="btn" data-act="buAbsage" data-id="${esc(b.id)}">Löschen</button>` : ''}</div>`;
 /* Wer hatte den Bus vorher, wer hat ihn danach (Name und Telefon) */
 function buNachbarn(b){
@@ -5628,7 +5643,7 @@ function buGrundDialog(id, ab){
 }
 function buDetail(id){
   const b = buFind(id), z = (k, v) => v ? `<span class="muted">${k}</span><b>${esc(v)}</b>` : '';
-  dialog(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) : b.art === 'sperre' ? buBus(b.objekt) + ' gesperrt' : 'Testspiel', `<div class="budat">${z(b.art === 'sperre' ? 'Grund' : 'Team', buName(b))}${z(b.art === 'bus' ? 'Gegner oder Zweck' : 'Gegner', b.gegner)}${z('Ort', b.ort)}${z('Spielzeit', b.spielzeit)}${z('Wann', buWann(b))}${z('Stand', BU_STATUS[b.status][0])}${z('Verband', buVerband(b))}${z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}${z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}</div>`,
+  dialog(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) : b.art === 'sperre' ? buBus(b.objekt) + ' gesperrt' : 'Testspiel', `<div class="budat">${z(b.art === 'sperre' ? 'Grund' : 'Team', buName(b))}${z(b.art === 'bus' ? 'Gegner oder Zweck' : 'Gegner', b.gegner)}${z('Ort', b.ort)}${z('Spielzeit', b.spielzeit)}${z('Wann', buWann(b))}${z('Stand', BU_STATUS[b.status][0])}${z('Verband', buVerband(b))}${z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}${z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}${b.art === 'bus' ? z('Ausweis', awHinweis(b)) : ''}</div>`,
     `${(b.mein && b.art !== 'sperre' || buDarf(b)) && !src.vorschau && new Date(b.bis) > new Date() ? `${b.art === 'bus' ? `<button class="btn" value="aend">${b.zeitOffen ? 'Zeit eintragen' : 'Ändern'}</button>` : ''}<button class="btn" value="ab" style="margin-right:auto">${b.art === 'sperre' ? 'Sperre entfernen' : 'Löschen'}</button>` : ''}<button class="btn" value="cancel">Schliessen</button>`, v => { if (v === 'ab') buGrundDialog(id, true); if (v === 'aend') buBusDialog('', id); });
 }
 function buSperreDialog(){
@@ -5640,7 +5655,160 @@ function buZeitraumDialog(){
   const e = ui.bu.einstellungen; dialog('Testspiele: Zeitraum', `<div class="form">${ff('von', 'Erster Tag', e.testVon, 'date')}${ff('bis', 'Letzter Tag', e.testBis, 'date')}${ff('vorlauf', 'Anfrage spätestens (Tage vorher)', e.vorlauf, 'number', 'w2')}</div>`);
   $('#dlgFoot .pri').onclick = x => { x.preventDefault(); const f = formData(); buTun('bu_zeitraum', {von: f.von || null, bis: f.bis || null, vorlauf: Math.max(0, Math.min(60, Math.round(+f.vorlauf || 0)))}, 'Gespeichert', false); };
 }
+/* Bus-Logbuch, Führerausweis und Push (supabase/bus_logbuch.sql, Edge Function «bus», sw.js). Fehlt das SQL, ist ui.bl leer und nichts davon erscheint.
+   Logbuch: am Tag der Fahrt Abfahrt, danach Rückgabe, je mit Foto vom Kilometerstand. Ausweisfotos sehen nur die Person selbst, Admin und Geschäftsstelle. */
+const BL_TANK = {voll: 'voll', halb: 'halb', leer: 'fast leer'};
+const AW_STATUS = {fehlt: ['fehlt', 'red'], offen: ['wird geprüft', 'eins'], geprueft: ['geprüft', 'pau'], zurueck: ['neues Foto nötig', 'red']};
+const blKm = n => (+n).toLocaleString('de-CH');
+const blVon = (bid, art) => ui.bl?.logbuch.find(l => l.bid === bid && l.art === art);
+const blTag = d => new Date(d).toLocaleDateString('de-CH', {day: 'numeric', month: 'numeric', year: 'numeric'});
+const blMeine = () => !ui.bl || src.vorschau ? [] : ui.bu.buchungen.filter(b => b.art === 'bus' && b.status === 'bestaetigt' && (b.mein || ui.bl.fahrer.includes(b.id)));
+async function busFn(aktion, d = {}){
+  const c = sbCfg(), t = await sbToken(), r = await fetch(`${c.url}/functions/v1/bus`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, body: JSON.stringify({aktion, ...d})}), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Nachricht nicht verschickt'); return j;
+}
+async function blHochladen(ordner, name, url){
+  const b = atob(url.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  const pfad = `${ordner}/${name}_${uid('f')}.jpg`; await sbStorage('POST', `object/bus/${pfad}`, new Blob([a], {type: 'image/jpeg'}), {'Content-Type': 'image/jpeg'}); return pfad;
+}
+const blBildUrl = async pfad => sbCfg().url + '/storage/v1' + (await sbStorage('POST', `object/sign/bus/${pfad}`, JSON.stringify({expiresIn: 300}), {'Content-Type': 'application/json'})).signedURL;
+/* Fotofeld im Dialog: Kamera oder Mediathek, verkleinert, mit Vorschau. Das Bild steht danach in ziel[name]. */
+const blFeld = (name, titel) => `<div class="w2 blfoto" data-blfoto="${name}"><span class="bllab">${titel}</span><label class="blup"><span>📷 Foto machen oder wählen</span><input type="file" accept="image/*" aria-label="${titel}"></label></div>`;
+function blFotos(ziel, max = 1600){
+  $('#dlgBody').querySelectorAll('[data-blfoto]').forEach(el => { el.querySelector('input').onchange = async e => { const f = e.target.files[0], l = el.querySelector('.blup span'); if (!f) return;
+    try { l.textContent = 'Lade …'; const u = ziel[el.dataset.blfoto] = await bildVerkleinern(f, max); l.innerHTML = `<img src="${u}" alt=""><small>Anderes Foto</small>`; } catch(err){ l.textContent = '📷 Foto machen oder wählen'; toast(err.message); } }; });
+}
+const blWahl = (name, titel, opts) => `<fieldset class="w2 blwahl"><legend class="bllab">${titel}</legend>${opts.map(([k, l]) => `<label><input type="radio" name="${name}" value="${k}"><span>${l}</span></label>`).join('')}</fieldset>`;
+const blGewaehlt = name => $(`#dlgBody [name=${name}]:checked`)?.value;
+function blDialog(id, art){
+  const b = buFind(id), ab = blVon(id, 'abfahrt'), rue = art === 'rueckgabe', foto = {}, letzte = ui.bl.km[b.objekt], m = ui.bl.maengel.filter(x => x.objekt === b.objekt);
+  dialog(`Bus ${buBus(b.objekt)}: ${rue ? 'Rückgabe' : 'Abfahrt'}`, `<div class="form">${blFeld('km', 'Foto vom Kilometerstand')}
+      <label class="w2">Kilometerstand<input name="kmZahl" type="text" inputmode="numeric" autocomplete="off" maxlength="9"></label><div class="hint w2" id="blKmHint" style="margin-top:-6px">${rue ? ab ? `Abfahrt: ${blKm(ab.km)} km` : '' : letzte ? `Letzter Eintrag: ${blKm(letzte)} km` : ''}</div>
+      ${rue ? blWahl('tank', 'Tank', [['voll', 'Voll'], ['halb', 'Halb'], ['leer', 'Fast leer']]) : ''}${blWahl('zustand', 'Zustand', [['ok', 'In Ordnung'], ['mangel', 'Mangel']])}</div>
+    ${m.length ? `<div class="notice" style="margin:10px 0 0"><b>Schon gemeldet:</b> ${m.map(x => `${esc(x.text)} (${blTag(x.am)})`).join(', ')}</div>` : ''}
+    <div class="form" id="blMangel" hidden style="margin-top:10px">${ff('mangel', 'Was ist kaputt oder beschädigt?', '', 'text', 'w2')}${blFeld('mangel', 'Foto vom Mangel')}<p class="hint w2" style="margin:0">Der Mangel geht sofort per Mail an die Busverwaltung.</p></div>`,
+    buKnoepfe(rue ? 'Rückgabe speichern' : 'Abfahrt speichern'));
+  blFotos(foto); const zahl = () => $('#dlgBody [name=kmZahl]').value.replace(/\D/g, '');
+  $('#dlgBody').onchange = e => { if (e.target.name === 'zustand') $('#blMangel').hidden = e.target.value !== 'mangel'; };
+  $('#dlgBody [name=kmZahl]').oninput = () => { const k = +zahl(), h = $('#blKmHint'); if (!k) return;
+    if (rue && ab) h.innerHTML = k < ab.km ? `<b class="neg">Tiefer als bei der Abfahrt (${blKm(ab.km)} km)</b>` : `Gefahren: ${blKm(k - ab.km)} km`;
+    else if (letzte) h.innerHTML = k === letzte ? `Stimmt mit dem letzten Eintrag überein.` : `Letzter Eintrag: ${blKm(letzte)} km${k < letzte ? ', <b class="neg">bitte die Zahl prüfen</b>' : ''}`; };
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const k = $('#dlgFoot .pri'), z = blGewaehlt('zustand'), tank = blGewaehlt('tank'), text = $('#dlgBody [name=mangel]').value.trim();
+    const fehlt = !foto.km ? 'Bitte den Kilometerstand fotografieren' : !zahl() ? 'Bitte den Kilometerstand eingeben' : rue && !tank ? 'Bitte den Tank wählen' : !z ? 'Bitte den Zustand wählen' : z === 'mangel' && !text ? 'Bitte den Mangel beschreiben' : z === 'mangel' && !foto.mangel ? 'Bitte den Mangel fotografieren' : ''; if (fehlt) return toast(fehlt);
+    k.disabled = true; k.textContent = 'Speichere …';
+    try { const o = `logbuch/${id}`, d = {art, km: zahl(), zustand: z, tank: tank || null, foto: await blHochladen(o, art, foto.km)}; if (z === 'mangel') Object.assign(d, {mangel: text, mangelFoto: await blHochladen(o, 'mangel', foto.mangel)});
+      const lid = await sbRpc('bl_eintragen', {bid: id, d}); $('#dlg').close('cancel'); let ok = rue ? 'Rückgabe gespeichert, danke' : 'Abfahrt gespeichert, gute Fahrt';
+      if (z === 'mangel') try { await busFn('mangel', {id: lid}); } catch(err){ ok = 'Gespeichert. Die Mail zum Mangel ging nicht raus, bitte direkt melden.'; }
+      toast(ok); await buLaden(); }
+    catch(err){ k.disabled = false; k.textContent = 'Nochmals speichern'; toast(err.message); } };
+}
+/* Karte am Tag der Fahrt, bleibt offen, bis die Rückgabe erfasst ist (höchstens 7 Tage) */
+function blKarten(){
+  if (!ui.bl || !ui.bu?.ok) return ''; const heute = ppIso(new Date()), jetzt = new Date();
+  return blMeine().filter(b => buTag(b.von) <= heute && new Date(b.bis) > jetzt - 7 * 864e5 && !blVon(b.id, 'rueckgabe')).map(b => {
+    const ab = blVon(b.id, 'abfahrt'), vorbei = new Date(b.bis) < jetzt, l = ui.bu.buchungen.filter(x => x.art === 'bus' && x.objekt === b.objekt && x.status === 'bestaetigt'), i = l.findIndex(x => x.id === b.id);
+    const wer = (t, x) => x ? `<div class="blwer"><div class="hint">${t}</div><div><b>${esc(x.fahrer || buName(x))}</b>${x.fahrerTel ? `<b>${esc(x.fahrerTel)}</b>` : ''}</div><div>${esc(`${buName(x)}, ${buWann(x)}`)}</div></div>` : '';
+    return `<div class="card blkarte"><h2>${buTag(b.bis) < heute ? 'Letzte Fahrt' : 'Heute'}: Bus ${esc(buBus(b.objekt))}<span class="tag eins">${ab || vorbei ? 'Rückgabe offen' : 'Abfahrt offen'}</span></h2><div class="blzeit">${esc(buTag(b.von) === buTag(b.bis) ? b.zeitOffen ? 'Zeit offen' : `${buZeit(b.von)} bis ${buZeit(b.bis)}` : buWann(b))}</div><div>${esc([buName(b), buZiel(b)].filter(Boolean).join(', '))}</div>${ab ? `<div class="hint">Abfahrt erfasst: ${blKm(ab.km)} km</div>` : ''}
+      ${wer('Hatte den Bus zuletzt', l[i - 1])}${wer('Hat den Bus als Nächstes', l[i + 1])}
+      <div class="toolbar blknopf">${ab || vorbei ? '' : `<button class="btn pri gross" data-act="blAbfahrt" data-id="${esc(b.id)}">Abfahrt erfassen</button>`}<button class="btn gross${ab || vorbei ? ' pri' : ''}" data-act="blRueckgabe" data-id="${esc(b.id)}">Rückgabe erfassen</button></div></div>`; }).join('');
+}
+/* Eigener Führerausweis. Auf dem Start nur, wenn eine Fahrt ansteht und noch etwas zu tun ist */
+function awKarte(start){
+  if (!ui.bl || src.vorschau || !src.personId) return ''; const a = ui.bl.ausweis, st = a?.status || 'fehlt', f = blMeine().find(b => ui.bl.fahrer.includes(b.id) && new Date(b.bis) > new Date());
+  if (start && (!f || !['fehlt', 'zurueck'].includes(st)) || !start && !f && !a && !buKann('bus')) return '';
+  const text = st === 'geprueft' ? `Du darfst Ford (14 Plätze) und VW (15 Plätze) fahren. Geprüft am ${blTag(a.geprueftAm)}.` : st === 'offen' ? 'Die Geschäftsstelle prüft deinen Ausweis. Du bekommst Bescheid.' : st === 'zurueck' ? `Bitte mach neue Fotos. Grund: ${esc(a.grund)}` : f ? `Du fährst am ${esc(buKurz(buTag(f.von)))} den Bus ${esc(buBus(f.objekt))}. Dafür brauchen wir einmal ein Foto deines Führerausweises.` : 'Wer einen Vereinsbus fährt, fotografiert einmal den Führerausweis.';
+  return `<div class="card"><h2>Mein Führerausweis<span class="tag ${AW_STATUS[st][1]}">${AW_STATUS[st][0]}</span></h2><p style="margin:0 0 10px">${text}</p><div class="toolbar" style="flex-wrap:wrap"><button class="btn${['fehlt', 'zurueck'].includes(st) ? ' pri gross' : ''}" data-act="awNeu">${['fehlt', 'zurueck'].includes(st) ? 'Ausweis fotografieren' : 'Neue Fotos'}</button>${a?.vorne ? '<button class="btn" data-act="awWeg">Fotos löschen</button>' : ''}</div></div>`;
+}
+function awDialog(){
+  const foto = {}; dialog('Mein Führerausweis', `<div class="form">${blFeld('vorne', 'Vorderseite')}${blFeld('hinten', 'Rückseite mit den Kategorien')}</div><p class="hint">Die Fotos sehen nur du, die Geschäftsstelle und der Admin. Du kannst sie jederzeit löschen. Beim Austritt aus dem Verein werden sie automatisch gelöscht.</p>`, buKnoepfe('Zur Prüfung senden'));
+  blFotos(foto, 2000);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const k = $('#dlgFoot .pri'); if (!foto.vorne || !foto.hinten) return toast('Bitte beide Seiten fotografieren'); k.disabled = true; k.textContent = 'Sende …';
+    try { const o = `ausweis/${src.personId}`, [vorne, hinten] = await Promise.all([blHochladen(o, 'vorne', foto.vorne), blHochladen(o, 'hinten', foto.hinten)]); await sbRpc('aw_einreichen', {vorne, hinten}); $('#dlg').close('cancel');
+      const r = await Promise.allSettled([busFn('ausweis_neu'), busFn('ausweis_weg')]); toast(r[0].status === 'fulfilled' ? 'Gesendet. Du bekommst Bescheid.' : 'Gespeichert. Die Mail an die Geschäftsstelle ging nicht raus.'); await buLaden(); }
+    catch(err){ k.disabled = false; k.textContent = 'Nochmals senden'; toast(err.message); } };
+}
+async function awWeg(){
+  if (!await frage('Fotos deines Führerausweises löschen? Für die nächste Busfahrt brauchst du dann neue.', 'Löschen', true)) return;
+  try { await sbRpc('aw_loeschen'); await busFn('ausweis_weg'); toast('Fotos gelöscht'); } catch(e){ toast('Zurückgezogen. Die Dateien werden spätestens in der Nacht gelöscht.'); } await buLaden();
+}
+/* Leitung: Logbuch pro Bus und Stand der Ausweise */
+const blFotoKnopf = (pfad, titel) => pfad ? `<button class="btn sm" data-act="blFoto" data-id="${esc(pfad + '|' + titel)}" title="Foto ansehen" aria-label="Foto ansehen: ${esc(titel)}">📷</button>` : '';
+function blLogHTML(){
+  const jetzt = new Date(), zelle = (l, art) => l ? `${blFotoKnopf(l.foto, art)} ${blKm(l.km)} <button class="btn sm" data-act="blKmDialog" data-id="${l.id}" title="Kilometerstand korrigieren" aria-label="Kilometerstand korrigieren">✎</button>` : null;
+  return BU_BUSSE.map(([o, n]) => { const f = ui.bl.fahrten.filter(x => x.objekt === o), offen = ui.bl.maengel.filter(x => x.objekt === o).length;
+    return `<div class="card"><h2>${n}${ui.bl.km[o] ? `, ${blKm(ui.bl.km[o])} km` : ''}<span>${offen ? `<span class="tag eins">${offen} ${offen === 1 ? 'Mangel' : 'Mängel'} offen</span> ` : ''}${f.length ? `<button class="btn sm" data-act="blExcel" data-id="${o}">Als Excel</button>` : ''}</span></h2>
+      ${f.length ? `<div class="tw" style="max-height:none"><table><thead><tr><th>Fahrt</th><th>Team, Fahrer/in</th><th>Abfahrt</th><th>Rückgabe</th><th>km</th><th>Tank</th><th>Zustand</th><th></th></tr></thead><tbody>${f.map(b => { const a = blVon(b.id, 'abfahrt'), r = blVon(b.id, 'rueckgabe'), vorbei = new Date(b.bis) < jetzt, fehlt = vorbei ? '<span class="tag red">fehlt</span>' : '<span class="tag">offen</span>';
+        const m = [a, r].filter(x => x?.mangel);
+        return `<tr><td>${esc(buKurz(buTag(b.von)))}${b.ort ? `<div class="hint">${esc(b.ort)}</div>` : ''}</td><td><b>${esc(b.teamId ? tname(b.teamId) : b.gegner || '')}</b><div>${esc(b.fahrer || '')}</div></td><td style="white-space:nowrap">${zelle(a, 'Abfahrt') || fehlt}</td><td style="white-space:nowrap">${zelle(r, 'Rückgabe') || fehlt}</td><td>${a && r ? blKm(r.km - a.km) : ''}</td><td>${r ? BL_TANK[r.tank] || '' : ''}</td>
+          <td style="white-space:normal">${m.length ? m.map(x => `<div style="margin:2px 0"><span class="tag ${x.erledigtAm ? 'pau' : 'eins'}">${x.erledigtAm ? 'erledigt' : 'Mangel'}</span> ${esc(x.mangel)} ${blFotoKnopf(x.mangelFoto, x.mangel)} <button class="btn sm" data-act="blErledigt" data-id="${x.id}">${x.erledigtAm ? 'Wieder öffnen' : 'Erledigt'}</button></div>`).join('') : a || r ? 'in Ordnung' : ''}</td>
+          <td>${!r && vorbei ? `<button class="btn sm" data-act="blErinnern" data-id="${esc(b.id)}|rueckgabe">Erinnern</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Noch keine Fahrten.</p>'}</div>`; }).join('');
+}
+function awListeHTML(){
+  const l = ui.bl.ausweise;
+  return `<div class="card"><h2>Führerausweise</h2><p class="hint" style="margin-top:0">${ui.bl.pruefen ? 'Alle, die eine Busfahrt vor sich haben oder schon einen Ausweis geschickt haben. Die Fotos sehen nur Admin und Geschäftsstelle.' : 'Den Stand siehst du hier. Prüfen und Fotos ansehen können nur Admin und Geschäftsstelle.'}</p>${l.length ? l.map(a => `<div class="mein-zeile"><div><b>${esc(a.name)}</b> <span class="tag ${AW_STATUS[a.status][1]}">${a.status === 'offen' ? 'zu prüfen' : AW_STATUS[a.status][0]}</span><div class="hint">${[a.von ? `Nächste Fahrt: ${blTag(a.von)}, ${esc(buBus(a.objekt))}, ${esc(a.teamId ? tname(a.teamId) : '')}` : '', a.status === 'geprueft' ? `Geprüft am ${blTag(a.geprueftAm)}` : '', a.status === 'zurueck' ? 'Grund: ' + esc(a.grund) : ''].filter(Boolean).join(' · ')}</div></div>
+      ${a.vorne && ui.bl.pruefen ? `<button class="btn${a.status === 'offen' ? ' pri' : ''}" data-act="awPruefen" data-id="${esc(a.personId)}">${a.status === 'offen' ? 'Prüfen' : 'Ansehen'}</button>` : a.bid && ['fehlt', 'zurueck'].includes(a.status) ? `<button class="btn" data-act="blErinnern" data-id="${esc(a.bid)}|ausweis">Erinnern</button>` : ''}</div>`).join('') : '<p class="muted">Noch keine Einträge.</p>'}</div>`;
+}
+async function awPruefen(pid){
+  const a = ui.bl.ausweise.find(x => x.personId === pid);
+  dialog(`Führerausweis: ${a.name}`, `<div id="awBilder" class="awbilder"><p class="muted">Lade Fotos …</p></div><p class="hint">Beide Busse haben mehr als 8 Plätze. Kategorie B allein reicht dafür nicht: Es braucht D1 oder einen entsprechenden Eintrag. Im Zweifel beim Strassenverkehrsamt nachfragen.</p><div class="form">${ff('grund', 'Grund, falls etwas nicht stimmt', '', 'text', 'w2')}</div>`,
+    `<button class="btn" value="cancel" formnovalidate style="margin-right:auto">Schliessen</button><button class="btn" id="awNein" type="button">Zurückweisen</button><button class="btn pri" id="awJa" type="button">Darf fahren</button>`);
+  const tun = async ja => { const grund = $('#dlgBody [name=grund]').value.trim(); if (!ja && !grund) return toast('Bitte einen Grund angeben'); $('#awJa').disabled = $('#awNein').disabled = true;
+    try { await sbRpc('aw_entscheiden', {pid, ja, grund: ja ? null : grund}); $('#dlg').close('cancel'); let t = 'Gespeichert, die Person bekommt Bescheid'; try { await busFn('ausweis_entscheid', {personId: pid}); } catch(e){ t = 'Gespeichert. Die Nachricht ging nicht raus: ' + e.message; } toast(t); await buLaden(); }
+    catch(e){ toast(e.message); if ($('#awJa')) $('#awJa').disabled = $('#awNein').disabled = false; } };
+  $('#awJa').onclick = () => tun(true); $('#awNein').onclick = () => tun(false);
+  try { const u = await Promise.all([a.vorne, a.hinten].map(blBildUrl)); if ($('#awBilder')) $('#awBilder').innerHTML = u.map((x, i) => `<img src="${esc(x)}" alt="${i ? 'Rückseite' : 'Vorderseite'}">`).join(''); } catch(e){ if ($('#awBilder')) $('#awBilder').innerHTML = `<p class="neg">Fotos nicht geladen: ${esc(e.message)}</p>`; }
+}
+async function blFotoZeigen(pfad, titel){
+  dialog(titel || 'Foto', '<div class="awbilder" id="blBild"><p class="muted">Lade Foto …</p></div>', '<button class="btn" value="cancel">Schliessen</button>');
+  try { const u = await blBildUrl(pfad); if ($('#blBild')) $('#blBild').innerHTML = `<img src="${esc(u)}" alt="${esc(titel || 'Foto')}">`; } catch(e){ if ($('#blBild')) $('#blBild').innerHTML = `<p class="neg">Foto nicht geladen: ${esc(e.message)}</p>`; }
+}
+function blKmDialog(id){
+  const l = ui.bl.logbuch.find(x => x.id === id); dialog('Kilometerstand korrigieren', `<div class="form"><label class="w2">Kilometerstand<input name="km" type="text" inputmode="numeric" value="${l.km}"></label></div>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const k = $('#dlgBody [name=km]').value.replace(/\D/g, ''); if (!k) return toast('Kilometerstand eingeben'); try { await sbRpc('bl_km', {lid: id, km: +k}); $('#dlg').close('cancel'); toast('Gespeichert'); await buLaden(); } catch(err){ toast(err.message); } };
+}
+async function blExcel(o){
+  try { xlLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', () => window.ExcelJS).catch(e => { xlLib = null; throw e; }); await xlLib; } catch(e){ return toast('Excel konnte nicht geladen werden'); }
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Logbuch ' + buBus(o));
+  ws.addRow(['Abfahrt', 'Rückgabe', 'Team', 'Fahrer/in', 'Zweck', 'Ort', 'km Abfahrt', 'km Rückgabe', 'Gefahren', 'Tank', 'Mangel', 'Mangel erledigt']).font = {bold: true};
+  ui.bl.fahrten.filter(b => b.objekt === o).forEach(b => { const a = blVon(b.id, 'abfahrt'), r = blVon(b.id, 'rueckgabe'), m = [a, r].filter(x => x?.mangel);
+    ws.addRow([`${blTag(b.von)} ${buZeit(b.von)}`, `${blTag(b.bis)} ${buZeit(b.bis)}`, b.teamId ? tname(b.teamId) : '', b.fahrer || '', b.gegner || '', b.ort || '', a?.km ?? null, r?.km ?? null, a && r ? r.km - a.km : null, r ? BL_TANK[r.tank] || '' : '', m.map(x => x.mangel).join('; '), m.length ? m.every(x => x.erledigtAm) ? 'ja' : 'nein' : '']); });
+  ws.columns.forEach(c => { c.width = 17; }); const u = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()])), a = document.createElement('a'); a.href = u; a.download = `Logbuch_${buBus(o)}_${ppIso(new Date())}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+/* Hinweis zum Ausweis bei einer Fahrt, die Fahrt bleibt gültig */
+const awHinweis = b => { const s = ui.bl?.stand[b.id]; return !s || !buAktiv(b) ? '' : s === 'extern' ? buDarf(b) ? 'Führerausweis bitte zeigen lassen, die Person hat keinen Zugang zur App' : '' : s === 'fehlt' || s === 'zurueck' ? `Führerausweis von ${b.fahrer || 'der Fahrerin oder dem Fahrer'} fehlt noch` : s === 'offen' ? 'Führerausweis ist noch nicht geprüft' : ''; };
+/* Push: Gerät anmelden. Am iPhone geht das nur, wenn die App auf dem Home-Bildschirm liegt (ab iOS 16.4) */
+const pushGeht = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushIphone = () => document.documentElement.classList.contains('ios') && !navigator.standalone;
+const PUSH_KEY = 'fcf_push';   // Person, für die dieses Gerät angemeldet ist, oder «nein»
+const pushMerk = v => { try { if (v === undefined) return localStorage.getItem(PUSH_KEY); v ? localStorage.setItem(PUSH_KEY, v) : localStorage.removeItem(PUSH_KEY); } catch(e){} return null; };
+const pushAktiv = () => pushGeht() && Notification.permission === 'granted' && pushMerk() === src?.personId;
+function pushKarte(start){
+  if (!ui.bl || src.vorschau || !src.personId || !blMeine().some(b => new Date(b.bis) > new Date()) || start && (pushAktiv() || pushMerk() === 'nein')) return '';
+  if (pushAktiv()) return `<div class="card"><h2>Mitteilungen<span class="tag pau">eingeschaltet</span></h2><p class="hint" style="margin-top:0">Dieses Gerät meldet sich am Tag einer Busfahrt.</p><button class="btn" data-act="pushAus">Ausschalten</button></div>`;
+  if (!pushGeht() || Notification.permission === 'denied') return pushIphone() ? `<div class="card"><h2>Mitteilungen aufs iPhone</h2><p style="margin:0 0 8px">Lege die App zuerst auf den Home-Bildschirm: In Safari auf «Teilen» tippen, dann «Zum Home-Bildschirm». Danach die App dort öffnen und hier die Mitteilungen einschalten.</p><p class="hint" style="margin:0 0 10px">Liegt sie schon dort und es geht nicht, entferne sie und lege sie neu ab. Ohne Mitteilungen bekommst du eine Mail.</p>${start ? '<button class="btn" data-act="pushNein">Mail genügt</button>' : ''}</div>`
+    : start ? '' : `<div class="card"><h2>Mitteilungen</h2><p class="hint" style="margin:0">${pushGeht() ? 'Mitteilungen sind in den Einstellungen dieses Geräts für FCF Staff gesperrt.' : 'Dieser Browser kann keine Mitteilungen.'} Du bekommst eine Mail.</p></div>`;
+  return `<div class="card"><h2>Mitteilung am Tag der Fahrt</h2><p style="margin:0 0 10px">Die App erinnert dich an Abfahrt und Rückgabe. Ohne Mitteilungen bekommst du eine Mail.</p><div class="toolbar" style="flex-wrap:wrap"><button class="btn pri" data-act="pushAn">Mitteilungen einschalten</button>${start ? '<button class="btn" data-act="pushNein">Mail genügt</button>' : ''}</div></div>`;
+}
+async function pushAn(){
+  try { if (await Notification.requestPermission() !== 'granted') { render(); return toast('Nicht erlaubt. Du bekommst eine Mail.'); }
+    await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready, k = ui.bl.push || (await busFn('schluessel')).schluessel;
+    const roh = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const abo = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: roh});
+    await sbRpc('push_an', {d: abo.toJSON()}); pushMerk(src.personId); render(); await busFn('test'); toast('Eingeschaltet, gleich kommt eine Testmitteilung'); }
+  catch(e){ toast('Mitteilungen: ' + e.message); }
+}
+async function pushAus(still){
+  try { const reg = await navigator.serviceWorker?.getRegistration(), abo = await reg?.pushManager?.getSubscription(); if (abo) { await sbRpc('push_aus', {adresse: abo.endpoint}); await abo.unsubscribe(); } } catch(e){}
+  pushMerk(''); if (!still) { toast('Mitteilungen ausgeschaltet'); render(); }
+}
+const BL_ACTS = {
+  blAbfahrt: id => blDialog(id, 'abfahrt'), blRueckgabe: id => blDialog(id, 'rueckgabe'), awNeu: awDialog, awWeg, awPruefen, blKmDialog, blExcel, pushAn, pushAus: () => pushAus(), pushNein: () => { pushMerk('nein'); render(); },
+  buSub: id => { ui.buSub = id; render(); }, blFoto: id => { const i = id.indexOf('|'); blFotoZeigen(id.slice(0, i), id.slice(i + 1)); },
+  blErledigt: async id => { try { await sbRpc('bl_mangel', {lid: id, erledigt: !ui.bl.logbuch.find(l => l.id === id).erledigtAm}); await buLaden(); } catch(e){ toast(e.message); } },
+  blErinnern: async id => { const [bid, art] = id.split('|'); toast('Sende …'); try { await busFn('erinnern', {id: bid, art}); toast('Erinnerung verschickt'); } catch(e){ toast(e.message); } },
+};
 const BU_ACTS = {
+  ...BL_ACTS,
   buTab: id => { ui.buTab = id; render(); }, buOeffnen: id => { ui.buTab = id; ui.view = 'buchungen'; render(); window.scrollTo(0, 0); }, buNeuLaden: () => buLaden(),
   buGeh: id => { ui[ui.buTab === 'bus' ? 'buBus' : 'buTest'] = id; render(); }, buTestNeu: buTestDialog, buBusNeu: id => buBusDialog(id), buAendern: id => buBusDialog('', id), buDetail, buJa: buJaDialog, buNein: id => buGrundDialog(id, false), buAbsage: id => buGrundDialog(id, true),
   buWeb: () => buCopy('<div class="fcf-belegung" data-ansicht="' + (ui.buTab === 'bus' ? 'busse' : 'kunstrasen') + '"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/belegung-widget.js"><\/script>', 'Code kopiert'),
@@ -5681,7 +5849,7 @@ V.mein = () => {
     <div class="hint" style="margin-top:6px">Budget ${esc(s.name)}: CHF ${chf0(bud)}</div>
     <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="erfassung">Einsätze</button><button class="btn" data-act="nav" data-v="personenbudget">Budget</button><button class="btn" data-act="nav" data-v="auszahlung">Dokumente</button></div>`;
   const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
-  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${buStartKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
+  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${blKarten()}${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${awKarte(true)}${pushKarte(true)}${buStartKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
     <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('Meine Entschädigung', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
 };
 /* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */
