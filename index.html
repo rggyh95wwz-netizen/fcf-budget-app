@@ -585,7 +585,7 @@ tr.ppwarn td{background:rgba(230,160,0,.10)}
 .ppchip.pp-frauen{background:#c8102e}.ppchip.pp-herren{background:#1f4e8c}.ppchip.pp-kinder{background:#2f8a4a}
 .ppadd{font-size:12px;max-width:100%;margin-top:2px}
 .ppbar{height:6px;border-radius:3px;background:var(--line,#ddd);overflow:hidden;margin-top:3px}.ppbar i{display:block;height:100%;background:#c8102e}
-table.ppgp{table-layout:fixed;min-width:980px}.ppgp th:first-child{width:96px}.ppgp td{vertical-align:top;white-space:normal!important;overflow:hidden}.ppgp .ppchip{white-space:nowrap}.ppgp .ppadd{width:100%}
+table.ppgp{table-layout:fixed;min-width:980px}.ppgp th:first-child{width:96px}.ppgp td{vertical-align:top;white-space:normal!important;overflow:hidden}.ppgp .ppchip{white-space:normal;display:flex;border-radius:9px;line-height:1.25;padding:4px 5px 4px 8px}.ppgp .ppchip>span{flex:1;min-width:0;overflow-wrap:anywhere}.ppgp .ppchip small{display:block;font-weight:500;opacity:.9}.ppgp .ppchip button{flex:none}.ppgp .ppadd{width:100%}
 .ppfg td{text-align:center;padding:3px!important}
 .ppst{display:inline-block;min-width:54px;padding:3px 6px;border-radius:6px;border:0;font-size:12px;font-weight:700;cursor:pointer;color:#fff}
 button.ppst:disabled{cursor:default;opacity:.85}
@@ -635,7 +635,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 107';
+const APP_VERSION = 'PR 108';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -3326,7 +3326,7 @@ const PT_ACTS = {
 /* Platz- und Trainingsplanung (supabase/platzplanung.sql, Konzept im Vault 03_Zielplattform/konzept-platz-und-trainingsplanung.md).
    Etappe 1: Plätze mit Freigabe-Stufen, Grundplan der Teams, Garderoben mit Perioden, Heimspiele, Tagesplan mit einfachem Vorschlag und Bestätigung.
    Bearbeiten: Leitung (Admin, Sportchef) alles; Personen im Team PLATZWART (Funktion) Tagesplan, Ausnahmen, Heimspiele und Bestätigung. Lesen: alle Angemeldeten. */
-const PP_SLOTS = [['S1', '17:50', '19:00'], ['S2', '19:00', '20:30'], ['S3', '20:30', '22:00']];
+const PP_SLOTS = [['S1', '17:30', '19:00'], ['S2', '19:00', '20:30'], ['S3', '20:30', '22:00']];
 const PP_TAGE = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const PP_STUFEN = {voll: ['voll belastbar', 'voll'], eins: ['nur 1 Training pro Tag', '1×'], leicht: ['nur leichte Spieler', 'leicht'], gesperrt: ['gesperrt', '–']};
 const PP_STUFE_NEXT = {voll: 'eins', eins: 'leicht', leicht: 'gesperrt', gesperrt: 'voll'};
@@ -3359,6 +3359,7 @@ async function ppLaden(){
   /* Hallenplanung (hallenplanung.sql) getrennt laden: fehlt sie noch, geht die Platzplanung trotzdem */
   try { [pp.hallen, pp.winter, pp.slots] = await Promise.all(['hp_hallen?select=*&order=pos.asc', 'hp_winter?select=*&order=von.asc', 'hp_slots?select=*'].map(x => sb(x))); pp.hpErr = ''; }
   catch(e){ pp.hallen = []; pp.winter = []; pp.slots = []; pp.hpErr = e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message; }
+  try { pp.zusatz = await sb('pp_zusatz?select=*&order=wochentag.asc,von.asc'); pp.zuOk = true; } catch(e){ pp.zusatz = []; }   // sommerplan.sql
   pp.ok = true; pp.laden = false; if (ui.view === 'platzplan') render();
 }
 async function ppTagLaden(datum, neu){
@@ -3425,7 +3426,7 @@ function ppVorschlag(datum){
   for (const [slot] of PP_SLOTS) for (const e of ppBelegung(datum, slot)) if (!gezaehlt.has(e.id)) { gezaehlt.add(e.id); last[e.platzId] = (last[e.platzId] || 0) + PP_TEILE[e.teil][1]; }
   const spielt = tid => ui.pp.spiele.some(s => s.datum === datum && s.teamId === tid);
   for (const [slot] of PP_SLOTS) {
-    const offen = ppGrund(datum, slot).filter(g => !spielt(g.teamId) && !tp.some(x => x.slot === slot && x.teamId === g.teamId && x.platzId)).sort((a, b) => (b.bedarf ?? ppProfil(b.teamId).bedarf) - (a.bedarf ?? ppProfil(a.teamId).bedarf));
+    const offen = ppGrund(datum, slot).filter(g => !spielt(g.teamId) && !tp.some(x => x.slot === slot && x.teamId === g.teamId && x.platzId)).sort((a, b) => !!b.platzId - !!a.platzId || (b.bedarf ?? ppProfil(b.teamId).bedarf) - (a.bedarf ?? ppProfil(a.teamId).bedarf));
     const bel = () => [...ppBelegung(datum, slot), ...neu.filter(n => n.slot === slot)];
     for (const g of offen) {
       const pr = ppProfil(g.teamId), bedarf = +(g.bedarf ?? pr.bedarf), teile = bedarf === 1 ? ['ganz'] : bedarf === .5 ? ['H1', 'H2'] : ['V1', 'V2', 'V3', 'V4'];
@@ -3438,7 +3439,7 @@ function ppVorschlag(datum){
         for (const t of teile) {
           if ((p.teilbar < 2 && t !== 'ganz') || (p.teilbar < 4 && /^V/.test(t))) continue;
           if (bel().some(o => o.platzId === p.id && PP_TEILE[o.teil][2].some(x => PP_TEILE[t][2].includes(x)))) continue;
-          const score = eig * 10 + (last[p.id] || 0) * 3 / p.maxTag * 3 + (p.belag === 'Kunstrasen' ? 1 : 0);
+          const score = (p.id === g.platzId ? -100 : 0) + eig * 10 + (last[p.id] || 0) * 3 / p.maxTag * 3 + (p.belag === 'Kunstrasen' ? 1 : 0);
           if (!best || score < best.score) best = {score, p, t, eig};
           break;
         }
@@ -3446,9 +3447,10 @@ function ppVorschlag(datum){
       const alt = tp.find(x => x.slot === slot && x.teamId === g.teamId);
       if (!best) { neu.push({...(alt || {}), id: alt?.id || uid('tp'), datum, slot, teamId: g.teamId, platzId: null, teil: 'ganz', garderoben: alt?.garderoben || [], quelle: 'auto', begruendung: 'Kein passender Platz frei'}); continue; }
       last[best.p.id] = (last[best.p.id] || 0) + bedarf;
-      const belegtG = bel().flatMap(o => o.garderoben || []), gard = [];
-      if (pr.fixGarderobe && ppGardFrei(pr.fixGarderobe, datum) && !belegtG.includes(pr.fixGarderobe)) gard.push(pr.fixGarderobe);
-      for (const gg of ui.pp.garderoben) { if (gard.length >= pr.garderoben) break; if (!gard.includes(gg.id) && !belegtG.includes(gg.id) && ppGardFrei(gg.id, datum)) gard.push(gg.id); }
+      const belegtG = [...bel().flatMap(o => o.garderoben || []), ...offen.filter(o => o !== g).flatMap(o => o.garderoben || [])], gard = [];
+      for (const x of g.garderoben || []) if (ppGardFrei(x, datum)) gard.push(x);   // im Grundplan festgelegt, auch zu zweit in einer Garderobe
+      if (!gard.length && pr.fixGarderobe && ppGardFrei(pr.fixGarderobe, datum) && !belegtG.includes(pr.fixGarderobe)) gard.push(pr.fixGarderobe);
+      if (!g.garderoben?.length || !gard.length) for (const gg of ui.pp.garderoben) { if (gard.length >= pr.garderoben) break; if (!gard.includes(gg.id) && !belegtG.includes(gg.id) && ppGardFrei(gg.id, datum)) gard.push(gg.id); }
       neu.push({...(alt || {}), id: alt?.id || uid('tp'), datum, slot, teamId: g.teamId, platzId: best.p.id, teil: best.t, garderoben: gard, quelle: 'auto',
         begruendung: `Eignung ${best.eig} für ${pr.spielform}er · ${best.p.name} heute ${last[best.p.id]} von ${best.p.maxTag} Einheiten`});
     }
@@ -3494,7 +3496,7 @@ function ppTagView(){
   const pp = ui.pp, datum = ui.ppDatum ||= (() => { const d = new Date(); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); return ppIso(d); })();
   if (!pp.tp[datum]) { setTimeout(() => ppTagLaden(datum), 0); return '<div class="card"><p class="muted">Lade Tagesplan …</p></div>'; }
   const slot = PP_SLOTS.some(s => s[0] === ui.ppSlot) ? ui.ppSlot : 'S1', darf = ppTagDarf(), tp = pp.tp[datum], st = pp.st[datum], per = ppPeriode(datum), warn = ppPruefen(datum, slot);
-  const spiele = pp.spiele.filter(s => s.datum === datum);
+  const spiele = pp.spiele.filter(s => s.datum === datum), zus = (pp.zusatz || []).filter(z => z.periodeId === per?.id && z.wochentag === ppWt(datum));
   const teams = [...new Set([...ppGrund(datum, slot).map(g => g.teamId), ...tp.filter(x => x.slot === slot).map(x => x.teamId)])];
   const gards = pp.garderoben.filter(g => g.aktiv !== false).map(g => [g.id, g.id + (ppGardFrei(g.id, datum) ? '' : ' (nicht verfügbar)')]);
   const pl = pp.plaetze.filter(p => p.aktiv !== false).map(p => [p.id, `${p.name} · ${PP_STUFEN[ppStufe(p.id, datum, slot)[0]][1]}`]);
@@ -3510,7 +3512,7 @@ function ppTagView(){
       <button class="btn" data-act="ppTagPlus" data-id="-1">‹</button><input type="date" value="${datum}" data-ppdatum style="font-size:15px"><button class="btn" data-act="ppTagPlus" data-id="1">›</button>
       <b>${ppDatTxt(datum)}</b> ${ppStatusTag(st)} <span class="hint">${per ? 'Periode ' + esc(per.name) : 'Keine Periode für dieses Datum, Grundplan leer'}</span><span class="sp"></span>
       ${darf ? `<button class="btn" data-act="ppVorschlag" title="Teams ohne Platz automatisch einteilen">⚙ Vorschlag erstellen</button><button class="btn pri" data-act="ppBestaetigen">✓ Tag bestätigen</button>` : ''}</div>
-    ${spiele.length ? `<div class="ppspiele">${spiele.map(s => `<span class="tag">⚽ ${esc(s.anstoss.slice(0, 5))} ${esc(tname(s.teamId))}${s.gegner ? ' – ' + esc(s.gegner) : ''} · ${esc(ppPName(s.platzId))}${s.garderoben?.length ? ' · ' + esc(s.garderoben.join(', ')) : ''}</span>`).join(' ')}</div>` : ''}</div>
+    ${spiele.length ? `<div class="ppspiele">${spiele.map(s => `<span class="tag">⚽ ${esc(s.anstoss.slice(0, 5))} ${esc(tname(s.teamId))}${s.gegner ? ' – ' + esc(s.gegner) : ''} · ${esc(ppPName(s.platzId))}${s.garderoben?.length ? ' · ' + esc(s.garderoben.join(', ')) : ''}</span>`).join(' ')}</div>` : ''}${zus.length ? `<div class="hint" style="margin-top:8px"><b>Ausserdem:</b> ${zus.map(z => `${esc(z.titel)}, ${ppZuTxt(z)}`).join(' | ')}</div>` : ''}</div>
     <div class="seg etabs" style="margin-bottom:12px">${PP_SLOTS.map(([s, v, b]) => `<button class="${s === slot ? 'on' : ''}" data-act="ppSlot" data-id="${s}">${v}–${b} · ${new Set([...ppGrund(datum, s).map(g => g.teamId), ...tp.filter(x => x.slot === s).map(x => x.teamId)]).size} Teams${Object.keys(ppPruefen(datum, s)).length ? ' ⚠' : ''}</button>`).join('')}</div>
     <div class="ppgrid"><div class="card">${ppPlan(datum, slot)}<p class="hint">Rot = Training, dunkel = Heimspiel, grau = gesperrt. Hälfte 1 = oben bzw. links, Viertel 1–4 = oben links, oben rechts, unten links, unten rechts.</p></div>
     <div class="card"><div class="tw" style="max-height:none"><table><thead><tr><th>Team</th><th>Platz</th><th>Teil</th><th>Garderoben</th><th>Hinweise</th><th></th></tr></thead>
@@ -3521,13 +3523,32 @@ function ppPerSel(){
   const pers = ui.pp.perioden, id = pers.some(p => p.id === ui.ppPer) ? ui.ppPer : (ppPeriode(ppIso(new Date())) || pers[pers.length - 1])?.id;
   ui.ppPer = id; return `${ppSel('data-ppper', id, pers.map(p => [p.id, `${p.name} (${ppDat(p.von).toLocaleDateString('de-CH')}–${ppDat(p.bis).toLocaleDateString('de-CH')})`]), null)}${ppLeitung() ? ` <button class="btn" data-act="ppPerNeu">+ Periode</button>` : ''}`;
 }
+/* Einträge ohne Team (Torhütertraining, Fussball für alle) und Garderobe oder fester Platz pro Training (supabase/sommerplan.sql) */
+const ppZuTxt = z => `${z.von.slice(0, 5)} bis ${z.bis.slice(0, 5)}${z.platzId ? ' · Platz ' + esc(ppKurz(z.platzId)) : ''}${z.garderoben?.length ? ' · ' + esc(z.garderoben.join('+')) : ''}`;
+const ppGardWahl = l => [0, 1].map(i => fs('g' + i, i ? 'Zweite Garderobe' : 'Garderobe', l?.[i] || '', [['', i ? 'keine' : 'automatisch'], ...ui.pp.garderoben.filter(g => g.aktiv !== false).map(g => [g.id, g.name])])).join('');
+const ppPlatzWahl = v => fs('platzId', 'Platz', v || '', [['', 'offen'], ...ui.pp.plaetze.filter(p => p.aktiv !== false).map(p => [p.id, p.name])], 'w2');
+function ppGpDialog(id){
+  const g = ui.pp.grundplan.find(x => x.id === id), sl = PP_SLOTS.find(s => s[0] === g.slot);
+  dialog(tname(g.teamId), `<p style="margin-top:0"><b>${PP_TAGE[g.wochentag]}, ${sl[1]} bis ${sl[2]}</b></p><div class="form">${ppPlatzWahl(g.platzId)}${ppGardWahl(g.garderoben)}</div><p class="hint">Der Vorschlag im Tagesplan übernimmt diese Angaben, wenn Platz und Garderobe frei sind.</p>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData();
+    try { ppErsetzen(ui.pp.grundplan, await ppUp('pp_grundplan', [{...g, platzId: f.platzId || null, garderoben: [...new Set([f.g0, f.g1].filter(Boolean))]}], 'id')); $('#dlg').close('cancel'); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
+}
+function ppZuDialog(z){
+  const neu = !z.id;
+  dialog(neu ? 'Eintrag ohne Team' : 'Eintrag ändern', `<div class="form">${ff('titel', 'Was?', z.titel, 'text', 'w2')}${fs('wochentag', 'Tag', z.wochentag, [1, 2, 3, 4, 5].map(d => [d, PP_TAGE[d]]), 'w2')}${ff('von', 'Von', z.von?.slice(0, 5) || '17:30', 'time')}${ff('bis', 'Bis', z.bis?.slice(0, 5) || '19:00', 'time')}${ppPlatzWahl(z.platzId)}${ppGardWahl(z.garderoben)}</div>`,
+    `${neu ? '' : '<button class="btn" value="del" formnovalidate style="margin-right:auto">Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.titel.trim() || !f.von || !(f.bis > f.von)) { toast('Bezeichnung, von und bis angeben'); return; }
+    try { ppErsetzen(ui.pp.zusatz, await ppUp('pp_zusatz', [{id: z.id || uid('zu'), periodeId: z.periodeId || ui.ppPer, wochentag: +f.wochentag, von: f.von, bis: f.bis, titel: f.titel.trim().slice(0, 80), platzId: f.platzId || null, garderoben: [...new Set([f.g0, f.g1].filter(Boolean))]}], 'id'));
+      ui.pp.zusatz.sort((a, b) => a.wochentag - b.wochentag || a.von.localeCompare(b.von)); $('#dlg').close('cancel'); render(); } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
+  const del = $('#dlgFoot [value=del]'); if (del) del.onclick = async e => { e.preventDefault(); try { await ppDel('pp_zusatz', `id=eq.${encodeURIComponent(z.id)}`); ui.pp.zusatz = ui.pp.zusatz.filter(x => x.id !== z.id); $('#dlg').close('cancel'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
+}
 function ppGrundView(){
   const pp = ui.pp; if (!pp.perioden.length) return `<div class="card">Noch keine Periode. ${ppLeitung() ? '<button class="btn pri" data-act="ppPerNeu">+ Periode</button>' : ''}</div>`;
   const per = ppPerSel(), pid = ui.ppPer, darf = ppLeitung(), teams = ppTeams();
   const kap = (d, s) => pp.plaetze.filter(p => p.aktiv !== false).reduce((m, p) => { const st = pp.freigabe.find(f => f.periodeId === pid && f.platzId === p.id && f.wochentag === d && f.slot === s)?.stufe || 'voll'; return m + (st === 'gesperrt' ? 0 : 1); }, 0);
   const zelle = (d, s) => { const l = pp.grundplan.filter(g => g.periodeId === pid && g.wochentag === d && g.slot === s).sort((a, b) => (idx.t[a.teamId]?.pos ?? 99) - (idx.t[b.teamId]?.pos ?? 99));
     const n = l.reduce((m, g) => m + +(g.bedarf ?? ppProfil(g.teamId).bedarf), 0), k = kap(d, s), pc = k ? Math.min(100, n / k * 100) : 100;
-    return `<td class="ppzelle">${l.map(g => `<span class="ppchip pp-${ppProfil(g.teamId).gruppe}">${esc(tname(g.teamId))} <small>${PP_BEDARF[+(g.bedarf ?? ppProfil(g.teamId).bedarf)]}</small>${darf ? `<button data-act="ppGpDel" data-id="${esc(g.id)}" title="entfernen">×</button>` : ''}</span>`).join('')}
+    return `<td class="ppzelle">${l.map(g => `<span class="ppchip pp-${ppProfil(g.teamId).gruppe}"><span>${esc(tname(g.teamId))} <small>${PP_BEDARF[+(g.bedarf ?? ppProfil(g.teamId).bedarf)]}${g.garderoben?.length ? ' · ' + esc(g.garderoben.join('+')) : ''}${g.platzId ? ' · Platz ' + esc(ppKurz(g.platzId)) : ''}</small></span>${darf && pp.zuOk ? `<button data-act="ppGpEdit" data-id="${esc(g.id)}" title="Garderobe und Platz festlegen" aria-label="${esc(tname(g.teamId))}: Garderobe und Platz festlegen">✎</button>` : ''}${darf ? `<button data-act="ppGpDel" data-id="${esc(g.id)}" title="entfernen">×</button>` : ''}</span>`).join('')}
       ${darf ? ppSel(`data-ppgp="${d}|${s}" class="ppadd"`, '', teams.filter(t => !l.some(g => g.teamId === t.id)).map(t => [t.id, t.name]), '+ Team') : ''}
       <div class="ppbar"><i style="width:${pc}%;background:${n > k ? 'var(--accent)' : n > k * .85 ? 'var(--warn)' : 'var(--ok)'}"></i></div><div class="hint">${n} / ${k} Plätze</div></td>`; };
   const prof = t => { const p = ppProfil(t.id), k = f => `data-ppprof="${t.id}|${f}" ${darf ? '' : 'disabled'}`;
@@ -3536,7 +3557,7 @@ function ppGrundView(){
       <td>${ppSel(k('fixGarderobe'), p.fixGarderobe, pp.garderoben.map(g => [g.id, g.id]), '–')}</td><td>${ppSel(k('kunstrasen'), String(p.kunstrasen !== false), [['true', 'ja'], ['false', 'nein']], null)}</td></tr>`; };
   return `<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:8px"><b>Periode</b> ${per}<span class="sp"></span><span class="hint">Wer trainiert wann. Balken = Platzbedarf gegenüber freien Plätzen (aus der Freigabe).</span></div></div>
     <div class="card"><div class="tw" style="max-height:none"><table class="ppgp"><thead><tr><th></th>${[1, 2, 3, 4, 5].map(d => `<th>${PP_TAGE[d]}</th>`).join('')}</tr></thead>
-      <tbody>${PP_SLOTS.map(([s, v, b]) => `<tr><th>${s}<div class="hint">${v}–${b}</div></th>${[1, 2, 3, 4, 5].map(d => zelle(d, s)).join('')}</tr>`).join('')}</tbody></table></div></div>
+      <tbody>${PP_SLOTS.map(([s, v, b]) => `<tr><th>${s}<div class="hint">${v}–${b}</div></th>${[1, 2, 3, 4, 5].map(d => zelle(d, s)).join('')}</tr>`).join('')}${pp.zuOk ? `<tr><th>Weitere<div class="hint">eigene Zeit</div></th>${[1, 2, 3, 4, 5].map(d => `<td class="ppzelle">${pp.zusatz.filter(z => z.periodeId === pid && z.wochentag === d).map(z => `<span class="ppchip"><span>${esc(z.titel)} <small>${ppZuTxt(z)}</small></span>${darf ? `<button data-act="ppZuEdit" data-id="${esc(z.id)}" title="ändern" aria-label="${esc(z.titel)} ändern">✎</button>` : ''}</span>`).join('')}${darf ? `<button class="btn sm" data-act="ppZuNeu" data-id="${d}">+ Eintrag</button>` : ''}</td>`).join('')}</tr>` : ''}</tbody></table></div></div>
     <div class="card"><h2>Team-Profile <small>Vorgaben für Grundplan und Vorschlag. Leicht = darf auf Plätze «nur leichte Spieler».</small></h2><div class="tw" style="max-height:none"><table><thead><tr><th>Team</th><th>Spielform</th><th>Bedarf</th><th>Belastung</th><th>Garderoben-Gruppe</th><th>Anz. Garderoben</th><th>Fixe Garderobe</th><th>Kunstrasen ok</th></tr></thead>
       <tbody>${teams.map(prof).join('')}</tbody></table></div></div>`;
 }
@@ -3601,8 +3622,8 @@ function ppPerDialog(){
   $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.name.trim() || !f.von || !f.bis || f.bis < f.von) { toast('Name, von und bis angeben'); return; }
     try { const id = uid('per'), [per] = await ppUp('pp_perioden', [{id, name: f.name.trim(), von: f.von, bis: f.bis}]);
       const fg = f.kopie ? pp.freigabe.filter(x => x.periodeId === f.kopie).map(x => ({...x, periodeId: id})) : pp.plaetze.flatMap(p => [1, 2, 3, 4, 5].flatMap(d => PP_SLOTS.map(([s]) => ({periodeId: id, platzId: p.id, wochentag: d, slot: s, stufe: 'voll'}))));
-      const gp = f.kopie ? pp.grundplan.filter(x => x.periodeId === f.kopie).map(x => ({...x, id: uid('gp'), periodeId: id})) : [];
-      pp.perioden.push(per); if (fg.length) pp.freigabe.push(...await ppUp('pp_freigabe', fg, 'periodeId,platzId,wochentag,slot')); if (gp.length) pp.grundplan.push(...await ppUp('pp_grundplan', gp));
+      const gp = f.kopie ? pp.grundplan.filter(x => x.periodeId === f.kopie).map(x => ({...x, id: uid('gp'), periodeId: id})) : [], zu = f.kopie ? (pp.zusatz || []).filter(x => x.periodeId === f.kopie).map(x => ({...x, id: uid('zu'), periodeId: id})) : [];
+      pp.perioden.push(per); if (fg.length) pp.freigabe.push(...await ppUp('pp_freigabe', fg, 'periodeId,platzId,wochentag,slot')); if (gp.length) pp.grundplan.push(...await ppUp('pp_grundplan', gp)); if (zu.length) pp.zusatz.push(...await ppUp('pp_zusatz', zu));
       pp.perioden.sort((a, b) => a.von.localeCompare(b.von)); ui.ppPer = id; $('#dlg').close('cancel'); render(); toast('Periode angelegt');
     } catch(err){ toast('Nicht gespeichert: ' + err.message); } };
 }
@@ -3662,6 +3683,7 @@ const PP_ACTS = {
     if ((w || ohne) && !confirm(`${w ? w + ' Einträge mit Hinweis' : ''}${w && ohne ? ' und ' : ''}${ohne ? ohne + ' Teams ohne Platz' : ''}. Trotzdem bestätigen?`)) return;
     try { ui.pp.st[d] = (await ppUp('pp_tag_status', [{datum: d, status: 'bestaetigt', bestaetigtVon: src.user, bestaetigtAm: new Date().toISOString(), geaendertAm: new Date().toISOString()}], 'datum'))[0]; render(); toast('Tag bestätigt'); }
     catch(e){ toast('Nicht bestätigt: ' + e.message); } },
+  ppGpEdit: ppGpDialog, ppZuNeu: d => ppZuDialog({wochentag: +d}), ppZuEdit: id => ppZuDialog(ui.pp.zusatz.find(z => z.id === id)),
   ppGpDel: async id => { try { await ppDel('pp_grundplan', `id=eq.${encodeURIComponent(id)}`); ui.pp.grundplan = ui.pp.grundplan.filter(x => x.id !== id); render(); } catch(e){ toast('Nicht gelöscht: ' + e.message); } },
   ppStufe: async id => { const [platzId, d, slot] = id.split('|'), pid = ui.ppPer, f = ui.pp.freigabe.find(x => x.periodeId === pid && x.platzId === platzId && x.wochentag === +d && x.slot === slot);
     const neu = {periodeId: pid, platzId, wochentag: +d, slot, stufe: PP_STUFE_NEXT[f?.stufe || 'voll']};
@@ -4913,6 +4935,11 @@ const HILFE = [
     '«+ Sperren» hält Platz oder Bus frei, zum Beispiel für Kurse oder einen Service. Der Text steht auf der Webseite, darum keine Personennamen.',
     'Sportmember: «Kalender-Link» kopieren und beim Team als WebCal importieren (am Computer). Die Einträge heissen «Platzreservation Kunstrasen». Verbandsspiele stehen zusätzlich im Kalender des Verbands.',
     'Webseite: Das Belegungs-Widget zeigt Kunstrasen oder Busse öffentlich, ohne Personen. Bei den Bussen steht nur frei, teilweise belegt oder belegt. Den Code zum Einbauen kopierst du im jeweiligen Reiter mit «Webseite».']],
+  ['grundplan', '⚽', 'Trainingsplan im Sommer', 'platzplan', 'Grundplan mit Zeiten, Garderoben und festen Plätzen', [
+    'Der Grundplan (Platzplanung › Grundplan) zeigt pro Wochentag und Zeit, welches Team trainiert: 17:30 bis 19:00, 19:00 bis 20:30 und 20:30 bis 22:00. Er gilt für die gewählte Periode.',
+    'Mit ✎ legst du bei einem Training die Garderobe und bei Bedarf einen festen Platz fest. «Vorschlag erstellen» im Tagesplan übernimmt das, wenn beides frei ist. Zwei Teams dürfen dieselbe Garderobe haben.',
+    'In der Zeile «Weitere» stehen Einträge ohne Team mit eigener Zeit, zum Beispiel Torhütertraining oder Fussball für alle. Sie erscheinen auch im Tagesplan, belegen dort aber keinen Platz.',
+    'Trainer und Infoscreen zeigen ein Training erst, wenn der Tag im Tagesplan bestätigt ist.']],
   ['hallen', '🏟', 'Winterplan und Hallen', 'platzplan', 'Hallen-Slots im Winter und Kontaktpersonen', [
     'Unter Platzplanung gibt es zwei Reiter: «Winterplan» zeigt Kunstrasen und Hallen von Montag bis Freitag, «Hallen» die Kontaktperson mit Telefon.',
     'Kunstrasen: Die vier Spalten pro Tag sind die Viertel. Ein Team belegt ein Viertel, eine Hälfte oder den ganzen Platz.',

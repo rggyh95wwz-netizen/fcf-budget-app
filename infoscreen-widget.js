@@ -12,7 +12,7 @@
 (function () {
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', RED = '#d0312d';
   var BASIS = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
-  var SLOTS = [['S1', '17:50', '19:00'], ['S2', '19:00', '20:30'], ['S3', '20:30', '22:00']];
+  var SLOTS = [['S1', '17:30', '19:00'], ['S2', '19:00', '20:30'], ['S3', '20:30', '22:00']];
   var TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var TEIL = {ganz: 'ganzer Platz', H1: 'Hälfte 1', H2: 'Hälfte 2', V1: 'Viertel 1', V2: 'Viertel 2', V3: 'Viertel 3', V4: 'Viertel 4'};
   var TEIL_K = {ganz: [1, 2, 3, 4], H1: [1, 2], H2: [3, 4], V1: [1], V2: [2], V3: [3], V4: [4]};
