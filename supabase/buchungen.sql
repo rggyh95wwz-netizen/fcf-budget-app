@@ -204,7 +204,7 @@ begin
   update bu_einstellungen e set "testVon" = bu_zeitraum.von, "testBis" = bu_zeitraum.bis, vorlauf = bu_zeitraum.vorlauf where id = 1;
 end $$;
 
--- Öffentlich: Belegung ohne Personen. Busse nur frei oder belegt, Trainings ohne Teamnamen.
+-- Öffentlich: Belegung ohne Personen. Busse nur frei, teilweise belegt oder belegt, Trainings ohne Teamnamen.
 create or replace function belegung_web(von date default null, bis date default null) returns json language sql stable security definer set search_path = public as $$
   with z as (select a, least(coalesce(belegung_web.bis, a + 7), a + 62) as e from (select greatest(coalesce(belegung_web.von, h), h - 7) as a from (select (now() at time zone 'Europe/Zurich')::date as h) x) y),
   b as (select x.* from buchungen x, z where x.status in ('angefragt', 'bestaetigt') and x.bis > a::timestamp at time zone 'Europe/Zurich' and x.von < (e + 1)::timestamp at time zone 'Europe/Zurich')
@@ -218,8 +218,12 @@ create or replace function belegung_web(von date default null, bis date default 
       join hp_winter w on d.tag between w.von and w.bis and not exists (select 1 from jsonb_array_elements(w.pausen) p where d.tag between (p ->> 'von')::date and (p ->> 'bis')::date)
       join hp_slots s on s."winterId" = w.id and s.wochentag = extract(isodow from d.tag) and (s.ab is null or s.ab <= d.tag) and (s."teamId" is not null or s.bezeichnung is not null)
       join hp_hallen h on h.id = s."halleId" and h.art = 'platz'), '[]'::json),
-    'busse', coalesce((select json_agg(json_build_object('bus', b.objekt, 'von', (b.von at time zone 'Europe/Zurich')::date, 'bis', (b.bis at time zone 'Europe/Zurich')::date,
-      'ab', to_char(b.von at time zone 'Europe/Zurich', 'HH24:MI'), 'zurueck', to_char(b.bis at time zone 'Europe/Zurich', 'HH24:MI'), 'offen', b."zeitOffen", 'status', b.status) order by b.von) from b where b.objekt <> 'kunstrasen'), '[]'::json))
+    -- Busse: pro Tag nur belegt oder teilweise belegt (unter 10 Stunden), ohne Zeiten, Team und Status
+    'busse', coalesce((select json_agg(json_build_object('bus', objekt, 'von', tag, 'bis', tag, 'teil', not offen and minuten < 600, 'status', 'bestaetigt') order by tag, objekt) from (
+      select b.objekt, g::date as tag, bool_or(b."zeitOffen") as offen,
+        sum(extract(epoch from least(b.bis, (g + interval '1 day') at time zone 'Europe/Zurich') - greatest(b.von, g at time zone 'Europe/Zurich')) / 60) as minuten
+      from z, generate_series(a::timestamp, e::timestamp, interval '1 day') g join b on b.von < (g + interval '1 day') at time zone 'Europe/Zurich' and b.bis > g at time zone 'Europe/Zurich'
+      where b.objekt <> 'kunstrasen' group by 1, 2) x), '[]'::json))
 $$;
 
 -- Öffentlich: bestätigte Testspiele eines Teams für den Kalender-Link in Sportmember (Edge Function «kalender»). Ohne Personen.
