@@ -67,7 +67,7 @@
     if (!t.plan) return leer('Alle Spiele im Matchcenter');
     fetch(SB + '/functions/v1/heimspiele').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       var l = (d.naechste || []).filter(function (x) { return x.team === t.plan; }), s = l[0]; if (!s) return leer('Zurzeit kein Spiel eingetragen');
-      return lade('heimspiele-widget.js', function () { return window.fcfHeimspiele; }).then(function () { return window.fcfHeimspiele.bilder([s]); }).then(function (b) {
+      return lade('heimspiele-widget.js', function () { return window.fcfHeimspiele; }).then(function () { return window.fcfHeimspiele.bilder([s], [t.id]); }).then(function (b) {
         var H = window.fcfHeimspiele, teilen = H.kannTeilen(b), dann = l.slice(1, 4);
         el.innerHTML = '<div class="fcf-tm-l">' + logo + '<div><small>' + (s.heim ? 'NÄCHSTES HEIMSPIEL' : 'NÄCHSTES AUSWÄRTSSPIEL') + '</small><b class="fcf-tm-n">' + esc(s.team) + '</b><span class="fcf-tm-x">' + esc(H.gegner(s).replace(/ (\S{1,3})$/, '\u00a0$1')) + '</span></div></div>' +
           '<div class="fcf-tm-c"><b>' + esc(klein(s.datum, true)) + '</b><b>' + esc(zeit(s)) + '</b><b class="ort">' + esc(H.ort(s)) + '</b></div>' +
