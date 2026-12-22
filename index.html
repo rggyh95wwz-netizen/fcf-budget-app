@@ -555,6 +555,9 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   #printArea .dkopf,#printArea .vkopf{background-image:none!important;background-color:#f2f2f2!important}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* Heimspiele für den WhatsApp-Status */
+.hskarte{display:flex;gap:14px;align-items:flex-start}.hskarte img{width:104px;border-radius:10px;flex:none;cursor:pointer}.hskarte>div{min-width:0}.hskarte .tag{margin-top:10px;display:inline-block}.hsmein{margin-top:6px}
+.seg.etabs.hswahl{width:100%;flex-wrap:nowrap}.hswahl button{flex:1}.hsbild{display:flex;gap:10px;justify-content:center;margin:14px 0}.hsbild img{height:min(44vh,480px);width:auto;aspect-ratio:9/16;border-radius:12px;flex:none}.hsbild.mehr{justify-content:flex-start;overflow-x:auto}
 /* Buchungen: Testspiele und Busse */
 .bugrid{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;max-width:760px}.bugrid>div{display:grid;gap:4px}.buk{padding:4px 2px;text-align:center}.buk small{display:block;font-weight:500;color:var(--muted);font-size:12px}.buz0{font-size:14px;white-space:nowrap}
 .buz{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:7px 10px;border-radius:9px;border:1.5px solid transparent;text-align:left;font:inherit;font-size:14px;color:#fff;overflow:hidden}button.buz{cursor:pointer}.buz b,.buz small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.buz small{font-size:12.5px}
@@ -646,7 +649,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 118';
+const APP_VERSION = 'PR 119';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5194,6 +5197,7 @@ const HILFE_TR = [
     'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.',
     'Teamspesen: grosser Knopf «Spesen erfassen» pro Team.',
     'Meine Entschädigung: so viel bekommst du voraussichtlich im Halbjahr. «Beleg ansehen» zeigt den Beleg.',
+    'Heimspiele am Wochenende: «Im WhatsApp-Status teilen» öffnet das fertige Bild mit allen Heimspielen oder nur mit den Spielen deines Teams, auch auswärts mit Spielort. Im Teilen-Menü «Mein Status» wählen. Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff.',
     'Winterplan: Im Winter siehst du hier, wann und wo dein Team trainiert, auf dem Kunstrasen oder in der Halle mit Kontaktperson.',
     'Gutscheine für Trainer-Kleider erscheinen hier auch.']],
   ['rueckmeldung', '💬', 'Fehler oder Idee melden', '', 'Direkt aus der App an den Admin', [
@@ -5959,8 +5963,43 @@ const BL_ACTS = {
   blErledigt: async id => { try { await sbRpc('bl_mangel', {lid: id, erledigt: !ui.bl.logbuch.find(l => l.id === id).erledigtAm}); await buLaden(); } catch(e){ toast(e.message); } },
   blErinnern: async id => { const [bid, art] = id.split('|'); toast('Sende …'); try { await busFn('erinnern', {id: bid, art}); toast('Erinnerung verschickt'); } catch(e){ toast(e.message); } },
 };
+/* Spiele am Wochenende für den WhatsApp-Status: alle Heimspiele oder die eigenen Teams (auch auswärts, mit Spielort). Gleiche Spiele (Edge Function heimspiele) und gleiches Bild (heimspiele-widget.js) wie auf der Webseite */
+const HS_TEAM = {'Herren 1. Mannschaft': 'H1', 'Herren 2a': 'H2', 'Herren 2b': 'H3', 'Frauen 1. Mannschaft': 'DAMEN1', 'Youth League A': 'A-Prom', 'Youth League B': 'YLB', 'Youth League C': 'YLC', 'Junioren Bb': 'B1', 'Junioren Cb': 'C1', 'Junioren Da': 'D-Prom', 'Junioren Db': 'D9b',
+  'Juniorinnen FF-17': 'FF17', 'Juniorinnen FF-14': 'FF14', 'Juniorinnen FF-11': 'FF11', 'Senioren 30+': 'S30', 'Senioren 40+': 'S40', 'Senioren 50+': 'S50'};   // Name im Vereinsspielplan → Team in der App. Fehlt ein Team, gibt es dort nur «Alle Heimspiele»
+const hsMeine = (hs, teamIds) => (hs?.eigene || []).filter(x => teamIds.includes(HS_TEAM[x.team]));
+async function hsLaden(){
+  if (ui.hs?.laden) return; const alt = ui.hs; ui.hs = {...(alt || {spiele: []}), laden: true};
+  try {
+    const r = await fetch(`${sbCfg()?.url || ''}/functions/v1/heimspiele`); if (!r.ok) throw new Error(r.status);
+    const d = await r.json(), spiele = d.spiele || [], eigene = d.alle || spiele, meine = hsMeine({eigene}, spMeineTeams(S()).map(t => t.id));
+    if (spiele.length || meine.length) await gsLadeJs('heimspiele-widget.js?v=' + encodeURIComponent(APP_VERSION), () => window.fcfHeimspiele);
+    const alle = spiele.length ? await fcfHeimspiele.bilder(spiele) : [];
+    ui.hs = {zeit: Date.now(), spiele, eigene, alle, klein: (alle[0] || (meine.length ? (await fcfHeimspiele.bilder(meine))[0] : null))?.url};
+  } catch(e){ ui.hs = {...(alt || {spiele: []}), zeit: Date.now()}; }   // ohne Spielplan bleibt der letzte Stand oder die Karte fehlt
+  if (ui.view === 'mein') render();
+}
+function hsKarte(teamIds){
+  if (src?.kind !== 'sb') return '';
+  if (!ui.hs || (!ui.hs.laden && Date.now() - ui.hs.zeit > 5 * 60e3)) setTimeout(hsLaden, 0);   // gespielte Spiele fallen auf dem Server nach 120 Minuten weg
+  const l = ui.hs?.spiele || [], mein = hsMeine(ui.hs, teamIds); if (!ui.hs?.klein || !(l.length || mein.length)) return '';
+  const tage = x => [...new Set(x.map(y => y.datum))];
+  return `<div class="card"><h2>${l.length ? 'Heimspiele' : 'Spiele'} am Wochenende</h2><div class="hskarte"><img src="${ui.hs.klein}" alt="" data-act="hsDialog"><div><b>${esc(fcfHeimspiele.zeitraum(tage(l.length ? l : mein)))}</b>${l.length ? `<div class="hint">${l.length} ${l.length === 1 ? 'Spiel' : 'Spiele'} auf der Kleinen Allmend</div>` : '<div></div>'}
+    ${mein.length ? `<span class="tag pau">${teamIds.length > 1 ? 'Deine Teams' : 'Dein Team'}</span>${mein.map(x => `<div class="hsmein"><b>${esc(buKurz(x.datum))}, ${esc(x.anstoss)}</b> <span style="display:inline-block">${esc(x.team)}</span><div class="hint">${esc(fcfHeimspiele.gegner(x))}${x.heim === false ? '<br>Auswärts: ' + esc(fcfHeimspiele.ort(x)) : ''}</div></div>`).join('')}` : ''}</div></div>
+    <button class="btn pri gross" style="width:100%;margin-top:14px" data-act="hsDialog">Im WhatsApp-Status teilen</button></div>`;
+}
+/* Bilder sind fertig, bevor der Knopf da ist: iPhones öffnen das Teilen-Menü nur direkt nach dem Antippen */
+async function hsDialog(nurMein){
+  const meine = hsMeine(ui.hs, spMeineTeams(S()).map(t => t.id)), beide = meine.length && ui.hs.spiele.length; nurMein = meine.length > 0 && (nurMein === 'mein' || !beide);
+  let b; try { b = nurMein ? await fcfHeimspiele.bilder(meine) : ui.hs.alle; } catch(e){ return toast('Das Bild konnte nicht erstellt werden'); }
+  ui.hsBild = b; const teilen = fcfHeimspiele.kannTeilen(b), sichern = b.length > 1 ? 'Bilder speichern' : 'Bild speichern';
+  const body = `${beide ? `<div class="seg etabs hswahl"><button type="button" class="${nurMein ? '' : 'on'}" data-act="hsDialog" data-id="alle">Alle Heimspiele</button><button type="button" class="${nurMein ? 'on' : ''}" data-act="hsDialog" data-id="mein">${new Set(meine.map(x => x.team)).size > 1 ? 'Nur meine Teams' : 'Nur mein Team'}</button></div>` : ''}
+    <div class="hsbild${b.length > 1 ? ' mehr' : ''}">${b.map((d, i) => `<img src="${d.url}" alt="Statusbild ${b.length > 1 ? `${i + 1} von ${b.length} ` : ''}mit den Spielen">`).join('')}</div>
+    ${teilen ? '<button type="button" class="btn pri gross" style="width:100%" data-act="hsTeilen">Im WhatsApp-Status teilen</button>' : ''}<button type="button" class="btn${teilen ? '' : ' pri gross'}" style="width:100%;margin-top:8px" data-act="hsSichern">${sichern}</button>
+    <p class="hint" style="margin-bottom:0">${teilen ? 'Im Menü «Mein Status» wählen und senden. Fehlt das, wähle WhatsApp und dann «Mein Status».' : fcfHeimspiele.amHandy() ? 'Danach in WhatsApp unter «Aktuelles» als Status hinzufügen.' : 'Am Handy geht es direkt: Öffne FCF Staff dort und teile das Bild im WhatsApp-Status.'}</p>`;
+  if ($('#dlg').open) $('#dlgBody').innerHTML = body; else dialog('Spiele teilen', body, '<button class="btn" value="cancel">Schliessen</button>');
+}
 const BU_ACTS = {
-  ...BL_ACTS,
+  ...BL_ACTS, hsDialog, hsTeilen: () => fcfHeimspiele.teile(ui.hsBild), hsSichern: () => fcfHeimspiele.laden(ui.hsBild),
   buTab: id => { ui.buTab = id; render(); }, buOeffnen: id => { ui.buTab = id; ui.view = 'buchungen'; render(); window.scrollTo(0, 0); }, buNeuLaden: () => buLaden(),
   buGeh: id => { ui[ui.buTab === 'bus' ? 'buBus' : 'buTest'] = id; render(); }, buTestNeu: buTestDialog, buBusNeu: id => buBusDialog(id), buAendern: id => buBusDialog('', id), buDetail, buJa: buJaDialog, buNein: id => buGrundDialog(id, false), buAbsage: id => buGrundDialog(id, true),
   buWeb: () => buCopy('<div class="fcf-belegung" data-ansicht="' + (ui.buTab === 'bus' ? 'busse' : 'kunstrasen') + '"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/belegung-widget.js"><\/script>', 'Code kopiert'),
@@ -6001,7 +6040,7 @@ V.mein = () => {
     <div class="hint" style="margin-top:6px">Budget ${esc(s.name)}: CHF ${chf0(bud)}</div>
     <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="erfassung">Einsätze</button><button class="btn" data-act="nav" data-v="personenbudget">Budget</button><button class="btn" data-act="nav" data-v="auszahlung">Dokumente</button></div>`;
   const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
-  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${blKarten()}${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${awKarte(true)}${pushKarte(true)}${buStartKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
+  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${blKarten()}${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${awKarte(true)}${pushKarte(true)}${buStartKarte(teams.map(t => t.id))}${hsKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
     <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('Meine Entschädigung', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
 };
 /* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */
@@ -11123,7 +11162,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, id = el.dataset.id;
   if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
-  if (el.closest('dialog') && !['beleg', 'treueCalc'].includes(a)) return;
+  if (el.closest('dialog') && !['beleg', 'treueCalc', 'hsDialog', 'hsTeilen', 'hsSichern'].includes(a)) return;
   const acts = {
     nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetlog') ui.blog = null; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
     navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },

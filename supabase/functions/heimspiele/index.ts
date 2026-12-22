@@ -1,14 +1,15 @@
 // Heimspiele am nächsten Wochenende (Freitag bis Sonntag) für heimspiele-widget.js, gelesen aus dem öffentlichen Vereinsspielplan von football.ch.
 // Adresse: https://<projekt>.supabase.co/functions/v1/heimspiele . Öffentlich (verify_jwt = false), nimmt keine Eingaben an. Der Umweg ist nötig, weil football.ch direkte Abfragen aus dem Browser nicht erlaubt.
-// Antwort: {stand, spiele: [{datum, anstoss, team, gegner, art}]}, art = '' (Meisterschaft), 'test' oder 'cup'
+// Antwort: {stand, spiele, alle}. spiele = Heimspiele, alle = Heim- und Auswärtsspiele (für «Nur mein Team» in FCF Staff), je am nächsten Wochenende mit solchen Spielen.
+// Ein Spiel: {datum, anstoss, team, gegner, art, heim, ort}, art = '' (Meisterschaft), 'test' oder 'cup'
 const PLAN = "https://www.football.ch/portaldata/1/nisrd/WebService/verein/calendar.asmx/Verein?v=1784&away=1&sp=de&calName=FC%20Frauenfeld%20-%20Vereinsspielplan&format=ics";
 const VEREIN = "FC Frauenfeld", ANLAGE = "Kleine Allmend", FRISCH = 15 * 60e3;
-type Spiel = { datum: string; anstoss: string; team: string; gegner: string; art: string };
+type Spiel = { datum: string; anstoss: string; team: string; gegner: string; art: string; heim: boolean; ort: string };
 const KLAMMER = /\s*\(((?:[^()]|\([^()]*\))*)\)$/;
 
 // «FC Frauenfeld b (Jun.B P)» wird «Junioren Bb», «FC Frauenfeld 1 (2. Int.)» wird «Herren 1. Mannschaft»
 export function teamName(roh: string) {
-  const liga = roh.match(KLAMMER)?.[1] ?? "", nr = roh.replace(KLAMMER, "").replace(VEREIN, "").replace(/\s*\bGrp\.$/, "").trim();
+  const liga = roh.match(KLAMMER)?.[1] ?? "", nr = roh.replace(KLAMMER, "").replace(VEREIN, "").replace(/\s*\bGrp\.?$/, "").trim();
   let m;
   if ((m = liga.match(/^YL ([A-E])/))) return `Youth League ${m[1]}`;
   if ((m = liga.match(/^Jun\.([A-G])/))) return `Junioren ${m[1]}${nr}`;
@@ -24,10 +25,12 @@ export function lesen(ics: string): Spiel[] {
     const feld = (k: string) => (block.match(new RegExp(`^${k}[^:\\n]*:(.*)$`, "m"))?.[1] ?? "").replace(/\\n/gi, "\n").replace(/\\(.)/g, "$1").trim();
     const z = feld("DTSTART").match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/), titel = feld("SUMMARY").replace(/\s+/g, " "), text = feld("DESCRIPTION");
     const t = titel.match(/^(.*?\)) - (.*)$/) ?? titel.match(/^(.*?) - (.*)$/);
-    if (!z || !t || !new RegExp(`^${VEREIN}(?![\\w-])`).test(t[1]) || !feld("LOCATION").includes(ANLAGE)) continue;
+    const wir = (n: string) => new RegExp(`^${VEREIN}(?![\\w-])`).test(n), ort = feld("LOCATION").split(" - ")[0].trim();   // ohne Platznummer
+    if (!z || !t || (!wir(t[1]) && !wir(t[2]))) continue;
+    const heim = wir(t[1]), [eigen, fremd] = heim ? [t[1], t[2]] : [t[2], t[1]];
     if (/verschoben|abgesagt|annulliert|findet nicht statt/i.test(text) || /CANCELLED/i.test(feld("STATUS"))) continue;
-    out.push({ datum: `${z[1]}-${z[2]}-${z[3]}`, anstoss: z[4] + z[5] === "0000" ? "offen" : `${z[4]}:${z[5]}`, team: teamName(t[1]),
-      gegner: t[2].replace(KLAMMER, "").replace(/\s*\bGrp\.$/, "").trim(), art: /^Trainingsspiel/i.test(text) ? "test" : /^Cup|^[^\n]*\bCup\b/i.test(text) ? "cup" : "" });
+    out.push({ datum: `${z[1]}-${z[2]}-${z[3]}`, anstoss: z[4] + z[5] === "0000" ? "offen" : `${z[4]}:${z[5]}`, team: teamName(eigen),
+      gegner: fremd.replace(KLAMMER, "").replace(/\s*\bGrp\.?$/, "").trim(), art: /^Trainingsspiel/i.test(text) ? "test" : /^Cup|^[^\n]*\bCup\b/i.test(text) ? "cup" : "", heim, ort });
   }
   return out.sort((a, b) => (a.datum + a.anstoss + a.team).localeCompare(b.datum + b.anstoss + b.team));
 }
@@ -42,6 +45,7 @@ export function wochenende(alle: Spiel[], jetzt: string) {
   return we.filter((s) => ms(s.datum) >= freitag && ms(s.datum) <= freitag + 2 * 864e5);
 }
 
+const zuhause = (s: Spiel) => s.heim && s.ort.includes(ANLAGE);
 let kopie: { zeit: number; spiele: Spiel[] } | null = null;
 async function plan() {
   if (kopie && Date.now() - kopie.zeit < FRISCH) return kopie;
@@ -58,6 +62,6 @@ if (typeof Deno !== "undefined") Deno.serve(async (req) => {
   if (req.method !== "GET") return new Response("Nur GET", { status: 405, headers: cors });
   try {
     const p = await plan(), jetzt = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Zurich" }).slice(0, 16).replace(" ", "T");
-    return new Response(JSON.stringify({ stand: new Date(p.zeit).toISOString(), spiele: wochenende(p.spiele, jetzt) }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+    return new Response(JSON.stringify({ stand: new Date(p.zeit).toISOString(), spiele: wochenende(p.spiele.filter(zuhause), jetzt), alle: wochenende(p.spiele, jetzt) }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
   } catch { return new Response(JSON.stringify({ fehler: "Spielplan nicht verfügbar" }), { status: 502, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } }); }
 });
