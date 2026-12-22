@@ -547,6 +547,13 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
   #printArea .dkopf,#printArea .vkopf{background-image:none!important;background-color:#f2f2f2!important}
   #printArea,#printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* Buchungen: Testspiele und Busse */
+.bugrid{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;max-width:760px}.bugrid>div{display:grid;gap:4px}.buk{padding:4px 2px;text-align:center}.buk small{display:block;font-weight:500;color:var(--muted);font-size:12px}.buz0{font-size:14px;white-space:nowrap}
+.buz{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:7px 10px;border-radius:9px;border:1.5px solid transparent;text-align:left;font:inherit;font-size:14px;color:#fff;overflow:hidden}button.buz{cursor:pointer}.buz b,.buz small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.buz small{font-size:12.5px}
+.buz.fix{background:#1f4e8c}.buz.anfr{background:var(--warnSoft);border-color:var(--warn);color:var(--warn)}.buz.sperr{background:#59636e}.buz.frei{background:transparent;border:1.5px dashed var(--ok);color:var(--ok)}button.buz.frei:hover{background:var(--okSoft)}.buz.aus{background:var(--panel2);color:var(--muted);font-size:13px}.buz.mein{box-shadow:inset 4px 0 0 var(--accent)}span.buz{display:flex;align-items:center}
+.bunav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;max-width:760px}.bunav b{font-size:17px;text-align:center}.buleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0;font-size:13px;color:var(--muted)}.buleg span{display:flex;align-items:center;gap:5px}.buleg i.buz{width:15px;height:15px;min-height:0;padding:0;border-radius:4px}
+.buanf{padding:12px 0;border-top:1px solid var(--line)}.card h2+.buanf{border-top:0;padding-top:0}.buanf h3{margin:0 0 6px}.budat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:5px 12px}.budat b{overflow-wrap:anywhere}
+.buwahl{display:grid;gap:10px}.buwahl label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}.buwahl label:has(input:checked){border-color:var(--accent);background:var(--accentSoft)}.buwahl input{width:20px;height:20px;flex:none}.buwahl small{display:block;color:var(--muted)}
 /* Platzplanung */
 table.hpplan{table-layout:fixed;min-width:940px}.hpplan td{vertical-align:middle;white-space:normal!important;border-left:1px solid var(--line);padding:4px 6px!important;position:relative}
 .hpplan td.hphalle{border-left:0;padding-left:12px!important}.hpplan td.hpraum{border-left:0;color:var(--muted);font-size:12px}
@@ -626,7 +633,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 101';
+const APP_VERSION = 'PR 102';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1653,6 +1660,7 @@ ICONS.person = 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5c.9-3.6 3.9-6 7.5-6s6
 ICONS.importe = ICONS.mitgliederabgleich || ICONS.einstellungen;
 ICONS.vereinbarungen = 'M6 3h9l4 4v5M15 3v4h4M9 11h6M9 15h3M6 3v18h6M14 21l.8-2.8 5-5 2 2-5 5z';
 ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
+ICONS.buchungen = 'M4 6h16v14H4zM4 10h16M8 3.5v4M16 3.5v4M8.5 15l2.3 2.3 4.7-4.6';
 ICONS.hallen = 'M3 20V9l9-5 9 5v11M3 20h18M7 20v-8h10v8M7 16h10';
 ICONS.kontakte = 'M4 5h16v14H4zM9 12a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM5.8 16.5c.5-1.6 1.7-2.5 3.2-2.5s2.7.9 3.2 2.5M14.5 9.5h3.5M14.5 13h3.5';
 ICONS.sponsoringpakete = 'M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-2 0zM8 8h.01';
@@ -1664,7 +1672,7 @@ const NAV = [
   ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Staff'], ['mitglieder', '📷', 'Mitglieder']]],
   ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
-  ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung']]],
+  ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung'], ['buchungen', '📅', 'Buchungen']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['defekte', '📋', 'Defekte']]],
   ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
   ['System', [['benutzer', '👥', 'Benutzer'], ['einstellungen', '⚒', 'Einstellungen'], ['importe', '⇆', 'Importe'], ['hilfe', '?', 'Hilfe']]],
@@ -1698,9 +1706,9 @@ function meldenDialog(){
 }
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
-const TRAINER_VIEWS = ['namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['buchungen', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Entschädigung', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['buchungen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){
@@ -1726,15 +1734,15 @@ function sucheDialog(){
   setTimeout(() => i.focus(), 50);
 }
 function navListe(){
-  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen', 'mitglieder'] : ['anmeldungen', 'mitglieder']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], nlDarf() ? [] : ['namen'], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', 'teamzuordnung', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen']);
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen', 'mitglieder'] : ['anmeldungen', 'mitglieder']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], nlDarf() ? [] : ['namen'], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', 'teamzuordnung', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen', 'buchungen']);
   let r = weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
   const alle = r.flatMap(g => g[1]).map(x => x[0]);
   if (!alle.includes('sponsoren') && alle.includes('patronate') && src?.kind === 'sb' && !istTrainer()) r = r.map(([g, it]) => g === '_' ? [g, it.filter(x => x[0] !== 'patronate')] : [g, it]).map(([g, it]) => g === 'Verein' ? [g, [['patronate', '🤝', 'Patronate'], ...it]] : [g, it]);
   return r;
 }
 function navListeRoh(){
-  if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Start']]], ['Mein Team', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], nlDarf() ? [['namen', '🎓', 'Namen lernen']] : [], matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', [['erfassung', '✎', 'Meine Entschädigung'], ['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]], ['_', [['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
+  if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['einloesen', '🎟', 'Gutschein einlösen']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Start']]], ['Mein Team', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['buchungen', '📅', 'Buchungen']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], nlDarf() ? [['namen', '🎓', 'Namen lernen']] : [], matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', [['erfassung', '✎', 'Meine Entschädigung'], ['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]], ['_', [['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
 const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['erfassung', 'Entschädigung']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']]};
@@ -1943,7 +1951,7 @@ V.teamseite = () => {
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
       ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>
       <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
-      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' ? tsMitglieder(t) : ''}</div>`;
+      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' ? buStartKarte([t.id], t.id) + tsMitglieder(t) : ''}</div>`;
 };
 
 /* ---------- Budget-Matrix: Saison-Parameter, Team-Eckdaten, Formeln und Übersteuerungen ----------
@@ -4891,6 +4899,17 @@ const HILFE = [
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.',
     'Sponsoring: Firmen fragen über das Sponsoring-Formular auf der Vereinswebseite an (auch über «Patronat übernehmen» auf einer freien Spielerkarte). Die Anfrage erscheint hier mit Rolle «Sponsoring»: gewünschte Pakete mit Preis, Firma, Kontaktperson und Logo. Info-Mail an Admins, Geschäftsstelle und das Team «Sponsoring».',
     'Bei einem Spieler-Patronat überträgt «🤝 Als Patronat übernehmen» Logo, Name und Webseite auf die Spielerkarte; das ist sofort auf der Webseite sichtbar. Checkliste Sponsoring: Kontakt, Vereinbarung, Rechnung, bezahlt, Logo auf der Webseite, Dankesmail («✉ Danke»).']],
+  ['buchungen', '📅', 'Testspiele und Busse', 'buchungen', 'Kunstrasen am Wochenende und Vereinsbusse buchen', [
+    'Unter Buchungen gibt es zwei Reiter: «Testspiele» mit den fünf Slots pro Tag am Samstag und Sonntag auf dem Kunstrasen, «Vereinsbusse» mit Ford und VW pro Tag.',
+    'Trainerinnen und Trainer tippen einen freien Slot an und fragen für ihr Team an. Der Slot ist sofort reserviert. Pro Slot gibt es ein Spiel, die Anfrage muss 7 Tage vorher kommen.',
+    'Testspiele bestätigt der Spiko, als Stellvertretung auch Sportchefs, Admin oder Geschäftsstelle. Wer in der App die Funktion SPIKO hat, sieht die Anfragen automatisch und bekommt eine Mail an spiko@fcf.ch.',
+    'Beim Bestätigen wählt der Spiko: «Verbandsspiel» (im Club Corner eingetragen) oder «Nur intern» (nicht über den Verband). Danach geht eine Mail mit Kalendereintrag ans Team, und das Spiel steht in der Platzplanung unter Heimspiele. Die Garderobe trägt der Platzwart ein.',
+    'Busse: Anfragen gehen an bus@fcf.ch und werden von Geschäftsstelle, Admin oder Sportchef bestätigt. 1 bis 2 Tage sind gratis, 3 bis 8 Tage kosten CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.',
+    'Bei einer eigenen Fahrt siehst du, wer den Bus vorher hatte und wer ihn danach hat, mit Telefon.',
+    'Absagen: Trainer sagen eigene Buchungen in der App ab. Der Termin ist sofort wieder frei und Spiko oder Busverwaltung bekommen eine Mail.',
+    '«+ Sperren» hält Platz oder Bus frei, zum Beispiel für Kurse oder einen Service. Der Text steht auf der Webseite, darum keine Personennamen.',
+    'Sportmember: «Kalender-Link» kopieren und beim Team als WebCal importieren (am Computer). Die Einträge heissen «Platzreservation Kunstrasen». Verbandsspiele stehen zusätzlich im Kalender des Verbands.',
+    'Webseite: Das Belegungs-Widget zeigt Kunstrasen und Busse öffentlich, ohne Personen. Den Code zum Einbauen kopierst du mit «Webseite».']],
   ['hallen', '🏟', 'Winterplan und Hallen', 'platzplan', 'Hallen-Slots im Winter und Kontaktpersonen', [
     'Unter Platzplanung gibt es zwei Reiter: «Winterplan» zeigt Kunstrasen und Hallen von Montag bis Freitag, «Hallen» die Kontaktperson mit Telefon.',
     'Kunstrasen: Die vier Spalten pro Tag sind die Viertel. Ein Team belegt ein Viertel, eine Hälfte oder den ganzen Platz.',
@@ -5039,6 +5058,14 @@ const HILFE_TR = [
     '«📨 Meldung senden»: Die Mail mit Foto geht sofort an alle zuständigen Personen. Du bekommst eine Kopie. Antworten kommen direkt zu dir.',
     'Unten bei «Meine Meldungen» siehst du, was mit deinen Meldungen passiert: Offen, In Arbeit, Erledigt oder Verworfen. Ist ein Defekt erledigt, bekommst du oft auch eine Mail.',
     'Steht nach dem Senden «Meldung gespeichert, Mail nicht verschickt»: Die Meldung ist trotzdem angekommen und erscheint in der Liste des Materialchefs. Du musst nichts nochmals melden.']],
+  ['buchungen', '📅', 'Testspiel oder Bus buchen', 'buchungen', 'Kunstrasen am Wochenende und Vereinsbusse', [
+    'Menü «Buchungen» öffnen. Oben «Testspiele» oder «Vereinsbusse» wählen.',
+    'Grün gestrichelt ist frei. Antippen, ausfüllen, «Anfrage senden». Der Termin ist sofort für dich reserviert.',
+    'Testspiele bestätigt der Spiko, Busse die Geschäftsstelle. Du bekommst eine Mail. Auf «Start» siehst du den Stand.',
+    'Testspiel: spätestens 7 Tage vorher anfragen.',
+    'Fällt es aus? «Absagen» antippen. Dann ist der Termin für andere frei.',
+    'Beim Bus siehst du, wer ihn vor dir hatte und wer ihn nach dir hat, mit Telefon.',
+    'Kalender-Link für Sportmember: kopieren und am Computer beim Team als WebCal importieren.']],
   ['abmelden', '🚫', 'Training abmelden', 'abmelden', 'Ausfallendes Training der Anlage melden', [
     'Oben auf «Melden» tippen, dann «Training abmelden».',
     'Team und Datum wählen. Zeit und Platz sind freiwillig, helfen aber, das richtige Training freizugeben.',
@@ -5120,6 +5147,7 @@ const HILFE_TR = [
 ];
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
 const HILFE_ZWECK = {
+"buchungen": "Alle sehen, wann der Kunstrasen und die Busse frei sind. Anfragen, bestätigen und absagen läuft an einem Ort statt über Mails und Listen.",
 "hallen": "Im Winter weichen viele Teams in Hallen aus. Hier steht an einem Ort, welches Team wann in welcher Halle ist und wen man vor Ort anruft.",
 "sponsorenstart": "Du bestimmst, welche Sponsoren oben auf der Startseite der Webseite stehen und wie gross. Was du änderst, ist sofort live.",
 "start": "FCF Staff ist die gemeinsame App des Vereins für Budget, Spesen und Auszahlungen der Trainer und Funktionäre sowie für neue Mitglieder. Sie ersetzt die Excel-Listen: Alle arbeiten auf demselben Stand, und jede Person sieht nur, was sie für ihre Rolle braucht.",
@@ -5165,6 +5193,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
+"buchungen": "Platz oder Bus in einer Minute reservieren. Du siehst sofort, was frei ist.",
 "lohnausweis": "Den Lohnausweis brauchst du für die Steuererklärung. Hier holst du ihn selbst, ohne beim Verein nachzufragen.",
 "lohngutschein": "Du kannst einen Teil deiner Entschädigung als Gutschein für Arbeitsmittel beziehen statt ausbezahlt bekommen. Freiwillig.",
 "namen": "Kinder beim Namen zu kennen ist der erste Schritt im Training. Hier lernst du die Namen deines Teams mit den Fotos aus Club Corner.",
@@ -5411,6 +5440,167 @@ function heuteKarte(teamIds){
     <div class="hz"><span class="muted">Platz</span><b>${esc(pn(x.platz))}${x.teil && x.teil !== 'ganz' ? ', ' + esc(PP_TEILE[x.teil]?.[0] || x.teil) : ''}${pl[x.platz]?.belag ? ` <span class="muted">(${esc(pl[x.platz].belag)})</span>` : ''}</b><span class="muted">Garderobe</span><b>${esc(gn(x.garderoben))}</b></div>${karte(x.platz, x.teil)}</div>`); });
   return k.join('');
 }
+/* Buchungen (supabase/buchungen.sql): Testspiele auf dem Kunstrasen und Vereinsbusse. Alles läuft über Funktionen der Datenbank (bu_*), dort stehen Rechte, Fristen und der Schutz vor Doppelbuchungen.
+   Trainer fragen an und sagen ab. Testspiele bestätigt der Spiko (Funktion SPIKO) oder die Leitung, Busse die Leitung (Admin, Geschäftsstelle, Sportchef). Öffentliche Sicht: belegung-widget.js. */
+const BU_BUSSE = [['ford', 'Ford', '14 Plätze'], ['vw', 'VW', '15 Plätze, 2,75 m hoch']];
+const BU_STATUS = {angefragt: ['angefragt', 'warn'], bestaetigt: ['bestätigt', 'pau'], abgelehnt: ['abgelehnt', 'red'], abgesagt: ['abgesagt', '']};
+const buZeit = d => new Date(d).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'});
+const buTag = d => ppIso(new Date(d));
+const buPlus = (iso, n) => { const d = ppDat(iso); d.setDate(d.getDate() + n); return ppIso(d); };
+const buKurz = iso => `${PP_TAGE[ppWt(iso)]} ${ppDat(iso).getDate()}.${ppDat(iso).getMonth() + 1}.`;
+const buBus = o => BU_BUSSE.find(b => b[0] === o)?.[1] || 'Kunstrasen';
+const buAktiv = b => b.status === 'angefragt' || b.status === 'bestaetigt';
+const buDarf = b => b.objekt === 'kunstrasen' ? ui.bu.darfTest : ui.bu.darfBus;
+const buName = b => b.teamId ? tname(b.teamId) : b.titel || 'belegt';
+const buWann = b => b.art === 'testspiel' || buTag(b.von) === buTag(b.bis) ? `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)}${b.art === 'testspiel' ? '' : ' bis ' + buZeit(b.bis)}` : `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)} bis ${ppDatTxt(buTag(b.bis))}, ${buZeit(b.bis)}`;
+const buKosten = b => b.kosten == null ? 'auf Anfrage' : +b.kosten ? 'CHF ' + chf0(b.kosten) : 'gratis';
+/* Gleiche Regel wie bu_tarif() in der Datenbank, hier nur für die Vorschau im Formular */
+function buTarif(tage, tid){ const t = idx.t[tid] || {}, jung = ['Kinderfussball', 'Junioren'].includes(t.kategorie) || /^Juniorinnen/i.test(t.name || ''); return tage > 8 ? null : tage <= 2 || jung ? 0 : tage * 75; }
+const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darfTest; return (alle ? (art === 'bus' ? D.teams.filter(t => t.aktiv !== false) : ppTeams()) : spMeineTeams(S())).filter(t => art === 'bus' || !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie)); };
+const buKann = art => src?.kind === 'sb' && !src.vorschau && buTeams(art).length > 0;
+async function buLaden(){
+  if (ui.bu?.laden) return; const alt = ui.bu; ui.bu = {...(alt || {}), laden: true};
+  try { ui.bu = {...await sbRpc('bu_liste'), ok: true}; }
+  catch(e){ ui.bu = {ok: true, buchungen: [], err: e.status === 404 || /schema cache|does not exist|Could not find/i.test(e.message) ? 'fehlt' : e.message}; }
+  if (['buchungen', 'mein', 'teamseite'].includes(ui.view)) render();
+}
+V.buchungen = () => {
+  const top = pageTop('Buchungen', false), bu = ui.bu;
+  if (src?.kind !== 'sb') return top + '<div class="card empty">Nur mit Anmeldung.</div>';
+  if (!bu?.ok) { setTimeout(buLaden, 0); return top + '<div class="card"><p class="muted">Lade …</p></div>'; }
+  if (bu.err === 'fehlt') return top + '<div class="notice warn">Die Buchungen sind noch nicht eingerichtet: Der Admin muss einmal das SQL «buchungen.sql» im Supabase SQL Editor ausführen.</div>';
+  if (bu.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(bu.err)}</div>`;
+  const bus = ui.buTab === 'bus', offen = bu.buchungen.filter(b => b.status === 'angefragt' && b.art !== 'sperre' && buDarf(b)), n = art => { const x = offen.filter(b => b.art === art).length; return x ? ` (${x})` : ''; };
+  return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg etabs">${[['test', 'Testspiele' + n('testspiel')], ['bus', 'Vereinsbusse' + n('bus')]].map(([k, l]) => `<button class="${(k === 'bus') === bus ? 'on' : ''}" data-act="buTab" data-id="${k}">${l}</button>`).join('')}</div><span class="sp"></span>
+      ${(bus ? bu.darfBus : bu.darfTest) && !src.vorschau ? `<button class="btn" data-act="buSperre">+ Sperren</button>` : ''}${!bus && spLeitung() && bu.darfTest && !src.vorschau ? '<button class="btn" data-act="buZeitraum">Zeitraum</button>' : ''}${spLeitung() ? '<button class="btn" data-act="buWeb" title="Code für das Widget auf der Vereins-Webseite kopieren">Webseite</button>' : ''}<button class="btn" data-act="buNeuLaden">↻ Neu laden</button></div>
+    ${buOffenHTML(offen.filter(b => (b.art === 'bus') === bus))}${bus ? buBusHTML() : buTestHTML()}${buMeineHTML(b => (b.art === 'bus') === bus)}${bus ? '' : buKalHTML()}`;
+};
+/* Zelle im Plan: belegt (Klick zeigt Details), frei (Klick bucht) oder gesperrt */
+const buZelle = b => `<button class="buz ${b.status === 'angefragt' ? 'anfr' : b.art === 'sperre' ? 'sperr' : 'fix'}${b.mein ? ' mein' : ''}" data-act="buDetail" data-id="${esc(b.id)}"><b>${esc(buName(b))}</b><small>${esc(b.art === 'sperre' ? `${buZeit(b.von)} bis ${buZeit(b.bis)}` : (b.teamId ? b.gegner : '') || BU_STATUS[b.status][0])}</small></button>`;
+const buLegende = `<div class="buleg"><span><i class="buz frei"></i>frei</span><span><i class="buz anfr"></i>angefragt</span><span><i class="buz fix"></i>bestätigt</span><span><i class="buz sperr"></i>gesperrt</span></div>`;
+const buNav = (titel, von, min, max, schritt) => `<div class="bunav"><button class="btn" data-act="buGeh" data-id="${buPlus(von, -schritt)}" ${min && buPlus(von, -1) < min ? 'disabled' : ''} aria-label="Zurück">‹</button><b>${titel}</b><button class="btn" data-act="buGeh" data-id="${buPlus(von, schritt)}" ${max && buPlus(von, schritt) > max ? 'disabled' : ''} aria-label="Weiter">›</button></div>`;
+function buTestHTML(){
+  const {einstellungen: e, buchungen} = ui.bu, heute = ppIso(new Date()), start = ui.buTest || (heute > e.testVon ? heute : e.testVon);
+  const mo = buPlus(start, 1 - ppWt(start)), sa = buPlus(mo, 5), so = buPlus(mo, 6), l = buchungen.filter(b => b.objekt === 'kunstrasen' && buAktiv(b)), kann = buKann('testspiel'), ab = buPlus(heute, ui.bu.darfTest ? 0 : e.vorlauf);
+  const zelle = (tag, z) => { const v = new Date(`${tag}T${z}`), b = new Date(+v + e.dauer * 60000), x = l.filter(y => new Date(y.von) < b && new Date(y.bis) > v);
+    if (x.length) return x.map(buZelle).join('');
+    if (tag < e.testVon || tag > e.testBis) return '<span class="buz aus">–</span>';
+    if (tag < ab || v < new Date()) return `<span class="buz aus">${tag < heute ? 'vorbei' : 'zu kurzfristig'}</span>`;
+    return kann ? `<button class="buz frei" data-act="buTestNeu" data-id="${tag}T${z}"><b>frei</b></button>` : '<span class="buz frei"><b>frei</b></span>'; };
+  const woche = l.filter(b => buTag(b.von) >= mo && buTag(b.von) < sa);
+  return `<div class="card">${buNav(`${ppDat(sa).getDate()}.${ppDat(sa).getMonth() + 1}. und ${ppDat(so).toLocaleDateString('de-CH', {day: 'numeric', month: 'long', year: 'numeric'})}`, mo, e.testVon, e.testBis, 7)}
+    <div class="bugrid"><span></span><b class="buk">${buKurz(sa)}</b><b class="buk">${buKurz(so)}</b>${e.zeiten.map(z => `<b class="buz0">${z}</b><div>${zelle(sa, z)}</div><div>${zelle(so, z)}</div>`).join('')}</div>${buLegende}
+    <p class="hint">Kunstrasen, Kleine Allmend. ${kann ? `Freien Slot antippen und anfragen${ui.bu.darfTest ? '' : `, spätestens ${e.vorlauf} Tage vor dem Spiel`}. ` : ''}Testspiele vom ${ppDatTxt(e.testVon)} bis ${ppDatTxt(e.testBis)}.</p>
+    ${woche.length ? `<p class="hint" style="margin-bottom:0"><b>Unter der Woche belegt:</b> ${woche.map(b => esc(`${buKurz(buTag(b.von))} ${buZeit(b.von)} bis ${buZeit(b.bis)} ${buName(b)}`)).join(' · ')}</p>` : ''}</div>`;
+}
+function buBusHTML(){
+  const heute = ppIso(new Date()), start = ui.buBus || heute, mo = buPlus(start, 1 - ppWt(start)), so = buPlus(mo, 6), l = ui.bu.buchungen.filter(b => b.objekt !== 'kunstrasen' && buAktiv(b)), kann = buKann('bus');
+  const zelle = (tag, o) => { const x = l.filter(b => b.objekt === o && buTag(b.von) <= tag && buTag(b.bis) >= tag); if (x.length) return x.map(buZelle).join('');
+    return tag < heute ? '<span class="buz aus">vorbei</span>' : kann ? `<button class="buz frei" data-act="buBusNeu" data-id="${tag}|${o}"><b>frei</b></button>` : '<span class="buz frei"><b>frei</b></span>'; };
+  const naechste = l.filter(b => buTag(b.bis) >= heute).slice(0, 40);
+  return `<div class="card">${buNav(`${ppDat(mo).getDate()}.${ppDat(mo).getMonth() + 1}. bis ${ppDat(so).toLocaleDateString('de-CH', {day: 'numeric', month: 'long', year: 'numeric'})}`, mo, heute, '', 7)}
+    <div class="bugrid"><span></span>${BU_BUSSE.map(([, n, p]) => `<b class="buk">${n}<small>${p}</small></b>`).join('')}${[0, 1, 2, 3, 4, 5, 6].map(i => { const t = buPlus(mo, i); return `<b class="buz0">${buKurz(t)}</b>${BU_BUSSE.map(([o]) => `<div>${zelle(t, o)}</div>`).join('')}`; }).join('')}</div>${buLegende}
+    <p class="hint" style="margin-bottom:0">${kann ? 'Freien Tag antippen und anfragen. ' : ''}Für Teams: 1 bis 2 Tage gratis, 3 bis 8 Tage CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.</p></div>
+    <div class="card"><h2>Nächste Fahrten</h2>${naechste.length ? naechste.map(b => `<div class="mein-zeile"><div><b>${esc(buWann(b))}</b><div>${esc(buBus(b.objekt))}: ${esc(buName(b))}${b.gegner ? ', ' + esc(b.gegner) : ''}</div>${b.fahrer ? `<div class="hint">Fahrer/in: ${esc(b.fahrer)}${b.fahrerTel ? ', ' + esc(b.fahrerTel) : ''}</div>` : ''}</div><span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span></div>`).join('') : '<p class="muted">Keine Fahrten geplant.</p>'}</div>`;
+}
+/* Offene Anfragen für Spiko und Leitung */
+function buOffenHTML(l){
+  if (!l.length) return '';
+  const z = (k, v) => v ? `<span class="muted">${k}</span><b>${esc(v)}</b>` : '';
+  return `<div class="card"><h2>${l.length} ${l.length === 1 ? 'Anfrage' : 'Anfragen'} offen</h2>${l.map(b => `<div class="buanf"><h3>${esc(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) + ': ' : '')}${esc(buName(b))}${b.art === 'bus' ? '' : ' gegen ' + esc(b.gegner)}</h3>
+      <div class="budat">${z('Wann', buWann(b))}${b.art === 'bus' ? z('Ziel', b.gegner) + z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', ')) + z('Kosten', `${b.tage} ${b.tage === 1 ? 'Tag' : 'Tage'}, ${buKosten(b)}`) : z('Platz', 'Kleine Allmend, Kunstrasen') + z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}${z('Angefragt von', b.vonName)}</div>
+      ${src.vorschau ? '' : `<div class="toolbar" style="flex-wrap:wrap;margin-top:10px">${b.art === 'bus' ? '' : `<a class="btn" style="text-decoration:none;color:inherit" href="https://www.clubcorner.ch" target="_blank" rel="noopener">Club Corner öffnen</a><button class="btn" data-act="buKopie" data-id="${esc(b.id)}">Angaben kopieren</button>`}<button class="btn pri" data-act="buJa" data-id="${esc(b.id)}">Bestätigen${b.art === 'bus' ? '' : ' …'}</button><button class="btn" data-act="buNein" data-id="${esc(b.id)}">Ablehnen …</button></div>`}</div>`).join('')}</div>`;
+}
+const buVerband = b => b.art !== 'testspiel' || b.status !== 'bestaetigt' || b.verband == null ? '' : b.verband ? 'Verbandsspiel, im Club Corner eingetragen' : 'Nur intern, nicht über den Verband';
+const buMeineZeile = b => `<div class="mein-zeile"><div><b>${esc(buWann(b))}</b> <span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span><div>${b.art === 'bus' ? `Bus ${esc(buBus(b.objekt))}: ${esc(buName(b))}, ${esc(b.gegner || '')}` : `Testspiel ${esc(buName(b))}${b.teamId ? ' gegen ' + esc(b.gegner || '') : ''}`}</div>
+    <div class="hint">${esc([buVerband(b), b.status === 'angefragt' ? (b.art === 'bus' ? 'Wartet auf die Geschäftsstelle. Der Bus ist für dich reserviert.' : 'Wartet auf den Spiko. Der Slot ist für dich reserviert.') : '', b.grund ? 'Grund: ' + b.grund : '', b.art === 'bus' ? 'Kosten: ' + buKosten(b) : ''].filter(Boolean).join(' · '))}</div>${b.art === 'bus' && b.status === 'bestaetigt' ? buNachbarn(b) : ''}</div>
+    ${buAktiv(b) && !src.vorschau && (b.mein || buDarf(b)) ? `<button class="btn" data-act="buAbsage" data-id="${esc(b.id)}">Absagen</button>` : ''}</div>`;
+/* Wer hatte den Bus vorher, wer hat ihn danach (Name und Telefon) */
+function buNachbarn(b){
+  const l = ui.bu.buchungen.filter(x => x.art === 'bus' && x.objekt === b.objekt && x.status === 'bestaetigt'), i = l.findIndex(x => x.id === b.id), t = (w, x) => x ? `<div class="hint">${w}: ${esc([x.fahrer || buName(x), x.fahrerTel].filter(Boolean).join(', '))} (${buKurz(buTag(x.von))})</div>` : '';
+  return t('Vorher', l[i - 1]) + t('Nachher', l[i + 1]);
+}
+function buMeineHTML(filter, teamId){
+  const l = ui.bu.buchungen.filter(b => b.mein && b.art !== 'sperre' && filter(b) && (!teamId || b.teamId === teamId) && new Date(b.bis) > new Date());
+  return l.length ? `<div class="card"><h2>${teamId ? 'Buchungen' : 'Meine Buchungen'}</h2>${l.map(buMeineZeile).join('')}</div>` : '';
+}
+/* Karte auf dem Start und auf der Team-Seite der Trainer */
+function buStartKarte(teamIds, teamId){
+  if (src?.kind !== 'sb' || !teamIds.length) return '';
+  if (!ui.bu) { setTimeout(buLaden, 0); return ''; } if (!ui.bu.ok || ui.bu.err) return '';
+  const offen = teamId ? [] : ui.bu.buchungen.filter(b => b.status === 'angefragt' && b.art !== 'sperre' && buDarf(b)), l = ui.bu.buchungen.filter(b => (teamId ? b.teamId === teamId : b.mein) && b.art !== 'sperre' && b.status !== 'abgesagt' && new Date(b.bis) > new Date());
+  return `<div class="card"><h2>Testspiele und Busse</h2>${offen.length ? `<div class="notice warn" style="margin-bottom:8px"><b>${offen.length} ${offen.length === 1 ? 'Anfrage wartet' : 'Anfragen warten'}</b> auf deinen Entscheid. <a data-act="nav" data-v="buchungen">Ansehen</a></div>` : ''}${l.map(buMeineZeile).join('') || '<p class="muted" style="margin-top:0">Keine Buchungen.</p>'}
+    <div class="toolbar" style="margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="buOeffnen" data-id="test">Testspiel buchen</button><button class="btn" data-act="buOeffnen" data-id="bus">Bus reservieren</button></div></div>`;
+}
+const buKalLink = tid => `${sbCfg()?.url || ''}/functions/v1/kalender?team=${encodeURIComponent(tid)}`;
+function buKalHTML(){
+  const t = buTeams('testspiel'); if (!t.length) return '';
+  return `<div class="card"><h2>Kalender-Link für Sportmember</h2><p class="hint" style="margin-top:0">Bestätigte Testspiele erscheinen als «Platzreservation Kunstrasen» im Kalender des Teams. In Sportmember am Computer als WebCal importieren und die tägliche Aktualisierung einschalten. Ein Verbandsspiel steht zusätzlich im Kalender des Verbands, das ist richtig so.</p>
+    ${t.length > 3 ? `<div class="toolbar" style="flex-wrap:wrap">${`<select id="buKalTeam" aria-label="Team">${t.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>`}<button class="btn" data-act="buKalKopie">Link kopieren</button></div>` : t.map(x => `<div class="mein-zeile"><b>${esc(x.name)}</b><button class="btn" data-act="buKalKopie" data-id="${esc(x.id)}">Link kopieren</button></div>`).join('')}</div>`;
+}
+const buCopy = (t, ok) => { const f = () => dialog('Kopieren', `<textarea rows="6" style="width:100%" readonly>${esc(t)}</textarea>`, '<button class="btn" value="cancel">Schliessen</button>'); navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast(ok), f) : f(); };
+/* Schreiben über die Datenbank, danach Mail und neu laden. Mail-Fehler machen die Buchung nicht rückgängig. */
+async function buTun(fn, args, okText, mail = true){
+  const k = $('#dlgFoot .pri'); if (k) k.disabled = true;
+  try { const r = await sbRpc(fn, args); if ($('#dlg').open) $('#dlg').close('cancel');
+    const j = mail ? await mailSenden('buchung', {id: args.bid || r, absender: pname(idx.p[src.personId]) || src.user}) : {ok: true};
+    toast(j.ok ? okText : `${okText}. Die Mail ging nicht raus: ${j.error}`); await buLaden(); return true; }
+  catch(e){ if (k) k.disabled = false; toast(e.message); return false; }
+}
+const buFind = id => ui.bu.buchungen.find(b => b.id === id);
+const buKnoepfe = ok => `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">${ok}</button>`;
+function buTestDialog(id){
+  const [tag, z] = id.split('T'), t = buTeams('testspiel');
+  dialog('Testspiel anfragen', `<p style="margin-top:0"><b>${ppDatTxt(tag)}, ${z}</b><br><span class="hint">Kunstrasen, Kleine Allmend</span></p><div class="form">${fs('teamId', 'Team', t[0]?.id, t.map(x => [x.id, x.name]), 'w2')}${ff('gegner', 'Gegner (Verein und Team)', '', 'text', 'w2')}${ff('kontakt', 'Kontakt beim Gegner (freiwillig)', '', 'text', 'w2')}${ff('bemerkung', 'Bemerkung (freiwillig)', '', 'text', 'w2')}</div>
+    <p class="hint">Der Spiko bekommt eine Mail und prüft das Spiel. Du bekommst danach Bescheid.</p>`, buKnoepfe('Anfrage senden'));
+  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.gegner.trim()) { toast('Gegner angeben'); return; } buTun('bu_anfragen', {d: {art: 'testspiel', von: id, ...f}}, 'Anfrage gesendet'); };
+}
+function buBusDialog(id){
+  const [tag, o] = id.split('|'), t = buTeams('bus');
+  dialog('Bus anfragen', `<div class="form">${fs('objekt', 'Bus', o, BU_BUSSE.map(([k, n, p]) => [k, `${n}, ${p}`]), 'w2')}${fs('teamId', 'Team', t[0]?.id, t.map(x => [x.id, x.name]), 'w2')}
+      ${ff('vonTag', 'Abfahrt', tag, 'date')}${ff('vonZeit', 'Zeit', '08:00', 'time')}${ff('bisTag', 'Rückgabe', tag, 'date')}${ff('bisZeit', 'Zeit', '18:00', 'time')}
+      ${ff('gegner', 'Ziel und Zweck', '', 'text', 'w2')}${fs('fahrerId', 'Fahrer/in', src.personId || '', [['', 'andere Person']], 'w2')}${ff('fahrerText', 'Name der anderen Person', '', 'text', 'w2')}${ff('bemerkung', 'Bemerkung (freiwillig)', '', 'text', 'w2')}</div>
+    <div class="notice" id="buPreis" style="margin-top:10px"></div><p class="hint">Fahren darf nur, wer den passenden Führerausweis hat.</p>`, buKnoepfe('Anfrage senden'));
+  const el = n => $(`#dlgBody [name=${n}]`), preis = () => { const f = formData(), n = f.vonTag && f.bisTag >= f.vonTag ? Math.round((ppDat(f.bisTag) - ppDat(f.vonTag)) / 864e5) + 1 : 0, k = buTarif(n, f.teamId); $('#buPreis').innerHTML = n ? `${n} ${n === 1 ? 'Tag' : 'Tage'}: <b>${buKosten({kosten: k})}</b>` : 'Die Rückgabe muss nach der Abfahrt sein.'; el('fahrerText').closest('label').style.display = f.fahrerId ? 'none' : ''; };
+  const fahrer = async () => { const tid = el('teamId').value, l = await sbRpc('bu_fahrer', {tid}).catch(() => []); if (!el('teamId') || el('teamId').value !== tid) return; const w = l.some(x => x.id === src.personId) ? src.personId : l[0]?.id || '';
+    el('fahrerId').innerHTML = l.map(x => `<option value="${esc(x.id)}" ${x.id === w ? 'selected' : ''}>${esc(x.name)}</option>`).join('') + '<option value="">andere Person</option>'; preis(); };
+  $('#dlgBody .form').onchange = e => { if (e.target.name === 'teamId') fahrer(); if (e.target.name === 'vonTag' && el('bisTag').value < e.target.value) el('bisTag').value = e.target.value; preis(); };
+  preis(); fahrer();
+  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.vonTag || !f.bisTag || !f.vonZeit || !f.bisZeit) { toast('Abfahrt und Rückgabe angeben'); return; } if (!f.gegner.trim()) { toast('Ziel und Zweck angeben'); return; }
+    buTun('bu_anfragen', {d: {art: 'bus', objekt: f.objekt, teamId: f.teamId, gegner: f.gegner, von: `${f.vonTag}T${f.vonZeit}`, bis: `${f.bisTag}T${f.bisZeit}`, fahrerId: f.fahrerId, fahrerText: f.fahrerId ? '' : f.fahrerText, bemerkung: f.bemerkung}}, 'Anfrage gesendet'); };
+}
+/* Spiko wählt: Spiel über den Verband (Club Corner) oder nur intern */
+function buJaDialog(id){
+  const b = buFind(id); if (b.art === 'bus') return buTun('bu_entscheiden', {bid: id, ja: true}, 'Bestätigt, Mail gesendet');
+  dialog('Testspiel bestätigen', `<p style="margin-top:0"><b>${esc(buName(b))} gegen ${esc(b.gegner)}</b><br>${esc(buWann(b))}</p><div class="buwahl"><label><input type="radio" name="verband" value="ja"><span><b>Verbandsspiel</b><small>Ich habe das Spiel im Club Corner eingetragen.</small></span></label><label><input type="radio" name="verband" value="nein"><span><b>Nur intern</b><small>Das Spiel läuft nicht über den Verband.</small></span></label></div>`, buKnoepfe('Bestätigen'));
+  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const w = $('#dlgBody [name=verband]:checked')?.value; if (!w) { toast('Bitte wählen: Verbandsspiel oder nur intern'); return; } buTun('bu_entscheiden', {bid: id, ja: true, verband: w === 'ja'}, 'Bestätigt, Mail gesendet'); };
+}
+function buGrundDialog(id, ab){
+  const b = buFind(id);
+  dialog(ab ? 'Buchung absagen' : 'Anfrage ablehnen', `<p style="margin-top:0"><b>${esc(buName(b))}</b><br>${esc(buWann(b))}</p><div class="form">${ff('grund', ab ? 'Grund (freiwillig)' : 'Grund, steht in der Mail', '', 'text', 'w2')}</div>${ab ? '<p class="hint">Der Termin wird sofort wieder frei.</p>' : ''}`, buKnoepfe(ab ? 'Absagen' : 'Ablehnen'));
+  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const g = formData().grund.trim(); if (!ab && !g) { toast('Bitte einen Grund angeben'); return; } ab ? buTun('bu_absagen', {bid: id, grund: g}, b.art === 'sperre' ? 'Sperre entfernt' : 'Abgesagt, Mail gesendet', b.art !== 'sperre') : buTun('bu_entscheiden', {bid: id, ja: false, grund: g}, 'Abgelehnt, Mail gesendet'); };
+}
+function buDetail(id){
+  const b = buFind(id), z = (k, v) => v ? `<span class="muted">${k}</span><b>${esc(v)}</b>` : '';
+  dialog(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) : b.art === 'sperre' ? buBus(b.objekt) + ' gesperrt' : 'Testspiel', `<div class="budat">${z(b.art === 'sperre' ? 'Grund' : 'Team', buName(b))}${z(b.art === 'bus' ? 'Ziel' : 'Gegner', b.gegner)}${z('Wann', buWann(b))}${z('Stand', BU_STATUS[b.status][0])}${z('Verband', buVerband(b))}${z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}${z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}</div>`,
+    `${(b.mein && b.art !== 'sperre' || buDarf(b)) && !src.vorschau && new Date(b.bis) > new Date() ? `<button class="btn" value="ab" style="margin-right:auto">${b.art === 'sperre' ? 'Sperre entfernen' : 'Absagen'}</button>` : ''}<button class="btn" value="cancel">Schliessen</button>`, v => { if (v === 'ab') buGrundDialog(id, true); });
+}
+function buSperreDialog(){
+  const bus = ui.buTab === 'bus', tag = bus ? ui.buBus || ppIso(new Date()) : ui.buTest || ui.bu.einstellungen.testVon;
+  dialog(bus ? 'Bus sperren' : 'Kunstrasen sperren', `<div class="form">${bus ? fs('objekt', 'Bus', 'ford', BU_BUSSE.map(([k, n]) => [k, n]), 'w2') : ''}${ff('titel', 'Was? Steht so auf der Webseite, keine Personennamen', '', 'text', 'w2')}${ff('vonTag', 'Von', tag, 'date')}${ff('vonZeit', 'Zeit', '08:00', 'time')}${ff('bisTag', 'Bis', tag, 'date')}${ff('bisZeit', 'Zeit', '17:00', 'time')}</div>`, buKnoepfe('Sperren'));
+  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.titel.trim() || !f.vonTag || !f.bisTag || !f.vonZeit || !f.bisZeit) { toast('Titel, von und bis angeben'); return; } buTun('bu_sperren', {d: {objekt: f.objekt || 'kunstrasen', titel: f.titel, von: `${f.vonTag}T${f.vonZeit}`, bis: `${f.bisTag}T${f.bisZeit}`}}, 'Gesperrt', false); };
+}
+function buZeitraumDialog(){
+  const e = ui.bu.einstellungen; dialog('Testspiele: Zeitraum', `<div class="form">${ff('von', 'Erster Tag', e.testVon, 'date')}${ff('bis', 'Letzter Tag', e.testBis, 'date')}${ff('vorlauf', 'Anfrage spätestens (Tage vorher)', e.vorlauf, 'number', 'w2')}</div>`);
+  $('#dlgFoot .pri').onclick = x => { x.preventDefault(); const f = formData(); buTun('bu_zeitraum', {von: f.von || null, bis: f.bis || null, vorlauf: Math.max(0, Math.min(60, Math.round(+f.vorlauf || 0)))}, 'Gespeichert', false); };
+}
+const BU_ACTS = {
+  buTab: id => { ui.buTab = id; render(); }, buOeffnen: id => { ui.buTab = id; ui.view = 'buchungen'; render(); window.scrollTo(0, 0); }, buNeuLaden: () => buLaden(),
+  buGeh: id => { ui[ui.buTab === 'bus' ? 'buBus' : 'buTest'] = id; render(); }, buTestNeu: buTestDialog, buBusNeu: buBusDialog, buDetail, buJa: buJaDialog, buNein: id => buGrundDialog(id, false), buAbsage: id => buGrundDialog(id, true),
+  buWeb: () => buCopy('<div class="fcf-belegung"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/belegung-widget.js"><\/script>', 'Code kopiert'),
+  buSperre: buSperreDialog, buZeitraum: buZeitraumDialog, buKalKopie: id => buCopy(buKalLink(id || $('#buKalTeam').value), 'Link kopiert'),
+  buKopie: id => { const b = buFind(id); buCopy(`Heimteam: FC Frauenfeld, ${buName(b)}\nGastteam: ${b.gegner}\nDatum, Zeit: ${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)}\nPlatz: Kleine Allmend, Kunstrasen${b.bemerkung ? '\nBemerkung: ' + b.bemerkung : ''}`, 'Angaben kopiert'); },
+};
 /* Hallenzeiten der eigenen Teams auf dem Start: aktueller oder nächster Winter, nur wenn «Für Trainer sichtbar» eingeschaltet ist */
 async function hpStartLaden(datum){
   const h = ui.hpStart = {datum};
@@ -5445,7 +5635,7 @@ V.mein = () => {
     <div class="hint" style="margin-top:6px">Budget ${esc(s.name)}: CHF ${chf0(bud)}</div>
     <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="erfassung">Einsätze</button><button class="btn" data-act="nav" data-v="personenbudget">Budget</button><button class="btn" data-act="nav" data-v="auszahlung">Dokumente</button></div>`;
   const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
-  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
+  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${buStartKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
     <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('Meine Entschädigung', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
 };
 /* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */
@@ -10574,6 +10764,7 @@ document.addEventListener('click', e => {
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(PT_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(PP_ACTS).map(([k, f]) => [k, () => f(id)])),
+    ...Object.fromEntries(Object.entries(BU_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(HP_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(SO_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(KX_ACTS).map(([k, f]) => [k, () => f(id)])),
