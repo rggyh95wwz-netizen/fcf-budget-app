@@ -2,10 +2,10 @@
    Einbinden:
    <div class="fcf-heimspiele"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/heimspiele-widget.js"></script>
-   Daten live aus FCF Staff › Platzplanung › Heimspiele (Funktion heimspiele_web, supabase/heimspiele_web.sql), ohne Personen.
+   Daten live aus dem Vereinsspielplan von football.ch (Club Corner), geholt über die Edge Function supabase/functions/heimspiele.
    Das Bild (1080 x 1920) entsteht im Browser. Am Handy öffnet der Knopf das Teilen-Menü mit dem Bild, dort «Mein Status» wählen. Am Computer wird es heruntergeladen. */
 (function () {
-  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', ROT = '#c5221f';
+  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', ROT = '#c5221f';
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
   var PRO_BILD = 9;   // mehr Spiele: ein Bild pro Tag
   var TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -18,8 +18,7 @@
     var t = l.map(function (d, i) { return d.getDate() + '.' + (i < l.length - 1 && d.getMonth() !== l[i + 1].getMonth() ? ' ' + MON[d.getMonth()] : ''); });
     return (t.length > 1 ? t.slice(0, -1).join(', ') + ' und ' : '') + t[t.length - 1] + ' ' + MON[e.getMonth()] + ' ' + e.getFullYear();
   }
-  function teamName(n) { return String(n || '').replace(/^1\. Mannschaft Herren.*$/, 'Herren 1. Mannschaft').replace(/\s*\(.*\)$/, '').replace(/\s*\d+\. Stärkeklasse$/, ''); }
-  function gegner(s) { return s.gegner ? (s.test ? 'Testspiel gegen ' : 'gegen ') + s.gegner : s.test ? 'Testspiel' : 'Gegner noch offen'; }
+  function gegner(s) { return (s.art === 'test' ? 'Testspiel ' : s.art === 'cup' ? 'Cup ' : '') + 'gegen ' + (s.gegner || 'noch offen'); }
   function gruppen(l) { var g = []; l.forEach(function (s) { var x = g[g.length - 1]; if (!x || x.datum !== s.datum) g.push(x = {datum: s.datum, spiele: []}); x.spiele.push(s); }); return g; }
   /* Aufteilung in Bilder: alles auf eines, sonst eines pro Tag (und bei sehr vielen Spielen mehrere pro Tag) */
   function seiten(l) {
@@ -64,7 +63,7 @@
       t.spiele.forEach(function (s) {
         c.fillStyle = '#fff'; rund(c, 80, y, 920, h, 20); var m = y + h / 2;
         c.fillStyle = '#a81a17'; f(700, tz); c.fillText(s.anstoss, 112, m + tz * .36);
-        c.fillStyle = '#1c1f23'; f(700, tt); c.fillText(kuerzen(c, teamName(s.team), 670), 300, m - h * .05);
+        c.fillStyle = '#1c1f23'; f(700, tt); c.fillText(kuerzen(c, s.team, 670), 300, m - h * .05);
         c.fillStyle = '#4a5058'; f(500, tt * .86); c.fillText(kuerzen(c, gegner(s), 670), 300, m + h * .33); y += h + 14;
       });
     });
@@ -87,7 +86,7 @@
         '<div><div class="fcf-hs-t" role="heading" aria-level="2">Nächste Heimspiele</div><p class="fcf-hs-d">' + zeitraum(g.map(function (t) { return t.datum; })) + ', Kleine Allmend</p>' +
         '<div class="fcf-hs-a">' + (teilen ? '<button type="button" data-t>Im WhatsApp-Status teilen</button><button type="button" class="zwei" data-s>' + sichern + '</button><p class="fcf-hs-h">Im Menü «Mein Status» wählen und senden. Fehlt das, wähle WhatsApp und dann «Mein Status».</p>'
           : '<button type="button" data-s>' + sichern + '</button><p class="fcf-hs-h">' + (hand ? 'Danach in WhatsApp unter «Aktuelles» als Status hinzufügen. Klappt das Speichern nicht, halte das Bild gedrückt.' : 'Am Handy geht es direkt: Öffne diese Seite dort und teile das Bild im WhatsApp-Status.') + '</p>') + '</div>' +
-        g.map(function (t) { return '<div class="fcf-hs-tag">' + tagText(t.datum) + '</div><ul class="fcf-hs-l">' + t.spiele.map(function (s) { return '<li><i>' + esc(s.anstoss) + '</i><div><b>' + esc(teamName(s.team)) + '</b><span>' + esc(gegner(s)) + '</span></div></li>'; }).join('') + '</ul>'; }).join('') + '</div></div>';
+        g.map(function (t) { return '<div class="fcf-hs-tag">' + tagText(t.datum) + '</div><ul class="fcf-hs-l">' + t.spiele.map(function (s) { return '<li><i>' + esc(s.anstoss) + '</i><div><b>' + esc(s.team) + '</b><span>' + esc(gegner(s)) + '</span></div></li>'; }).join('') + '</ul>'; }).join('') + '</div></div>';
       var t = el.querySelector('[data-t]'); el.querySelector('[data-s]').onclick = function () { laden(b); };
       /* Nur die Bilder teilen: mit Text oder Link bietet WhatsApp den Status teils nicht an */
       if (t) t.onclick = function () { navigator.share({files: files}).catch(function (e) { if (e && e.name !== 'AbortError') laden(b); }); };
@@ -95,7 +94,7 @@
   }
   function start(el) {
     if (el.getAttribute('data-fertig')) return; el.setAttribute('data-fertig', '1'); el.innerHTML = '<p>Heimspiele werden geladen …</p>';
-    fetch(SB + '/rest/v1/rpc/heimspiele_web', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: '{}'})
+    fetch(SB + '/functions/v1/heimspiele')
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { if (!d.spiele.length) { el.innerHTML = '<div class="fcf-hs-t" role="heading" aria-level="2">Nächste Heimspiele</div><p class="fcf-hs-d">Zurzeit sind keine Heimspiele eingetragen.</p>'; return; } return zeigen(el, d.spiele); })
       .catch(function () { el.innerHTML = '<p>Die Heimspiele können gerade nicht geladen werden. Bitte später nochmals versuchen.</p>'; });
