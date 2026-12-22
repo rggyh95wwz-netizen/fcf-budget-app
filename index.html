@@ -558,6 +558,18 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 /* Heimspiele für den WhatsApp-Status */
 .hskarte{display:flex;gap:14px;align-items:flex-start}.hskarte img{width:104px;border-radius:10px;flex:none;cursor:pointer}.hskarte>div{min-width:0}.hskarte .tag{margin-top:10px;display:inline-block}.hsmein{margin-top:6px}
 .seg.etabs.hswahl{width:100%;flex-wrap:nowrap}.hswahl button{flex:1}.hsbild{display:flex;gap:10px;justify-content:center;margin:14px 0}.hsbild img{height:min(44vh,480px);width:auto;aspect-ratio:9/16;border-radius:12px;flex:none}.hsbild.mehr{justify-content:flex-start;overflow-x:auto}
+/* Start der Trainer am Handy */
+.mhkopf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}.mhkopf h1{margin:0;font-size:24px;min-width:0;overflow-wrap:anywhere}.mhkopf button{flex:none;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:10px 0 10px 10px}
+.mhk{padding:14px 16px;margin-bottom:14px}.mhk h2{margin-bottom:8px}.mhk h2 button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:400;padding:4px 0 4px 12px}
+.mhz{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--text);font:inherit;padding:10px 0;cursor:pointer}.mhk h2+.mhz,.mhk h2+.hint+.mhz{border-top:0;padding-top:4px}.mhk h2+.hint{margin:-4px 0 8px}.mhz:last-child{padding-bottom:0}
+.mhz b,.mhz small{display:block;overflow-wrap:anywhere}.mhz b{font-size:15px;font-weight:600;line-height:1.3}.mhz small{font-size:13px;color:var(--muted);line-height:1.35}.mhz>i{font-style:normal;color:var(--muted);font-size:20px}
+.mhtag{text-align:center;background:var(--panel2);border-radius:10px;padding:5px 0;font-size:12px;line-height:1.2;color:var(--muted)}.mhtag b{font-size:15px;color:var(--text)}
+.mhi{height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--warnSoft);color:var(--warn)}.mhi svg{width:21px;height:21px}
+.mhheute{border:2px solid #2f8a6a}.mhheute .mhz b{font-size:18px}.mhheute .mhz{grid-template-columns:minmax(0,1fr) auto}
+.mhq{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:14px}.mhq button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 2px 9px;font:inherit;font-size:12px;line-height:1.25;color:var(--text);cursor:pointer}.mhq svg{width:22px;height:22px;display:block;margin:0 auto 5px;color:var(--accent)}
+.mh2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.mh2 button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;text-align:left;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;min-width:0}.mh2 b{display:block;font-size:19px;color:var(--text);margin:3px 0}
+.mhhs{display:flex;align-items:center;gap:12px}.mhhs img{width:40px;border-radius:6px;flex:none}.mhhs>div{flex:1;min-width:0}.heute details{margin-top:10px}.heute summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
+.mhfahrt+.mhfahrt{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.mhfahrt .btn{width:100%;padding:11px;font-size:15px;margin-top:9px}
 /* Buchungen: Testspiele und Busse */
 .bugrid{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;max-width:760px}.bugrid>div{display:grid;gap:4px}.buk{padding:4px 2px;text-align:center}.buk small{display:block;font-weight:500;color:var(--muted);font-size:12px}.buz0{font-size:14px;white-space:nowrap}
 .buz{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:7px 10px;border-radius:9px;border:1.5px solid transparent;text-align:left;font:inherit;font-size:14px;color:#fff;overflow:hidden}button.buz{cursor:pointer}.buz b,.buz small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.buz small{font-size:12.5px}
@@ -649,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 121';
+const APP_VERSION = 'PR 122';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1682,6 +1694,7 @@ ICONS.importe = ICONS.mitgliederabgleich || ICONS.einstellungen;
 ICONS.vereinbarungen = 'M6 3h9l4 4v5M15 3v4h4M9 11h6M9 15h3M6 3v18h6M14 21l.8-2.8 5-5 2 2-5 5z';
 ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
 ICONS.buchungen = 'M4 6h16v14H4zM4 10h16M8 3.5v4M16 3.5v4M8.5 15l2.3 2.3 4.7-4.6';
+ICONS.bus = 'M3 6h14l4 6v5H3zM3 12h18M8 6v6M13 6v6M7 17a1.7 1.7 0 1 0 .01 0M17 17a1.7 1.7 0 1 0 .01 0';
 ICONS.hallen = 'M3 20V9l9-5 9 5v11M3 20h18M7 20v-8h10v8M7 16h10';
 ICONS.kontakte = 'M4 5h16v14H4zM9 12a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM5.8 16.5c.5-1.6 1.7-2.5 3.2-2.5s2.7.9 3.2 2.5M14.5 9.5h3.5M14.5 13h3.5';
 ICONS.sponsoringpakete = 'M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-2 0zM8 8h.01';
@@ -5195,6 +5208,8 @@ const HILFE_TR = [
     'Mit «Beim Öffnen nicht mehr fragen» startet die App direkt in der letzten Ansicht. Das Häkchen findest du auch beim Wechseln.',
     'Die Ansicht ändert nur, was du siehst. Deine Rechte bleiben gleich.']],
   ['mein', '⌂', 'Start', 'mein', 'Deine Startseite', [
+    'Am Handy stehen zuoberst die nächsten Termine: Training, Spiel, Busfahrt. An einem Trainingstag steht das heutige Training darüber. Antippen zeigt Ort, Kontakt und die Knöpfe zum Ändern oder Löschen.',
+    '«Zu erledigen»: jede Aufgabe ist eine Zeile. Antippen führt direkt dorthin. Saison und Halbjahr wählst du oben rechts.',
     'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.',
     'Teamspesen: grosser Knopf «Spesen erfassen» pro Team.',
     'Meine Entschädigung: so viel bekommst du voraussichtlich im Halbjahr. «Beleg ansehen» zeigt den Beleg.',
@@ -5610,7 +5625,7 @@ async function heuteLaden(datum){
   catch(e){ h.err = e.message; }
   h.laden = false; if (['mein', 'dashboard'].includes(ui.view)) render();
 }
-function heuteKarte(teamIds){
+function heuteKarte(teamIds, klapp){
   if (src?.kind !== 'sb' || !teamIds.length) return '';
   const datum = ppIso(new Date()), h = ui.heute;
   if (!h || h.datum !== datum) { setTimeout(() => heuteLaden(datum), 0); return ''; }
@@ -5618,7 +5633,8 @@ function heuteKarte(teamIds){
   const pl = Object.fromEntries((h.j.plaetze || []).map(p => [p.id, p])), gn = l => (l || []).map(id => h.g?.[id] || id).join(', ') || '–';
   const pn = id => pl[id]?.name || id || '–', tag = new Date().toLocaleDateString('de-CH', {weekday: 'short', day: 'numeric', month: 'numeric'});
   const zeit = (hm, plus) => { const [a, b] = String(hm).split(':').map(Number), m = a * 60 + b + plus; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(((m % 60) + 60) % 60).padStart(2, '0')}`; };
-  const karte = (platz, teil) => {
+  const karte = (platz, teil) => { const p = plan(platz, teil); return klapp ? `<details><summary>Lageplan anzeigen</summary>${p}</details>` : p; };
+  const plan = (platz, teil) => {
     const S = 1, R = v => v * S; let s = '';
     for (const [id, [x, y, w, hh, o]] of Object.entries(PP_GEO)) { if (!pl[id] && id !== platz) continue; const on = id === platz;
       s += `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="2" fill="${on ? (pl[id]?.belag === 'Kunstrasen' ? '#2f8a6a' : '#5a9e55') : '#cfd8cc'}" stroke="#fff" stroke-width="1.2"/>`;
@@ -6014,20 +6030,112 @@ async function hpStartLaden(datum){
   catch(e){}   // Tabellen fehlen oder keine Verbindung: Start zeigt die Karte einfach nicht
   if (ui.view === 'mein') render();
 }
-function hpStartKarte(teamIds){
-  if (src?.kind !== 'sb' || !teamIds.length) return '';
+function hpMeine(teamIds){
+  if (src?.kind !== 'sb' || !teamIds.length) return null;
   const datum = ppIso(new Date()), h = ui.hpStart;
-  if (!h || h.datum !== datum) { setTimeout(() => hpStartLaden(datum), 0); return ''; }
-  const w = h.ok && h.winter[0]; if (!w) return '';
-  const l = h.slots.filter(s => s.winterId === w.id && teamIds.includes(s.teamId)).sort((a, b) => a.wochentag - b.wochentag || a.von.localeCompare(b.von)); if (!l.length) return '';
-  const pause = (w.pausen || []).find(p => p.von <= datum && p.bis >= datum), laeuft = w.von <= datum && !pause, wt = ppWt(datum), mehrere = new Set(l.map(s => s.teamId)).size > 1;
+  if (!h || h.datum !== datum) { setTimeout(() => hpStartLaden(datum), 0); return null; }
+  const w = h.ok && h.winter[0]; if (!w) return null;
+  const l = h.slots.filter(s => s.winterId === w.id && teamIds.includes(s.teamId)).sort((a, b) => a.wochentag - b.wochentag || a.von.localeCompare(b.von));
+  return l.length ? {datum, h, w, l} : null;
+}
+function hpStartKarte(teamIds){
+  const m = hpMeine(teamIds); if (!m) return '';
+  const {datum, h, w, l} = m, pause = (w.pausen || []).find(p => p.von <= datum && p.bis >= datum), laeuft = w.von <= datum && !pause, wt = ppWt(datum), mehrere = new Set(l.map(s => s.teamId)).size > 1;
   const zeile = s => { const ha = h.hallen.find(x => x.id === s.halleId) || {}, heute = laeuft && s.wochentag === wt && (!s.ab || s.ab <= datum);
     return `<div class="hpmein${heute ? ' heute' : ''}"><b>${PP_TAGE[s.wochentag]}</b><div><b>${esc(ha.name || '–')}${s.raum || hpFeld(ha) ? ', ' + esc(hpRaumTxt(s.raum, ha)) : ''}</b>${heute ? ' <span class="tag pau">Heute</span>' : ''}${s.provisorisch ? ' <span class="tag warn">provisorisch</span>' : ''}
       <div>${hpZeit(s.von)} bis ${hpZeit(s.bis)}${mehrere ? ` · ${esc(tname(s.teamId))}` : ''}${s.ab && s.ab > datum ? ` · ab ${hpDat(s.ab)}` : ''}</div>
       ${ha.kontakt || ha.telefon ? `<div class="hint">Kontakt: ${esc([ha.kontakt, ha.telefon].filter(Boolean).join(', '))}</div>` : ''}${ha.hinweis ? `<div class="hint">${esc(ha.hinweis)}</div>` : ''}${s.notiz ? `<div class="hint">${esc(s.notiz)}</div>` : ''}</div></div>`; };
   return `<div class="card"><h2>Winterplan <small>${w.von > datum ? 'ab ' + hpDat(w.von) : 'bis ' + hpDat(w.bis)}</small></h2>${pause ? `<div class="notice" style="margin-bottom:8px">${esc(pause.grund || 'Pause')} bis und mit ${hpDat(pause.bis)}: kein Training.</div>` : ''}${l.map(zeile).join('')}</div>`;
 }
+/* Start am Handy: Heute, nächste Termine, Aufgaben je eine Zeile, Schnellknöpfe. Details, Kontakte und Löschen erst nach dem Antippen. Am Computer bleibt V.mein mit den grossen Karten. */
+const mhHandy = matchMedia('(max-width:800px),(display-mode:standalone) and (max-width:1100px)');
+mhHandy.addEventListener('change', () => { if (src && ui.view === 'mein') render(); });
+const mhZeile = (vorne, titel, info, act, id = '', extra = '') => `<button type="button" class="mhz" data-act="${act}" data-id="${esc(id)}" ${extra}>${vorne}<span><b>${esc(titel)}</b>${info ? `<small>${esc(info)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+const mhTag = iso => `<span class="mhtag">${iso === ppIso(new Date()) ? 'Heute' : PP_TAGE[ppWt(iso)]}<b>${ppDat(iso).getDate()}.${ppDat(iso).getMonth() + 1}.</b></span>`;
+const mhOrt = (q, h) => { const ha = h.hallen.find(x => x.id === q.halleId) || {}; return [ha.name || 'Ort offen', q.raum || hpFeld(ha) ? hpRaumTxt(q.raum, ha) : ''].filter(Boolean).join(', '); };
+/* Trainings aus dem Winterplan, Tag für Tag ohne Pausen */
+function mhTrainings(m, max){
+  const out = []; if (!m) return out;
+  for (let d = m.w.von > m.datum ? m.w.von : m.datum; d <= m.w.bis && out.length < max; d = buPlus(d, 1)) if (!(m.w.pausen || []).some(p => p.von <= d && p.bis >= d))
+    m.l.filter(q => q.wochentag === ppWt(d) && (!q.ab || q.ab <= d)).forEach(q => out.push({iso: d, zeit: hpZeit(q.von), q}));
+  return out;
+}
+/* Eigene Buchungen. Mehrere Busse für dieselbe Fahrt sind ein Eintrag */
+function mhBuchungen(){
+  if (!ui.bu) { setTimeout(buLaden, 0); return []; } if (!ui.bu.ok || ui.bu.err) return [];
+  const g = new Map();
+  ui.bu.buchungen.filter(b => b.mein && b.art !== 'sperre' && b.status !== 'abgesagt' && new Date(b.bis) > new Date()).forEach(b => { const k = b.art === 'bus' ? [b.teamId, b.status, buTag(b.von), buTag(b.bis), buZiel(b)].join('|') : b.id; g.set(k, (g.get(k) || []).concat(b)); });
+  return [...g.values()];
+}
+const mhBusse = l => [...new Set(l.map(b => buBus(b.objekt)))].join(' und ');
+const mhIds = l => l.map(b => b.id).join('|');
+function mhTermine(teamIds, m, bu){
+  const heute = ppIso(new Date()), platz = (ui.heute?.datum === heute && ui.heute.j) || {}, spiele = hsMeine(ui.hs, teamIds).filter(x => !(x.datum === heute && (platz.spiele || []).some(y => y.teamId === HS_TEAM[x.team])));
+  const tr = mhTrainings(m, 12).filter(t => !(t.iso === heute && (platz.training || []).some(y => y.teamId === t.q.teamId)));
+  const tHeute = tr.filter(t => t.iso === heute), tRest = tr.filter(t => t.iso !== heute);
+  const andere = [...spiele.map(x => ({iso: x.datum, zeit: x.anstoss, html: mhZeile(mhTag(x.datum), `${x.team}, ${x.anstoss}`, `${fcfHeimspiele.gegner(x)}${x.heim === false ? ', auswärts: ' + fcfHeimspiele.ort(x) : ''}`, 'hsDialog', 'mein')})),
+    ...bu.filter(l => l[0].art === 'bus' ? !(buTag(l[0].von) <= heute && l.every(b => blMeine().includes(b))) : !(ui.hs?.eigene || []).some(x => HS_TEAM[x.team] === l[0].teamId && x.datum === buTag(l[0].von))).map(l => { const b = l[0], bus = b.art === 'bus', tag = buTag(b.von), bis = buTag(b.bis);
+      const zeit = b.zeitOffen ? 'Zeit offen' : bus ? 'ab ' + buZeit(b.von) : buZeit(b.von);
+      return {iso: tag < heute ? heute : tag, zeit: tag < heute || b.zeitOffen ? '' : buZeit(b.von), html: mhZeile(mhTag(tag < heute ? heute : tag), bus ? `Busfahrt ${[b.teamId || buName(b), b.ort || b.gegner].filter(Boolean).join(', ')}` : `Testspiel ${b.teamId || ''}, ${zeit}`,
+        [b.status === 'bestaetigt' ? '' : BU_STATUS[b.status][0], bus ? mhBusse(l) : b.gegner ? 'gegen ' + b.gegner : '', bus ? (bis > tag ? `bis ${buKurz(bis)}` : zeit) : ''].filter(Boolean).join(', '), 'mhFahrt', mhIds(l))}; })].sort((a, b) => a.iso.localeCompare(b.iso) || a.zeit.localeCompare(b.zeit));
+  const trZ = tRest.map(t => ({iso: t.iso, zeit: t.zeit, html: mhZeile(mhTag(t.iso), `Training ${t.q.teamId}, ${t.zeit}`, mhOrt(t.q, m.h) + (t.q.provisorisch ? ', provisorisch' : ''), 'mhTraining', `${t.q.id}|${t.iso}`)}));
+  const alle = ui.mhAlle, l = [...trZ.slice(0, alle ? 8 : 2), ...andere.slice(0, alle ? 50 : 2)].sort((a, b) => a.iso.localeCompare(b.iso) || a.zeit.localeCompare(b.zeit)), mehr = trZ.length > 2 || andere.length > 2;
+  const pause = m && (m.w.pausen || []).find(p => p.von <= heute && p.bis >= heute);
+  return (tHeute.length ? `<div class="card mhk mhheute"><h2><span class="tag pau">Heute Training</span></h2>${tHeute.map(t => mhZeile('', `${hpZeit(t.q.von)} bis ${hpZeit(t.q.bis)}`, `${t.q.teamId}, ${mhOrt(t.q, m.h)}${t.q.provisorisch ? ', provisorisch' : ''}`, 'mhTraining', `${t.q.id}|${t.iso}`)).join('')}</div>` : '')
+    + (l.length ? `<div class="card mhk"><h2>Nächste Termine${mehr ? `<button type="button" data-act="mhAlle">${alle ? 'Weniger' : 'Alle ›'}</button>` : ''}</h2>${pause ? `<div class="hint">${esc(pause.grund || 'Pause')} bis und mit ${buKurz(pause.bis)}: kein Training</div>` : ''}${l.map(x => x.html).join('')}</div>` : '');
+}
+/* Aufgaben: gleiche Aufgaben mehrerer Teams stehen in einer Zeile */
+function mhAufgaben(s, hj, p, bu){
+  const l = [], z = (ic, titel, info, act, id, extra) => l.push(mhZeile(`<span class="mhi">${ico(ic)}</span>`, titel, info, act, id, extra)), nurLesen = readOnly();
+  const fehlt = profilFehlt(p); if (fehlt.length) z('personen', 'Profil ergänzen', 'Es fehlt: ' + fehlt.join(', '), 'nav', '', 'data-v="personen"');
+  const offen = ui.bu?.ok && !ui.bu.err ? ui.bu.buchungen.filter(b => b.status === 'angefragt' && b.art !== 'sperre' && buDarf(b)).length : 0;
+  if (offen) z('buchungen', `${offen} ${offen === 1 ? 'Anfrage wartet' : 'Anfragen warten'} auf dich`, 'Testspiele und Busse', 'nav', '', 'data-v="buchungen"');
+  if (!nurLesen) {
+    bu.filter(g => g[0].art === 'bus' && buAktiv(g[0]) && g.some(b => b.zeitOffen)).forEach(g => z('bus', 'Zeit der Busfahrt eintragen', `${g[0].ort || g[0].gegner || buName(g[0])}, ${mhBusse(g.filter(b => b.zeitOffen))}, ${buKurz(buTag(g[0].von))}`, 'mhFahrt', mhIds(g)));
+    if (awKarte(true)) z('person', 'Führerausweis fotografieren', ui.bl.ausweis?.status === 'zurueck' ? 'Bitte neue Fotos: ' + ui.bl.ausweis.grund : 'Einmal nötig für deine Busfahrt', 'awNeu');
+    bu.filter(g => g[0].art === 'bus').forEach(g => { const x = g.filter(b => buAktiv(b) && ['fehlt', 'zurueck'].includes(ui.bl?.stand[b.id]) && !ui.bl.fahrer.includes(b.id));
+      if (x.length) z('person', 'Führerausweis fehlt', `${[...new Set(x.map(b => b.fahrer).filter(Boolean))].join(', ') || 'Fahrerin oder Fahrer'}, für ${x[0].ort || x[0].gegner || buKurz(buTag(x[0].von))}`, 'mhFahrt', mhIds(g)); });
+  }
+  const gs = (s.gutscheine || []).filter(g => g.personId === src?.personId && gsStatus(g) === 'versendet');
+  if (gs.length) z('gutschein', gs.length === 1 ? `Gutschein über CHF ${chf0(gs[0].betrag)}` : `${gs.length} Gutscheine einlösen`, gs.length === 1 ? `Gültig bis ${gsDatum(gs[0].gueltigBis)}` : 'Für Trainer-Kleider', gs.length === 1 ? 'gsZeigen' : 'tsOpen', gs.length === 1 ? gs[0].id : gs[0].teamId);
+  const teams = spMeineTeams(s), gr = new Map();
+  ztDaten(s, hj).mein.forEach(it => { const leer = it.art === 'S' && /^noch nichts/.test(it.info), t = it.art === 'E' ? (it.st === 'fehlt' ? 'Einsätze erfassen' : 'Entschädigung prüfen: Stimmt das?') : leer ? 'Quittungen erfassen' : 'Teamspesen einreichen'; gr.set(t, (gr.get(t) || []).concat(it)); });
+  [...gr].forEach(([t, x]) => { const E = x[0].art === 'E', tid = x.length === 1 && teams.find(y => y.name === x[0].titel)?.id;
+    z(E ? 'erfassung' : 'spesen', t, x.length === 1 ? `${x[0].titel}${/Rückfrage/.test(x[0].info) ? ', Rückfrage vom Bereich' : ''}` : x.map(y => y.titel).join(', '), tid ? (E ? 'erTeamOpen' : 'meinSpesen') : 'nav', tid || '', tid ? '' : `data-v="${E ? 'erfassung' : 'spesen'}"`); });
+  if (!l.length) return '';
+  const auf = ui.mhAuf || l.length <= 3;
+  return `<div class="card mhk"><h2>Zu erledigen${l.length > 3 ? `<button type="button" data-act="mhAuf">${auf ? 'Weniger' : `Alle ${l.length} ›`}</button>` : `<small>${l.length}</small>`}</h2>${(auf ? l : l.slice(0, 3)).join('')}</div>`;
+}
+/* Spiele am Wochenende in einer Zeile, gleiches Bild wie die grosse Karte */
+function mhSpiele(teamIds){
+  if (!hsKarte(teamIds)) return '';
+  const l = ui.hs.spiele, x = l.length ? l : hsMeine(ui.hs, teamIds);
+  return `<div class="card mhk mhhs"><img src="${ui.hs.klein}" alt=""><div><b>${l.length ? 'Heimspiele' : 'Spiele'} am Wochenende</b><div class="hint">${x.length} ${x.length === 1 ? 'Spiel' : 'Spiele'}, für den WhatsApp-Status</div></div><button type="button" class="btn" data-act="hsDialog">Teilen</button></div>`;
+}
+function mhStart(){
+  const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1', teams = spMeineTeams(s), ids = teams.map(t => t.id), a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0};
+  const m = hpMeine(ids), sb = src?.kind === 'sb' && ids.length > 0, bu = sb ? mhBuchungen() : [], n = teams.reduce((x, t) => { const c = spCalc(s, t.id, hj); return [x[0] + c.ein.length, x[1] + c.belege]; }, [0, 0]);
+  const knopf = (ic, txt, act, id = '', v = '') => `<button type="button" data-act="${act}" data-id="${esc(id)}"${v ? ` data-v="${v}"` : ''}>${ico(ic)}${txt}</button>`;
+  const spiele = mhSpiele(ids);
+  return `<div class="mhkopf"><h1>Hallo ${esc(p.vorname || '')}</h1><button type="button" data-act="mhSaison" aria-label="Saison und Halbjahr wählen">${esc(s.name.replace(/^Saison\s*/, ''))}, ${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ▾</button></div>
+    ${blKarten()}${heuteKarte(ids, true)}${sb ? mhTermine(ids, m, bu) : ''}${spiele}${mhAufgaben(s, hj, p, bu)}
+    <div class="mhq">${teams.length ? knopf('spesen', 'Spesen erfassen', teams.length === 1 ? 'meinSpesen' : 'nav', teams.length === 1 ? ids[0] : '', 'spesen') : ''}${ui.bu?.ok && buKann('testspiel') ? knopf('buchungen', 'Testspiel buchen', 'buOeffnen', 'test') : ''}${ui.bu?.ok && buKann('bus') ? knopf('bus', 'Bus reservieren', 'buOeffnen', 'bus') : ''}${navErlaubt('abmelden') ? knopf('abmelden', 'Training abmelden', 'nav', '', 'abmelden') : ''}</div>
+    <div class="mh2"><button type="button" data-act="nav" data-v="erfassung">Meine Entschädigung<b>CHF ${chf0(a.netto)}</b>${a.brutto ? (s.belege?.[hj]?.[pid]?.status === 'ausbezahlt' ? 'ausbezahlt' : 'voraussichtlich') : 'noch nichts erfasst'}</button><button type="button" data-act="nav" data-v="spesen">Teamspesen<b>CHF ${chf0(n[1])}</b>${n[0]} ${n[0] === 1 ? 'Quittung' : 'Quittungen'}</button></div>
+    ${lgKarte(s, pid, hj)}${pushKarte(true)}${ztListe(s, hj, true, true)}`;
+}
+const MH_ACTS = {
+  mhAlle: () => { ui.mhAlle = !ui.mhAlle; render(); }, mhAuf: () => { ui.mhAuf = !ui.mhAuf; render(); },
+  mhSaison: () => dialog('Saison und Halbjahr', `<div class="form"><label class="w2">Saison<select data-act="saison">${D.saisons.map(s => `<option value="${s.id}" ${s.id === S().id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label><label class="w2">Halbjahr<select data-act="hj">${Object.entries(HJ).map(([k, v]) => `<option value="${k}" ${(ui.hj || 'H1') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>`, '<button class="btn pri" value="cancel">Fertig</button>'),
+  mhTraining: id => { const [sid, iso] = id.split('|'), h = ui.hpStart, q = h.slots.find(x => x.id === sid), ha = h.hallen.find(x => x.id === q.halleId) || {}, z = (k, v) => v ? `<span class="muted">${k}</span><b>${v}</b>` : '';
+    dialog(`Training ${tname(q.teamId)}`, `<div class="budat">${z('Wann', esc(`${ppDatTxt(iso)}, ${hpZeit(q.von)} bis ${hpZeit(q.bis)}`))}${z('Ort', esc(mhOrt(q, h)))}${z('Adresse', esc(ha.adresse || ''))}${z('Kontakt', esc(ha.kontakt || ''))}${z('Telefon', ha.telefon ? `<a class="hptel" href="tel:${esc(ha.telefon.replace(/[^+\d]/g, ''))}">${esc(ha.telefon)}</a>` : '')}${z('Hinweis', esc([ha.hinweis, q.notiz].filter(Boolean).join(' ')))}${q.provisorisch ? z('Stand', 'provisorisch') : ''}</div>`, '<button class="btn" value="cancel">Schliessen</button>'); },
+  mhFahrt: id => { const l = id.split('|').map(buFind).filter(Boolean); if (!l.length) return; const b0 = l[0], bus = b0.art === 'bus';
+    dialog(bus ? `Busfahrt ${b0.ort || b0.gegner || ''}` : 'Testspiel', `<p style="margin:0 0 12px"><b>${esc(buName(b0))}${bus ? '' : b0.gegner ? ' gegen ' + esc(b0.gegner) : ''}</b></p>${l.map(b => { const darf = buAktiv(b) && !src.vorschau && (b.mein || buDarf(b));
+      return `<div class="mhfahrt">${bus ? `<b>Bus ${esc(buBus(b.objekt))}</b> ` : ''}<span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span><div>${esc(buWann(b))}${b.spielzeit ? ', Spiel ' + esc(b.spielzeit) : ''}</div>${b.fahrer && bus ? `<div class="hint">Fahrer/in: ${esc([b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}</div>` : ''}<div class="hint">${esc([buVerband(b), b.status === 'angefragt' ? (bus ? 'Wartet auf die Geschäftsstelle. Der Bus ist für dich reserviert.' : 'Wartet auf den Spiko. Der Slot ist für dich reserviert.') : '', b.grund ? 'Grund: ' + b.grund : '', bus ? 'Kosten: ' + buKosten(b) : ''].filter(Boolean).join(' · '))}</div>${bus && awHinweis(b) ? `<div class="neg" style="font-size:13px">${esc(awHinweis(b))}</div>` : ''}${bus && b.status === 'bestaetigt' ? buNachbarn(b) : ''}
+        ${darf ? `${bus ? `<button class="btn${b.zeitOffen ? ' pri' : ''}" value="aend|${esc(b.id)}">${b.zeitOffen ? 'Zeit eintragen' : 'Ändern'}</button>` : ''}<button class="btn" value="ab|${esc(b.id)}">Löschen …</button>` : ''}</div>`; }).join('')}`,
+      '<button class="btn" value="cancel">Schliessen</button>', v => { const [was, bid] = v.split('|'); was === 'aend' ? buBusDialog('', bid) : buGrundDialog(bid, true); }); },
+};
 V.mein = () => {
+  if (mhHandy.matches) return mhStart();
   const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1';
   const teams = spMeineTeams(s), fehlt = profilFehlt(p), a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0};
   const bst = s.belege?.[hj]?.[pid]?.status || 'offen';
@@ -6905,7 +7013,7 @@ function ztDaten(s, hj){
   const gsOk = it => !istGS() || it.art !== 'E' || it.titel === 'Zahlungslauf';   // GS arbeitet über den Zahlungslauf, ohne Entschädigungs-Menü
   return {mein: mein.filter(gsOk), andere: andere.filter(gsOk)};
 }
-function ztListe(s, hj, kompakt = false){
+function ztListe(s, hj, kompakt = false, nurWarte = false){
   const typ = ui.ztTyp || '', {mein, andere} = ztDaten(s, hj);
   const ART_L = {E: ['Entschädigung', 'ein'], S: ['Teamspesen', 'eins'], B: ['Beide', 'vio']};
   const passt = it => !typ || it.art === typ || it.art === 'B';
@@ -6915,7 +7023,7 @@ function ztListe(s, hj, kompakt = false){
   const M = mein.filter(passt), A = andere.filter(passt);
   if (kompakt && !M.length && !A.length) return '';
   return `${kompakt ? '' : `<div class="toolbar" style="margin:4px 0 10px">${chips}</div>`}
-    <div class="card ztmein"><h2>Für dich zu tun <small>${M.length}</small></h2>${M.map(it => zeile(it, 1)).join('') || '<p class="pos" style="margin:4px 0">✓ Nichts mehr zu tun.</p>'}</div>
+    ${nurWarte ? '' : `<div class="card ztmein"><h2>Für dich zu tun <small>${M.length}</small></h2>${M.map(it => zeile(it, 1)).join('') || '<p class="pos" style="margin:4px 0">✓ Nichts mehr zu tun.</p>'}</div>`}
     ${kompakt && !A.length ? '' : `<details class="card ztwarte"${ui.ztWarte ? ' open' : ''} ontoggle="ui.ztWarte=this.open"><summary><b>Wartet auf andere</b> <span class="muted">· ${A.length} · antippen zum Aufklappen</span></summary>${A.map(it => zeile(it, 0)).join('') || '<p class="muted" style="margin:4px 0">Nichts.</p>'}</details>`}
     ${kompakt ? '' : '<p class="hint">Entschädigung und Teamspesen in einer Liste, mit denselben Status-Wörtern. Oben steht nur, was du selbst tun musst, mit dem passenden Knopf. Darunter, was bei anderen liegt. Erledigtes verschwindet.</p>'}`;
 }
@@ -11176,6 +11284,7 @@ document.addEventListener('click', e => {
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(PT_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(PP_ACTS).map(([k, f]) => [k, () => f(id)])),
+    ...Object.fromEntries(Object.entries(MH_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(BU_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(HP_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(SO_ACTS).map(([k, f]) => [k, () => f(id)])),
