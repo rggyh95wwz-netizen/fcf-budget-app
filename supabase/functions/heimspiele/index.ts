@@ -1,6 +1,6 @@
 // Heimspiele am nächsten Wochenende (Freitag bis Sonntag) für heimspiele-widget.js, gelesen aus dem öffentlichen Vereinsspielplan von football.ch.
 // Adresse: https://<projekt>.supabase.co/functions/v1/heimspiele . Öffentlich (verify_jwt = false), nimmt keine Eingaben an. Der Umweg ist nötig, weil football.ch direkte Abfragen aus dem Browser nicht erlaubt.
-// Antwort: {stand, spiele, alle, naechste}. naechste = nächstes Spiel jedes Teams an einem beliebigen Tag (für team-widget.js). spiele = Heimspiele, alle = Heim- und Auswärtsspiele (für «Nur mein Team» in FCF Staff), je am nächsten Wochenende mit solchen Spielen.
+// Antwort: {stand, spiele, alle, naechste}. naechste = die nächsten vier Spiele jedes Teams an beliebigen Tagen (für team-widget.js). spiele = Heimspiele, alle = Heim- und Auswärtsspiele (für «Nur mein Team» in FCF Staff), je am nächsten Wochenende mit solchen Spielen.
 // Ein Spiel: {datum, anstoss, team, gegner, art, heim, ort}, art = '' (Meisterschaft), 'test' oder 'cup'
 const PLAN = "https://www.football.ch/portaldata/1/nisrd/WebService/verein/calendar.asmx/Verein?v=1784&away=1&sp=de&calName=FC%20Frauenfeld%20-%20Vereinsspielplan&format=ics";
 const VEREIN = "FC Frauenfeld", ANLAGE = "Kleine Allmend", FRISCH = 15 * 60e3;
@@ -37,7 +37,7 @@ export function lesen(ics: string): Spiel[] {
 const ms = (d: string, z = "00:00") => Date.parse(`${d}T${z}:00Z`);
 // jetzt = Schweizer Zeit als «2027-01-23T14:05». Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff, nach dem letzten kommt das nächste Wochenende. Ohne Anspielzeit bleibt es bis Ende Tag.
 export const kommende = (alle: Spiel[], jetzt: string) => alle.filter((s) => ms(s.datum, s.anstoss === "offen" ? "22:00" : s.anstoss) + 120 * 60e3 > ms(jetzt.slice(0, 10), jetzt.slice(11)));
-export const naechste = (alle: Spiel[], jetzt: string) => kommende(alle, jetzt).filter((s, i, l) => l.findIndex((x) => x.team === s.team) === i);
+export const naechste = (alle: Spiel[], jetzt: string) => kommende(alle, jetzt).filter((s, i, l) => l.slice(0, i).filter((x) => x.team === s.team).length < 4);
 export function wochenende(alle: Spiel[], jetzt: string) {
   const tag = (d: string) => new Date(ms(d)).getUTCDay();   // 0 = Sonntag
   const we = kommende(alle, jetzt).filter((s) => [0, 5, 6].includes(tag(s.datum)));
