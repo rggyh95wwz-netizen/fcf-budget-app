@@ -32,8 +32,7 @@ do $$ declare t text; begin
   foreach t in array array['buchungen', 'bu_einstellungen'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
-    execute format('drop trigger if exists protokoll_trg on %I', t);
-    execute format('create trigger protokoll_trg after insert or update or delete on %I for each row execute function protokolliere()', t);
+    execute format('create or replace trigger protokoll_trg after insert or update or delete on %I for each row execute function protokolliere()', t);
   end loop; end $$;
 
 create or replace function ist_spiko() returns boolean language sql stable security definer set search_path = public as $$
