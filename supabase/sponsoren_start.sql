@@ -16,7 +16,8 @@ language sql stable security definer set search_path = public as $$
     from sponsor_vertraege v
     where v."aufWebseite" and (v.beginn is null or v.beginn <= current_date) and (v.ende is null or v.ende >= current_date)
     group by 1),
-  hv as (select distinct "sponsorId" sid from sponsor_vertraege),
+  -- Matchball zählt nicht: ein Vertrag für ein einzelnes Spiel darf einen Sponsor mit gesetzter Stufe weder vor noch nach dem Spiel von der Startseite nehmen
+  hv as (select distinct "sponsorId" sid from sponsor_vertraege where leistung not ilike 'matchball%'),
   x as (
     select s.*, coalesce(s."startStufe", case lv.rang when 3 then 'haupt' when 2 then 'gold' when 1 then 'partner' end, 'aus') st
     from sponsoren s left join lv on lv.sid = s.id left join hv on hv.sid = s.id
