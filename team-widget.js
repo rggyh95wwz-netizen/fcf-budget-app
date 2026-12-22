@@ -4,6 +4,7 @@
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/team-widget.js"></script>
    Das Team wird am Namen der Seite erkannt (Titel «FCF FF17», «Frauen 2. Liga», «Herren 1. Mannschaft» …). Eine kopierte Teamseite muss also nur umbenannt werden.
    data-team = Team in Worten, falls der Name der Seite nicht passt, z. B. data-team="Juniorinnen FF-17".
+   Startet kompakt: rotes Band mit dem nächsten Spiel, «Mehr» zeigt die Spiele danach, Resultate und Rangliste klappen beim Antippen auf. data-ansicht="gross" zeigt alles sofort offen.
    data-zeigt = Auswahl aus «spiel resultate rangliste» (Standard: alle drei).
    Spiele: Edge Function heimspiele (Feld naechste). Resultate und Rangliste: offizielle Widgets von football.ch, Teamnummern aus FCF Staff (Kontakte Webseite), sonst aus TEAMS. */
 (function () {
@@ -38,46 +39,68 @@
   }
   if (!document.getElementById('fcf-tm-css')) {
     var st = document.createElement('style'); st.id = 'fcf-tm-css';
-    st.textContent = '.fcf-team{font-family:Lato,Arial,sans-serif;color:#1c1f23;font-size:16px;line-height:1.45;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:start}.fcf-team *{box-sizing:border-box}' +
-      '.fcf-tm-k{background:#fff;border-radius:10px;border-top:5px solid ' + RED + ';box-shadow:0 3px 12px rgba(0,0,0,.12);overflow:hidden}.fcf-tm-h{padding:14px 20px;border-bottom:1px solid #eceef1}.fcf-tm-h small{display:block;font-size:13px;letter-spacing:1px;color:#5f6670}.fcf-tm-h b{font-size:20px;line-height:1.25}' +
-      '.fcf-tm-c{padding:18px 20px 20px}.fcf-tm-s{display:flex;gap:16px;align-items:flex-start}.fcf-tm-s img{width:124px;height:auto;flex:none;border-radius:8px;margin:0}.fcf-tm-s b{display:block;font-size:18px}.fcf-tm-s span{display:block;color:#4a5058;margin-top:6px}' +
-      '.fcf-team button{font:inherit;cursor:pointer}.fcf-tm-t{display:block;width:100%;margin-top:16px;border:0;border-radius:8px;padding:13px 16px;background:#1a7340;color:#fff;font-weight:bold!important}.fcf-tm-t:hover{background:#145c33}.fcf-team button:focus-visible{outline:3px solid #1c1f23;outline-offset:2px}.fcf-tm-p{font-size:14px;color:#4a5058;margin:8px 0 0}' +
-      '.fcf-tm-g[hidden]{display:none}.fcf-tm-g:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:0 0 -10px}.fcf-tm-g button{border:1.5px solid ' + RED + ';background:#fff;color:#a81a17;border-radius:6px;padding:7px 12px;font-weight:bold}.fcf-tm-g button[aria-pressed=true]{background:' + RED + ';color:#fff}' +
-      '.fcf-tm-g{grid-column:1/-1}.fcf-tm-k{max-width:560px;width:100%}.fcf-tm-k[hidden]{display:none}.fcf-tm-v{display:flex;justify-content:space-between;align-items:center;gap:8px}.fcf-tm-v a{font-size:14px;color:#c01c26;text-decoration:none;white-space:nowrap}.fcf-tm-v a:hover{text-decoration:underline}.fcf-tm-z{overflow:hidden}.fcf-tm-z iframe{display:block;width:100%;border:0}.fcf-tm-l{padding:16px 20px;color:#4a5058;margin:0}';
+    st.textContent = [600, 700, 800].map(function (w) { return '@font-face{font-family:"FCF Team";font-weight:' + w + ';font-display:swap;src:url(' + BASIS + 'fonts/montserrat-latin-' + w + '-normal.woff2) format("woff2")}'; }).join('') +
+      '.fcf-team{container-type:inline-size;font-family:Lato,Arial,sans-serif;color:#1c1f23;font-size:16px;line-height:1.4;max-width:1140px;margin:0 auto}.fcf-team *{box-sizing:border-box}.fcf-team [hidden]{display:none!important}.fcf-team button{font:inherit;cursor:pointer;margin:0}' +
+      '.fcf-tm-r{background:linear-gradient(90deg,rgba(196,10,14,.72),rgba(196,10,14,.25)),#d30d0e url(' + BASIS + 'heimspiele/hintergrund.jpg) 50% 42%/cover;border-radius:16px;overflow:hidden;color:#fff;font-family:"FCF Team",Lato,Arial,sans-serif;padding:22px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}' +
+      '.fcf-tm-l{display:flex;align-items:center;gap:20px;flex:1 1 300px;min-width:0}.fcf-tm-l img{height:74px;width:auto;margin:0;flex:none}.fcf-tm-r small{display:block;font-size:14px;font-weight:700;letter-spacing:.5px;color:#fff}.fcf-tm-n{display:block;font-weight:800;font-size:34px;line-height:1.15;margin-top:6px}.fcf-tm-x{display:block;font-weight:800;font-size:23px;line-height:1.2;margin-top:3px;overflow-wrap:anywhere}' +
+      '.fcf-tm-c{display:flex;flex-wrap:wrap;gap:10px}.fcf-tm-c b{background:#fff;color:#c50c0d;border-radius:8px;padding:9px 15px;font-size:18px;font-weight:800}.fcf-tm-c .ort{color:#111;font-size:15px;font-weight:700;padding-top:12px}.fcf-tm-b{display:flex;flex-wrap:wrap;gap:10px}' +
+      '.fcf-tm-r button{border:2px solid #111;background:#111;color:#fff;border-radius:8px;padding:11px 18px;font-weight:700;font-size:16px}.fcf-tm-r button:hover{background:#333}.fcf-tm-r button.zwei{background:rgba(120,0,2,.35);border-color:#fff}.fcf-tm-r button.zwei:hover{background:rgba(120,0,2,.7)}.fcf-team button:focus-visible{outline:3px solid #1c1f23;outline-offset:2px;box-shadow:0 0 0 2px #fff}' +
+      '.fcf-tm-r:not(.auf) .fcf-tm-n,.fcf-tm-r:not(.auf) .ort,.fcf-tm-r:not(.auf) .fcf-tm-d{display:none}' +
+      '.fcf-tm-r.auf{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px 40px;padding:34px 38px;align-items:start}.fcf-tm-r.auf.allein{grid-template-columns:minmax(0,1fr)}.fcf-tm-r.auf .fcf-tm-l img{display:none}.fcf-tm-r.auf .fcf-tm-l,.fcf-tm-r.auf .fcf-tm-c,.fcf-tm-r.auf .fcf-tm-b{grid-column:1}.fcf-tm-r.auf .fcf-tm-x{font-weight:600}.fcf-tm-r.auf .fcf-tm-d{grid-column:2;grid-row:1/span 4}' +
+      '.fcf-tm-d{display:grid;gap:10px}.fcf-tm-d div{background:#fff;color:#111;border-radius:10px;padding:10px 16px;display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;font-size:15px}.fcf-tm-d i{font-style:normal;font-weight:800;font-size:16px;color:#c50c0d}.fcf-tm-d b{font-weight:700;overflow-wrap:anywhere}.fcf-tm-d em{display:block;font-style:normal;font-weight:600;font-size:13px;color:#4a5058}' +
+      '.fcf-tm-g{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.fcf-tm-g button{border:1.5px solid #c50c0d;background:#fff;color:#a81a17;border-radius:8px;padding:7px 12px;font-weight:bold}.fcf-tm-g button[aria-pressed=true]{background:#c50c0d;color:#fff}' +
+      '.fcf-tm-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,322px),1fr));gap:16px;align-items:start;margin-top:16px}.fcf-tm-k{border:1px solid #dfe2e6;border-radius:16px;overflow:hidden;background:#fff}.fcf-tm-k>button{width:100%;border:0;background:#fff;color:#1c1f23;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;font:700 19px "FCF Team",Lato,Arial,sans-serif}.fcf-tm-k>button:hover{background:#f6f7f8}.fcf-tm-k>button:focus-visible{outline-offset:-4px}.fcf-tm-k>button i{font-style:normal;color:#c50c0d;font-size:24px;line-height:1}' +
+      '.fcf-tm-p{height:0;overflow:hidden;visibility:hidden;max-width:560px;margin:0 auto}.fcf-tm-k.auf .fcf-tm-p{height:auto;visibility:visible}.fcf-tm-z{overflow:hidden;position:relative}.fcf-tm-z iframe{display:block;width:100%;border:0;filter:grayscale(1)}.fcf-tm-z.kurz:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}.fcf-tm-q{padding:14px 24px;margin:0;color:#4a5058}' +
+      '.fcf-tm-u{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:12px 24px 16px}.fcf-tm-u button,.fcf-tm-u a{border:0;background:none;padding:4px 0;color:#b00d10;font:700 15px "FCF Team",Lato,Arial,sans-serif;text-decoration:none}.fcf-tm-u a{color:#4a5058;margin-left:auto}.fcf-tm-u button:hover,.fcf-tm-u a:hover{text-decoration:underline}' +
+      '@container (max-width:720px){.fcf-tm-r{padding:22px 20px}.fcf-tm-l img{height:60px}.fcf-tm-l{gap:14px;flex-basis:100%}.fcf-tm-r.auf{grid-template-columns:minmax(0,1fr);padding:24px 20px}.fcf-tm-r.auf .fcf-tm-d{grid-column:1;grid-row:auto;margin-top:6px}.fcf-tm-n{font-size:28px}.fcf-tm-x{font-size:20px}.fcf-tm-b{width:100%}.fcf-tm-b button{flex:1 1 auto}}';
     document.head.appendChild(st);
   }
   function lade(datei, da) { return new Promise(function (ok, err) { if (da()) return ok(); var s = document.createElement('script'); s.src = BASIS + datei; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }
-  /* Nächstes Spiel des Teams, daheim oder auswärts. Ohne Spiel fehlt die Karte. */
-  function spiel(el, t) {
-    if (!t.plan) return Promise.resolve();
-    return fetch(SB + '/functions/v1/heimspiele').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
-      var s = (d.naechste || []).filter(function (x) { return x.team === t.plan; })[0]; if (!s) return;
+  /* Mannschaft, die der Name der Seite genau nennt («Junioren E b») */
+  function genaue(t, nr) { return nr.filter(function (n) { return NAMEN[n] && (' ' + t.name + ' ').indexOf(' ' + norm(NAMEN[n]) + ' ') >= 0; }); }
+  function klein(iso, monat) { var d = new Date(iso + 'T12:00:00'); return monat ? d.toLocaleDateString('de-CH', {weekday: 'short'}).replace('.', '') + ' ' + d.toLocaleDateString('de-CH', {day: 'numeric', month: 'long'}) : iso.slice(8) + '.' + iso.slice(5, 7) + '.'; }
+  function zeit(s) { return s.anstoss === 'offen' ? 'Zeit offen' : s.anstoss; }
+  /* Rotes Band mit dem nächsten Spiel, daheim oder auswärts. «Mehr» klappt es auf, mit Ort und den Spielen danach. */
+  function spiel(el, t, gross) {
+    var name = t.plan || (genaue(t, t.nr.split(','))[0] ? NAMEN[genaue(t, t.nr.split(','))[0]] : NAMEN[t.nr.split(',')[0]].replace(/ a$/, '')), logo = '<img src="' + BASIS + 'logo.png" alt="">';
+    function leer(text) { el.innerHTML = '<div class="fcf-tm-l">' + logo + '<div><small>' + esc(name) + '</small><span class="fcf-tm-x">' + text + '</span></div></div>'; el.hidden = false; }
+    if (!t.plan) return leer('Alle Spiele im Matchcenter');
+    fetch(SB + '/functions/v1/heimspiele').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      var l = (d.naechste || []).filter(function (x) { return x.team === t.plan; }), s = l[0]; if (!s) return leer('Zurzeit kein Spiel eingetragen');
       return lade('heimspiele-widget.js', function () { return window.fcfHeimspiele; }).then(function () { return window.fcfHeimspiele.bilder([s]); }).then(function (b) {
-        var H = window.fcfHeimspiele, teilen = H.kannTeilen(b), tag = new Date(s.datum + 'T12:00:00').toLocaleDateString('de-CH', {weekday: 'long', day: 'numeric', month: 'long'});
-        el.innerHTML = '<div class="fcf-tm-h"><small>NÄCHSTES SPIEL</small><b>' + esc(s.team) + '</b></div><div class="fcf-tm-c"><div class="fcf-tm-s"><img src="' + b[0].url + '" width="1080" height="1920" alt=""><div><b>' + esc(tag) + '</b><b>' + (s.anstoss === 'offen' ? 'Zeit noch offen' : esc(s.anstoss) + ' Uhr') + '</b><span>' + esc(H.gegner(s)) + '</span><span>' + (s.heim ? 'Heimspiel' : 'Auswärtsspiel') + '<br>' + esc(H.ort(s)) + '</span></div></div>' +
-          '<button type="button" class="fcf-tm-t">' + (teilen ? 'Im WhatsApp-Status teilen' : 'Bild für den WhatsApp-Status speichern') + '</button>' + (teilen ? '<p class="fcf-tm-p">Im Menü «Mein Status» wählen und senden.</p>' : '') + '</div>';
-        el.querySelector('button').onclick = function () { if (teilen) H.teile(b); else H.laden(b); }; el.hidden = false;
+        var H = window.fcfHeimspiele, teilen = H.kannTeilen(b), dann = l.slice(1, 4);
+        el.innerHTML = '<div class="fcf-tm-l">' + logo + '<div><small>' + (s.heim ? 'NÄCHSTES HEIMSPIEL' : 'NÄCHSTES AUSWÄRTSSPIEL') + '</small><b class="fcf-tm-n">' + esc(s.team) + '</b><span class="fcf-tm-x">' + esc(H.gegner(s)) + '</span></div></div>' +
+          '<div class="fcf-tm-c"><b>' + esc(klein(s.datum, true)) + '</b><b>' + esc(zeit(s)) + '</b><b class="ort">' + esc(H.ort(s)) + '</b></div>' +
+          '<div class="fcf-tm-b"><button type="button" title="Bild für den WhatsApp-Status">' + (teilen ? 'Im WhatsApp-Status teilen' : 'Bild speichern') + '</button><button type="button" class="zwei"></button></div>' +
+          (dann.length ? '<div class="fcf-tm-d"><small>DANACH</small>' + dann.map(function (x) { return '<div><i>' + klein(x.datum) + '</i><span><b>' + esc(H.gegner(x)) + '</b><em>' + esc(zeit(x) + ', ' + (x.heim ? 'Heimspiel' : 'auswärts, ' + H.ort(x))) + '</em></span></div>'; }).join('') + '</div>' : '');
+        var k = el.querySelectorAll('button');
+        function stelle(auf) { el.className = 'fcf-tm-r' + (auf ? ' auf' : '') + (dann.length ? '' : ' allein'); k[1].textContent = auf ? 'Weniger' : 'Mehr'; k[1].setAttribute('aria-expanded', auf); }
+        k[0].onclick = function () { if (teilen) H.teile(b); else H.laden(b); }; k[1].onclick = function () { stelle(!el.classList.contains('auf')); }; stelle(gross); el.hidden = false;
       });
-    }).catch(function () {});
+    }).catch(function () { leer('Alle Spiele im Matchcenter'); });
   }
   /* Offizielles Widget von football.ch. Es meldet seine Höhe per Nachricht. Namen und Ablauf (_fcfLayout, _fcfFull, _fcfGot) sind gleich wie im bisherigen Einbau, damit beide auf derselben Seite laufen. */
   function rahmen() { return Array.prototype.slice.call(document.querySelectorAll('iframe[src*="widget.football.ch"]')); }
   function ordnen() { rahmen().forEach(function (f) { if (f._fcfLayout) f._fcfLayout(); }); }
+  var KURZ = 430;   // Höhe in px, bis «Alles anzeigen» getippt wird
   function verband(el, t, nr, art, titel, beide) {
-    var klub = KLUBS[t.verein];
-    el.innerHTML = '<div class="fcf-tm-h fcf-tm-v"><div><small>' + titel.toUpperCase() + '</small><b>' + esc(NAMEN[nr] || 'Team ' + nr) + '</b></div><a target="_blank" rel="noopener" href="' + esc(klub.mc + '&t=' + nr + '&a=' + art) + '">Matchcenter ↗</a></div><div class="fcf-tm-z"></div><p class="fcf-tm-l" hidden>Zurzeit keine Spiele oder Ranglisten erfasst. Details im Matchcenter.</p>';
-    var z = el.querySelector('.fcf-tm-z'), leer = el.querySelector('.fcf-tm-l'), f = document.createElement('iframe');
+    var klub = KLUBS[t.verein], ganz = false;
+    el.innerHTML = '<div class="fcf-tm-z"></div><p class="fcf-tm-q" hidden>Zurzeit keine Spiele oder Ranglisten erfasst.</p><div class="fcf-tm-u"><button type="button">Alles anzeigen</button><a target="_blank" rel="noopener" href="' + esc(klub.mc + '&t=' + nr + '&a=' + art) + '">Matchcenter ↗</a></div>';
+    var z = el.querySelector('.fcf-tm-z'), leer = el.querySelector('.fcf-tm-q'), mehr = el.querySelector('button'), f = document.createElement('iframe');
     f.title = titel + ' ' + (NAMEN[nr] || ''); f.setAttribute('scrolling', 'no'); f._fcfFull = 1550;
     f._fcfLayout = function () {
       var w = z.clientWidth, ab = w >= 320 && w < 576 ? Math.max(0, Math.round(klub.kopf(w))) : 0, rest = f._fcfFull - ab;
       /* Das Resultate-Widget zeigt unten auch die Rangliste: so weit abschneiden, wie das reine Ranglisten-Widget hoch ist */
       if (art === 'trr' && beide) { var p = rahmen().filter(function (x) { return x.src.indexOf('/t-' + nr + '/a-tra/') > 0; })[0]; if (p && p._fcfGot && f._fcfGot) rest = Math.max(0, f._fcfFull - p._fcfFull + 25); }
-      leer.hidden = !(ab > 0 && rest < 160); f.style.height = f._fcfFull + 'px'; f.style.marginTop = -ab + 'px'; z.style.height = (leer.hidden ? rest : 0) + 'px';
+      var nichts = ab > 0 && rest < 160, lang = !nichts && rest > KURZ + 60;
+      leer.hidden = !nichts; mehr.hidden = !lang; z.className = 'fcf-tm-z' + (lang && !ganz ? ' kurz' : '');
+      f.style.height = f._fcfFull + 'px'; f.style.marginTop = -ab + 'px'; z.style.height = (nichts ? 0 : lang && !ganz ? KURZ : rest) + 'px';
     };
-    f.src = 'https://widget.football.ch/Widgets.aspx/v-' + t.verein + '/t-' + nr + '/a-' + art + '/'; el.hidden = false; f.className = 'sfvFullHeight'; z.appendChild(f); f._fcfLayout();
+    mehr.onclick = function () { ganz = !ganz; mehr.textContent = ganz ? 'Weniger anzeigen' : 'Alles anzeigen'; f._fcfLayout(); if (!ganz) el.parentNode.scrollIntoView({block: 'nearest'}); };
+    f.src = 'https://widget.football.ch/Widgets.aspx/v-' + t.verein + '/t-' + nr + '/a-' + art + '/'; f.className = 'sfvFullHeight'; z.appendChild(f); f._fcfLayout();
     /* Standard-Skript des Verbands wie im bisherigen Einbau. Die Höhe setzt danach nur noch _fcfLayout. */
     var sk = document.createElement('script'); sk.src = 'https://widget.football.ch/portaldata/30/scripts/sfvVereinWidget.js'; sk.onload = sk.onerror = function () { f.classList.remove('sfvFullHeight'); f._fcfLayout(); }; document.head.appendChild(sk);
-    if (window.ResizeObserver) { var alt = 0; new ResizeObserver(function () { if (z.clientWidth !== alt) { alt = z.clientWidth; f._fcfLayout(); } }).observe(z); }   // die Karte wird schmaler, sobald das nächste Spiel dazukommt
+    if (window.ResizeObserver) { var alt = 0; new ResizeObserver(function () { if (z.clientWidth !== alt) { alt = z.clientWidth; f._fcfLayout(); } }).observe(z); }
   }
   function hoehen() {
     if (window._fcfSfvListener) return; window._fcfSfvListener = true;
@@ -88,16 +111,23 @@
     window.addEventListener('resize', ordnen);
   }
   /* Resultate und Rangliste. Hat das Team mehrere Mannschaften (z. B. Junioren E), wählt man oben die Mannschaft, ausser der Name der Seite nennt sie schon («Junioren E b»). */
-  function tabellen(box, t, res, rang) {
-    var nr = t.nr.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return /^\d+$/.test(x); }), genau = nr.filter(function (n) { return NAMEN[n] && (' ' + t.name + ' ').indexOf(' ' + norm(NAMEN[n]) + ' ') >= 0; });
+  function tabellen(box, t, res, rang, gross) {
+    var nr = t.nr.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return /^\d+$/.test(x); }), genau = genaue(t, nr);
     if (genau.length === 1) nr = genau;
     if (!nr.length || !(res || rang)) return; hoehen();
-    var g = box.querySelector('.fcf-tm-g');
-    function malen(n) {
-      if (nr.length > 1) { g.hidden = false; g.innerHTML = nr.map(function (x) { return '<button type="button" aria-pressed="' + (x === n) + '" data-nr="' + x + '">' + esc(NAMEN[x] || 'Team ' + x) + '</button>'; }).join(''); }
-      if (res) verband(res, t, n, 'trr', 'Resultate', !!rang); if (rang) verband(rang, t, n, 'tra', 'Rangliste');
+    var g = box.querySelector('.fcf-tm-g'), jetzt = nr[0], da = false, l = [[res, 'trr', 'Resultate'], [rang, 'tra', 'Rangliste']].filter(function (x) { return x[0]; });
+    /* Beide zusammen laden, auch wenn nur eine Tabelle offen ist: die Höhe der Resultate hängt von der Rangliste ab */
+    function malen() {
+      da = true; l.forEach(function (x) { verband(x[0].querySelector('.fcf-tm-p'), t, jetzt, x[1], x[2], l.length > 1); });
+      if (nr.length > 1) { g.hidden = false; g.innerHTML = nr.map(function (x) { return '<button type="button" aria-pressed="' + (x === jetzt) + '" data-nr="' + x + '">' + esc(NAMEN[x] || 'Team ' + x) + '</button>'; }).join(''); }
     }
-    g.onclick = function (e) { var b = e.target.closest('[data-nr]'); if (b) malen(b.getAttribute('data-nr')); }; malen(nr[0]);
+    g.onclick = function (e) { var b = e.target.closest('[data-nr]'); if (b) { jetzt = b.getAttribute('data-nr'); malen(); } };
+    l.forEach(function (x) {
+      x[0].innerHTML = '<button type="button">' + x[2] + '<i aria-hidden="true"></i></button><div class="fcf-tm-p"></div>'; x[0].hidden = false; var b = x[0].firstChild;
+      function stelle(auf) { x[0].className = 'fcf-tm-k' + (auf ? ' auf' : ''); b.setAttribute('aria-expanded', auf); b.lastChild.textContent = auf ? '−' : '+'; if (auf && !da) malen(); }
+      b.onclick = function () { stelle(!x[0].classList.contains('auf')); }; stelle(false); x.push(stelle);
+    });
+    if (gross) l.forEach(function (x) { x[3](true); });
   }
   function nummern(t) {
     if (!t.id) return Promise.resolve();
@@ -108,10 +138,11 @@
     if (box.getAttribute('data-fertig')) return; box.setAttribute('data-fertig', '1');
     var t = erkennen(box), zeigt = (box.getAttribute('data-zeigt') || 'spiel resultate rangliste').split(/[\s,]+/);
     if (!t) { box.innerHTML = '<p>Team nicht erkannt. Bitte der Seite den Namen des Teams geben oder im Einbau-Text das Team nennen, zum Beispiel data-team="Juniorinnen FF-17".</p>'; return; }
-    box.innerHTML = '<div class="fcf-tm-g" role="group" aria-label="Mannschaft wählen" hidden></div><div class="fcf-tm-k" hidden></div><div class="fcf-tm-k" hidden></div><div class="fcf-tm-k" hidden></div>';
-    var k = box.querySelectorAll('.fcf-tm-k'), hat = function (x) { return zeigt.indexOf(x) >= 0; };
-    if (hat('spiel')) spiel(k[0], t);
-    if (hat('resultate') || hat('rangliste')) nummern(t).then(function () { tabellen(box, t, hat('resultate') && k[1], hat('rangliste') && k[2]); });
+    var gross = box.getAttribute('data-ansicht') === 'gross', hat = function (x) { return zeigt.indexOf(x) >= 0; };
+    box.innerHTML = '<div class="fcf-tm-r" hidden></div><div class="fcf-tm-g" role="group" aria-label="Mannschaft wählen" hidden></div><div class="fcf-tm-t"><div class="fcf-tm-k" hidden></div><div class="fcf-tm-k" hidden></div></div>';
+    var k = box.querySelectorAll('.fcf-tm-k');
+    if (hat('spiel')) spiel(box.firstChild, t, gross);
+    if (hat('resultate') || hat('rangliste')) nummern(t).then(function () { tabellen(box, t, hat('resultate') && k[0], hat('rangliste') && k[1], gross); });
   }
   function alle() { Array.prototype.forEach.call(document.querySelectorAll('.fcf-team'), start); }
   window.fcfTeamWidget = alle;
