@@ -645,7 +645,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 111';
+const APP_VERSION = 'PR 112';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1166,7 +1166,7 @@ async function sbLogout(quiet){
   try { if (src?.vorschau) await sbRpc('ansicht_beenden'); } catch(e){}
   try { if (!quiet && sbSess && pushAktiv()) await pushAus(true); } catch(e){}
   try { if (!quiet && sbSess) await sbAuth('logout'); } catch(e){}
-  sbSess = null; ui.mfa = null; ansAktiv = null; ui.ansFrage = false; try { localStorage.removeItem(SB_SESS_KEY); sessionStorage.removeItem(ANS_SESS); } catch(e){}
+  sbSess = null; ui.mfa = null; ansAktiv = null; ui.bu = null; ui.bl = null; ui.ansFrage = false; try { localStorage.removeItem(SB_SESS_KEY); sessionStorage.removeItem(ANS_SESS); } catch(e){}
   src = null; D = emptyData(); migrate(); render();
 }
 function sbLoginCard(){
