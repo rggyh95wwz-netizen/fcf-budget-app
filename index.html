@@ -432,6 +432,12 @@ td.kurz{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowra
 .btn.gefahr{background:#b42318;color:#fff;border-color:#b42318}
 nav .navsuche{padding:0 4px 6px} nav .navsuche input{width:100%;font-size:13px}
 html.rail nav .navsuche{display:none}
+.ansbtn{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:inherit;font:inherit;text-align:left;cursor:pointer}.ansbtn:hover{border-color:var(--muted)}.ansbtn b{display:block;font-size:14px;line-height:1.25}.ansbtn small{display:block;font-size:11px;line-height:1.2;color:var(--muted)}.ansbtn i{margin-left:auto;font-style:normal;color:var(--muted)}.ansbtn .ico{color:var(--accent)}
+html.rail nav .ansbtn{justify-content:center;padding:8px 0}html.rail nav .ansbtn>span:nth-child(2),html.rail nav .ansbtn i{display:none}
+#apptop .anstitel{flex:1;min-width:0;line-height:1.2}#apptop .anstitel b{display:block}#apptop .anspill{display:inline-block;max-width:100%;margin-top:2px;padding:3px 10px;border:0;border-radius:99px;background:var(--accentSoft);color:var(--accent);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.answahl{display:flex;gap:12px;align-items:center;width:100%;margin:0 0 10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:inherit;font:inherit;text-align:left;white-space:normal;cursor:pointer}.answahl:hover{border-color:var(--muted)}.answahl.on{border:2px solid var(--accent);background:var(--accentSoft)}.answahl b{display:block;font-size:16px}.answahl small{display:block;font-size:13px;color:var(--muted)}.answahl .ico{width:28px;height:28px;flex:none;color:var(--accent)}.answahl em{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}.answahl em.zahl{min-width:22px;padding:2px 7px;border-radius:99px;background:var(--accent);color:#fff;text-align:center}
+.ansfrage{max-width:480px;margin:30px auto}.ansfrage h1{margin:0 0 4px;font-size:22px;text-align:center}.ansfrage>p{margin:0 0 20px;text-align:center}.ansimmer{display:flex;gap:10px;align-items:center;margin:14px 4px 8px;font-size:14px;cursor:pointer}
+html.ansfragt #app{display:block}html.ansfragt nav#nav,html.ansfragt #apptop,html.ansfragt #apptabs,html.ansfragt #appsheet{display:none!important}
 .appsuche{border:0;background:transparent;font-size:18px;cursor:pointer;padding:4px 6px}
 nav .navmelden{padding:0 4px 8px} nav .navmelden .btn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px} nav .navmelden .ico{width:16px;height:16px}
 html.rail nav .navmelden .btn b{display:none}
@@ -628,7 +634,7 @@ let noData = false;      // keine Daten gefunden
 let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'budget'};
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
 if (location.hash === '#teamseite') ui.view = 'teamseite';
-{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.view = v === 'einstellungen' && t === 'import' ? 'importe' : v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t; if (v === 'buchungen' && ['bus', 'test'].includes(t)) ui.buTab = t;
+{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.direkt = true; ui.view = v === 'einstellungen' && t === 'import' ? 'importe' : v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t; if (v === 'buchungen' && ['bus', 'test'].includes(t)) ui.buTab = t;
     /* Link aus dem Vorstands-PDF: Saison, Halbjahr und Bereichsfilter mitgeben (wird nach dem Laden der Daten gesetzt) */
     const sc = q.get('sc'), sa = q.get('saison'), h = q.get('hj'); if (sc || sa || h) ui.link = {sc: /^[\w-]+$/.test(sc || '') ? sc : '', saison: /^[\w-]+$/.test(sa || '') ? sa : '', hj: ['H1', 'H2'].includes(h) ? h : ''};
     history.replaceState(null, '', location.pathname); } }
@@ -639,7 +645,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 109';
+const APP_VERSION = 'PR 110';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -977,7 +983,7 @@ async function sbAll(table){
 async function sbLoad(){
   const info = await sbRpc('app_info');
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
-  Object.assign(src, {rolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email, mfaSperre: !!info.mfa});
+  Object.assign(src, {rolle: !info.vorschau && src.modus || info.rolle, echtRolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email, mfaSperre: !!info.mfa});
   const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
   const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
@@ -1160,7 +1166,7 @@ async function sbLogout(quiet){
   try { if (src?.vorschau) await sbRpc('ansicht_beenden'); } catch(e){}
   try { if (!quiet && sbSess && pushAktiv()) await pushAus(true); } catch(e){}
   try { if (!quiet && sbSess) await sbAuth('logout'); } catch(e){}
-  sbSess = null; ui.mfa = null; try { localStorage.removeItem(SB_SESS_KEY); } catch(e){}
+  sbSess = null; ui.mfa = null; ansAktiv = null; ui.ansFrage = false; try { localStorage.removeItem(SB_SESS_KEY); sessionStorage.removeItem(ANS_SESS); } catch(e){}
   src = null; D = emptyData(); migrate(); render();
 }
 function sbLoginCard(){
@@ -1462,17 +1468,20 @@ async function openSource(s, quiet){
     src = prev; toast(s.kind === 'gh' ? `Im Repo ${s.repo} gibt es keinen Ordner daten/.` : 'Keine Daten gefunden. Bitte den Repo-Ordner "fcf-budget" wählen.'); render(); return;
   }
   D = d; noData = false; conflict = null; dirty = false; migrate();
+  const direkt = !!(ui.direkt || ui.hilfeZiel || ui.link || GS_URL); ansStart(quiet, direkt);
   if (ui.hilfeZiel) ui.view = 'hilfe';
-  else if (s.kind === 'sb' && istTrainer() && (!quiet || !TRAINER_VIEWS.includes(ui.view))) ui.view = 'mein';
+  else if (s.kind === 'sb' && istTrainer() && (!quiet && !(ui.direkt && src.modus) || !TRAINER_VIEWS.includes(ui.view))) ui.view = 'mein';
+  ui.direkt = false;
   if (!quiet) { hjNachDatum(); let gespeichert = null; try { gespeichert = localStorage.getItem('fcf_sc'); } catch(e){} if (gespeichert === null && src?.personId && scListe().includes(src.personId)) ui.sc = src.personId; }
   if (ui.link) { const l = ui.link; ui.link = null; if (l.saison && D.saisons.some(x => x.id === l.saison)) ui.saison = l.saison; if (l.hj) ui.hj = l.hj; if (l.sc && (l.sc === '-' || scListe().includes(l.sc))) ui.sc = l.sc; }
+  if (src.modus === 'sportchef' && !quiet) ui.sc = src.personId;
   if (s.kind === 'sb' && rolle() === 'shop' && !ui.hilfeZiel) ui.view = 'einloesen';
   if (s.kind === 'sb' && rolle() === 'geschaeftsstelle' && !ui.hilfeZiel) ui.view = 'anmeldungen';
   if (GS_URL && (s.kind !== 'sb' || ['shop', 'admin', 'sportchef'].includes(rolle()))) { ui.view = 'einloesen'; const c = GS_URL; GS_URL = ''; history.replaceState(null, '', location.pathname); setTimeout(() => gsPruefen(c), 0); }
   if (s.kind === 'fs') { try { await idb('readwrite', st => st.put(s.root, 'dir')); } catch(e){} }
   if (!quiet) toast(s.kind === 'sb' ? `Angemeldet als ${src.user} (${ROLLEN[src.rolle]})` : `${D.personen.length} Personen, ${D.saisons.length} Saisons geladen${readOnly() ? ' (nur lesen)' : ''}`);
   render();
-  if (!quiet && s.kind === 'sb' && istTrainer()) setTimeout(profilHinweis, 400);
+  if (!quiet && s.kind === 'sb' && istTrainer() && !ui.ansFrage) setTimeout(profilHinweis, 400);
 }
 async function connectFolder(){
   if (!window.showDirectoryPicker) { $('#dirIn').value = ''; $('#dirIn').click(); return; }
@@ -1653,6 +1662,7 @@ const ICONS = {
   lohnausweis: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
   belegezip: 'M4 4h16v5H4zM5 9v11h14V9M10 13h4',
   rueckmeldung: 'M4 5h16v11H9l-5 4z',
+  ansicht: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
   app: 'M7 3h10v18H7zM11 18h2',
   mehr: 'M4 7h16M4 12h16M4 17h16',
   reload: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5',
@@ -1721,7 +1731,7 @@ const TRAINER_EDIT = ['buchungen', 'platzplan', 'patronate', 'sponsoren', 'konta
 function sucheListe(){
   const s = S(), aktiv = new Set(s.zuordnungen.map(z => z.personId));
   return [...D.personen.filter(p => p.aktiv !== false || aktiv.has(p.id)).map(p => [pname(p) + ' · Person', 'p', p.id]),
-    ...D.teams.filter(t => t.aktiv !== false).map(t => [t.name + ' · Team', 't', t.id])];
+    ...D.teams.filter(t => t.aktiv !== false && ansImBereich(t)).map(t => [t.name + ' · Team', 't', t.id])];
 }
 const sucheDatalist = () => `<datalist id="sucheListe">${sucheListe().map(([l]) => `<option value="${esc(l)}">`).join('')}</datalist>`;
 function sucheGo(v){
@@ -1740,7 +1750,97 @@ function sucheDialog(){
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); go(); };
   setTimeout(() => i.focus(), 50);
 }
+/* ---------- Eigene Ansichten: wer mehrere Aufgaben hat (Admin, Sportchef, Trainer), wählt, womit er arbeitet ----------
+   Gefiltert wird nur die Anzeige: src.rolle wird auf die gewählte Ansicht gestellt, src.echtRolle bleibt die Rolle aus der Datenbank.
+   Die Rechte (RLS) ändern sich nicht. D bleibt immer vollständig, sonst würde das Speichern fehlende Zeilen löschen. Gefiltert wird darum erst beim Zeichnen (ansRahmen).
+   Nicht verwechseln mit «Ansicht als Person» (benAls): das ist eine Vorschau für Admins, nur zum Lesen. */
+const ANS_KEY = 'fcf_ansicht', ANS_SESS = 'fcf_ansicht_gewaehlt';
+let ansAktiv = null;   // gewählte Ansicht in dieser Sitzung: 'trainer', 'sportchef' oder '' (eigene Rolle)
+const ansMerk = () => { try { const m = JSON.parse(localStorage.getItem(ANS_KEY) || 'null'); if (m && m.user === src?.user) return m; } catch(e){} return {}; };
+const ansSpeichern = x => { try { localStorage.setItem(ANS_KEY, JSON.stringify({...ansMerk(), ...x, user: src.user})); } catch(e){} };
+const ansTeamsTrainer = () => {   // Sportteams der Person in der laufenden oder einer späteren Saison
+  const d = new Date(), y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1, ab = `${y}-${String(y + 1).slice(2)}`;
+  const ids = new Set(D.saisons.filter(s => s.id >= ab).flatMap(s => s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId)));
+  return D.teams.filter(t => ids.has(t.id) && t.aktiv !== false && !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie));
+};
+const ansTeamsBereich = () => D.teams.filter(t => t.aktiv !== false && zustaendig()[t.id] === src.personId);
+function ansichten(){
+  if (src?.kind !== 'sb' || src.vorschau || !src.personId || !D) return [];
+  const echt = src.echtRolle || src.rolle; if (!['admin', 'geschaeftsstelle', 'sportchef'].includes(echt)) return [];
+  const l = [], kurz = ts => ts.length > 5 ? `${ts.length} Teams` : ts.map(t => t.name.replace(/^Juniorinnen (?=FF)/, '').replace(/\s*\(.*\)$/, '')).join(', ');
+  const tt = ansTeamsTrainer(), tb = ansTeamsBereich();
+  if (tt.length) l.push({id: 'trainer', ic: 'mein', name: 'Trainer', info: `Deine Teams, Teamspesen und deine Entschädigung: ${kurz(tt)}`});
+  if (echt !== 'sportchef' && tb.length && bereichArt(src.personId) === 'sport') l.push({id: 'sportchef', ic: 'teamseite', name: 'Sportchef', info: `Nur dein Bereich: ${kurz(tb)}`});
+  l.push({id: '', ic: 'einstellungen', name: ROLLEN[echt], info: echt === 'sportchef' ? 'Alle Teams, Budget und Abrechnung' : 'Alles vom ganzen Verein, Einstellungen, Zahlungen'});
+  return l.length > 1 ? l : [];
+}
+const ansJetzt = () => ansichten().find(a => a.id === (src.modus || ''));
+const ansImBereich = t => src?.modus !== 'sportchef' || zustaendig()[t.id] === src.personId;
+function ansRolle(m){ src.echtRolle ||= src.rolle; src.modus = m; src.rolle = m || src.echtRolle; }
+/* Nach dem Laden: gewählte Ansicht wieder einstellen, sonst fragen. Direkte Links fragen nie und öffnen die eigene Rolle, wenn die Seite in der Ansicht fehlt. */
+function ansStart(quiet, direkt){
+  if (src.kind !== 'sb') return;
+  src.rolle = src.echtRolle; src.modus = '';
+  const l = ansichten(); if (!l.length) { ui.ansFrage = false; return; }
+  const merk = ansMerk(), m = ansAktiv ?? merk.modus ?? ''; let gewaehlt = false; try { gewaehlt = sessionStorage.getItem(ANS_SESS) === src.user; } catch(e){}
+  ansRolle(l.some(a => a.id === m) ? m : '');
+  if (direkt && !quiet && src.modus && (GS_URL || ui.link || !navErlaubt(ui.view))) ansRolle('');
+  if (!quiet) ui.ansFrage = !direkt && !gewaehlt && !merk.ohneFrage;
+  if (!quiet || ansAktiv !== null) ansAktiv = src.modus;
+  if (!ui.hilfeZiel && !istTrainer() && (ui.view === 'mein' || (src.modus && !navErlaubt(ui.view) && !quiet))) ui.view = 'dashboard';
+}
+function ansWaehlen(m){
+  if (!ansichten().some(a => a.id === m)) return;
+  ansRolle(m); ansAktiv = m; ansSpeichern({modus: m}); try { sessionStorage.setItem(ANS_SESS, src.user); } catch(e){}
+  ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null;
+  if (m === 'sportchef') ui.sc = src.personId;
+  else { let g = null; try { g = localStorage.getItem('fcf_sc'); } catch(e){} ui.sc = g ?? (scListe().includes(src.personId) ? src.personId : ''); }
+  ui.view = istTrainer() ? 'mein' : 'dashboard'; render(); window.scrollTo(0, 0);
+  if (istTrainer()) setTimeout(profilHinweis, 400);
+}
+/* Beim Zeichnen nur zeigen, was zur Ansicht gehört. Läuft synchron, danach sind die Daten wieder vollständig. */
+function ansRahmen(fn){
+  const m = src?.modus; if (!m || (m === 'sportchef' && ui.view !== 'dashboard')) return fn();
+  const alt = D.saisons.map(s => [s, s.zuordnungen, s.teamBudget, s.gutscheine]);
+  try {
+    D.saisons.forEach(s => {
+      if (m === 'trainer') { s.zuordnungen = s.zuordnungen.filter(z => z.personId === src.personId); s.gutscheine = (s.gutscheine || []).filter(g => g.personId === src.personId); return; }
+      const ok = id => zustaendig()[id] === src.personId;
+      s.zuordnungen = s.zuordnungen.filter(z => ok(z.teamId)); s.gutscheine = (s.gutscheine || []).filter(g => ok(g.teamId));
+      s.teamBudget = Object.fromEntries(Object.entries(s.teamBudget).filter(([id]) => ok(id)));
+    });
+    return fn();
+  } finally { alt.forEach(([s, z, t, g]) => { s.zuordnungen = z; s.teamBudget = t; s.gutscheine = g; }); }
+}
+/* Offene Aufgaben («Für dich zu tun») in einer anderen Ansicht zählen */
+function ansOffen(id){
+  const alt = [src.modus, ui.view];
+  try { ansRolle(id); ui.view = istTrainer() ? 'mein' : 'dashboard'; return ansRahmen(() => ztDaten(S(), ui.hj || 'H1').mein.length); }
+  catch(e){ return 0; } finally { ansRolle(alt[0]); ui.view = alt[1]; }
+}
+function ansListe(marke){
+  const jetzt = src.modus || '';
+  return ansichten().map(a => { const n = a.id === jetzt ? 0 : ansOffen(a.id);
+    return `<button type="submit" class="answahl${a.id === jetzt ? ' on' : ''}" data-act="ansWaehlen" data-v="${a.id}" value="ans:${a.id}">${ico(a.ic)}<span><b>${esc(a.name)}</b><small>${esc(a.info)}</small></span>${a.id === jetzt ? (marke ? `<em>${marke}</em>` : '') : n ? `<em class="zahl" title="Offene Aufgaben">${n}</em>` : ''}</button>`; }).join('') +
+    `<label class="ansimmer"><input type="checkbox" class="azcb" ${ansMerk().ohneFrage ? 'checked' : ''} onchange="ansSpeichern({ohneFrage: this.checked})"> Beim Öffnen nicht mehr fragen, letzte Ansicht nehmen</label>`;
+}
+function ansFrageKarte(){
+  return `<div class="ansfrage"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h1>Hallo ${esc(idx.p[src.personId]?.vorname || '')}</h1><p class="muted">Womit möchtest du starten?</p>${ansListe(ansMerk().modus != null ? 'zuletzt' : '')}<p class="hint">Die rote Zahl zeigt offene Aufgaben. Du kannst die Ansicht jederzeit oben wechseln.</p></div>`;
+}
+function ansDialog(){
+  dialog('Ansicht wechseln', ansListe('aktiv') + '<p class="hint">Die Ansicht ändert nur, was du siehst. Deine Rechte bleiben gleich.</p>', '<button class="btn" value="cancel">Schliessen</button>', v => { if (String(v).startsWith('ans:')) ansWaehlen(v.slice(4)); });
+}
+const NAV_BEREICH = [
+  ['Start', [['dashboard', '◧', 'Start']]],
+  ['Mein Bereich', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Staff'], ['buchungen', '📅', 'Buchungen'], ['bewertung', '⭐', 'Spielerbewertung'], ['platzplan', '⚽', 'Platzplanung']]],
+  ['Saison planen', [['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
+  ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen']]],
+  ['Hilfe', [['hilfe', '?', 'Hilfe']]],
+  ['_', [['person', '☺', 'Person'], ['budgetlog', '🕘', 'Budget-Protokoll'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden']]],
+];
 function navListe(){
+  if (src?.modus === 'sportchef') return NAV_BEREICH;
+  if (src?.modus === 'trainer') return navListeRoh().filter(g => !['Sponsoring', 'Webseite', 'Platzplanung'].includes(g[0])).map(([g, it]) => [g, it.filter(x => !['material', 'defekte'].includes(x[0]))]);   // Zusatzaufgaben im Verein stehen in der eigenen Rolle
   const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen', 'mitglieder'] : ['anmeldungen', 'mitglieder']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], nlDarf() ? [] : ['namen'], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', 'teamzuordnung', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen', 'buchungen']);
   let r = weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
   const alle = r.flatMap(g => g[1]).map(x => x[0]);
@@ -1756,6 +1856,7 @@ const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
+    (ansJetzt() ? `<button class="ansbtn" data-act="ansDialog" title="Ansicht wechseln"><span>${ico(ansJetzt().ic)}</span><span><small>Ansicht</small><b>${esc(ansJetzt().name)}</b></span><i>▾</i></button>` : '') +
     (src && spLeitung() ? `<div class="navsuche"><input type="search" id="sucheNav" list="sucheListe" placeholder="🔍 Person oder Team" aria-label="Suchen">${sucheDatalist()}</div>` : '') +
     (meldenDarf() ? `<div class="navmelden"><button class="btn sm" data-act="meldenDialog" data-tip="Melden" title="Defekt melden oder Training abmelden"><span>${ico('defekt', '🛠')}</span><b>Melden</b></button></div>` : '') +
     nav.filter(g => g[0] !== '_').map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${navAn(id) ? 'on' : ''}"><span>${ico(id, ic)}</span>${l}</a>`).join('')).join('') +
@@ -1770,7 +1871,7 @@ function renderAppNav(nav = navListe()){
   const tabs = set.filter(([id]) => it(id)).map(([id, l]) => [id, it(id)[1], l]);
   const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'FCF Staff';
   const besetzt = dirty || saving || conflict;
-  top.innerHTML = `<img src="logo.png" alt=""><b>${esc(titel)}</b>${src && meldenDarf() ? '<button class="appmelden" data-act="meldenDialog">+ Melden</button>' : ''}${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
+  top.innerHTML = `<img src="logo.png" alt="">${ansJetzt() ? `<div class="anstitel"><b>${esc(titel)}</b><button class="anspill" data-act="ansDialog" aria-label="Ansicht wechseln">${esc(ansJetzt().name)} ▾</button></div>` : `<b>${esc(titel)}</b>`}${src && meldenDarf() ? '<button class="appmelden" data-act="meldenDialog">+ Melden</button>' : ''}${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
   const tabIds = tabs.map(t => t[0]);
   $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${navAn(id) && !ui.sheet ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('') +
     `<a data-act="appMehr" class="${ui.sheet || !tabIds.some(navAn) ? 'on' : ''}"><span>${ico('mehr', '☰')}</span>Mehr</a>`;
@@ -1809,7 +1910,7 @@ const bereichSort = (a, b) => { const o = id => !id ? 9 : {sport: 0, ressort: 1,
 const scListe = () => [...new Set(Object.values(zustaendig()).filter(bereichOk))].sort(bereichSort);
 const scDarf = () => !!src && (src.kind !== 'sb' || spLeitung());
 const scView = () => SC_VIEWS.includes(ui.view) || (ui.view === 'statistik' && ui.stat === 'budget');
-const scAktiv = () => scDarf() && scView() && ui.sc && (ui.sc === '-' || scListe().includes(ui.sc)) ? ui.sc : '';
+const scAktiv = () => src?.modus === 'sportchef' && ui.view === 'dashboard' ? src.personId : scDarf() && scView() && ui.sc && (ui.sc === '-' || scListe().includes(ui.sc)) ? ui.sc : '';
 const scOk = tid => { const sc = scAktiv(); return !sc || (sc === '-' ? !bereichOk(zustaendig()[tid]) : zustaendig()[tid] === sc); };
 const scPersonOk = (s, pid) => !scAktiv() || s.zuordnungen.some(z => z.personId === pid && scOk(z.teamId));
 function scSel(){
@@ -1888,7 +1989,7 @@ function tsStatus(s, t){
 V.teamseite = () => {
   /* Ansichten: Übersicht (Budget, Ist und Rest der Saison in einem) und pro Halbjahr erfassen. Die frühere Ansicht «Budget» ist in der Übersicht aufgegangen. */
   const s = S(), mode = ['H1', 'H2'].includes(ui.tsMode) ? ui.tsMode : 'J', q = (ui.q.ts || '').toLowerCase(), tr = src?.kind === 'sb' && istTrainer();
-  const teams = tr ? spMeineTeams(s) : D.teams.filter(t => t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id));
+  const teams = tr ? spMeineTeams(s) : D.teams.filter(t => (t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id)) && ansImBereich(t));
   if (!ui.tsTeam || !teams.some(t => t.id === ui.tsTeam)) ui.tsTeam = (teams.find(t => t.id === 'FF14') || teams[0])?.id;
   const t = idx.t[ui.tsTeam]; if (!t) return pageTop(tr ? 'Mein Team' : 'Team-Seite') + `<div class="card empty">${tr ? 'Du bist in dieser Saison keinem Team zugeordnet.' : 'Keine Teams'}</div>`;
   const kats = [...new Set(liste('kategorien').concat(teams.map(x => x.kategorie || 'Ohne Kategorie')))];
@@ -4646,6 +4747,12 @@ const HILFE = [
     'Links ist das Menü. Oben rechts wählst du die Saison (z. B. 2026/27). Saison und Halbjahr stellen sich beim Anmelden nach dem Datum ein.',
     'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
     'Rollen: Admin sieht und darf alles. Geschäftsstelle hat die Rechte eines Admins, im Menü aber nur Neuanmeldungen, Teamspesen, Zahlungslauf und Dokumente. Sie zahlt über den Zahlungslauf aus und bekommt die Mail bei jeder neuen Anmeldung. Sportchef plant das Budget, prüft und gibt Entschädigungen und Teamspesen frei. Er sieht keine privaten Personendaten (Adresse, IBAN, AHV), keinen Zahlungslauf und keine Einstellungen. Vorstand arbeitet wie ein Sportchef und gibt zusätzlich frei, und sieht weder private Personendaten noch die Spielerbewertung. Trainer sehen nur ihre Teams und ihre eigenen Beträge, Trainer der Teams G bis D zusätzlich die Spielerbewertung. Funktionäre (z. B. Vorstand, Koordination, Material) sehen wie Trainer nur ihre Teams und eigenen Beträge, aber keine Spielerbewertung. Shop sieht nur «Gutschein einlösen».']],
+  ['ansicht', '⇄', 'Ansicht wechseln', '', 'Trainer, Sportchef oder Admin', [
+    'Hast du mehrere Aufgaben im Verein, fragt die App nach dem Anmelden: «Womit möchtest du starten?». Zur Wahl stehen nur Ansichten, die zu dir passen.',
+    'Trainer zeigt nur deine Teams und deine Entschädigung. Sportchef zeigt nur deinen Bereich. Die eigene Rolle, zum Beispiel Admin, zeigt alles.',
+    'Wechseln: am Computer links oben im Menü auf «Ansicht», am Handy oben auf den roten Knopf unter dem Titel. Die rote Zahl zeigt offene Aufgaben in den anderen Ansichten.',
+    'Mit «Beim Öffnen nicht mehr fragen» startet die App direkt in der letzten Ansicht. Das Häkchen findest du auch beim Wechseln.',
+    'Die Ansicht ändert nur, was du siehst. Deine Rechte bleiben gleich.']],
   ['dashboard', '◧', 'Dashboard', 'dashboard', 'Überblick über den ganzen Verein', [
     'Zeigt Budget gegenüber Ist nach Bereich, das Personalbudget pro Team und offene Punkte, zum Beispiel fehlende Erfassungen oder Belege.',
     'Oben steht «Für dich zu tun» für das gewählte Halbjahr: Entschädigung und Teamspesen, nur was du selbst machen musst. Jede Zeile zeigt die Runden und hat den Knopf «Prüfen ›», der das Team öffnet. Freigegeben wird immer erst dort, nie direkt im Dashboard. Darunter aufklappbar «Wartet auf andere».',
@@ -5041,6 +5148,12 @@ const HILFE_TR = [
     'Du landest auf «Start». Dort siehst du das Wichtigste: heute Training oder Spiel, was zu tun ist, deine Entschädigung, deine Teams.',
     'Auf dem Handy ist das Menü unten. Am Computer ist es links.',
     'Du siehst nur deine Teams und deine eigenen Beträge. Alles speichert sich von selbst.']],
+  ['ansicht', '⇄', 'Ansicht wechseln', '', 'Trainer, Sportchef oder Admin', [
+    'Hast du mehrere Aufgaben im Verein, fragt die App nach dem Anmelden: «Womit möchtest du starten?». Zur Wahl stehen nur Ansichten, die zu dir passen.',
+    'Trainer zeigt nur deine Teams und deine Entschädigung. Sportchef zeigt nur deinen Bereich. Die eigene Rolle, zum Beispiel Admin, zeigt alles.',
+    'Wechseln: am Computer links oben im Menü auf «Ansicht», am Handy oben auf den roten Knopf unter dem Titel. Die rote Zahl zeigt offene Aufgaben in den anderen Ansichten.',
+    'Mit «Beim Öffnen nicht mehr fragen» startet die App direkt in der letzten Ansicht. Das Häkchen findest du auch beim Wechseln.',
+    'Die Ansicht ändert nur, was du siehst. Deine Rechte bleiben gleich.']],
   ['mein', '⌂', 'Start', 'mein', 'Deine Startseite', [
     'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.',
     'Teamspesen: grosser Knopf «Spesen erfassen» pro Team.',
@@ -5265,7 +5378,7 @@ const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => i
 // Themen zu Knöpfen, die nur Admin und Geschäftsstelle haben (Zahlungsdatei, Nachtrag, Lohnausweise, ZIP)
 const HILFE_NUR_FINANZ = ['zahlungen', 'nachtrag', 'lohnausweis', 'belegezip', 'lohngutschein'];
 const hilfeFinanz = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src?.vorschau);
-const hilfeOk = (id, v) => hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
+const hilfeOk = (id, v) => (id !== 'ansicht' || ansichten().length > 0) && hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
 /* Schritt «img:pfad|Bildtext» zeigt ein Bild (antippen = gross) unter dem vorherigen Schritt, ohne eigene Nummer */
 const hilfeListe = schritte => { let h = '', offen = false;
   schritte.forEach(x => { x = String(x);
@@ -5274,7 +5387,7 @@ const hilfeListe = schritte => { let h = '', offen = false;
   return h + (offen ? '</li>' : ''); };
 /* Link teilen und PDF pro Hilfe-Thema */
 const hilfeTr = () => src?.kind === 'sb' && istTrainer();
-const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'lohngutschein' || lgAktiv())) : HILFE.filter(([id, , , v]) => hilfeOk(id, v));
+const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'ansicht' || ansichten().length > 0) && (id !== 'lohngutschein' || lgAktiv())) : HILFE.filter(([id, , , v]) => hilfeOk(id, v));
 const hilfeUrl = id => location.origin + location.pathname + '?hilfe=' + encodeURIComponent(id);
 const hilfeKnoepfe = id => `<button class="btn sm" data-act="hilfeLink" data-id="${id}" title="Link zu diesem Abschnitt kopieren, zum Senden">🔗 Link</button><button class="btn sm" data-act="hilfePdf" data-id="${id}" title="Diesen Abschnitt als PDF">📄 PDF</button>`;
 async function hilfeLink(id){
@@ -5399,7 +5512,7 @@ function hilfeErster(){ const c = document.querySelector('#hilfeRoot [data-hcard
 const hilfeLeer = () => `<div class="card" id="hilfeLeer" hidden><b>Nichts gefunden.</b> Versuch ein anderes Wort, z. B. «Spesen», «Quittung» oder «Budget».</div>`;
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
-    const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v)), gr = hilfeGruppen(l);
+    const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'ansicht' || ansichten().length > 0)), gr = hilfeGruppen(l);
     const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
         ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`;
     return pageTop('Hilfe', false) + `<div id="hilfeRoot"><div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema, suche oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="margin-top:10px">${hilfeSuchFeld()}</div>`
@@ -5428,7 +5541,7 @@ function hjNachDatum(){
   const sid = `${sy}-${String(sy + 1).slice(2)}`; if (D?.saisons?.some(x => x.id === sid)) ui.saison = sid;
 }
 const PROFIL_PFLICHT = [['iban', 'IBAN'], ['adresse', 'Adresse'], ['plz', 'PLZ'], ['ort', 'Ort']];
-const profilFehlt = p => PROFIL_PFLICHT.filter(([k]) => !String(p?.[k] || '').trim()).map(x => x[1]);
+const profilFehlt = p => src?.mfaSperre ? [] : PROFIL_PFLICHT.filter(([k]) => !String(p?.[k] || '').trim()).map(x => x[1]);
 function profilHinweis(){
   const p = idx.p[src?.personId]; if (!p || src?.vorschau) return;
   const f = profilFehlt(p); if (!f.length) return;
@@ -5504,7 +5617,8 @@ const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darf
 const buKann = art => src?.kind === 'sb' && !src.vorschau && buTeams(art).length > 0;
 async function buLaden(){
   if (ui.bu?.laden) return; const alt = ui.bu; ui.bu = {...(alt || {}), laden: true};
-  try { const [bu, bl] = await Promise.all([sbRpc('bu_liste'), sbRpc('bl_liste').catch(() => null)]); ui.bl = bl; ui.bu = {...bu, ok: true}; }
+  try { const [bu, bl] = await Promise.all([sbRpc('bu_liste'), sbRpc('bl_liste').catch(() => null)]); ui.bl = bl; ui.bu = {...bu, ok: true};
+    if (src?.modus === 'trainer') { Object.assign(ui.bu, {darfTest: false, darfBus: false}); if (ui.bl) ui.bl.leitung = false; } }
   catch(e){ ui.bu = {ok: true, buchungen: [], err: e.status === 404 || /schema cache|does not exist|Could not find/i.test(e.message) ? 'fehlt' : e.message}; }
   if (['buchungen', 'mein', 'teamseite'].includes(ui.view)) render();
 }
@@ -6673,8 +6787,8 @@ function entNaechst(r){
   return `<span class="stakt">${k}${zur}</span>`;
 }
 /* «Zu tun»: was ich jetzt machen muss, und was bei anderen liegt. Beide Abläufe in einer Liste. */
-function ztListe(s, hj, kompakt = false){
-  const lt = spLeitung(), zl = zlDarf(), typ = ui.ztTyp || '', mein = [], andere = [], best = entBestDarf(), frei = entFreiDarf();
+function ztDaten(s, hj){
+  const lt = spLeitung(), zl = zlDarf(), mein = [], andere = [], best = entBestDarf(), frei = entFreiDarf();
   const zs = lt ? entZuord(s, hj) : entZuord(s, hj, true), proTeam = new Map();
   zs.forEach(z => proTeam.set(z.teamId, (proTeam.get(z.teamId) || []).concat(z)));
   const teams = [...proTeam.keys()].sort((a, b) => num(idx.t[a]?.pos) - num(idx.t[b]?.pos));
@@ -6710,13 +6824,17 @@ function ztListe(s, hj, kompakt = false){
     const ps = (s.spesenAbr || []).filter(a => a.halbjahr === hj && a.status === 'geprueft' && scOk(a.teamId));
     if (pe.length || ps.length) mein.unshift({art: pe.length && ps.length ? 'B' : pe.length ? 'E' : 'S', titel: 'Zahlungslauf', info: [pe.length && `${pe.length} ${pe.length === 1 ? 'Entschädigung' : 'Entschädigungen'}`, ps.length && `${ps.length} Teamspesen`].filter(Boolean).join(' und ') + ' freigegeben, bereit zur Zahlung', betrag: pe.reduce((a, x) => a + x.a.netto, 0) + ps.reduce((a, x) => a + spCalc(s, x.teamId, hj).auszahlung, 0), st: 'freigegeben', akt: stKnopf('go', 'Zahlungslauf starten', 1, 'data-v="zahlungslauf"', 1)});
   }
+  const gsOk = it => !istGS() || it.art !== 'E' || it.titel === 'Zahlungslauf';   // GS arbeitet über den Zahlungslauf, ohne Entschädigungs-Menü
+  return {mein: mein.filter(gsOk), andere: andere.filter(gsOk)};
+}
+function ztListe(s, hj, kompakt = false){
+  const typ = ui.ztTyp || '', {mein, andere} = ztDaten(s, hj);
   const ART_L = {E: ['Entschädigung', 'ein'], S: ['Teamspesen', 'eins'], B: ['Beide', 'vio']};
   const passt = it => !typ || it.art === typ || it.art === 'B';
   const zelle = it => it.art === 'S' && SP_STATUS[it.st] ? `<span class="rndz">${stRunden(SP_STUFEN, it.st, SP_STATUS[it.st][0])}<span class="tag ${SP_STATUS[it.st][1]}">${esc(SP_STATUS[it.st][0])}</span></span>` : ENT_ST[it.st] ? `<span class="rndz">${entRunden(it.st)}<span class="tag ${ENT_ST[it.st][1]}">${esc(ENT_ST[it.st][0])}</span></span>` : '';
   const zeile = (it, m) => `<div class="ztz${m ? '' : ' zta'}"><span class="tag ${ART_L[it.art][1]}">${ART_L[it.art][0]}</span><span class="ztt"><b>${esc(it.titel)}</b><span class="hint">${esc(it.info)}</span></span><span class="ztb">${chf0(it.betrag)}</span><span class="zts">${zelle(it)}</span><span class="stakt">${m ? '' : `<span class="muted" style="font-size:13px">${{Trainer: 'beim Trainer', Bereich: 'beim Bereich', 'Geschäftsstelle': 'bei der Geschäftsstelle'}[it.bei]}</span>`}${readOnly() ? '' : it.akt || ''}</span></div>`;
   const chips = [['', 'Alle'], ['E', 'Entschädigung'], ['S', 'Teamspesen']].map(([k, l]) => `<button class="btn sm${typ === k ? ' pri' : ''}" data-act="ztTyp" data-id="${k}">${l} <b>${mein.filter(it => !k || it.art === k || it.art === 'B').length}</b></button>`).join('');
-  const gsOk = it => !istGS() || it.art !== 'E' || it.titel === 'Zahlungslauf';   // GS arbeitet über den Zahlungslauf, ohne Entschädigungs-Menü
-  const M = mein.filter(it => passt(it) && gsOk(it)), A = andere.filter(it => passt(it) && gsOk(it));
+  const M = mein.filter(passt), A = andere.filter(passt);
   if (kompakt && !M.length && !A.length) return '';
   return `${kompakt ? '' : `<div class="toolbar" style="margin:4px 0 10px">${chips}</div>`}
     <div class="card ztmein"><h2>Für dich zu tun <small>${M.length}</small></h2>${M.map(it => zeile(it, 1)).join('') || '<p class="pos" style="margin:4px 0">✓ Nichts mehr zu tun.</p>'}</div>
@@ -8439,7 +8557,7 @@ const bwKrit = art => BW_K.filter(k => (art === 'DA' ? k[3] : k[2]) > 0).map(([k
 function bwNote(werte, art){ let s = 0, w = 0; for (const k of bwKrit(art)) { const v = +werte?.[k.key]; if (!(v >= 1)) return null; s += v * k.w; w += k.w; } return w ? Math.round(s / w * 10) / 10 : null; }
 const bwDarf = () => src?.kind === 'sb' && (['admin', 'sportchef'].includes(rolle()) || (rolle() === 'trainer' && src.bwOk !== false && bwMeineTeams().length > 0));
 const bwTeams = () => D.teams.filter(t => t.aktiv !== false && bwArt(t.id));
-const bwMeineTeams = () => spLeitung() ? bwTeams() : spMeineTeams(S()).filter(t => bwArt(t.id));
+const bwMeineTeams = () => spLeitung() ? bwTeams().filter(ansImBereich) : spMeineTeams(S()).filter(t => bwArt(t.id));
 const bwPer = () => ui.bwPer || `${S().id}|${ui.hj || 'H1'}`;
 const bwPerLabel = (p, kurz) => { const [sid, hj] = p.split('|'), n = D.saisons.find(s => s.id === sid)?.name || sid; const k = String(n).match(/(\d{2})\/(\d{2})\s*$/); return kurz ? `${hj === 'H1' ? 'VR' : 'RR'} ${k ? k[1] + '/' + k[2] : n}` : `${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ${String(n).replace(/^Saison\s+/i, '')}`; };
 const bwPerKey = b => `${b.saisonId}|${b.halbjahr}`;
@@ -10936,11 +11054,13 @@ async function mgFotoAusAnm(a){
 
 function render(){
   if (ANM !== null) return anmRender();
+  const fragt = !!src && !!ui.ansFrage && !ui.mfa; document.documentElement.classList.toggle('ansfragt', fragt);
+  if (fragt) { $('#main').className = ''; $('#main').innerHTML = ansFrageKarte(); return; }
   saveUi(); renderNav();
   const scroll = $('.tw')?.scrollTop;
   const ro = src?.kind === 'sb' && ((istTrainer() && !TRAINER_EDIT.includes(ui.view)));
   $('#main').classList.toggle('ro', ro); $('#main').classList.toggle('r-trainer', src?.kind === 'sb' && istTrainer()); $('#main').classList.toggle('r-sportchef', src?.kind === 'sb' && rolle() === 'sportchef'); $('#main').classList.toggle('r-vorstand', istVorstand());
-  $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + (V[ui.view] || V.dashboard)();
+  $('#main').innerHTML = !src ? (ui.mfa && sbSess ? mfaCard() : sbCfg() || ui.sbSetup ? sbLoginCard() : connectCard()) : ui.mfa ? mfaCard() : (conflict ? conflictCard() : '') + (src.mfaSperre && MFA_VIEWS.includes(ui.view) ? mfaSchloss() : '') + (src.vorschau ? vorschauBanner() : readOnly() ? '<div class="notice">Nur-Lesen-Modus: Änderungen werden nicht gespeichert. Zum Bearbeiten Chrome oder Edge verwenden.</div>' : '') + ansRahmen(() => (V[ui.view] || V.dashboard)());
   if (scroll) { const t = $('.tw'); if (t) t.scrollTop = scroll; }
   document.querySelectorAll('#main .tabs').forEach(t => { const a = t.querySelector('a.on'); if (a && t.scrollWidth > t.clientWidth) { const ra = a.getBoundingClientRect(), rt = t.getBoundingClientRect(); t.scrollLeft += ra.left - rt.left - (rt.width - ra.width) / 2; } });
   if (src?.kind === 'sb' && istAdmin() && ['einstellungen', 'importe', 'benutzer'].includes(ui.view)) { benutzerLaden(); mailLaden(); }
@@ -10970,7 +11090,7 @@ document.addEventListener('click', e => {
     nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetlog') ui.blog = null; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
     navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },
     appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
-    meldenDialog: () => meldenDialog(),
+    meldenDialog: () => meldenDialog(), ansDialog: () => ansDialog(), ansWaehlen: () => ansWaehlen(el.dataset.v),
     appUpdate: () => location.reload(),
     theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} renderAppNav(); },
     spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
@@ -11143,7 +11263,7 @@ document.addEventListener('change', e => {
   if (el.dataset.benq !== undefined) { ui.q.ben = el.value; benutzerLaden(); return; }
   if (el.dataset.act === 'saison') { ui.saison = el.value; render(); return; }
   if ('vbfil' in el.dataset) { ui.vbFil = el.value; render(); return; }
-  if (el.dataset.act === 'sc') { ui.sc = el.value; try { localStorage.setItem('fcf_sc', el.value); } catch(e){} render(); return; }
+  if (el.dataset.act === 'sc') { ui.sc = el.value; if (src?.modus !== 'sportchef') try { localStorage.setItem('fcf_sc', el.value); } catch(e){} render(); return; }
   if (el.dataset.bart) { const ba = D.einstellungen.bereichArt ||= {}; if (el.value === 'ressort') ba[el.dataset.bart] = 'ressort'; else delete ba[el.dataset.bart]; persist(); render(); toast('Art gespeichert'); return; }
   if (el.dataset.zust || el.dataset.zustkat) { const z = D.einstellungen.zustaendig ||= {}, v = el.value === '__leer' ? '' : el.value;
     if (el.dataset.zustkat && el.value === '' && el.options[0].text.startsWith('(gemischt')) return;
