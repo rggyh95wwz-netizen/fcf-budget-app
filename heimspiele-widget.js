@@ -3,9 +3,9 @@
    <div class="fcf-heimspiele"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/heimspiele-widget.js"></script>
    Daten live aus dem Vereinsspielplan von football.ch (Club Corner), geholt über die Edge Function supabase/functions/heimspiele.
-   Das Bild (1080 x 1920) entsteht im Browser. Am Handy öffnet der Knopf das Teilen-Menü mit dem Bild, dort «Mein Status» wählen. Am Computer wird es heruntergeladen. */
+   Das Bild (1080 x 1920) entsteht im Browser, Hintergrund: heimspiele/hintergrund.jpg. Am Handy öffnet der Knopf das Teilen-Menü mit dem Bild, dort «Mein Status» wählen. Am Computer wird es heruntergeladen. */
 (function () {
-  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', ROT = '#c5221f';
+  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', ROT = '#d30d0e';
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
   var PRO_BILD = 9;   // mehr Spiele: ein Bild pro Tag
   var TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -38,36 +38,48 @@
       '@container (max-width:640px){.fcf-hs-k{grid-template-columns:minmax(0,1fr);gap:20px}.fcf-hs-b{max-width:340px;width:100%;margin:0 auto}.fcf-hs-a button{width:100%}}';
     document.head.appendChild(st);
   }
-  /* Schrift und Logo für das Bild. Fehlt etwas, entsteht das Bild trotzdem (Ersatzschrift, ohne Logo). */
+  /* Schrift, Logo und Hintergrund für das Bild. Fehlt etwas, entsteht das Bild trotzdem (Ersatzschrift, ohne Logo, einfarbig rot). */
   function schrift() {
     if (!window.FontFace) return Promise.resolve();
-    return Promise.all([500, 700].map(function (w) { return new FontFace('FCF Roboto', 'url(' + BASIS + 'fonts/roboto-latin-' + w + '-normal.woff2)', {weight: String(w)}).load().then(function (f) { document.fonts.add(f); }); })).catch(function () {});
+    return Promise.all([600, 700, 800].map(function (w) { return new FontFace('FCF Montserrat', 'url(' + BASIS + 'fonts/montserrat-latin-' + w + '-normal.woff2)', {weight: String(w)}).load().then(function (f) { document.fonts.add(f); }); })).catch(function () {});
   }
-  function logo() {
-    return new Promise(function (ok) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = BASIS + 'logo.png?bild=1'; });
+  function bild(datei) {
+    return new Promise(function (ok) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = BASIS + datei + '?bild=1'; });
   }
   function kuerzen(c, t, b) { if (c.measureText(t).width <= b) return t; while (t && c.measureText(t + '…').width > b) t = t.slice(0, -1); return t.trim() + '…'; }
   function rund(c, x, y, b, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + b, y, x + b, y + h, r); c.arcTo(x + b, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + b, y, r); c.closePath(); c.fill(); }
-  /* Oben 230 und unten 270 Pixel bleiben frei: dort liegen in WhatsApp Name und Antwortfeld */
-  function zeichnen(g, lg) {
+  /* Zeitraum im Bild: «Samstag, 23. Januar» oder «30. April bis 2. Mai» */
+  function bereich(tage) {
+    if (tage.length < 2) return tagText(tage[0]);
+    var a = dat(tage[0]), e = dat(tage[tage.length - 1]);
+    return a.getDate() + '.' + (a.getMonth() !== e.getMonth() ? ' ' + MON[a.getMonth()] : '') + (tage.length > 2 || e - a > 1e8 ? ' bis ' : ' und ') + e.getDate() + '. ' + MON[e.getMonth()];
+  }
+  /* Oben 230 und unten 270 Pixel bleiben frei: dort liegen in WhatsApp Name und Antwortfeld.
+     g = 1 grosse Darstellung bei wenigen Spielen, g = 0 kleine bei vielen, dazwischen stufenlos */
+  function zeichnen(tage, lg, bg) {
     var k = document.createElement('canvas'); k.width = 1080; k.height = 1920; var c = k.getContext('2d');
-    function f(w, px) { c.font = w + ' ' + Math.round(px) + 'px "FCF Roboto", Lato, Arial, sans-serif'; }
-    c.fillStyle = ROT; c.fillRect(0, 0, 1080, 1920);
-    c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 6; c.strokeRect(48, 48, 984, 1824); c.beginPath(); c.moveTo(48, 960); c.lineTo(1032, 960); c.stroke(); c.beginPath(); c.arc(540, 960, 210, 0, 7); c.stroke(); c.strokeRect(270, 48, 540, 190); c.strokeRect(270, 1682, 540, 190);
-    var x = 80, n = g.reduce(function (m, t) { return m + t.spiele.length; }, 0);
-    if (lg) { var lb = 170 * lg.naturalWidth / lg.naturalHeight; c.drawImage(lg, 80, 235, lb, 170); x += lb + 36; }
-    c.fillStyle = '#fff'; f(700, 104); c.fillText(n === 1 ? 'Heimspiel' : 'Heimspiele', x, 325); f(500, 46); c.fillText(zeitraum(g.map(function (t) { return t.datum; })), x + 4, 392);
-    var frei = 1590 - 470, h = Math.min(150, (frei - g.length * 74 - n * 14) / n), y = 470 + Math.max(0, (frei - g.length * 74 - n * (h + 14)) / 3), tz = Math.min(58, h * .44), tt = Math.min(48, h * .37);
-    g.forEach(function (t) {
-      c.fillStyle = '#fff'; f(700, 44); c.fillText(tagText(t.datum), 80, y + 46); y += 74;
+    var n = tage.reduce(function (m, t) { return m + t.spiele.length; }, 0), T = tage.length, g = 1.05, UNTEN = 1545, m, hoch;
+    function f(w, px) { c.font = w + ' ' + Math.round(px) + 'px "FCF Montserrat", Arial, sans-serif'; }
+    function z(klein, gross) { return klein + (gross - klein) * g; }
+    do { g = Math.max(0, g - .05); m = {oben: z(430, 590), schild: z(48, 80), kasten: z(92, 172), luecke: z(10, 32), tag: z(8, 14)}; hoch = T * (m.schild + m.luecke + m.tag) + n * (m.kasten + m.luecke) - m.luecke - m.tag; } while (g > 0 && hoch > UNTEN - m.oben);
+    if (hoch > UNTEN - m.oben) { m.kasten -= (hoch - UNTEN + m.oben) / n; hoch = UNTEN - m.oben; }
+    c.fillStyle = ROT; c.fillRect(0, 0, 1080, 1920); if (bg) c.drawImage(bg, 0, 0, 1080, 1920);
+    var x = 70, lh = z(170, 260), ly = z(230, 245);
+    if (lg) { var lb = lh * lg.naturalWidth / lg.naturalHeight; c.drawImage(lg, x, ly, lb, lh); x += lb + 36; }
+    c.fillStyle = '#fff'; f(800, z(84, 104)); c.fillText(n === 1 ? 'Heimspiel' : 'Heimspiele', x - 4, ly + lh * .53); f(700, z(44, 54)); c.fillText(kuerzen(c, bereich(tage.map(function (t) { return t.datum; })), 1020 - x), x, ly + lh * .83);
+    var y = m.oben + (UNTEN - m.oben - hoch) * z(.2, .5), h = m.kasten, zx = 60 + z(28, 38), tx = zx + z(181, 287), tb = 1020 - z(24, 30) - tx, s0 = Math.min(1, h / 92);
+    tage.forEach(function (t, i) {
+      if (i) y += m.tag;
+      f(800, z(30, 48)); var sb = c.measureText(tagText(t.datum)).width + z(36, 52);
+      c.fillStyle = '#fff'; c.fillRect(60, y, sb, m.schild); c.fillStyle = ROT; c.fillText(tagText(t.datum), 60 + z(18, 26), y + m.schild / 2 + z(11, 17)); y += m.schild + m.luecke;
       t.spiele.forEach(function (s) {
-        c.fillStyle = '#fff'; rund(c, 80, y, 920, h, 20); var m = y + h / 2;
-        c.fillStyle = '#a81a17'; f(700, tz); c.fillText(s.anstoss, 112, m + tz * .36);
-        c.fillStyle = '#1c1f23'; f(700, tt); c.fillText(kuerzen(c, s.team, 670), 300, m - h * .05);
-        c.fillStyle = '#4a5058'; f(500, tt * .86); c.fillText(kuerzen(c, gegner(s), 670), 300, m + h * .33); y += h + 14;
+        var mi = y + h / 2; c.fillStyle = '#fff'; rund(c, 60, y, 960, h, z(12, 18));
+        c.fillStyle = ROT; f(800, z(50, 82) * s0); c.fillText(s.anstoss, zx, mi + z(18, 29) * s0);
+        c.fillStyle = '#111'; f(800, z(36, 46) * s0); c.fillText(kuerzen(c, s.team, tb), tx, mi - z(3, 6) * s0);
+        c.fillStyle = '#444'; f(600, z(27, 34) * s0); c.fillText(kuerzen(c, gegner(s), tb), tx, mi + z(31, 42) * s0); y += h + m.luecke;
       });
     });
-    c.fillStyle = '#fff'; c.textAlign = 'center'; f(700, 42); c.fillText('Sportanlage Kleine Allmend, Frauenfeld', 540, 1650);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; f(700, 42); c.fillText('Kleine Allmend, Frauenfeld', 540, 1622);
     return k;
   }
   function datei(k, name) {
@@ -76,8 +88,8 @@
   function laden(l) { l.forEach(function (d, i) { setTimeout(function () { var a = document.createElement('a'); a.href = d.url; a.download = d.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 400); }); }
   function zeigen(el, l) {
     var g = gruppen(l), sn = seiten(l);
-    return Promise.all([schrift(), logo()]).then(function (r) {
-      return Promise.all(sn.map(function (s, i) { return datei(zeichnen(s, r[1]), 'fcf-heimspiele-' + s[0].datum + (sn.length > 1 ? '-' + (i + 1) : '') + '.png'); }));
+    return Promise.all([schrift(), bild('logo.png'), bild('heimspiele/hintergrund.jpg')]).then(function (r) {
+      return Promise.all(sn.map(function (s, i) { return datei(zeichnen(s, r[1], r[2]), 'fcf-heimspiele-' + s[0].datum + (sn.length > 1 ? '-' + (i + 1) : '') + '.png'); }));
     }).then(function (b) {
       var files = b.map(function (d) { return d.file; }), hand = window.matchMedia && matchMedia('(pointer: coarse)').matches, teilen = false;
       try { teilen = hand && files.every(Boolean) && !!navigator.canShare && navigator.canShare({files: files}); } catch (e) {}
