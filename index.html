@@ -3326,7 +3326,7 @@ const PT_ACTS = {
 /* Platz- und Trainingsplanung (supabase/platzplanung.sql, Konzept im Vault 03_Zielplattform/konzept-platz-und-trainingsplanung.md).
    Etappe 1: Plätze mit Freigabe-Stufen, Grundplan der Teams, Garderoben mit Perioden, Heimspiele, Tagesplan mit einfachem Vorschlag und Bestätigung.
    Bearbeiten: Leitung (Admin, Sportchef) alles; Personen im Team PLATZWART (Funktion) Tagesplan, Ausnahmen, Heimspiele und Bestätigung. Lesen: alle Angemeldeten. */
-const PP_SLOTS = [['S1', '17:30', '19:00'], ['S2', '19:00', '20:30'], ['S3', '20:30', '21:45']];
+const PP_SLOTS = [['S1', '17:30', '19:00'], ['S2', '19:00', '20:30'], ['S3', '20:30', '22:00']];
 const PP_TAGE = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const PP_STUFEN = {voll: ['voll belastbar', 'voll'], eins: ['nur 1 Training pro Tag', '1×'], leicht: ['nur leichte Spieler', 'leicht'], gesperrt: ['gesperrt', '–']};
 const PP_STUFE_NEXT = {voll: 'eins', eins: 'leicht', leicht: 'gesperrt', gesperrt: 'voll'};
@@ -4936,7 +4936,7 @@ const HILFE = [
     'Sportmember: «Kalender-Link» kopieren und beim Team als WebCal importieren (am Computer). Die Einträge heissen «Platzreservation Kunstrasen». Verbandsspiele stehen zusätzlich im Kalender des Verbands.',
     'Webseite: Das Belegungs-Widget zeigt Kunstrasen oder Busse öffentlich, ohne Personen. Bei den Bussen steht nur frei, teilweise belegt oder belegt. Den Code zum Einbauen kopierst du im jeweiligen Reiter mit «Webseite».']],
   ['grundplan', '⚽', 'Trainingsplan im Sommer', 'platzplan', 'Grundplan mit Zeiten, Garderoben und festen Plätzen', [
-    'Der Grundplan (Platzplanung › Grundplan) zeigt pro Wochentag und Zeit, welches Team trainiert: 17:30 bis 19:00, 19:00 bis 20:30 und 20:30 bis 21:45. Er gilt für die gewählte Periode.',
+    'Der Grundplan (Platzplanung › Grundplan) zeigt pro Wochentag und Zeit, welches Team trainiert: 17:30 bis 19:00, 19:00 bis 20:30 und 20:30 bis 22:00. Er gilt für die gewählte Periode.',
     'Mit ✎ legst du bei einem Training die Garderobe und bei Bedarf einen festen Platz fest. «Vorschlag erstellen» im Tagesplan übernimmt das, wenn beides frei ist. Zwei Teams dürfen dieselbe Garderobe haben.',
     'In der Zeile «Weitere» stehen Einträge ohne Team mit eigener Zeit, zum Beispiel Torhütertraining oder Fussball für alle. Sie erscheinen auch im Tagesplan, belegen dort aber keinen Platz.',
     'Trainer und Infoscreen zeigen ein Training erst, wenn der Tag im Tagesplan bestätigt ist.']],
