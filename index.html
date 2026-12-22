@@ -557,6 +557,11 @@ table.hpplan{table-layout:fixed;min-width:940px}.hpplan td{vertical-align:middle
 .hpplus{display:block;width:100%;border:0;background:transparent;color:var(--muted);opacity:.35;cursor:pointer;border-radius:6px;padding:1px;line-height:16px}.hpplus:hover,.hpplus:focus-visible{opacity:1;background:var(--panel2)}
 .hpliste{display:none}.hpblock{padding:12px 0;border-top:1px solid var(--line)}.hpblock:first-child{border-top:0;padding-top:2px}.hpkopf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}.hpzeile{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;align-items:center}
 @media (max-width:800px),(display-mode:standalone) and (max-width:1100px){.hpliste{display:block}#main .hpbreit{display:none}.hpliste .hpslot{padding:9px 10px;font-size:15px}.hpliste .hpslot small{font-size:13px}.hpliste .hptel{font-size:15px;padding:8px 0}}
+.hpmein{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:10px 0;border-top:1px solid var(--line)}.card h2+.hpmein{border-top:0;padding-top:2px}.card h2~.hpmein.heute{border:2px solid #2f8a6a;border-radius:10px;padding:8px 10px;margin:4px 0}
+.hpinfo{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:10px}.hpinfo:empty{display:none}
+.hpslot.pp-spez{background:#59636e}.hpslot.mini{flex-direction:column;justify-content:center;gap:0;margin:0;padding:6px 2px;min-width:0;text-align:center}.hpslot.mini b{max-width:100%;font-size:12.5px}.hpslot.mini small{font-size:10px}
+.hpfeldzelle{display:grid;gap:3px}.hpviertel{display:grid;font-weight:400;font-size:10.5px;color:var(--muted);text-align:center}.hpfeld td.hpraum{padding-left:10px!important;white-space:nowrap!important}
+@media (max-width:800px),(display-mode:standalone) and (max-width:1100px){#main .hpbreitkarte{display:none}}
 .hppause{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;margin-bottom:6px}.hppause label{display:grid;gap:3px;font-size:12px;color:var(--muted)}.hppause input{width:100%;font-size:16px}
 .ppgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr);gap:12px;align-items:start}
 @media (max-width:1100px){.ppgrid{grid-template-columns:1fr}}
@@ -621,7 +626,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 100';
+const APP_VERSION = 'PR 101';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -3691,17 +3696,25 @@ const hpHalle = id => ui.pp.hallen.find(h => h.id === id);
 const hpWinter = () => { const l = ui.pp.winter, heute = ppIso(new Date()); return l.find(w => w.id === ui.hpW) || l.find(w => w.von <= heute && w.bis >= heute) || l[l.length - 1] || null; };
 const hpFrei = s => !s.teamId && !s.bezeichnung;
 const hpLabel = s => s.bezeichnung || (s.teamId ? tname(s.teamId) : 'frei');
-const hpGruppe = s => idx.t[s.teamId] ? ui.pp.profil.find(p => p.teamId === s.teamId)?.gruppe || ({Kinderfussball: 'kinder', 'Juniorinnen und Frauen': 'frauen'})[idx.t[s.teamId].kategorie] || 'herren' : /^FF|^F1$|^F2$|frauen|damen/i.test(s.bezeichnung || '') ? 'frauen' : /^[EFG]([ab-z]|\d)?$/i.test(s.bezeichnung || '') ? 'kinder' : 'herren';
+/* Kunstrasen (art = platz): Viertel stehen als «1» oder zusammen als «1+2». Leerer Raum = alles. */
+const hpFeld = h => h?.art === 'platz';
+const hpTeile = (s, h) => s.raum ? (hpFeld(h) ? s.raum.split('+') : [s.raum]) : (h?.raeume?.length ? h.raeume : ['']);
+const hpRaumTxt = (raum, h) => { if (!hpFeld(h)) return raum || ''; const t = raum ? raum.split('+') : []; return !t.length || t.length === h.raeume.length ? 'ganz' : 'Viertel ' + t.join(' und '); };
+const hpRaumWahl = h => { const r = h.raeume?.length ? h.raeume : ['']; if (!hpFeld(h) || r.length < 2) return r; return [...r, ...(r.length === 4 ? [r.slice(0, 2).join('+'), r.slice(2).join('+')] : []), r.join('+')]; };
+const hpGruppe = s => /st[üu]e?t?zp|spez/i.test(s.bezeichnung || '') ? 'spez' : idx.t[s.teamId] ? ui.pp.profil.find(p => p.teamId === s.teamId)?.gruppe || ({Kinderfussball: 'kinder', 'Juniorinnen und Frauen': 'frauen'})[idx.t[s.teamId].kategorie] || 'herren' : /^FF|^F[12]\b|frauen|damen/i.test(s.bezeichnung || '') ? 'frauen' : /^[EFG]([ab-z]|\d)?$/i.test(s.bezeichnung || '') ? 'kinder' : 'herren';
 const hpSort = (a, b) => a.von.localeCompare(b.von) || hpLabel(a).localeCompare(hpLabel(b));
 /* Eine Zeile pro Raum. Slots mit einem Raum, den die Halle nicht mehr führt, bleiben sichtbar. */
-const hpZeilen = slots => ui.pp.hallen.map(h => { const eig = slots.filter(s => s.halleId === h.id), r = [...(h.raeume?.length ? h.raeume : [''])];
+const hpZeilen = slots => ui.pp.hallen.filter(h => !hpFeld(h)).map(h => { const eig = slots.filter(s => s.halleId === h.id), r = [...(h.raeume?.length ? h.raeume : [''])];
   eig.forEach(s => { if (!r.includes(s.raum || '')) r.push(s.raum || ''); }); return {h, r, eig}; }).filter(x => x.eig.length || x.h.aktiv !== false);
 /* Hinweise: Raum doppelt belegt, Team gleichzeitig an zwei Orten (ohne Kinderfussball: dort trainieren mehrere Gruppen unter dem gleichen Team) */
+/* Kunstrasen: eine Zeile pro Trainingszeit, im Tag vier Spalten für die Viertel */
+const hpFeldZeiten = eig => [...new Set(eig.map(s => `${hpZeit(s.von)}–${hpZeit(s.bis)}`))].sort();
+const hpFeldSpalte = (s, h) => { const i = hpTeile(s, h).map(x => h.raeume.indexOf(x)).filter(x => x >= 0); return i.length ? `${Math.min(...i) + 1} / ${Math.max(...i) + 2}` : '1 / -1'; };
 function hpPruefen(slots){
   const w = {}, add = (s, t) => { const l = w[s.id] ||= []; if (!l.includes(t)) l.push(t); };
   for (const a of slots) for (const b of slots) {
     if (a === b || a.wochentag !== b.wochentag || a.von >= b.bis || b.von >= a.bis) continue;
-    if (a.halleId === b.halleId && ((a.raum || '') === (b.raum || '') || !a.raum || !b.raum)) add(a, `Raum doppelt belegt (${hpLabel(b)})`);
+    const ha = hpHalle(a.halleId); if (a.halleId === b.halleId && hpTeile(a, ha).some(x => hpTeile(b, ha).includes(x))) add(a, `${hpFeld(ha) ? 'Platz' : 'Raum'} doppelt belegt (${hpLabel(b)})`);
     if (!hpFrei(a) && (a.teamId || '') === (b.teamId || '') && (a.bezeichnung || '') === (b.bezeichnung || '') && hpGruppe(a) !== 'kinder') add(a, `${hpLabel(a)} ist gleichzeitig in ${hpHalle(b.halleId)?.name || '–'}`);
   }
   return w;
@@ -3712,24 +3725,35 @@ function hpWinterView(){
   const pp = ui.pp, darf = ppLeitung(); if (pp.hpErr) return pp.hpErr === 'fehlt' ? hpFehlt() : `<div class="notice warn">Fehler beim Laden: ${esc(pp.hpErr)}</div>`;
   const w = hpWinter();
   if (!w) return `<div class="card empty">Noch kein Winter erfasst. ${darf ? '<button class="btn pri" data-act="hpWNeu">+ Winter</button>' : ''}</div>`;
-  const alle = pp.slots.filter(s => s.winterId === w.id), warn = hpPruefen(alle), frei = alle.filter(hpFrei).length, prov = alle.filter(s => !hpFrei(s) && s.provisorisch).length;
+  const alle = pp.slots.filter(s => s.winterId === w.id), warn = hpPruefen(alle), hs = alle.filter(s => !hpFeld(hpHalle(s.halleId))), frei = hs.filter(hpFrei).length, prov = hs.filter(s => !hpFrei(s) && s.provisorisch).length;
   const namen = [...new Set(alle.filter(s => !hpFrei(s)).map(hpLabel))].sort((a, b) => a.localeCompare(b, 'de', {numeric: true})), filter = namen.includes(ui.hpTeam) || ui.hpTeam === '__frei' ? ui.hpTeam : '';
   const slots = alle.filter(s => !filter || (filter === '__frei' ? hpFrei(s) : hpLabel(s) === filter)), tage = alle.some(s => s.wochentag > 5) ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5];
   const chip = s => { const f = hpFrei(s), ws = warn[s.id] || [], inh = `<small>${hpZeit(s.von)}–${hpZeit(s.bis)}</small><b>${s.provisorisch && !f ? '<i>prov.</i> ' : ''}${esc(hpLabel(s))}</b>`;
     const tip = [s.teamId ? tname(s.teamId) : '', s.ab ? 'ab ' + hpDat(s.ab) : '', s.notiz || '', ...ws].filter(Boolean).join(' · ');
     const kl = `hpslot ${f ? 'frei' : `pp-${hpGruppe(s)}${s.provisorisch ? ' prov' : ''}`}`;
     return `${darf ? `<button class="${kl}" data-act="hpSEdit" data-id="${esc(s.id)}" title="${esc(tip || 'Slot bearbeiten')}">${inh}</button>` : `<div class="${kl}" title="${esc(tip)}">${inh}</div>`}${s.ab ? `<div class="hint">ab ${hpDat(s.ab)}</div>` : ''}${ws.map(x => `<div class="ppw">⚠ ${esc(x)}</div>`).join('')}`; };
+  const plaetze = pp.hallen.filter(hpFeld).map(h => { const eig = slots.filter(s => s.halleId === h.id); if (!eig.length && (filter || h.aktiv === false)) return '';
+    const mini = s => { const f = hpFrei(s), ws = warn[s.id] || [], tip = [s.teamId ? tname(s.teamId) : '', hpRaumTxt(s.raum, h), s.ab ? 'ab ' + hpDat(s.ab) : '', s.notiz || '', ...ws].filter(Boolean).join(' · ');
+      const kl = `hpslot mini ${f ? 'frei' : `pp-${hpGruppe(s)}${s.provisorisch ? ' prov' : ''}`}`, inh = `<b>${ws.length ? '⚠ ' : ''}${esc(hpLabel(s))}</b>${s.ab ? `<small>ab ${hpDat(s.ab)}</small>` : ''}`, st = `style="grid-column:${hpFeldSpalte(s, h)}" title="${esc(tip)}"`;
+      return darf ? `<button class="${kl}" ${st} data-act="hpSEdit" data-id="${esc(s.id)}">${inh}</button>` : `<div class="${kl}" ${st}>${inh}</div>`; };
+    const ws = [...new Set(eig.flatMap(s => (warn[s.id] || []).map(x => `${PP_TAGE[s.wochentag]} ${hpZeit(s.von)} ${hpLabel(s)}: ${x}`)))];
+    return `<div class="card hpbreitkarte"><h2>${esc(h.name)} <small>${esc([h.kontakt, h.telefon].filter(Boolean).join(', '))}${h.kontakt || h.telefon ? ' · ' : ''}${alle.filter(s => s.halleId === h.id).length} Slots pro Woche</small></h2>
+      <div class="tw" style="max-height:none"><table class="hpplan hpfeld"><colgroup><col style="width:96px"></colgroup><thead><tr><th>Zeit</th>${tage.map(d => `<th>${HP_TAG[d]}<div class="hpviertel" style="grid-template-columns:repeat(${h.raeume.length},1fr)">${h.raeume.map(x => `<span>${esc(x)}</span>`).join('')}</div></th>`).join('')}</tr></thead><tbody>
+      ${hpFeldZeiten(eig).map(z => `<tr><td class="hpraum">${z}</td>${tage.map(d => { const l = eig.filter(s => s.wochentag === d && `${hpZeit(s.von)}–${hpZeit(s.bis)}` === z);
+        return `<td><div class="hpfeldzelle" style="grid-template-columns:repeat(${h.raeume.length},minmax(0,1fr))">${l.sort((a, b) => hpFeldSpalte(a, h).localeCompare(hpFeldSpalte(b, h))).map(mini).join('')}</div>${darf && !filter ? `<button class="hpplus" data-act="hpSNeu" data-id="${esc(h.id)}|${d}|${esc(h.raeume[0] || '')}|${z}" title="Slot ${PP_TAGE[d]} ${z}" aria-label="Slot hinzufügen: ${esc(h.name)} ${PP_TAGE[d]} ${z}">+</button>` : ''}</td>`; }).join('')}</tr>`).join('') || `<tr><td colspan="${tage.length + 1}" class="empty">Noch kein Slot.</td></tr>`}</tbody></table></div>
+      ${ws.map(x => `<div class="ppw">⚠ ${esc(x)}</div>`).join('')}</div>`; }).join('');
   const zeilen = hpZeilen(slots).filter(x => !filter || x.eig.length).map(({h, r, eig}) => r.map((raum, i) => `<tr class="${i ? 'hpfort' : ''}">${i ? '' : `<td class="hphalle" rowspan="${r.length}"><b>${esc(h.name)}</b><div class="hint">${esc(h.kontakt || 'Kontaktperson fehlt')}</div>${hpTel(h.telefon)}</td>`}<td class="hpraum">${esc(raum)}</td>${tage.map(d => {
     const l = eig.filter(s => (s.raum || '') === raum && s.wochentag === d).sort(hpSort); return `<td>${l.map(chip).join('')}${darf && !filter ? `<button class="hpplus" data-act="hpSNeu" data-id="${esc(h.id)}|${d}|${esc(raum)}" title="Slot ${PP_TAGE[d]} ${esc(h.name)} ${esc(raum)}" aria-label="Slot hinzufügen: ${PP_TAGE[d]} ${esc(h.name)} ${esc(raum)}">+</button>` : ''}</td>`; }).join('')}</tr>`).join('')).join('');
   /* Handy: pro Halle eine Liste statt der breiten Wochentabelle */
-  const liste = hpZeilen(slots).filter(x => x.eig.length).map(({h, eig}) => `<div class="hpblock"><div class="hpkopf"><div><b>${esc(h.name)}</b><div class="hint">${esc(h.kontakt || 'Kontaktperson fehlt')}</div></div>${hpTel(h.telefon)}</div>
+  const liste = pp.hallen.map(h => ({h, eig: slots.filter(s => s.halleId === h.id)})).filter(x => x.eig.length).map(({h, eig}) => `<div class="hpblock"><div class="hpkopf"><div><b>${esc(h.name)}</b><div class="hint">${esc(h.kontakt || 'Kontaktperson fehlt')}</div></div>${hpTel(h.telefon)}</div>
     ${eig.sort((a, b) => a.wochentag - b.wochentag || hpSort(a, b)).map(s => `<div class="hpzeile"><span>${PP_TAGE[s.wochentag]} <span class="muted">${esc(s.raum || '')}</span></span><div>${chip(s)}</div></div>`).join('')}</div>`).join('');
   return `<div class="card"><div class="toolbar" style="flex-wrap:wrap;gap:8px"><b>Winter</b>${ppSel('data-hpw', w.id, pp.winter.map(x => [x.id, `${x.name} (${hpDat(x.von)} bis ${hpDat(x.bis)})`]), null)}
       ${darf ? '<button class="btn" data-act="hpWEdit" title="Zeitraum und Pausen bearbeiten">✎</button><button class="btn" data-act="hpWNeu">+ Winter</button>' : ''}
-      ${(w.pausen || []).map(p => `<span class="tag">${esc(p.grund || 'Pause')} ${hpDat(p.von)} bis ${hpDat(p.bis)}</span>`).join(' ')}<span class="sp"></span>
+      <span class="sp"></span>
       ${ppSel('data-hpteam', filter, [['', 'Alle Teams'], ['__frei', 'Nur freie Slots'], ...namen.map(n => [n, n])], null)}
-      <button class="btn" data-act="hpPdf">⇩ PDF</button>${darf ? '<button class="btn pri" data-act="hpSNeu">+ Slot</button>' : ''}</div></div>
-    <div class="card"><h2>Hallen <small>${alle.length} Slots pro Woche · ${alle.length - frei - prov} vergeben${prov ? ` · ${prov} provisorisch` : ''} · ${frei} frei</small></h2>
+      <button class="btn" data-act="hpPdf">⇩ PDF</button>${darf ? '<button class="btn pri" data-act="hpSNeu">+ Slot</button>' : ''}</div>
+      <div class="hpinfo">${darf ? `<label class="chk" title="Eingeschaltet sehen Trainer ihre Hallenzeiten und die Kontaktperson auf dem Start"><input type="checkbox" data-hpfrei ${w.freigegeben ? 'checked' : ''}> Für Trainer sichtbar</label>` : ''}${(w.pausen || []).map(p => `<span class="tag">${esc(p.grund || 'Pause')} ${hpDat(p.von)} bis ${hpDat(p.bis)}</span>`).join(' ')}</div></div>
+    ${plaetze}<div class="card"><h2>Hallen <small>${hs.length} Slots pro Woche · ${hs.length - frei - prov} vergeben${prov ? ` · ${prov} provisorisch` : ''} · ${frei} frei</small></h2>
       ${pp.hallen.length ? `<div class="hpliste">${liste || '<p class="muted">Kein Slot für diese Auswahl.</p>'}</div><div class="tw hpbreit" style="max-height:none"><table class="hpplan"><colgroup><col style="width:164px"><col style="width:56px"></colgroup><thead><tr><th colspan="2">Halle</th>${tage.map(d => `<th>${HP_TAG[d]}</th>`).join('')}</tr></thead><tbody>${zeilen || `<tr><td colspan="${tage.length + 2}" class="empty">Kein Slot für diese Auswahl.</td></tr>`}</tbody></table></div>
       <div class="ppleg"><span class="ppchip pp-frauen">Frauen/Juniorinnen&nbsp;</span><span class="ppchip pp-herren">Herren/Junioren&nbsp;</span><span class="ppchip pp-kinder">Kinder&nbsp;</span><span class="hint">Gestrichelt = frei oder provisorisch${darf ? '. Klick auf einen Slot bearbeitet ihn' : ''}.</span></div>` : `<p class="muted">Zuerst unter «Hallen» die Hallen mit Kontaktperson erfassen.</p>`}</div>`;
 }
@@ -3737,7 +3761,7 @@ const HP_TAG = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', '
 function hpHallenView(){
   const pp = ui.pp, darf = ppLeitung(); if (pp.hpErr) return pp.hpErr === 'fehlt' ? hpFehlt() : `<div class="notice warn">Fehler beim Laden: ${esc(pp.hpErr)}</div>`;
   const w = hpWinter(), n = id => w ? pp.slots.filter(s => s.winterId === w.id && s.halleId === id).length : 0;
-  return `<div class="card"><h2>Hallen und Kontaktpersonen <small>nur mit Anmeldung sichtbar</small>${darf ? '<button class="btn sm pri" data-act="hpHNeu">+ Halle</button>' : ''}</h2>
+  return `<div class="card"><h2>Hallen, Kunstrasen und Kontaktpersonen <small>nur mit Anmeldung sichtbar</small>${darf ? '<button class="btn sm pri" data-act="hpHNeu">+ Halle</button>' : ''}</h2>
     <div class="tw" style="max-height:none"><table><thead><tr><th>Halle</th><th>Räume</th><th>Kontaktperson</th><th>Telefon</th><th>Hinweis für Trainer</th><th class="num">Slots${w ? ' ' + esc(w.name) : ''}</th><th></th></tr></thead><tbody>
     ${pp.hallen.map(h => `<tr${h.aktiv === false ? ' style="opacity:.55"' : ''}><td><b>${esc(h.name)}</b>${h.aktiv === false ? ' <span class="tag">nicht aktiv</span>' : ''}${h.adresse ? `<div class="hint"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.adresse)}" target="_blank" rel="noopener">${esc(h.adresse)}</a></div>` : ''}</td>
       <td>${esc((h.raeume || []).join(', ') || '–')}</td><td>${h.kontakt ? esc(h.kontakt) : '<span class="tag warn">fehlt</span>'}${h.email ? `<div class="hint"><a href="mailto:${esc(h.email)}">${esc(h.email)}</a></div>` : ''}</td><td>${hpTel(h.telefon) || '–'}</td><td>${esc(h.hinweis || '')}</td><td class="num">${n(h.id)}</td>
@@ -3751,11 +3775,12 @@ function hpDialogTun(speichern, loeschen){
 }
 function hpHalleDialog(h = {}){
   const pp = ui.pp, neu = !h.id;
-  dialog(neu ? 'Neue Halle' : 'Halle bearbeiten', `<div class="grid2">${ff('name', 'Halle', h.name)}${ff('raeume', 'Räume (mit Komma trennen)', (h.raeume || []).join(', '))}${ff('kontakt', 'Kontaktperson', h.kontakt)}${ff('telefon', 'Telefon', h.telefon, 'tel')}
+  dialog(neu ? 'Neue Halle' : 'Halle bearbeiten', `<div class="grid2">${ff('name', 'Halle', h.name)}${ff('raeume', 'Räume oder Viertel (mit Komma trennen)', (h.raeume || []).join(', '))}${ff('kontakt', 'Kontaktperson', h.kontakt)}${ff('telefon', 'Telefon', h.telefon, 'tel')}
     ${ff('email', 'E-Mail (freiwillig)', h.email, 'email')}${ff('adresse', 'Adresse (freiwillig)', h.adresse)}${ff('hinweis', 'Hinweis für Trainer (freiwillig), z. B. Schlüssel oder Schuhe', h.hinweis, 'text', 'full')}
+    ${fs('art', 'Art', h.art || 'halle', [['halle', 'Halle (Räume)'], ['platz', 'Platz (Teile kombinierbar)']])}<span></span>
     <label class="chk full"><input type="checkbox" name="aktiv" ${h.aktiv === false ? '' : 'checked'}> aktiv</label></div>`, hpDelBtn(neu));
   hpDialogTun(async () => { const f = formData(), t = k => f[k].trim() || null; if (!t('name')) { toast('Name der Halle fehlt'); return false; }
-    ppErsetzen(pp.hallen, await ppUp('hp_hallen', [{id: h.id || uid('ha'), name: t('name'), raeume: [...new Set(f.raeume.split(',').map(x => x.trim()).filter(Boolean))], kontakt: t('kontakt'), telefon: t('telefon'), email: t('email'), adresse: t('adresse'), hinweis: t('hinweis'),
+    ppErsetzen(pp.hallen, await ppUp('hp_hallen', [{id: h.id || uid('ha'), name: t('name'), art: f.art, raeume: [...new Set(f.raeume.split(',').map(x => x.trim()).filter(Boolean))], kontakt: t('kontakt'), telefon: t('telefon'), email: t('email'), adresse: t('adresse'), hinweis: t('hinweis'),
       pos: h.pos ?? Math.max(0, ...pp.hallen.map(x => x.pos || 0)) + 1, aktiv: f.aktiv}], 'id')); toast('Halle gespeichert');
   }, async () => { if (pp.slots.some(s => s.halleId === h.id)) { toast('Die Halle hat noch Slots. Zuerst diese löschen oder die Halle auf nicht aktiv setzen.'); return false; }
     if (!confirm(`${h.name} löschen?`)) return false; await ppDel('hp_hallen', `id=eq.${encodeURIComponent(h.id)}`); pp.hallen = pp.hallen.filter(x => x.id !== h.id); });
@@ -3766,11 +3791,12 @@ function hpWinterDialog(w = {}){
   dialog(neu ? 'Neuer Winter' : 'Winter bearbeiten', `<div class="grid2">${ff('name', 'Name', w.name ?? `${j}/${String(j + 1).slice(2)}`)}${neu ? fs('kopie', 'Slots übernehmen von', alt?.id || '', [['', '– leer'], ...pp.winter.map(x => [x.id, x.name])]) : '<span></span>'}
     ${ff('von', 'von', w.von ?? `${j}-11-01`, 'date')}${ff('bis', 'bis', w.bis ?? `${j + 1}-03-31`, 'date')}</div>
     ${neu ? '<label class="chk" style="margin:8px 0"><input type="checkbox" name="mitTeams" checked> Teams auch übernehmen (sonst sind alle Slots frei)</label>' : ''}
-    <p class="hint" style="margin:12px 0 4px">Pausen, in denen keine Halle offen ist (leer lassen, wenn nicht nötig)</p>${p.map((x, i) => `<div class="hppause">${ff('pv' + i, 'von', x.von, 'date')}${ff('pb' + i, 'bis', x.bis, 'date')}${ff('pg' + i, 'Grund', x.grund)}</div>`).join('')}`, hpDelBtn(neu));
+    <p class="hint" style="margin:12px 0 4px">Pausen ohne Training (leer lassen, wenn nicht nötig)</p>${p.map((x, i) => `<div class="hppause">${ff('pv' + i, 'von', x.von, 'date')}${ff('pb' + i, 'bis', x.bis, 'date')}${ff('pg' + i, 'Grund', x.grund)}</div>`).join('')}
+    <label style="display:grid;gap:4px;margin-top:10px">Hinweise unten auf dem Aushang (eine Zeile pro Hinweis)<textarea name="hinweise" rows="5" style="width:100%;font-size:16px">${esc(w.hinweise ?? alt?.hinweise ?? '')}</textarea></label>`, hpDelBtn(neu));
   hpDialogTun(async () => { const f = formData(); if (!f.name.trim() || !f.von || !f.bis || f.bis < f.von) { toast('Name, von und bis angeben'); return false; }
     const roh = p.map((_, i) => ({von: f['pv' + i], bis: f['pb' + i], grund: f['pg' + i].trim() || 'Pause'})).filter(x => x.von || x.bis);
     if (roh.some(x => !x.von || !x.bis || x.bis < x.von)) { toast('Bei jeder Pause von und bis angeben'); return false; }
-    const id = w.id || uid('wi'), r = await ppUp('hp_winter', [{id, name: f.name.trim(), von: f.von, bis: f.bis, pausen: roh.sort((a, b) => a.von.localeCompare(b.von)), freigegeben: w.freigegeben || false}], 'id');
+    const id = w.id || uid('wi'), r = await ppUp('hp_winter', [{id, name: f.name.trim(), von: f.von, bis: f.bis, hinweise: f.hinweise.trim() || null, pausen: roh.sort((a, b) => a.von.localeCompare(b.von)), freigegeben: w.freigegeben || false}], 'id');
     ppErsetzen(pp.winter, r); pp.winter.sort((a, b) => a.von.localeCompare(b.von)); ui.hpW = id;
     const kop = neu && f.kopie ? pp.slots.filter(s => s.winterId === f.kopie).map(s => ({...s, id: uid('hs'), winterId: id, ab: null, ...(f.mitTeams ? {} : {teamId: null, bezeichnung: null, provisorisch: false, notiz: null})})) : [];
     if (kop.length) pp.slots.push(...await ppUp('hp_slots', kop, 'id')); toast(neu ? `Winter angelegt${kop.length ? `, ${kop.length} Slots übernommen` : ''}` : 'Winter gespeichert');
@@ -3779,7 +3805,7 @@ function hpWinterDialog(w = {}){
 }
 function hpSlotDialog(s = {}){
   const pp = ui.pp, neu = !s.id, w = hpWinter(); if (!pp.hallen.length) { toast('Zuerst eine Halle erfassen'); return; }
-  const orte = pp.hallen.filter(h => h.aktiv !== false || h.id === s.halleId).flatMap(h => { const r = h.raeume?.length ? [...h.raeume] : ['']; if (h.id === s.halleId && !r.includes(s.raum || '')) r.push(s.raum || ''); return r.map(x => [`${h.id}|${x}`, `${h.name}${x ? ' ' + x : ''}`]); });
+  const orte = pp.hallen.filter(h => h.aktiv !== false || h.id === s.halleId).flatMap(h => { const r = [...hpRaumWahl(h)]; if (h.id === s.halleId && !r.includes(s.raum || '')) r.push(s.raum || ''); return r.map(x => [`${h.id}|${x}`, `${h.name}${x ? ' ' + hpRaumTxt(x, h) : ''}`]); });
   dialog(neu ? 'Neuer Slot' : 'Slot bearbeiten', `<div class="grid2">${fs('ort', 'Halle', s.halleId ? `${s.halleId}|${s.raum || ''}` : '', orte)}${fs('wochentag', 'Wochentag', s.wochentag || 1, [1, 2, 3, 4, 5, 6, 7].map(d => [d, HP_TAG[d]]))}
     ${ff('von', 'von', hpZeit(s.von) || '17:30', 'time')}${ff('bis', 'bis', hpZeit(s.bis) || '19:00', 'time')}
     ${fs('teamId', 'Team', s.teamId || '', [['', '– frei oder nur Bezeichnung'], ...ppTeams().map(t => [t.id, t.name])])}${ff('bezeichnung', 'Bezeichnung im Plan, z. B. D9c', s.bezeichnung)}
@@ -3790,24 +3816,41 @@ function hpSlotDialog(s = {}){
       teamId: f.teamId || null, bezeichnung: f.bezeichnung.trim() || null, provisorisch: f.provisorisch, ab: f.ab || null, notiz: f.notiz.trim() || null}], 'id'); ppErsetzen(pp.slots, r); toast('Slot gespeichert');
   }, async () => { if (!confirm('Slot löschen?')) return false; await ppDel('hp_slots', `id=eq.${encodeURIComponent(s.id)}`); pp.slots = pp.slots.filter(x => x.id !== s.id); });
 }
-/* Aushang A4 quer: gleicher Aufbau wie am Bildschirm, mit Kontaktperson */
+/* Aushang: Kunstrasen und Hallen auf einer Seite A4 quer (auf A3 vergrössert drucken geht auch) */
 function hpPdfHTML(w){
-  const slots = ui.pp.slots.filter(s => s.winterId === w.id), tage = slots.some(s => s.wochentag > 5) ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5], F = {frauen: '#c8102e', herren: '#1f4e8c', kinder: '#2f8a4a'};
-  const chip = s => { const f = hpFrei(s), hell = f || s.provisorisch, c = f ? '#8a5200' : F[hpGruppe(s)]; return `<div style="display:flex;justify-content:space-between;gap:4px;margin:1px 0;padding:4px 7px;border-radius:5px;border:1px ${hell ? 'dashed' : 'solid'} ${c};background:${hell ? '#fff' : c};color:${hell ? c : '#fff'};font-size:11.5px;line-height:1.3"><span>${hpZeit(s.von)}–${hpZeit(s.bis)}</span><b>${s.provisorisch && !f ? 'prov. ' : ''}${esc(hpLabel(s))}${s.ab ? ` (ab ${esc(hpDat(s.ab))})` : ''}</b></div>`; };
-  const td = 'border:1px solid #c9ced6;padding:4px 5px;vertical-align:middle;font-size:11.5px;line-height:1.3';
-  return `<div class="printlist" style="width:297mm;box-sizing:border-box;padding:9mm 10mm;background:#fff;color:#111;font-family:Roboto,Inter,Arial,sans-serif">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><div><div style="font-size:22px;font-weight:700">Winterplan Hallen ${esc(w.name)}</div><div style="font-size:12px;color:#444">${hpDat(w.von)} bis ${hpDat(w.bis)}${(w.pausen || []).map(p => ` · ${esc(p.grund || 'Pause')} ${hpDat(p.von)} bis ${hpDat(p.bis)}`).join('')} · Stand ${new Date().toLocaleDateString('de-CH')}</div></div><img src="logo.png" style="height:38px"></div>
-    <table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col style="width:36mm"><col style="width:14mm">${tage.map(() => '<col>').join('')}</colgroup><thead><tr><th colspan="2" style="${td};text-align:left">Halle und Kontakt</th>${tage.map(d => `<th style="${td};text-align:left">${HP_TAG[d]}</th>`).join('')}</tr></thead><tbody>
-    ${hpZeilen(slots).filter(x => x.eig.length).map(({h, r, eig}) => r.map((raum, i) => `<tr>${i ? '' : `<td rowspan="${r.length}" style="${td}"><b style="font-size:13px">${esc(h.name)}</b><br>${esc(h.kontakt || '')}${h.telefon ? `<br>${esc(h.telefon)}` : ''}</td>`}<td style="${td}">${esc(raum)}</td>${tage.map(d => `<td style="${td}">${eig.filter(s => (s.raum || '') === raum && s.wochentag === d).sort(hpSort).map(chip).join('')}</td>`).join('')}</tr>`).join('')).join('')}</tbody></table></div>`;
+  const slots = ui.pp.slots.filter(s => s.winterId === w.id), tage = slots.some(s => s.wochentag > 5) ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5], F = {frauen: '#c8102e', herren: '#1f4e8c', kinder: '#2f8a4a', spez: '#59636e'};
+  const stil = s => { const f = hpFrei(s), hell = f || s.provisorisch, c = f ? '#8a5200' : F[hpGruppe(s)]; return `box-sizing:border-box;border-radius:4px;border:1px ${hell ? 'dashed' : 'solid'} ${c};background:${hell ? '#fff' : c};color:${hell ? c : '#fff'};font-size:10px;line-height:1.25`; };
+  const ab = s => s.ab ? ` (ab ${esc(hpDat(s.ab))})` : '';
+  const chip = s => `<div style="display:flex;justify-content:space-between;gap:4px;margin:1px 0;padding:2px 6px;${stil(s)}"><span>${hpZeit(s.von)}–${hpZeit(s.bis)}</span><b>${s.provisorisch && !hpFrei(s) ? 'prov. ' : ''}${esc(hpLabel(s))}${ab(s)}</b></div>`;
+  const td = 'border:1px solid #c9ced6;padding:1.5px 4px;vertical-align:middle;font-size:10px;line-height:1.25', th = `${td};text-align:left;background:#f0f2f5;font-weight:700`, kopf = '<colgroup><col style="width:45mm"><col style="width:12mm">' + tage.map(() => '<col>').join('') + '</colgroup>', tab = 'width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:6px';
+  const feld = h => { const eig = slots.filter(s => s.halleId === h.id), n = h.raeume.length || 1; if (!eig.length) return '';
+    return `<table style="${tab}">${kopf}<thead><tr><th colspan="2" style="${th}">${esc(h.name)}</th>${tage.map(d => `<th style="${th}">${HP_TAG[d]}</th>`).join('')}</tr></thead><tbody>
+      <tr><td colspan="2" style="${td};color:#444">${esc([h.kontakt, h.telefon].filter(Boolean).join(', '))}</td>${tage.map(() => `<td style="${td}"><div style="display:flex;text-align:center;font-size:8.5px;color:#444">${h.raeume.map(x => `<span style="flex:1">${esc(x)}</span>`).join('')}</div></td>`).join('')}</tr>
+      ${hpFeldZeiten(eig).map(z => `<tr><td colspan="2" style="${td}"><b>${z}</b></td>${tage.map(d => { const l = eig.filter(s => s.wochentag === d && `${hpZeit(s.von)}–${hpZeit(s.bis)}` === z), reihen = [];
+        /* absolute Lage statt CSS-Grid: html2canvas (PDF in Chrome) kennt kein Grid. Überschneidungen kommen in eine weitere Reihe. */
+        l.forEach(s => { const i = hpTeile(s, h).map(x => h.raeume.indexOf(x)).filter(x => x >= 0), v = i.length ? Math.min(...i) : 0, e = i.length ? Math.max(...i) : n - 1; let k = reihen.findIndex(r => r.every(x => x.e < v || x.v > e)); if (k < 0) k = reihen.push([]) - 1; reihen[k].push({s, v, e}); });
+        return `<td style="${td}">${reihen.map(r => `<div style="position:relative;height:19px">${r.map(({s, v, e}) => `<div style="position:absolute;top:1px;height:17px;left:${v / n * 100}%;width:${(e - v + 1) / n * 100}%;padding:0 1px;box-sizing:border-box"><div style="${stil(s)};height:17px;line-height:15px;text-align:center;white-space:nowrap;overflow:hidden"><b>${esc(hpLabel(s))}${s.ab ? ` <span style="font-weight:400;font-size:8.5px">ab ${esc(hpDat(s.ab))}</span>` : ''}</b></div></div>`).join('')}</div>`).join('')}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`; };
+  const hallen = hpZeilen(slots).filter(x => x.eig.length), titel = ui.pp.hallen.filter(h => hpFeld(h) && slots.some(s => s.halleId === h.id)).map(h => h.name);
+  const leg = [['frauen', 'Frauen/Juniorinnen'], ['herren', 'Herren/Junioren'], ['kinder', 'Kinder'], ['spez', 'Spez. Training']].filter(([k]) => slots.some(s => !hpFrei(s) && hpGruppe(s) === k));
+  return `<div class="printlist" style="width:297mm;box-sizing:border-box;padding:7mm 10mm 5mm;background:#fff;color:#111;font-family:Roboto,Inter,Arial,sans-serif">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><div><div style="font-size:20px;font-weight:700">Winter-Trainingsplan ${esc(w.name)}</div><div style="font-size:11px;color:#444">${esc([...titel, ...(hallen.length ? ['Hallen'] : [])].join(' und '))} · ${hpDat(w.von)} bis ${hpDat(w.bis)} · Stand ${new Date().toLocaleDateString('de-CH')}</div>${(w.pausen || []).map(p => `<div style="font-size:11px;font-weight:700">${esc(p.grund || 'Pause')}: ${hpDat(p.von)} bis ${hpDat(p.bis)}</div>`).join('')}</div><img src="logo.png" style="height:42px"></div>
+    ${ui.pp.hallen.filter(hpFeld).map(feld).join('')}
+    ${hallen.length ? `<table style="${tab}">${kopf}<thead><tr><th colspan="2" style="${th}">Halle und Kontakt</th>${tage.map(d => `<th style="${th}">${HP_TAG[d]}</th>`).join('')}</tr></thead><tbody>
+    ${hallen.map(({h, r, eig}) => r.map((raum, i) => `<tr>${i ? '' : `<td rowspan="${r.length}" style="${td}"><b style="font-size:11px">${esc(h.name)}</b><br><span style="font-size:9px">${esc(h.kontakt || '')}${h.telefon ? `${h.kontakt ? ', ' : ''}<span style="white-space:nowrap">${esc(h.telefon)}</span>` : ''}</span></td>`}<td style="${td}">${esc(raum)}</td>${tage.map(d => `<td style="${td}">${eig.filter(s => (s.raum || '') === raum && s.wochentag === d).sort(hpSort).map(chip).join('')}</td>`).join('')}</tr>`).join('')).join('')}</tbody></table>` : ''}
+    <div style="font-size:9.5px;line-height:1.4">${leg.map(([k, l]) => `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${F[k]};margin-right:4px"></span><span style="margin-right:12px">${l}</span>`).join('')}<span>Gestrichelt = frei oder provisorisch</span></div>
+    ${w.hinweise ? `<div style="font-size:9.5px;line-height:1.4;margin-top:4px">${w.hinweise.split('\n').map(esc).join('<br>')}</div>` : ''}</div>`;
 }
 const HP_ACTS = {
   hpHNeu: () => hpHalleDialog(), hpHEdit: id => { const h = hpHalle(id); if (h) hpHalleDialog(h); },
   hpWNeu: () => hpWinterDialog(), hpWEdit: () => { const w = hpWinter(); if (w) hpWinterDialog(w); },
-  hpSNeu: id => { const [halleId, d, raum] = String(id || '').split('|'); hpSlotDialog(halleId ? {halleId, wochentag: +d, raum} : {}); },
+  hpSNeu: id => { const [halleId, d, raum, z] = String(id || '').split('|'), [von, bis] = (z || '').split('–'); hpSlotDialog(halleId ? {halleId, wochentag: +d, raum, von, bis} : {}); },
   hpSEdit: id => { const s = ui.pp.slots.find(x => x.id === id); if (s) hpSlotDialog(s); },
-  hpPdf: () => { const w = hpWinter(); if (w) pdfZeigen(hpPdfHTML(w), `Winterplan Hallen ${w.name}`, true); },
+  hpPdf: () => { const w = hpWinter(); if (w) pdfZeigen(hpPdfHTML(w), `Winter-Trainingsplan ${w.name}`, true); },
 };
-document.addEventListener('change', e => { const t = e.target, d = t.dataset || {}; if (ui.view !== 'platzplan') return;
+document.addEventListener('change', async e => { const t = e.target, d = t.dataset || {}; if (ui.view !== 'platzplan') return;
+  if ('hpfrei' in d) { const w = hpWinter(); if (!w) return; t.disabled = true;
+    try { ppErsetzen(ui.pp.winter, await ppUp('hp_winter', [{...w, freigegeben: t.checked}], 'id')); ui.hpStart = null; toast(t.checked ? 'Trainer sehen den Winterplan jetzt' : 'Winterplan für Trainer ausgeblendet'); } catch(err){ toast('Nicht gespeichert: ' + err.message); }
+    render(); return; }
   if ('hpw' in d) { ui.hpW = t.value; ui.hpTeam = ''; render(); } else if ('hpteam' in d) { ui.hpTeam = t.value; render(); } });
 
 /* Kontakte für die Webseite: Vorstand, Funktionäre, Schiedsrichter und Trainer aus den Zuordnungen der laufenden Saison (supabase/kontakte.sql).
@@ -4849,12 +4892,14 @@ const HILFE = [
     'Sponsoring: Firmen fragen über das Sponsoring-Formular auf der Vereinswebseite an (auch über «Patronat übernehmen» auf einer freien Spielerkarte). Die Anfrage erscheint hier mit Rolle «Sponsoring»: gewünschte Pakete mit Preis, Firma, Kontaktperson und Logo. Info-Mail an Admins, Geschäftsstelle und das Team «Sponsoring».',
     'Bei einem Spieler-Patronat überträgt «🤝 Als Patronat übernehmen» Logo, Name und Webseite auf die Spielerkarte; das ist sofort auf der Webseite sichtbar. Checkliste Sponsoring: Kontakt, Vereinbarung, Rechnung, bezahlt, Logo auf der Webseite, Dankesmail («✉ Danke»).']],
   ['hallen', '🏟', 'Winterplan und Hallen', 'platzplan', 'Hallen-Slots im Winter und Kontaktpersonen', [
-    'Unter Platzplanung gibt es zwei Reiter: «Winterplan» zeigt alle Hallen von Montag bis Freitag, «Hallen» die Kontaktperson mit Telefon.',
+    'Unter Platzplanung gibt es zwei Reiter: «Winterplan» zeigt Kunstrasen und Hallen von Montag bis Freitag, «Hallen» die Kontaktperson mit Telefon.',
+    'Kunstrasen: Die vier Spalten pro Tag sind die Viertel. Ein Team belegt ein Viertel, eine Hälfte oder den ganzen Platz.',
     'Hallen-Slots gelten jede Woche gleich, den ganzen Winter. Einen Tagesplan braucht es nicht. Zeitraum und Pausen stehen beim Winter (✎).',
     'Slot erfassen: «+» im Feld oder «+ Slot». Klick auf einen Slot bearbeitet oder löscht ihn. Ohne Team und Bezeichnung ist er frei. Gibt es das Team in der App noch nicht, genügt die Bezeichnung, z. B. D9c.',
     'Die App warnt, wenn ein Raum doppelt belegt ist oder ein Team gleichzeitig an zwei Orten steht. Im Kinderfussball gilt das nicht, dort trainieren mehrere Gruppen.',
     'Neuer Winter: «+ Winter» übernimmt auf Wunsch alle Slots vom letzten Winter, mit oder ohne Teams.',
-    '«⇩ PDF» macht den Aushang mit Kontaktpersonen (A4 quer).',
+    '«Für Trainer sichtbar»: Solange der Schalter aus ist, sehen Trainer nichts. Eingeschaltet stehen ihre Trainingszeiten im Winter mit Halle und Kontaktperson auf dem Start.',
+    '«⇩ PDF» macht den Aushang: Kunstrasen und Hallen mit Kontaktpersonen auf einer Seite (A4 quer). Die Hinweise unten auf dem Blatt änderst du beim Winter (✎).',
     'Bearbeiten können Admin und Sportchef. Die Telefonnummern sieht man nur mit Anmeldung, sie erscheinen nie auf dem Infoscreen.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
     'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
@@ -4942,6 +4987,7 @@ const HILFE_TR = [
     'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.',
     'Teamspesen: grosser Knopf «Spesen erfassen» pro Team.',
     'Meine Entschädigung: so viel bekommst du voraussichtlich im Halbjahr. «Beleg ansehen» zeigt den Beleg.',
+    'Winterplan: Im Winter siehst du hier, wann und wo dein Team trainiert, auf dem Kunstrasen oder in der Halle mit Kontaktperson.',
     'Gutscheine für Trainer-Kleider erscheinen hier auch.']],
   ['rueckmeldung', '💬', 'Fehler oder Idee melden', '', 'Direkt aus der App an den Admin', [
     'Am Handy: «Mehr», dann «💬 Rückmeldung». Am Computer: Knopf unten links im Menü.',
@@ -5365,6 +5411,26 @@ function heuteKarte(teamIds){
     <div class="hz"><span class="muted">Platz</span><b>${esc(pn(x.platz))}${x.teil && x.teil !== 'ganz' ? ', ' + esc(PP_TEILE[x.teil]?.[0] || x.teil) : ''}${pl[x.platz]?.belag ? ` <span class="muted">(${esc(pl[x.platz].belag)})</span>` : ''}</b><span class="muted">Garderobe</span><b>${esc(gn(x.garderoben))}</b></div>${karte(x.platz, x.teil)}</div>`); });
   return k.join('');
 }
+/* Hallenzeiten der eigenen Teams auf dem Start: aktueller oder nächster Winter, nur wenn «Für Trainer sichtbar» eingeschaltet ist */
+async function hpStartLaden(datum){
+  const h = ui.hpStart = {datum};
+  try { const [winter, hallen, slots] = await Promise.all([`hp_winter?select=*&freigegeben=is.true&bis=gte.${datum}&order=von.asc`, 'hp_hallen?select=*', 'hp_slots?select=*'].map(x => sb(x))); Object.assign(h, {winter, hallen, slots, ok: true}); }
+  catch(e){}   // Tabellen fehlen oder keine Verbindung: Start zeigt die Karte einfach nicht
+  if (ui.view === 'mein') render();
+}
+function hpStartKarte(teamIds){
+  if (src?.kind !== 'sb' || !teamIds.length) return '';
+  const datum = ppIso(new Date()), h = ui.hpStart;
+  if (!h || h.datum !== datum) { setTimeout(() => hpStartLaden(datum), 0); return ''; }
+  const w = h.ok && h.winter[0]; if (!w) return '';
+  const l = h.slots.filter(s => s.winterId === w.id && teamIds.includes(s.teamId)).sort((a, b) => a.wochentag - b.wochentag || a.von.localeCompare(b.von)); if (!l.length) return '';
+  const pause = (w.pausen || []).find(p => p.von <= datum && p.bis >= datum), laeuft = w.von <= datum && !pause, wt = ppWt(datum), mehrere = new Set(l.map(s => s.teamId)).size > 1;
+  const zeile = s => { const ha = h.hallen.find(x => x.id === s.halleId) || {}, heute = laeuft && s.wochentag === wt && (!s.ab || s.ab <= datum);
+    return `<div class="hpmein${heute ? ' heute' : ''}"><b>${PP_TAGE[s.wochentag]}</b><div><b>${esc(ha.name || '–')}${s.raum || hpFeld(ha) ? ', ' + esc(hpRaumTxt(s.raum, ha)) : ''}</b>${heute ? ' <span class="tag pau">Heute</span>' : ''}${s.provisorisch ? ' <span class="tag warn">provisorisch</span>' : ''}
+      <div>${hpZeit(s.von)} bis ${hpZeit(s.bis)}${mehrere ? ` · ${esc(tname(s.teamId))}` : ''}${s.ab && s.ab > datum ? ` · ab ${hpDat(s.ab)}` : ''}</div>
+      ${ha.kontakt || ha.telefon ? `<div class="hint">Kontakt: ${esc([ha.kontakt, ha.telefon].filter(Boolean).join(', '))}</div>` : ''}${ha.hinweis ? `<div class="hint">${esc(ha.hinweis)}</div>` : ''}${s.notiz ? `<div class="hint">${esc(s.notiz)}</div>` : ''}</div></div>`; };
+  return `<div class="card"><h2>Winterplan <small>${w.von > datum ? 'ab ' + hpDat(w.von) : 'bis ' + hpDat(w.bis)}</small></h2>${pause ? `<div class="notice" style="margin-bottom:8px">${esc(pause.grund || 'Pause')} bis und mit ${hpDat(pause.bis)}: kein Training.</div>` : ''}${l.map(zeile).join('')}</div>`;
+}
 V.mein = () => {
   const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1';
   const teams = spMeineTeams(s), fehlt = profilFehlt(p), a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0};
@@ -5379,7 +5445,7 @@ V.mein = () => {
     <div class="hint" style="margin-top:6px">Budget ${esc(s.name)}: CHF ${chf0(bud)}</div>
     <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="erfassung">Einsätze</button><button class="btn" data-act="nav" data-v="personenbudget">Budget</button><button class="btn" data-act="nav" data-v="auszahlung">Dokumente</button></div>`;
   const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
-  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${heuteKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
+  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
     <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('Meine Entschädigung', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
 };
 /* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */

@@ -8,11 +8,14 @@ create table if not exists hp_hallen (
   raeume text[] not null default '{}',            -- z. B. {unten,oben}; leer = ganze Halle
   kontakt text, telefon text, email text, adresse text, hinweis text,
   pos int, aktiv boolean not null default true);
+-- Kunstrasen im gleichen Plan (2026-12-22): art 'platz' = Teile kombinierbar, hp_slots.raum z. B. '1' oder '1+2'
+alter table hp_hallen add column if not exists art text not null default 'halle';
 create table if not exists hp_winter (
   id text primary key, name text not null, von date not null, bis date not null,
   pausen jsonb not null default '[]',             -- [{"von":"2026-12-14","bis":"2027-01-11","grund":"Winterpause"}]
   freigegeben boolean not null default false,
   check (bis >= von));
+alter table hp_winter add column if not exists hinweise text;   -- Fusszeilen auf dem Aushang
 create table if not exists hp_slots (
   id text primary key,
   "winterId" text not null references hp_winter(id) on delete cascade,
