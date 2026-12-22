@@ -3782,7 +3782,7 @@ function hpSlotDialog(s = {}){
   const orte = pp.hallen.filter(h => h.aktiv !== false || h.id === s.halleId).flatMap(h => { const r = h.raeume?.length ? [...h.raeume] : ['']; if (h.id === s.halleId && !r.includes(s.raum || '')) r.push(s.raum || ''); return r.map(x => [`${h.id}|${x}`, `${h.name}${x ? ' ' + x : ''}`]); });
   dialog(neu ? 'Neuer Slot' : 'Slot bearbeiten', `<div class="grid2">${fs('ort', 'Halle', s.halleId ? `${s.halleId}|${s.raum || ''}` : '', orte)}${fs('wochentag', 'Wochentag', s.wochentag || 1, [1, 2, 3, 4, 5, 6, 7].map(d => [d, HP_TAG[d]]))}
     ${ff('von', 'von', hpZeit(s.von) || '17:30', 'time')}${ff('bis', 'bis', hpZeit(s.bis) || '19:00', 'time')}
-    ${fs('teamId', 'Team', s.teamId || '', [['', '– frei oder nur Bezeichnung'], ...ppTeams().map(t => [t.id, t.name])])}${ff('bezeichnung', 'Bezeichnung im Plan, z. B. D7a', s.bezeichnung)}
+    ${fs('teamId', 'Team', s.teamId || '', [['', '– frei oder nur Bezeichnung'], ...ppTeams().map(t => [t.id, t.name])])}${ff('bezeichnung', 'Bezeichnung im Plan, z. B. D9c', s.bezeichnung)}
     ${ff('ab', 'gilt erst ab (freiwillig)', s.ab, 'date')}${ff('notiz', 'Notiz', s.notiz)}<label class="chk full"><input type="checkbox" name="provisorisch" ${s.provisorisch ? 'checked' : ''}> provisorisch</label></div>
     <p class="hint">Ohne Team und ohne Bezeichnung ist der Slot frei.</p>`, hpDelBtn(neu));
   hpDialogTun(async () => { const f = formData(); if (!f.von || !f.bis || f.bis <= f.von) { toast('Zeit von und bis angeben'); return false; }
@@ -4851,7 +4851,7 @@ const HILFE = [
   ['hallen', '🏟', 'Winterplan und Hallen', 'platzplan', 'Hallen-Slots im Winter und Kontaktpersonen', [
     'Unter Platzplanung gibt es zwei Reiter: «Winterplan» zeigt alle Hallen von Montag bis Freitag, «Hallen» die Kontaktperson mit Telefon.',
     'Hallen-Slots gelten jede Woche gleich, den ganzen Winter. Einen Tagesplan braucht es nicht. Zeitraum und Pausen stehen beim Winter (✎).',
-    'Slot erfassen: «+» im Feld oder «+ Slot». Klick auf einen Slot bearbeitet oder löscht ihn. Ohne Team und Bezeichnung ist er frei. Gibt es das Team in der App noch nicht, genügt die Bezeichnung, z. B. D7a.',
+    'Slot erfassen: «+» im Feld oder «+ Slot». Klick auf einen Slot bearbeitet oder löscht ihn. Ohne Team und Bezeichnung ist er frei. Gibt es das Team in der App noch nicht, genügt die Bezeichnung, z. B. D9c.',
     'Die App warnt, wenn ein Raum doppelt belegt ist oder ein Team gleichzeitig an zwei Orten steht. Im Kinderfussball gilt das nicht, dort trainieren mehrere Gruppen.',
     'Neuer Winter: «+ Winter» übernimmt auf Wunsch alle Slots vom letzten Winter, mit oder ohne Teams.',
     '«⇩ PDF» macht den Aushang mit Kontaktpersonen (A4 quer).',

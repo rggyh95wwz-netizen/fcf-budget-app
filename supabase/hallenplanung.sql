@@ -19,7 +19,7 @@ create table if not exists hp_slots (
   "halleId" text not null references hp_hallen(id) on delete restrict,
   raum text, wochentag int not null check (wochentag between 1 and 7), von time not null, bis time not null,
   "teamId" text references teams(id) on delete set null,
-  bezeichnung text,                               -- Kürzel im Plan, z. B. D7a; ohne Team und Bezeichnung = frei
+  bezeichnung text,                               -- Kürzel im Plan, z. B. D9c; ohne Team und Bezeichnung = frei
   provisorisch boolean not null default false,
   ab date, notiz text,
   check (bis > von));
