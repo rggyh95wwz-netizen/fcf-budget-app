@@ -645,7 +645,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 110';
+const APP_VERSION = 'PR 111';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5035,8 +5035,8 @@ const HILFE = [
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.',
     'Sponsoring: Firmen fragen über das Sponsoring-Formular auf der Vereinswebseite an (auch über «Patronat übernehmen» auf einer freien Spielerkarte). Die Anfrage erscheint hier mit Rolle «Sponsoring»: gewünschte Pakete mit Preis, Firma, Kontaktperson und Logo. Info-Mail an Admins, Geschäftsstelle und das Team «Sponsoring».',
     'Bei einem Spieler-Patronat überträgt «🤝 Als Patronat übernehmen» Logo, Name und Webseite auf die Spielerkarte; das ist sofort auf der Webseite sichtbar. Checkliste Sponsoring: Kontakt, Vereinbarung, Rechnung, bezahlt, Logo auf der Webseite, Dankesmail («✉ Danke»).']],
-  ['buchungen', '📅', 'Testspiele und Busse', 'buchungen', 'Kunstrasen am Wochenende und Vereinsbusse buchen', [
-    'Unter Buchungen gibt es zwei Reiter: «Testspiele» mit den fünf Slots pro Tag am Samstag und Sonntag auf dem Kunstrasen, «Vereinsbusse» mit Ford und VW pro Tag.',
+  ['buchungen', '📅', 'Reservation Kunstrasen und Busse', 'buchungen', 'Kunstrasen am Wochenende und Vereinsbusse buchen', [
+    'Unter Buchungen gibt es zwei Reiter: «Reservation Kunstrasen» mit den fünf Slots für Testspiele pro Tag am Samstag und Sonntag auf dem Kunstrasen, «Vereinsbusse» mit Ford und VW pro Tag.',
     'Trainerinnen und Trainer tippen einen freien Slot an und fragen für ihr Team an. Der Slot ist sofort reserviert. Pro Slot gibt es ein Spiel, die Anfrage muss 7 Tage vorher kommen.',
     'Testspiele bestätigt der Spiko, als Stellvertretung auch Sportchefs, Admin oder Geschäftsstelle. Wer in der App die Funktion SPIKO hat, sieht die Anfragen automatisch und bekommt eine Mail an spiko@fcf.ch.',
     'Beim Bestätigen wählt der Spiko: «Verbandsspiel» (im Club Corner eingetragen) oder «Nur intern» (nicht über den Verband). Danach geht eine Mail mit Kalendereintrag ans Team, und das Spiel steht in der Platzplanung unter Heimspiele. Die Garderobe trägt der Platzwart ein.',
@@ -5210,8 +5210,8 @@ const HILFE_TR = [
     '«📨 Meldung senden»: Die Mail mit Foto geht sofort an alle zuständigen Personen. Du bekommst eine Kopie. Antworten kommen direkt zu dir.',
     'Unten bei «Meine Meldungen» siehst du, was mit deinen Meldungen passiert: Offen, In Arbeit, Erledigt oder Verworfen. Ist ein Defekt erledigt, bekommst du oft auch eine Mail.',
     'Steht nach dem Senden «Meldung gespeichert, Mail nicht verschickt»: Die Meldung ist trotzdem angekommen und erscheint in der Liste des Materialchefs. Du musst nichts nochmals melden.']],
-  ['buchungen', '📅', 'Testspiel oder Bus buchen', 'buchungen', 'Kunstrasen am Wochenende und Vereinsbusse', [
-    'Menü «Buchungen» öffnen. Oben «Testspiele» oder «Vereinsbusse» wählen.',
+  ['buchungen', '📅', 'Kunstrasen oder Bus reservieren', 'buchungen', 'Kunstrasen am Wochenende und Vereinsbusse', [
+    'Menü «Buchungen» öffnen. Oben «Reservation Kunstrasen» (für Testspiele) oder «Vereinsbusse» wählen.',
     'Grün gestrichelt ist frei. Antippen, ausfüllen, «Anfrage senden». Der Termin ist sofort für dich reserviert.',
     'Testspiele bestätigt der Spiko, Busse die Geschäftsstelle. Du bekommst eine Mail. Auf «Start» siehst du den Stand.',
     'Testspiel: spätestens 7 Tage vorher anfragen.',
@@ -5630,7 +5630,7 @@ V.buchungen = () => {
   if (bu.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(bu.err)}</div>`;
   const bus = ui.buTab === 'bus', offen = bu.buchungen.filter(b => b.status === 'angefragt' && b.art !== 'sperre' && buDarf(b)), n = art => { const x = offen.filter(b => b.art === art).length; return x ? ` (${x})` : ''; };
   const sub = bus && ui.bl?.leitung ? ui.buSub || 'plan' : 'plan', pruef = (ui.bl?.ausweise || []).filter(a => a.status === 'offen').length;
-  return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg etabs">${[['test', 'Testspiele' + n('testspiel')], ['bus', 'Vereinsbusse' + n('bus')]].map(([k, l]) => `<button class="${(k === 'bus') === bus ? 'on' : ''}" data-act="buTab" data-id="${k}">${l}</button>`).join('')}</div><span class="sp"></span>
+  return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><div class="seg etabs">${[['test', 'Reservation Kunstrasen' + n('testspiel')], ['bus', 'Vereinsbusse' + n('bus')]].map(([k, l]) => `<button class="${(k === 'bus') === bus ? 'on' : ''}" data-act="buTab" data-id="${k}">${l}</button>`).join('')}</div><span class="sp"></span>
       ${(bus ? bu.darfBus : bu.darfTest) && !src.vorschau ? `<button class="btn" data-act="buSperre">+ Sperren</button>` : ''}${!bus && spLeitung() && bu.darfTest && !src.vorschau ? '<button class="btn" data-act="buZeitraum">Zeitraum</button>' : ''}${spLeitung() ? '<button class="btn" data-act="buWeb" title="Code für das Widget auf der Vereins-Webseite kopieren">Webseite</button>' : ''}<button class="btn" data-act="buNeuLaden">↻ Neu laden</button></div>
     ${bus && ui.bl?.leitung ? `<div class="seg etabs" style="margin-bottom:12px">${[['plan', 'Busplan'], ['log', 'Logbuch'], ['ausweis', 'Führerausweise' + (ui.bl.pruefen && pruef ? ` (${pruef})` : '')]].map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-act="buSub" data-id="${k}">${l}</button>`).join('')}</div>` : ''}
     ${sub === 'log' ? blLogHTML() : sub === 'ausweis' ? awListeHTML() : `${bus ? blKarten() : ''}${buOffenHTML(offen.filter(b => (b.art === 'bus') === bus))}${bus ? buBusHTML() : buTestHTML()}${buMeineHTML(b => (b.art === 'bus') === bus)}${bus ? awKarte() + pushKarte() : buKalHTML()}`}`;
@@ -5694,8 +5694,8 @@ function buStartKarte(teamIds, teamId){
   if (src?.kind !== 'sb' || !teamIds.length) return '';
   if (!ui.bu) { setTimeout(buLaden, 0); return ''; } if (!ui.bu.ok || ui.bu.err) return '';
   const offen = teamId ? [] : ui.bu.buchungen.filter(b => b.status === 'angefragt' && b.art !== 'sperre' && buDarf(b)), l = ui.bu.buchungen.filter(b => (teamId ? b.teamId === teamId : b.mein) && b.art !== 'sperre' && b.status !== 'abgesagt' && new Date(b.bis) > new Date());
-  return `<div class="card"><h2>Testspiele und Busse</h2>${offen.length ? `<div class="notice warn" style="margin-bottom:8px"><b>${offen.length} ${offen.length === 1 ? 'Anfrage wartet' : 'Anfragen warten'}</b> auf deinen Entscheid. <a data-act="nav" data-v="buchungen">Ansehen</a></div>` : ''}${l.map(buMeineZeile).join('') || '<p class="muted" style="margin-top:0">Keine Buchungen.</p>'}
-    <div class="toolbar" style="margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="buOeffnen" data-id="test">Testspiel buchen</button><button class="btn" data-act="buOeffnen" data-id="bus">Bus reservieren</button></div></div>`;
+  return `<div class="card"><h2>Kunstrasen und Busse</h2>${offen.length ? `<div class="notice warn" style="margin-bottom:8px"><b>${offen.length} ${offen.length === 1 ? 'Anfrage wartet' : 'Anfragen warten'}</b> auf deinen Entscheid. <a data-act="nav" data-v="buchungen">Ansehen</a></div>` : ''}${l.map(buMeineZeile).join('') || '<p class="muted" style="margin-top:0">Keine Buchungen.</p>'}
+    <div class="toolbar" style="margin-top:10px;flex-wrap:wrap"><button class="btn" data-act="buOeffnen" data-id="test">Kunstrasen reservieren</button><button class="btn" data-act="buOeffnen" data-id="bus">Bus reservieren</button></div></div>`;
 }
 const buKalLink = tid => `${sbCfg()?.url || ''}/functions/v1/kalender?team=${encodeURIComponent(tid)}`;
 function buKalHTML(){
@@ -5776,7 +5776,7 @@ const AW_STATUS = {fehlt: ['fehlt', 'red'], offen: ['wird geprüft', 'eins'], ge
 const blKm = n => (+n).toLocaleString('de-CH');
 const blVon = (bid, art) => ui.bl?.logbuch.find(l => l.bid === bid && l.art === art);
 const blTag = d => new Date(d).toLocaleDateString('de-CH', {day: 'numeric', month: 'numeric', year: 'numeric'});
-const blMeine = () => !ui.bl || src.vorschau ? [] : ui.bu.buchungen.filter(b => b.art === 'bus' && b.status === 'bestaetigt' && (b.mein || ui.bl.fahrer.includes(b.id)));
+const blMeine = () => !ui.bl || !ui.bu?.buchungen || src.vorschau ? [] : ui.bu.buchungen.filter(b => b.art === 'bus' && b.status === 'bestaetigt' && (b.mein || ui.bl.fahrer.includes(b.id)));
 async function busFn(aktion, d = {}){
   const c = sbCfg(), t = await sbToken(), r = await fetch(`${c.url}/functions/v1/bus`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json'}, body: JSON.stringify({aktion, ...d})}), j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || 'Nachricht nicht verschickt'); return j;
