@@ -635,7 +635,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 104';
+const APP_VERSION = 'PR 105';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4912,7 +4912,7 @@ const HILFE = [
     'Löschen: Das Team löscht eigene Termine selber, Spiko (Testspiele) und Leitung alle. Der Grund ist Pflicht. Der Termin ist sofort wieder frei, und eine Mail mit dem Grund geht an das Team, die Fahrerin oder den Fahrer und an Spiko oder Busverwaltung. Den Gegner informiert das Team selber.',
     '«+ Sperren» hält Platz oder Bus frei, zum Beispiel für Kurse oder einen Service. Der Text steht auf der Webseite, darum keine Personennamen.',
     'Sportmember: «Kalender-Link» kopieren und beim Team als WebCal importieren (am Computer). Die Einträge heissen «Platzreservation Kunstrasen». Verbandsspiele stehen zusätzlich im Kalender des Verbands.',
-    'Webseite: Das Belegungs-Widget zeigt Kunstrasen und Busse öffentlich, ohne Personen. Den Code zum Einbauen kopierst du mit «Webseite».']],
+    'Webseite: Das Belegungs-Widget zeigt Kunstrasen oder Busse öffentlich, ohne Personen. Bei den Bussen steht nur frei, teilweise belegt oder belegt. Den Code zum Einbauen kopierst du im jeweiligen Reiter mit «Webseite».']],
   ['hallen', '🏟', 'Winterplan und Hallen', 'platzplan', 'Hallen-Slots im Winter und Kontaktpersonen', [
     'Unter Platzplanung gibt es zwei Reiter: «Winterplan» zeigt Kunstrasen und Hallen von Montag bis Freitag, «Hallen» die Kontaktperson mit Telefon.',
     'Kunstrasen: Die vier Spalten pro Tag sind die Viertel. Ein Team belegt ein Viertel, eine Hälfte oder den ganzen Platz.',
@@ -5616,7 +5616,7 @@ function buZeitraumDialog(){
 const BU_ACTS = {
   buTab: id => { ui.buTab = id; render(); }, buOeffnen: id => { ui.buTab = id; ui.view = 'buchungen'; render(); window.scrollTo(0, 0); }, buNeuLaden: () => buLaden(),
   buGeh: id => { ui[ui.buTab === 'bus' ? 'buBus' : 'buTest'] = id; render(); }, buTestNeu: buTestDialog, buBusNeu: id => buBusDialog(id), buAendern: id => buBusDialog('', id), buDetail, buJa: buJaDialog, buNein: id => buGrundDialog(id, false), buAbsage: id => buGrundDialog(id, true),
-  buWeb: () => buCopy('<div class="fcf-belegung"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/belegung-widget.js"><\/script>', 'Code kopiert'),
+  buWeb: () => buCopy('<div class="fcf-belegung" data-ansicht="' + (ui.buTab === 'bus' ? 'busse' : 'kunstrasen') + '"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/belegung-widget.js"><\/script>', 'Code kopiert'),
   buSperre: buSperreDialog, buZeitraum: buZeitraumDialog, buKalKopie: id => buCopy(buKalLink(id || $('#buKalTeam').value), 'Link kopiert'),
   buKopie: id => { const b = buFind(id); buCopy(`Heimteam: FC Frauenfeld, ${buName(b)}\nGastteam: ${b.gegner}\nDatum, Zeit: ${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)}\nPlatz: Kleine Allmend, Kunstrasen${b.bemerkung ? '\nBemerkung: ' + b.bemerkung : ''}`, 'Angaben kopiert'); },
 };
