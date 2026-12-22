@@ -2,7 +2,7 @@
    Einbinden:
    <div class="fcf-start"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/startseite-widget.js"></script>
-   Ersetzt auf der Startseite das Heimspiele-Widget: das Bild mit den Heimspielen für den WhatsApp-Status kommt aus heimspiele-widget.js (wird selber geladen).
+   Für das Bild im WhatsApp-Status steht darunter weiterhin das Heimspiele-Widget (class="fcf-heimspiele"). Fehlt es auf der Seite, zeigt dieses Widget selber einen Knopf dafür.
    Spiele: Edge Function heimspiele, Felder naechste (erste Mannschaften) und alle (Wochenende, Freitag bis Sonntag). */
 (function () {
   if (window.fcfStartWidget) return window.fcfStartWidget();
@@ -59,7 +59,7 @@
     malen();
     /* Bild nur mit den Heimspielen auf der Kleinen Allmend. Es muss vor dem Antippen fertig sein, sonst öffnet das iPhone das Teilen-Menü nicht. */
     var heim = l.filter(function (s) { return s.heim && s.ort.indexOf('Kleine Allmend') >= 0; });
-    if (heim.length) H.bilder(heim).then(function (b) {
+    if (heim.length && !document.querySelector('.fcf-heimspiele')) H.bilder(heim).then(function (b) {
       var teilen = H.kannTeilen(b); wa.textContent = teilen ? 'Heimspiele im WhatsApp-Status teilen' : 'Heimspiele als Bild speichern'; wa.hidden = false;
       wa.onclick = function () { if (teilen) H.teile(b); else H.laden(b); };
     }).catch(function () {});
