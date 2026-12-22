@@ -552,6 +552,8 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .buz{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:7px 10px;border-radius:9px;border:1.5px solid transparent;text-align:left;font:inherit;font-size:14px;color:#fff;overflow:hidden}button.buz{cursor:pointer}.buz b,.buz small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.buz small{font-size:12.5px}
 .buz.fix{background:#1f4e8c}.buz.anfr{background:var(--warnSoft);border-color:var(--warn);color:var(--warn)}.buz.sperr{background:#59636e}.buz.frei{background:transparent;border:1.5px dashed var(--ok);color:var(--ok)}button.buz.frei:hover{background:var(--okSoft)}.buz.aus{background:var(--panel2);color:var(--muted);font-size:13px}.buz.mein{box-shadow:inset 4px 0 0 var(--accent)}span.buz{display:flex;align-items:center}
 .bunav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;max-width:760px}.bunav b{font-size:17px;text-align:center}.buleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0;font-size:13px;color:var(--muted)}.buleg span{display:flex;align-items:center;gap:5px}.buleg i.buz{width:15px;height:15px;min-height:0;padding:0;border-radius:4px}
+.buz.buplus{min-height:34px;padding:4px 10px;font-size:13px}
+.buz.zeit b{white-space:normal}
 .buanf{padding:12px 0;border-top:1px solid var(--line)}.card h2+.buanf{border-top:0;padding-top:0}.buanf h3{margin:0 0 6px}.budat{display:grid;grid-template-columns:120px minmax(0,1fr);gap:5px 12px}.budat b{overflow-wrap:anywhere}
 .buwahl{display:grid;gap:10px}.buwahl label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}.buwahl label:has(input:checked){border-color:var(--accent);background:var(--accentSoft)}.buwahl input{width:20px;height:20px;flex:none}.buwahl small{display:block;color:var(--muted)}
 /* Platzplanung */
@@ -633,7 +635,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 102';
+const APP_VERSION = 'PR 103';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4905,8 +4907,9 @@ const HILFE = [
     'Testspiele bestätigt der Spiko, als Stellvertretung auch Sportchefs, Admin oder Geschäftsstelle. Wer in der App die Funktion SPIKO hat, sieht die Anfragen automatisch und bekommt eine Mail an spiko@fcf.ch.',
     'Beim Bestätigen wählt der Spiko: «Verbandsspiel» (im Club Corner eingetragen) oder «Nur intern» (nicht über den Verband). Danach geht eine Mail mit Kalendereintrag ans Team, und das Spiel steht in der Platzplanung unter Heimspiele. Die Garderobe trägt der Platzwart ein.',
     'Busse: Anfragen gehen an bus@fcf.ch und werden von Geschäftsstelle, Admin oder Sportchef bestätigt. 1 bis 2 Tage sind gratis, 3 bis 8 Tage kosten CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.',
+    'Jede Fahrt hat Abfahrt, Rückgabe, Gegner oder Zweck, Ort und Spielzeit. Pro Tag sind mehrere Fahrten mit demselben Bus möglich. Mit «Ändern» passt das Team die Zeiten selber an. Bei Fahrten aus dem alten Busplan steht «Zeit offen»: Sie halten den Bus von 8 bis 20 Uhr frei, bis jemand die Zeit einträgt.',
     'Bei einer eigenen Fahrt siehst du, wer den Bus vorher hatte und wer ihn danach hat, mit Telefon.',
-    'Absagen: Trainer sagen eigene Buchungen in der App ab. Der Termin ist sofort wieder frei und Spiko oder Busverwaltung bekommen eine Mail.',
+    'Löschen: Das Team löscht eigene Termine selber, Spiko (Testspiele) und Leitung alle. Der Grund ist Pflicht. Der Termin ist sofort wieder frei, und eine Mail mit dem Grund geht an das Team, die Fahrerin oder den Fahrer und an Spiko oder Busverwaltung. Den Gegner informiert das Team selber.',
     '«+ Sperren» hält Platz oder Bus frei, zum Beispiel für Kurse oder einen Service. Der Text steht auf der Webseite, darum keine Personennamen.',
     'Sportmember: «Kalender-Link» kopieren und beim Team als WebCal importieren (am Computer). Die Einträge heissen «Platzreservation Kunstrasen». Verbandsspiele stehen zusätzlich im Kalender des Verbands.',
     'Webseite: Das Belegungs-Widget zeigt Kunstrasen und Busse öffentlich, ohne Personen. Den Code zum Einbauen kopierst du mit «Webseite».']],
@@ -5063,7 +5066,8 @@ const HILFE_TR = [
     'Grün gestrichelt ist frei. Antippen, ausfüllen, «Anfrage senden». Der Termin ist sofort für dich reserviert.',
     'Testspiele bestätigt der Spiko, Busse die Geschäftsstelle. Du bekommst eine Mail. Auf «Start» siehst du den Stand.',
     'Testspiel: spätestens 7 Tage vorher anfragen.',
-    'Fällt es aus? «Absagen» antippen. Dann ist der Termin für andere frei.',
+    'Fällt es aus? «Löschen» antippen und den Grund angeben. Der Termin ist dann für andere frei, alle Betroffenen bekommen eine Mail. Den Gegner informierst du selber.',
+    'Bus: Abfahrt, Rückgabe, Ort und Spielzeit eintragen. So kann am gleichen Tag noch ein anderes Team fahren. Steht «Zeit eintragen», fehlt die Zeit noch.',
     'Beim Bus siehst du, wer ihn vor dir hatte und wer ihn nach dir hat, mit Telefon.',
     'Kalender-Link für Sportmember: kopieren und am Computer beim Team als WebCal importieren.']],
   ['abmelden', '🚫', 'Training abmelden', 'abmelden', 'Ausfallendes Training der Anlage melden', [
@@ -5147,7 +5151,7 @@ const HILFE_TR = [
 ];
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
 const HILFE_ZWECK = {
-"buchungen": "Alle sehen, wann der Kunstrasen und die Busse frei sind. Anfragen, bestätigen und absagen läuft an einem Ort statt über Mails und Listen.",
+"buchungen": "Alle sehen, wann der Kunstrasen und die Busse frei sind. Anfragen, bestätigen und löschen läuft an einem Ort statt über Mails und Listen.",
 "hallen": "Im Winter weichen viele Teams in Hallen aus. Hier steht an einem Ort, welches Team wann in welcher Halle ist und wen man vor Ort anruft.",
 "sponsorenstart": "Du bestimmst, welche Sponsoren oben auf der Startseite der Webseite stehen und wie gross. Was du änderst, ist sofort live.",
 "start": "FCF Staff ist die gemeinsame App des Vereins für Budget, Spesen und Auszahlungen der Trainer und Funktionäre sowie für neue Mitglieder. Sie ersetzt die Excel-Listen: Alle arbeiten auf demselben Stand, und jede Person sieht nur, was sie für ihre Rolle braucht.",
@@ -5451,8 +5455,9 @@ const buKurz = iso => `${PP_TAGE[ppWt(iso)]} ${ppDat(iso).getDate()}.${ppDat(iso
 const buBus = o => BU_BUSSE.find(b => b[0] === o)?.[1] || 'Kunstrasen';
 const buAktiv = b => b.status === 'angefragt' || b.status === 'bestaetigt';
 const buDarf = b => b.objekt === 'kunstrasen' ? ui.bu.darfTest : ui.bu.darfBus;
+const buZiel = b => b.art === 'bus' ? [b.gegner, b.ort].filter(Boolean).join(', ') : b.gegner;   // Bus: Gegner oder Zweck und Ort
 const buName = b => b.teamId ? tname(b.teamId) : b.titel || 'belegt';
-const buWann = b => b.art === 'testspiel' || buTag(b.von) === buTag(b.bis) ? `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)}${b.art === 'testspiel' ? '' : ' bis ' + buZeit(b.bis)}` : `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)} bis ${ppDatTxt(buTag(b.bis))}, ${buZeit(b.bis)}`;
+const buWann = b => b.zeitOffen ? `${ppDatTxt(buTag(b.von))}${buTag(b.von) === buTag(b.bis) ? '' : ' bis ' + ppDatTxt(buTag(b.bis))}, Zeit noch offen` : b.art === 'testspiel' || buTag(b.von) === buTag(b.bis) ? `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)}${b.art === 'testspiel' ? '' : ' bis ' + buZeit(b.bis)}` : `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)} bis ${ppDatTxt(buTag(b.bis))}, ${buZeit(b.bis)}`;
 const buKosten = b => b.kosten == null ? 'auf Anfrage' : +b.kosten ? 'CHF ' + chf0(b.kosten) : 'gratis';
 /* Gleiche Regel wie bu_tarif() in der Datenbank, hier nur für die Vorschau im Formular */
 function buTarif(tage, tid){ const t = idx.t[tid] || {}, jung = ['Kinderfussball', 'Junioren'].includes(t.kategorie) || /^Juniorinnen/i.test(t.name || ''); return tage > 8 ? null : tage <= 2 || jung ? 0 : tage * 75; }
@@ -5479,6 +5484,9 @@ V.buchungen = () => {
 const buZelle = b => `<button class="buz ${b.status === 'angefragt' ? 'anfr' : b.art === 'sperre' ? 'sperr' : 'fix'}${b.mein ? ' mein' : ''}" data-act="buDetail" data-id="${esc(b.id)}"><b>${esc(buName(b))}</b><small>${esc(b.art === 'sperre' ? `${buZeit(b.von)} bis ${buZeit(b.bis)}` : (b.teamId ? b.gegner : '') || BU_STATUS[b.status][0])}</small></button>`;
 const buLegende = `<div class="buleg"><span><i class="buz frei"></i>frei</span><span><i class="buz anfr"></i>angefragt</span><span><i class="buz fix"></i>bestätigt</span><span><i class="buz sperr"></i>gesperrt</span></div>`;
 const buNav = (titel, von, min, max, schritt) => `<div class="bunav"><button class="btn" data-act="buGeh" data-id="${buPlus(von, -schritt)}" ${min && buPlus(von, -1) < min ? 'disabled' : ''} aria-label="Zurück">‹</button><b>${titel}</b><button class="btn" data-act="buGeh" data-id="${buPlus(von, schritt)}" ${max && buPlus(von, schritt) > max ? 'disabled' : ''} aria-label="Weiter">›</button></div>`;
+/* Busfahrt an einem Tag: Zeiten nur dieses Tages, bei mehreren Tagen «ab», «ganzer Tag», «bis» */
+function buBusZeit(b, tag){ if (b.zeitOffen) return 'Zeit offen'; const v = buTag(b.von) < tag, n = buTag(b.bis) > tag; return v && n ? 'ganzer Tag' : v ? 'bis ' + buZeit(b.bis) : n ? 'ab ' + buZeit(b.von) : `${buZeit(b.von)} bis ${buZeit(b.bis)}`; }
+const buBusZelle = (b, tag) => `<button class="buz zeit ${b.status === 'angefragt' ? 'anfr' : b.art === 'sperre' ? 'sperr' : 'fix'}${b.mein ? ' mein' : ''}" data-act="buDetail" data-id="${esc(b.id)}"><b>${buBusZeit(b, tag)}</b><small>${esc([buName(b), b.ort].filter(Boolean).join(', '))}</small></button>`;
 function buTestHTML(){
   const {einstellungen: e, buchungen} = ui.bu, heute = ppIso(new Date()), start = ui.buTest || (heute > e.testVon ? heute : e.testVon);
   const mo = buPlus(start, 1 - ppWt(start)), sa = buPlus(mo, 5), so = buPlus(mo, 6), l = buchungen.filter(b => b.objekt === 'kunstrasen' && buAktiv(b)), kann = buKann('testspiel'), ab = buPlus(heute, ui.bu.darfTest ? 0 : e.vorlauf);
@@ -5495,26 +5503,27 @@ function buTestHTML(){
 }
 function buBusHTML(){
   const heute = ppIso(new Date()), start = ui.buBus || heute, mo = buPlus(start, 1 - ppWt(start)), so = buPlus(mo, 6), l = ui.bu.buchungen.filter(b => b.objekt !== 'kunstrasen' && buAktiv(b)), kann = buKann('bus');
-  const zelle = (tag, o) => { const x = l.filter(b => b.objekt === o && buTag(b.von) <= tag && buTag(b.bis) >= tag); if (x.length) return x.map(buZelle).join('');
+  const zelle = (tag, o) => { const x = l.filter(b => b.objekt === o && buTag(b.von) <= tag && buTag(b.bis) >= tag); const ganz = x.some(b => b.zeitOffen || buTag(b.von) < tag && buTag(b.bis) > tag), plus = kann && x.length && !ganz && tag >= heute ? `<button class="buz frei buplus" data-act="buBusNeu" data-id="${tag}|${o}">+ weitere Fahrt</button>` : '';
+    if (x.length) return x.map(b => buBusZelle(b, tag)).join('') + plus;
     return tag < heute ? '<span class="buz aus">vorbei</span>' : kann ? `<button class="buz frei" data-act="buBusNeu" data-id="${tag}|${o}"><b>frei</b></button>` : '<span class="buz frei"><b>frei</b></span>'; };
   const naechste = l.filter(b => buTag(b.bis) >= heute).slice(0, 40);
   return `<div class="card">${buNav(`${ppDat(mo).getDate()}.${ppDat(mo).getMonth() + 1}. bis ${ppDat(so).toLocaleDateString('de-CH', {day: 'numeric', month: 'long', year: 'numeric'})}`, mo, heute, '', 7)}
     <div class="bugrid"><span></span>${BU_BUSSE.map(([, n, p]) => `<b class="buk">${n}<small>${p}</small></b>`).join('')}${[0, 1, 2, 3, 4, 5, 6].map(i => { const t = buPlus(mo, i); return `<b class="buz0">${buKurz(t)}</b>${BU_BUSSE.map(([o]) => `<div>${zelle(t, o)}</div>`).join('')}`; }).join('')}</div>${buLegende}
-    <p class="hint" style="margin-bottom:0">${kann ? 'Freien Tag antippen und anfragen. ' : ''}Für Teams: 1 bis 2 Tage gratis, 3 bis 8 Tage CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.</p></div>
-    <div class="card"><h2>Nächste Fahrten</h2>${naechste.length ? naechste.map(b => `<div class="mein-zeile"><div><b>${esc(buWann(b))}</b><div>${esc(buBus(b.objekt))}: ${esc(buName(b))}${b.gegner ? ', ' + esc(b.gegner) : ''}</div>${b.fahrer ? `<div class="hint">Fahrer/in: ${esc(b.fahrer)}${b.fahrerTel ? ', ' + esc(b.fahrerTel) : ''}</div>` : ''}</div><span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span></div>`).join('') : '<p class="muted">Keine Fahrten geplant.</p>'}</div>`;
+    <p class="hint" style="margin-bottom:0">${kann ? 'Freien Tag antippen und mit Abfahrt und Rückgabe anfragen. Pro Tag sind mehrere Fahrten möglich, solange sich die Zeiten nicht überschneiden. ' : ''}Für Teams: 1 bis 2 Tage gratis, 3 bis 8 Tage CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.</p></div>
+    <div class="card"><h2>Nächste Fahrten</h2>${naechste.length ? naechste.map(b => `<div class="mein-zeile"><div><b>${esc(buWann(b))}</b><div>${esc(buBus(b.objekt))}: ${esc(buName(b))}${buZiel(b) ? ', ' + esc(buZiel(b)) : ''}${b.spielzeit ? ', Spiel ' + b.spielzeit : ''}</div>${b.fahrer ? `<div class="hint">Fahrer/in: ${esc(b.fahrer)}${b.fahrerTel ? ', ' + esc(b.fahrerTel) : ''}</div>` : ''}</div><span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span></div>`).join('') : '<p class="muted">Keine Fahrten geplant.</p>'}</div>`;
 }
 /* Offene Anfragen für Spiko und Leitung */
 function buOffenHTML(l){
   if (!l.length) return '';
   const z = (k, v) => v ? `<span class="muted">${k}</span><b>${esc(v)}</b>` : '';
   return `<div class="card"><h2>${l.length} ${l.length === 1 ? 'Anfrage' : 'Anfragen'} offen</h2>${l.map(b => `<div class="buanf"><h3>${esc(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) + ': ' : '')}${esc(buName(b))}${b.art === 'bus' ? '' : ' gegen ' + esc(b.gegner)}</h3>
-      <div class="budat">${z('Wann', buWann(b))}${b.art === 'bus' ? z('Ziel', b.gegner) + z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', ')) + z('Kosten', `${b.tage} ${b.tage === 1 ? 'Tag' : 'Tage'}, ${buKosten(b)}`) : z('Platz', 'Kleine Allmend, Kunstrasen') + z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}${z('Angefragt von', b.vonName)}</div>
+      <div class="budat">${z('Wann', buWann(b))}${b.art === 'bus' ? z('Gegner oder Zweck', b.gegner) + z('Ort', b.ort) + z('Spielzeit', b.spielzeit) + z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', ')) + z('Kosten', `${b.tage} ${b.tage === 1 ? 'Tag' : 'Tage'}, ${buKosten(b)}`) : z('Platz', 'Kleine Allmend, Kunstrasen') + z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}${z('Angefragt von', b.vonName)}</div>
       ${src.vorschau ? '' : `<div class="toolbar" style="flex-wrap:wrap;margin-top:10px">${b.art === 'bus' ? '' : `<a class="btn" style="text-decoration:none;color:inherit" href="https://www.clubcorner.ch" target="_blank" rel="noopener">Club Corner öffnen</a><button class="btn" data-act="buKopie" data-id="${esc(b.id)}">Angaben kopieren</button>`}<button class="btn pri" data-act="buJa" data-id="${esc(b.id)}">Bestätigen${b.art === 'bus' ? '' : ' …'}</button><button class="btn" data-act="buNein" data-id="${esc(b.id)}">Ablehnen …</button></div>`}</div>`).join('')}</div>`;
 }
 const buVerband = b => b.art !== 'testspiel' || b.status !== 'bestaetigt' || b.verband == null ? '' : b.verband ? 'Verbandsspiel, im Club Corner eingetragen' : 'Nur intern, nicht über den Verband';
-const buMeineZeile = b => `<div class="mein-zeile"><div><b>${esc(buWann(b))}</b> <span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span><div>${b.art === 'bus' ? `Bus ${esc(buBus(b.objekt))}: ${esc(buName(b))}, ${esc(b.gegner || '')}` : `Testspiel ${esc(buName(b))}${b.teamId ? ' gegen ' + esc(b.gegner || '') : ''}`}</div>
+const buMeineZeile = b => `<div class="mein-zeile"><div><b>${esc(buWann(b))}</b> <span class="tag ${BU_STATUS[b.status][1]}">${BU_STATUS[b.status][0]}</span><div>${b.art === 'bus' ? `Bus ${esc(buBus(b.objekt))}: ${esc([buName(b), buZiel(b), b.spielzeit ? 'Spiel ' + b.spielzeit : ''].filter(Boolean).join(', '))}` : `Testspiel ${esc(buName(b))}${b.teamId ? ' gegen ' + esc(b.gegner || '') : ''}`}</div>
     <div class="hint">${esc([buVerband(b), b.status === 'angefragt' ? (b.art === 'bus' ? 'Wartet auf die Geschäftsstelle. Der Bus ist für dich reserviert.' : 'Wartet auf den Spiko. Der Slot ist für dich reserviert.') : '', b.grund ? 'Grund: ' + b.grund : '', b.art === 'bus' ? 'Kosten: ' + buKosten(b) : ''].filter(Boolean).join(' · '))}</div>${b.art === 'bus' && b.status === 'bestaetigt' ? buNachbarn(b) : ''}</div>
-    ${buAktiv(b) && !src.vorschau && (b.mein || buDarf(b)) ? `<button class="btn" data-act="buAbsage" data-id="${esc(b.id)}">Absagen</button>` : ''}</div>`;
+    ${buAktiv(b) && !src.vorschau && (b.mein || buDarf(b)) ? `${b.art === 'bus' ? `<button class="btn${b.zeitOffen ? ' pri' : ''}" data-act="buAendern" data-id="${esc(b.id)}">${b.zeitOffen ? 'Zeit eintragen' : 'Ändern'}</button>` : ''}<button class="btn" data-act="buAbsage" data-id="${esc(b.id)}">Löschen</button>` : ''}</div>`;
 /* Wer hatte den Bus vorher, wer hat ihn danach (Name und Telefon) */
 function buNachbarn(b){
   const l = ui.bu.buchungen.filter(x => x.art === 'bus' && x.objekt === b.objekt && x.status === 'bestaetigt'), i = l.findIndex(x => x.id === b.id), t = (w, x) => x ? `<div class="hint">${w}: ${esc([x.fahrer || buName(x), x.fahrerTel].filter(Boolean).join(', '))} (${buKurz(buTag(x.von))})</div>` : '';
@@ -5555,19 +5564,29 @@ function buTestDialog(id){
     <p class="hint">Der Spiko bekommt eine Mail und prüft das Spiel. Du bekommst danach Bescheid.</p>`, buKnoepfe('Anfrage senden'));
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.gegner.trim()) { toast('Gegner angeben'); return; } buTun('bu_anfragen', {d: {art: 'testspiel', von: id, ...f}}, 'Anfrage gesendet'); };
 }
-function buBusDialog(id){
-  const [tag, o] = id.split('|'), t = buTeams('bus');
-  dialog('Bus anfragen', `<div class="form">${fs('objekt', 'Bus', o, BU_BUSSE.map(([k, n, p]) => [k, `${n}, ${p}`]), 'w2')}${fs('teamId', 'Team', t[0]?.id, t.map(x => [x.id, x.name]), 'w2')}
-      ${ff('vonTag', 'Abfahrt', tag, 'date')}${ff('vonZeit', 'Zeit', '08:00', 'time')}${ff('bisTag', 'Rückgabe', tag, 'date')}${ff('bisZeit', 'Zeit', '18:00', 'time')}
-      ${ff('gegner', 'Ziel und Zweck', '', 'text', 'w2')}${fs('fahrerId', 'Fahrer/in', src.personId || '', [['', 'andere Person']], 'w2')}${ff('fahrerText', 'Name der anderen Person', '', 'text', 'w2')}${ff('bemerkung', 'Bemerkung (freiwillig)', '', 'text', 'w2')}</div>
-    <div class="notice" id="buPreis" style="margin-top:10px"></div><p class="hint">Fahren darf nur, wer den passenden Führerausweis hat.</p>`, buKnoepfe('Anfrage senden'));
-  const el = n => $(`#dlgBody [name=${n}]`), preis = () => { const f = formData(), n = f.vonTag && f.bisTag >= f.vonTag ? Math.round((ppDat(f.bisTag) - ppDat(f.vonTag)) / 864e5) + 1 : 0, k = buTarif(n, f.teamId); $('#buPreis').innerHTML = n ? `${n} ${n === 1 ? 'Tag' : 'Tage'}: <b>${buKosten({kosten: k})}</b>` : 'Die Rückgabe muss nach der Abfahrt sein.'; el('fahrerText').closest('label').style.display = f.fahrerId ? 'none' : ''; };
+function buBusDialog(id, bid){
+  const b = bid && buFind(bid), t = b ? [idx.t[b.teamId]].filter(Boolean) : buTeams('bus'), lokal = d => { const x = new Date(d); return [ppIso(x), buZeit(x)]; };
+  let [tag, o] = b ? [lokal(b.von)[0], b.objekt] : id.split('|'), [von, bis, bisTag] = b && !b.zeitOffen ? [lokal(b.von)[1], lokal(b.bis)[1], lokal(b.bis)[0]] : ['08:00', '18:00', b ? lokal(b.bis)[0] : tag];
+  const amTag = (obj, d) => ui.bu.buchungen.filter(x => x.objekt === obj && buAktiv(x) && x.id !== bid && buTag(x.von) <= d && buTag(x.bis) >= d);
+  const letzte = b ? null : amTag(o, tag).map(x => buTag(x.bis) === tag ? buZeit(x.bis) : '23:59').sort().pop(); if (letzte && letzte < '21:00') { von = letzte; bis = '22:00'; }
+  dialog(b ? 'Busfahrt ändern' : 'Bus anfragen', `<div class="form">${b ? `<p class="w2" style="margin:0"><b>${esc(buBus(o))}, ${esc(buName(b))}</b></p>` : fs('objekt', 'Bus', o, BU_BUSSE.map(([k, n, p]) => [k, `${n}, ${p}`]), 'w2') + fs('teamId', 'Team', t[0]?.id, t.map(x => [x.id, x.name]), 'w2')}
+      ${ff('vonTag', 'Abfahrt', tag, 'date')}${ff('vonZeit', 'Zeit', von, 'time')}${ff('bisTag', 'Rückgabe', bisTag, 'date')}${ff('bisZeit', 'Zeit', bis, 'time')}</div><div id="buBelegt"></div><div class="form" style="margin-top:10px">
+      ${ff('gegner', 'Gegner oder Zweck', b?.gegner, 'text', 'w2')}${ff('ort', 'Ort', b?.ort)}${ff('spielzeit', 'Spielzeit (falls Spiel)', b?.spielzeit, 'time')}
+      ${b ? '' : fs('fahrerId', 'Fahrer/in', src.personId || '', [['', 'andere Person']], 'w2') + ff('fahrerText', 'Name der anderen Person', '', 'text', 'w2') + ff('bemerkung', 'Bemerkung (freiwillig)', '', 'text', 'w2')}</div>
+    <div class="notice" id="buPreis" style="margin-top:10px"></div><p class="hint">${b ? '' : 'Fahren darf nur, wer den passenden Führerausweis hat. '}Zeit für Hinweg, Rückweg und Tanken einrechnen.</p>`, buKnoepfe(b ? 'Speichern' : 'Anfrage senden'));
+  const el = n => $(`#dlgBody [name=${n}]`);
+  const pruefen = () => { const f = formData(), n = f.vonTag && f.bisTag >= f.vonTag ? Math.round((ppDat(f.bisTag) - ppDat(f.vonTag)) / 864e5) + 1 : 0, v = new Date(`${f.vonTag}T${f.vonZeit}`), e = new Date(`${f.bisTag}T${f.bisZeit}`), ok = n && e > v;
+    $('#buPreis').innerHTML = ok ? `${n} ${n === 1 ? 'Tag' : 'Tage'}: <b>${buKosten({kosten: buTarif(n, b ? b.teamId : f.teamId)})}</b>` : 'Die Rückgabe muss nach der Abfahrt sein.';
+    const obj = f.objekt || o, l = ok ? ui.bu.buchungen.filter(x => x.objekt === obj && buAktiv(x) && x.id !== bid && buTag(x.von) <= f.bisTag && buTag(x.bis) >= f.vonTag) : [], krach = l.some(x => new Date(x.von) < e && new Date(x.bis) > v);
+    $('#buBelegt').innerHTML = l.length ? `<div class="notice${krach ? ' warn' : ''}" style="margin-top:10px">${krach ? '<b>Zeiten überschneiden sich.</b> ' : ''}Schon belegt: ${l.map(x => esc(`${buKurz(buTag(x.von))} ${x.zeitOffen ? 'Zeit noch offen (08:00 bis 20:00)' : buBusZeit(x, buTag(x.von))} ${buName(x)}`)).join(' · ')}</div>` : '';
+    if (!b) el('fahrerText').closest('label').style.display = f.fahrerId ? 'none' : ''; };
   const fahrer = async () => { const tid = el('teamId').value, l = await sbRpc('bu_fahrer', {tid}).catch(() => []); if (!el('teamId') || el('teamId').value !== tid) return; const w = l.some(x => x.id === src.personId) ? src.personId : l[0]?.id || '';
-    el('fahrerId').innerHTML = l.map(x => `<option value="${esc(x.id)}" ${x.id === w ? 'selected' : ''}>${esc(x.name)}</option>`).join('') + '<option value="">andere Person</option>'; preis(); };
-  $('#dlgBody .form').onchange = e => { if (e.target.name === 'teamId') fahrer(); if (e.target.name === 'vonTag' && el('bisTag').value < e.target.value) el('bisTag').value = e.target.value; preis(); };
-  preis(); fahrer();
-  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.vonTag || !f.bisTag || !f.vonZeit || !f.bisZeit) { toast('Abfahrt und Rückgabe angeben'); return; } if (!f.gegner.trim()) { toast('Ziel und Zweck angeben'); return; }
-    buTun('bu_anfragen', {d: {art: 'bus', objekt: f.objekt, teamId: f.teamId, gegner: f.gegner, von: `${f.vonTag}T${f.vonZeit}`, bis: `${f.bisTag}T${f.bisZeit}`, fahrerId: f.fahrerId, fahrerText: f.fahrerId ? '' : f.fahrerText, bemerkung: f.bemerkung}}, 'Anfrage gesendet'); };
+    el('fahrerId').innerHTML = l.map(x => `<option value="${esc(x.id)}" ${x.id === w ? 'selected' : ''}>${esc(x.name)}</option>`).join('') + '<option value="">andere Person</option>'; pruefen(); };
+  $('#dlgBody').querySelectorAll('.form').forEach(x => { x.onchange = e => { if (e.target.name === 'teamId') fahrer(); if (e.target.name === 'vonTag' && el('bisTag').value < e.target.value) el('bisTag').value = e.target.value; pruefen(); }; });
+  pruefen(); if (!b) fahrer();
+  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.vonTag || !f.bisTag || !f.vonZeit || !f.bisZeit) { toast('Abfahrt und Rückgabe mit Zeit angeben'); return; } if (!f.gegner.trim()) { toast('Gegner oder Zweck angeben'); return; } if (!f.ort.trim()) { toast('Ort angeben'); return; }
+    const d = {gegner: f.gegner, ort: f.ort, spielzeit: f.spielzeit, von: `${f.vonTag}T${f.vonZeit}`, bis: `${f.bisTag}T${f.bisZeit}`};
+    if (b) buTun('bu_aendern', {bid, d}, 'Gespeichert', false); else buTun('bu_anfragen', {d: {...d, art: 'bus', objekt: f.objekt, teamId: f.teamId, fahrerId: f.fahrerId, fahrerText: f.fahrerId ? '' : f.fahrerText, bemerkung: f.bemerkung}}, 'Anfrage gesendet'); };
 }
 /* Spiko wählt: Spiel über den Verband (Club Corner) oder nur intern */
 function buJaDialog(id){
@@ -5577,13 +5596,13 @@ function buJaDialog(id){
 }
 function buGrundDialog(id, ab){
   const b = buFind(id);
-  dialog(ab ? 'Buchung absagen' : 'Anfrage ablehnen', `<p style="margin-top:0"><b>${esc(buName(b))}</b><br>${esc(buWann(b))}</p><div class="form">${ff('grund', ab ? 'Grund (freiwillig)' : 'Grund, steht in der Mail', '', 'text', 'w2')}</div>${ab ? '<p class="hint">Der Termin wird sofort wieder frei.</p>' : ''}`, buKnoepfe(ab ? 'Absagen' : 'Ablehnen'));
-  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const g = formData().grund.trim(); if (!ab && !g) { toast('Bitte einen Grund angeben'); return; } ab ? buTun('bu_absagen', {bid: id, grund: g}, b.art === 'sperre' ? 'Sperre entfernt' : 'Abgesagt, Mail gesendet', b.art !== 'sperre') : buTun('bu_entscheiden', {bid: id, ja: false, grund: g}, 'Abgelehnt, Mail gesendet'); };
+  dialog(ab ? (b.art === 'sperre' ? 'Sperre entfernen' : 'Termin löschen') : 'Anfrage ablehnen', `<p style="margin-top:0"><b>${esc(buName(b))}</b><br>${esc(buWann(b))}</p><div class="form">${ff('grund', ab && b.art === 'sperre' ? 'Grund (freiwillig)' : 'Grund, steht in der Mail', '', 'text', 'w2')}</div>${ab ? `<p class="hint">Der Termin wird sofort wieder frei.${b.art === 'sperre' ? '' : ` Eine Mail mit dem Grund geht ans Team${b.art === 'bus' ? ', an die Fahrerin oder den Fahrer und an die Busverwaltung' : ' und an den Spiko. Den Gegner bitte selber informieren'}.`}</p>` : ''}`, buKnoepfe(ab ? (b.art === 'sperre' ? 'Entfernen' : 'Löschen') : 'Ablehnen'));
+  $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const g = formData().grund.trim(); if (!g && !(ab && b.art === 'sperre')) { toast('Bitte einen Grund angeben'); return; } ab ? buTun('bu_absagen', {bid: id, grund: g}, b.art === 'sperre' ? 'Sperre entfernt' : 'Gelöscht, Mail gesendet', b.art !== 'sperre') : buTun('bu_entscheiden', {bid: id, ja: false, grund: g}, 'Abgelehnt, Mail gesendet'); };
 }
 function buDetail(id){
   const b = buFind(id), z = (k, v) => v ? `<span class="muted">${k}</span><b>${esc(v)}</b>` : '';
-  dialog(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) : b.art === 'sperre' ? buBus(b.objekt) + ' gesperrt' : 'Testspiel', `<div class="budat">${z(b.art === 'sperre' ? 'Grund' : 'Team', buName(b))}${z(b.art === 'bus' ? 'Ziel' : 'Gegner', b.gegner)}${z('Wann', buWann(b))}${z('Stand', BU_STATUS[b.status][0])}${z('Verband', buVerband(b))}${z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}${z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}</div>`,
-    `${(b.mein && b.art !== 'sperre' || buDarf(b)) && !src.vorschau && new Date(b.bis) > new Date() ? `<button class="btn" value="ab" style="margin-right:auto">${b.art === 'sperre' ? 'Sperre entfernen' : 'Absagen'}</button>` : ''}<button class="btn" value="cancel">Schliessen</button>`, v => { if (v === 'ab') buGrundDialog(id, true); });
+  dialog(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) : b.art === 'sperre' ? buBus(b.objekt) + ' gesperrt' : 'Testspiel', `<div class="budat">${z(b.art === 'sperre' ? 'Grund' : 'Team', buName(b))}${z(b.art === 'bus' ? 'Gegner oder Zweck' : 'Gegner', b.gegner)}${z('Ort', b.ort)}${z('Spielzeit', b.spielzeit)}${z('Wann', buWann(b))}${z('Stand', BU_STATUS[b.status][0])}${z('Verband', buVerband(b))}${z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}${z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}</div>`,
+    `${(b.mein && b.art !== 'sperre' || buDarf(b)) && !src.vorschau && new Date(b.bis) > new Date() ? `${b.art === 'bus' ? `<button class="btn" value="aend">${b.zeitOffen ? 'Zeit eintragen' : 'Ändern'}</button>` : ''}<button class="btn" value="ab" style="margin-right:auto">${b.art === 'sperre' ? 'Sperre entfernen' : 'Löschen'}</button>` : ''}<button class="btn" value="cancel">Schliessen</button>`, v => { if (v === 'ab') buGrundDialog(id, true); if (v === 'aend') buBusDialog('', id); });
 }
 function buSperreDialog(){
   const bus = ui.buTab === 'bus', tag = bus ? ui.buBus || ppIso(new Date()) : ui.buTest || ui.bu.einstellungen.testVon;
@@ -5596,7 +5615,7 @@ function buZeitraumDialog(){
 }
 const BU_ACTS = {
   buTab: id => { ui.buTab = id; render(); }, buOeffnen: id => { ui.buTab = id; ui.view = 'buchungen'; render(); window.scrollTo(0, 0); }, buNeuLaden: () => buLaden(),
-  buGeh: id => { ui[ui.buTab === 'bus' ? 'buBus' : 'buTest'] = id; render(); }, buTestNeu: buTestDialog, buBusNeu: buBusDialog, buDetail, buJa: buJaDialog, buNein: id => buGrundDialog(id, false), buAbsage: id => buGrundDialog(id, true),
+  buGeh: id => { ui[ui.buTab === 'bus' ? 'buBus' : 'buTest'] = id; render(); }, buTestNeu: buTestDialog, buBusNeu: id => buBusDialog(id), buAendern: id => buBusDialog('', id), buDetail, buJa: buJaDialog, buNein: id => buGrundDialog(id, false), buAbsage: id => buGrundDialog(id, true),
   buWeb: () => buCopy('<div class="fcf-belegung"></div>\n<script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/belegung-widget.js"><\/script>', 'Code kopiert'),
   buSperre: buSperreDialog, buZeitraum: buZeitraumDialog, buKalKopie: id => buCopy(buKalLink(id || $('#buKalTeam').value), 'Link kopiert'),
   buKopie: id => { const b = buFind(id); buCopy(`Heimteam: FC Frauenfeld, ${buName(b)}\nGastteam: ${b.gegner}\nDatum, Zeit: ${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)}\nPlatz: Kleine Allmend, Kunstrasen${b.bemerkung ? '\nBemerkung: ' + b.bemerkung : ''}`, 'Angaben kopiert'); },

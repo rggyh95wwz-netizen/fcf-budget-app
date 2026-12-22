@@ -27,7 +27,7 @@
       '.fcf-bel-w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.fcf-bel-t{background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.1);padding:10px;border-top:4px solid #ccc;min-width:0}.fcf-bel-t.heute{border-top-color:' + RED + '}.fcf-bel-t h4{margin:0 0 8px;font-size:15px}' +
       '.fcf-bel-e{border-radius:6px;padding:6px 8px;margin:0 0 6px;font-size:13px;line-height:1.3;border:1px solid transparent;overflow-wrap:anywhere}.fcf-bel-e b{display:block}.fcf-bel-e.fix{background:#1f4e8c;color:#fff}.fcf-bel-e.anfr{background:#fff4e0;border-color:#b26a00;color:#7a4900}.fcf-bel-e.tr{background:#eceff2;color:#333}.fcf-bel-e.frei{border:1px dashed #1f8a4c;color:#17693a}.fcf-bel-leer{font-size:13px;color:#777}' +
       '.fcf-bel-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}.fcf-bel-bus{background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.1);padding:14px;border-top:4px solid ' + RED + '}.fcf-bel-bus h4{margin:0 0 10px;font-size:17px}.fcf-bel-bus h4 small{font-weight:normal;color:#666;font-size:13px;margin-left:6px}' +
-      '.fcf-bel-m{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:14px}.fcf-bel-m i{font-style:normal;color:#777;font-size:12px;padding:2px 0}.fcf-bel-m span{padding:8px 0;border-radius:6px;border:1px solid transparent}.fcf-bel-m .frei{border:1px dashed #1f8a4c;color:#17693a}.fcf-bel-m .fix{background:#1f4e8c;color:#fff}.fcf-bel-m .anfr{background:#fff4e0;border-color:#b26a00;color:#7a4900}.fcf-bel-m .weg{color:#aaa}' +
+      '.fcf-bel-m{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:14px}.fcf-bel-m i{font-style:normal;color:#777;font-size:12px;padding:2px 0}.fcf-bel-m span{padding:8px 0;border-radius:6px;border:1px solid transparent}.fcf-bel-m .frei{border:1px dashed #1f8a4c;color:#17693a}.fcf-bel-m .fix{background:#1f4e8c;color:#fff}.fcf-bel-m .teil{background:linear-gradient(135deg,#1f4e8c 50%,#dfe8f4 50%);color:#222;font-weight:bold;text-shadow:0 0 3px #fff,0 0 3px #fff}.fcf-bel-l{list-style:none;margin:12px 0 0;padding:0;font-size:14px;color:#444}.fcf-bel-l li{padding:3px 0}.fcf-bel-m .anfr{background:#fff4e0;border-color:#b26a00;color:#7a4900}.fcf-bel-m .weg{color:#aaa}' +
       '.fcf-bel-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0;font-size:13px;color:#555}.fcf-bel-leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid transparent}' +
       '.fcf-bel-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:16px 0 0}.fcf-bel-info>div{background:#f6f6f6;border-radius:8px;padding:14px 16px;font-size:15px;line-height:1.45}.fcf-bel-info b{display:block;margin-bottom:4px}.fcf-bel-info a{color:' + RED + '}.fcf-bel-info a.btn{display:inline-block;background:' + RED + ';color:#fff;padding:9px 16px;border-radius:6px;text-decoration:none;font-weight:bold;margin-top:10px}' +
       '@media (max-width:820px){.fcf-bel-w{grid-template-columns:1fr}.fcf-bel-t{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:start;border-top:0;border-left:4px solid #ccc}.fcf-bel-t.heute{border-left-color:' + RED + '}.fcf-bel-t h4{margin:4px 0 0}.fcf-bel-e{font-size:14px}}';
@@ -50,14 +50,20 @@
     return '<div class="fcf-bel-t' + (t === d.heute ? ' heute' : '') + '"><h4>' + TAGE[wt] + ' ' + dat(t).getDate() + '.' + (dat(t).getMonth() + 1) + '.</h4><div>' +
       (l.map(function (x) { return '<div class="fcf-bel-e ' + x.k + '"><b>' + uhr(x.a) + ' bis ' + (x.b === 1440 ? '24:00' : uhr(x.b)) + '</b>' + esc(x.t) + '</div>'; }).join('') || '<div class="fcf-bel-leer">keine Einträge</div>') + '</div></div>';
   }
+  /* Busfahrt an einem Tag: ganzer Tag (mehrtägig, lang oder Zeit noch offen) oder nur ein Teil */
+  function ganz(b, t) { return b.offen || !b.ab || b.von < t && b.bis > t || (b.bis > t ? 1440 : min(b.zurueck)) - (b.von < t ? 0 : min(b.ab)) >= 600; }
+  function zeit(b, t) { return b.offen || !b.ab || b.von < t && b.bis > t ? 'ganzer Tag' : b.von < t ? 'bis ' + b.zurueck : b.bis > t ? 'ab ' + b.ab : b.ab + ' bis ' + b.zurueck; }
   function monat(d, o, erster) {
     var h = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(function (x) { return '<i>' + x + '</i>'; }).join(''), leer = (dat(erster).getDay() + 6) % 7, t = erster, m = erster.slice(0, 7);
     while (leer--) h += '<i></i>';
     for (; t.slice(0, 7) === m; t = plus(t, 1)) {
-      var x = d.busse.filter(function (b) { return b.bus === o && b.von <= t && b.bis >= t; }), k = t < d.heute ? 'weg' : !x.length ? 'frei' : x.some(function (b) { return b.status !== 'angefragt'; }) ? 'fix' : 'anfr';
-      h += '<span class="' + k + '" title="' + ({weg: 'vorbei', frei: 'frei', fix: 'belegt', anfr: 'angefragt'})[k] + '">' + dat(t).getDate() + '</span>';
+      var x = d.busse.filter(function (b) { return b.bus === o && b.von <= t && b.bis >= t; }), fest = x.filter(function (b) { return b.status !== 'angefragt'; }),
+        k = t < d.heute ? 'weg' : !x.length ? 'frei' : !fest.length ? 'anfr' : fest.some(function (b) { return ganz(b, t); }) ? 'fix' : 'teil';
+      h += '<span class="' + k + '" title="' + (x.length && k !== 'weg' ? x.map(function (b) { return zeit(b, t); }).join(', ') : ({weg: 'vorbei', frei: 'frei'})[k] || '') + '">' + dat(t).getDate() + '</span>';
     }
-    return '<div class="fcf-bel-m">' + h + '</div>';
+    var l = d.busse.filter(function (b) { return b.bus === o && b.bis >= d.heute && b.von < t && b.bis >= erster; });
+    return '<div class="fcf-bel-m">' + h + '</div>' + (l.length ? '<ul class="fcf-bel-l">' + l.map(function (b) { var w = dat(b.von);
+      return '<li><b>' + TAGE[w.getDay()] + ' ' + w.getDate() + '.' + (w.getMonth() + 1) + '.</b> ' + (b.von === b.bis ? zeit(b, b.von) : (b.offen || !b.ab ? '' : b.ab + ' ') + 'bis ' + TAGE[dat(b.bis).getDay()] + ' ' + dat(b.bis).getDate() + '.' + (dat(b.bis).getMonth() + 1) + '.' + (b.offen || !b.zurueck ? '' : ' ' + b.zurueck)) + (b.status === 'angefragt' ? ' (angefragt)' : '') + '</li>'; }).join('') + '</ul>' : '');
   }
   function leg(l) { return '<div class="fcf-bel-leg">' + l.map(function (x) { return '<span><i style="' + x[1] + '"></i>' + x[0] + '</span>'; }).join('') + '</div>'; }
   function start(el) {
@@ -78,7 +84,7 @@
       zeichnen('<p class="fcf-bel-leer">Belegung wird geladen …</p>');
       holen(p, bis).then(function (d) {
         if (n !== lauf) return;
-        if (an === 'busse') return zeichnen('<div class="fcf-bel-b">' + BUSSE.map(function (b) { return '<div class="fcf-bel-bus"><h4>' + b[1] + '<small>' + b[2] + '</small></h4>' + monat(d, b[0], p) + '</div>'; }).join('') + '</div>' + leg([['frei', 'border:1px dashed #1f8a4c'], ['angefragt', 'background:#fff4e0;border-color:#b26a00'], ['belegt', 'background:#1f4e8c']]));
+        if (an === 'busse') return zeichnen('<div class="fcf-bel-b">' + BUSSE.map(function (b) { return '<div class="fcf-bel-bus"><h4>' + b[1] + '<small>' + b[2] + '</small></h4>' + monat(d, b[0], p) + '</div>'; }).join('') + '</div>' + leg([['frei', 'border:1px dashed #1f8a4c'], ['angefragt', 'background:#fff4e0;border-color:#b26a00'], ['teilweise belegt', 'background:linear-gradient(135deg,#1f4e8c 50%,#dfe8f4 50%)'], ['ganzer Tag belegt', 'background:#1f4e8c']]));
         var h = ''; for (var i = 0; i < 7; i++) h += tag(d, plus(p, i));
         zeichnen('<div class="fcf-bel-w">' + h + '</div>' + leg([['frei für Testspiele', 'border:1px dashed #1f8a4c'], ['reserviert', 'background:#fff4e0;border-color:#b26a00'], ['belegt', 'background:#1f4e8c'], ['Training im Winter', 'background:#eceff2']]));
       }).catch(function () { if (n === lauf) zeichnen('<p class="fcf-bel-leer">Die Belegung ist gerade nicht erreichbar. Bitte später nochmals versuchen.</p>'); });

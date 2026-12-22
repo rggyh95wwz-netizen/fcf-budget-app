@@ -305,7 +305,7 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
         ${text ? `<div style="border-left:3px solid #d61f2c;padding:6px 12px;margin:12px 0;white-space:pre-wrap">${esc(text)}</div>` : ""}
         <p style="color:#555">Rückfragen bitte direkt an ${esc(ab)}: «Antworten» geht an ${esc(info.email)}.</p>`, `${ab}, ${verein}`) };
   } },
-  // Buchung (Testspiel auf dem Kunstrasen oder Vereinsbus): Anfrage an Spiko oder Busverwaltung, Entscheid an die anfragende Person, Absage an die andere Seite.
+  // Buchung (Testspiel auf dem Kunstrasen oder Vereinsbus): Anfrage an Spiko oder Busverwaltung, Entscheid an die anfragende Person, Absage an alle Betroffenen.
   // Der Stand kommt immer aus der Datenbank, die Mail geht pro Buchung und Stand nur einmal raus.
   buchung: { rollen: ["admin", "sportchef", "vorstand", "trainer", "funktionaer", "geschaeftsstelle"], bauen: async ({ db, body, info, verein, ein, origin }) => {
     const { data: b, error } = await db.from("buchungen").select("*").eq("id", String(body.id || "")).maybeSingle();
@@ -315,7 +315,14 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     if ((offen ? b.vonMail : b.entschiedenVon) !== ich) throw new Fehler(403, "Diese Mail verschickt nur, wer die Buchung bearbeitet hat");
     const ref = `${b.id}-${b.status}`; if (await schonGesendet(db, "buchung", ref)) return { skip: "schon gesendet", an: "", betreff: "", text: "", html: "" };
     const zentrale = String(ein.einstellungen?.buchung?.[bus ? "bus" : "spiko"] || (bus ? "bus@fcf.ch" : "spiko@fcf.ch"));
-    const an = offen || (b.status === "abgesagt" && b.vonMail === ich) || !b.vonMail ? zentrale : b.vonMail;
+    let an = offen || !b.vonMail ? zentrale : b.vonMail;
+    if (b.status === "abgesagt") { // alle Betroffenen: Team der laufenden Saison, Fahrer/in, anfragende Person, Spiko oder Busverwaltung; ohne die Person, die löscht
+      const [j, m] = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Zurich" }).split("-").map(Number), s = m >= 7 ? j : j - 1;
+      const { data: zs } = await db.from("zuordnungen").select("personId").eq("saisonId", `${s}-${String(s + 1).slice(2)}`).eq("teamId", b.teamId || "-");
+      const ids = [...new Set([...(zs || []).map((z: any) => z.personId), b.fahrerId, b.personId].filter(Boolean))];
+      const { data: be } = ids.length ? await db.from("benutzer").select("email").in("personId", ids).eq("aktiv", true) : { data: [] };
+      an = [...new Set([zentrale, b.vonMail, ...(be || []).map((x: any) => x.email)].map((x) => String(x || "").trim().toLowerCase()).filter((x) => x && x !== ich))].join(", ") || zentrale;
+    }
     const [{ data: t }, { data: p }, { data: f }] = await Promise.all([db.from("teams").select("name").eq("id", b.teamId || "-").maybeSingle(),
       db.from("personen").select("vorname,nachname").eq("id", b.personId || "-").maybeSingle(), db.from("personen").select("vorname,nachname").eq("id", b.fahrerId || "-").maybeSingle()]);
     const nm = (x: any) => x ? `${x.vorname || ""} ${x.nachname || ""}`.trim() : "", team = t?.name || b.titel || "FC Frauenfeld";
@@ -324,16 +331,16 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const kurz = dt(b.von, { day: "2-digit", month: "2-digit", year: "numeric" }), wagen = b.objekt === "vw" ? "VW" : "Ford", ab = String(body.absender || "").trim().slice(0, 80) || info.email;
     const was = bus ? `Bus ${wagen}` : "Testspiel", kosten = b.kosten == null ? "auf Anfrage" : +b.kosten ? `CHF ${b.kosten}` : "gratis";
     const zeilen = ([["Team", team], ...(bus
-      ? [["Bus", wagen], ["Abfahrt", `${tag(b.von)}, ${uhr(b.von)}`], ["Rückgabe", `${tag(b.bis)}, ${uhr(b.bis)}`], ["Ziel", b.gegner], ["Fahrer/in", nm(f) || b.fahrerText], ["Kosten", kosten]]
-      : [["Gegner", b.gegner], ["Datum", tag(b.von)], ["Anspiel", uhr(b.von)], ["Platz", "Kunstrasen, Kleine Allmend"], ["Verband", b.status !== "bestaetigt" || b.verband == null ? "" : b.verband ? "ja, im Club Corner eingetragen" : "nein, nur intern"], ["Kontakt Gegner", offen ? b.kontakt : ""]]),
+      ? [["Bus", wagen], ["Abfahrt", `${tag(b.von)}, ${uhr(b.von)}`], ["Rückgabe", `${tag(b.bis)}, ${uhr(b.bis)}`], ["Gegner oder Zweck", b.gegner], ["Ort", b.ort], ["Spielzeit", String(b.spielzeit || "").slice(0, 5)], ["Fahrer/in", nm(f) || b.fahrerText], ["Kosten", kosten]]
+      : [["Gegner", b.gegner], ["Datum", tag(b.von)], ["Anspiel", uhr(b.von)], ["Platz", "Kunstrasen, Kleine Allmend"], ["Verband", b.status !== "bestaetigt" || b.verband == null ? "" : b.verband ? "ja, im Club Corner eingetragen" : "nein, nur intern"], ["Kontakt Gegner", offen || b.status === "abgesagt" ? b.kontakt : ""]]),
       ["Angefragt von", offen ? nm(p) || b.vonMail : ""], ["Bemerkung", b.bemerkung], ["Grund", b.grund]] as [string, string][]).filter(([, v]) => v);
     const [titel, satz, tun] = offen ? [`Anfrage ${was}`, `${team} fragt an: ${was} am ${kurz}.`, bus ? "Bitte in der App bestätigen oder ablehnen." : "Bitte Spiel prüfen, bei Bedarf im Club Corner eintragen und danach in der App bestätigen oder ablehnen."]
-      : b.status === "bestaetigt" ? [`Bestätigt: ${was}`, `Deine Anfrage ist bestätigt.`, bus ? "Kannst du nicht fahren? Dann sag die Fahrt bitte in der App ab." : "Fällt das Spiel aus? Dann sag es bitte in der App ab, damit der Platz wieder frei wird."]
+      : b.status === "bestaetigt" ? [`Bestätigt: ${was}`, `Deine Anfrage ist bestätigt.`, bus ? "Kannst du nicht fahren? Dann lösche die Fahrt bitte in der App." : "Fällt das Spiel aus? Dann lösche es bitte in der App, damit der Platz wieder frei wird."]
       : b.status === "abgelehnt" ? [`Abgelehnt: ${was}`, "Deine Anfrage konnte leider nicht bestätigt werden.", "In der App siehst du, was noch frei ist."]
-      : [`Abgesagt: ${was}`, `${was} am ${kurz} ist abgesagt.`, bus || an !== zentrale ? "Der Termin ist wieder frei." : "Der Platz ist wieder frei. Bitte das Spiel auch im Club Corner absagen, falls es dort eingetragen ist."];
+      : [`Abgesagt: ${was}`, `${was} am ${kurz} ist abgesagt.`, bus ? "Der Bus ist in dieser Zeit wieder frei." : "Der Platz ist wieder frei. Team: Bitte den Gegner informieren. Spiko: Bitte das Spiel auch im Club Corner absagen, falls es dort eingetragen ist."];
     const link = `${appLink(origin)}?v=buchungen`, z8 = (d: string) => new Date(d).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", ie = (v: string) => v.replace(/[\\;,]/g, (c) => "\\" + c).replace(/\r?\n/g, " ");
     const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FCF Staff//Buchungen//DE", "BEGIN:VEVENT", `UID:${b.id}@fcf-staff`, `DTSTAMP:${z8(new Date().toISOString())}`, `DTSTART:${z8(b.von)}`, `DTEND:${z8(b.bis)}`,
-      `SUMMARY:${ie(bus ? `Vereinsbus ${wagen}: ${b.gegner}` : `Testspiel ${team} gegen ${b.gegner}`)}`, ...(bus ? [] : ["LOCATION:Kunstrasen\\, Kleine Allmend\\, Frauenfeld"]), "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+      `SUMMARY:${ie(bus ? `Vereinsbus ${wagen}: ${[b.gegner, b.ort].filter(Boolean).join(", ")}` : `Testspiel ${team} gegen ${b.gegner}`)}`, ...(bus ? (b.ort ? [`LOCATION:${ie(b.ort)}`] : []) : ["LOCATION:Kunstrasen\\, Kleine Allmend\\, Frauenfeld"]), "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
     return { an, ref, betreff: `${titel} ${team} am ${kurz}`,
       anhaenge: b.status === "bestaetigt" ? [{ filename: "termin.ics", content: btoa(String.fromCharCode(...new TextEncoder().encode(ics))), encoding: "base64", contentType: "text/calendar; charset=utf-8" }] : [],
       text: ["Guten Tag", "", satz, "", ...zeilen.map(([k, v]) => `${k}: ${v}`), "", tun, link, "", "Sportliche Grüsse", `${ab}, ${verein}`].join("\n"),
