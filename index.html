@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 127';
+const APP_VERSION = 'PR 128';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4884,6 +4884,7 @@ const HILFE = [
     'Rechnungen: Periode wählen (Saison, Hin- oder Rückrunde, Jahr). «+ fällige Rechnungen erfassen» legt für jeden passenden Vertrag einen Eintrag an. Die Rechnung selbst erstellst du in Bexio; «📒 Liste für Bexio» lädt die Einträge mit Adresse, Text und Betrag als CSV herunter.',
     'Danach Bexio-Rechnungsnummer eintragen und den Status auf «In Bexio erstellt» bzw. «Bezahlt» setzen.',
     'Webseite: Logos von Sponsoren mit laufendem Vertrag und «Logo auf der Webseite» erscheinen sofort im Sponsoren-Block der Teamseite bzw. bei den Vereinssponsoren. Kontaktdaten und Beträge sind nie öffentlich.',
+    'Teamsponsoren: Auf dem Bild für den WhatsApp-Status eines Teams stehen bis zu zwei Sponsoren mit laufendem Vertrag für dieses Team. Dafür muss das Logo hier hochgeladen sein, sonst erscheint der Name.',
     'Matchball: Das Logo erscheint auf der Startseite der Webseite unter dem nächsten Heimspiel. Für ein einzelnes Spiel Rhythmus «einmalig» und als Beginn das Spieldatum setzen, bei Halbjahr oder Saison die Laufzeit. Ohne Team gilt der Vertrag für die Herren 1. Mannschaft, für die Frauen das Team wählen.',
     'Sponsoring-Anfragen aus dem Formular: In «Neuanmeldungen» legt «🏢 Als Sponsor übernehmen» den Sponsor mit Logo und Vertragsentwürfen an. Betrag, Rhythmus und Laufzeit danach prüfen.',
     'Sponsoring-Pakete (Prospekt, WhatsApp-Post, Buchung über die Webseite): siehe Abschnitt «Sponsoring-Pakete».',
@@ -5995,7 +5996,7 @@ async function hsLaden(){
     const d = await r.json(), spiele = d.spiele || [], eigene = d.alle || spiele, meine = hsMeine({eigene}, spMeineTeams(S()).map(t => t.id));
     if (spiele.length || meine.length) await gsLadeJs('heimspiele-widget.js?v=' + encodeURIComponent(APP_VERSION), () => window.fcfHeimspiele);
     const alle = spiele.length ? await fcfHeimspiele.bilder(spiele) : [];
-    ui.hs = {zeit: Date.now(), spiele, eigene, alle, klein: ((meine.length ? (await fcfHeimspiele.bilder(meine))[0] : null) || alle[0])?.url};
+    ui.hs = {zeit: Date.now(), spiele, eigene, alle, klein: ((meine.length ? (await fcfHeimspiele.bilder(meine, meine.map(x => HS_TEAM[x.team])))[0] : null) || alle[0])?.url};
   } catch(e){ ui.hs = {...(alt || {spiele: []}), zeit: Date.now()}; }   // ohne Spielplan bleibt der letzte Stand oder die Karte fehlt
   if (ui.view === 'mein') render();
 }
@@ -6010,7 +6011,7 @@ const hsTitel = l => `${l.length === 1 ? 'Dein Spiel' : 'Deine Spiele'} am ${esc
 /* Bilder sind fertig, bevor der Knopf da ist: iPhones öffnen das Teilen-Menü nur direkt nach dem Antippen */
 async function hsDialog(wahl){
   const meine = hsMeine(ui.hs, spMeineTeams(S()).map(t => t.id)), beide = meine.length && ui.hs.spiele.length, nurMein = meine.length > 0 && (wahl !== 'alle' || !beide);
-  let b; try { b = nurMein ? await fcfHeimspiele.bilder(meine) : ui.hs.alle; } catch(e){ return toast('Das Bild konnte nicht erstellt werden'); }
+  let b; try { b = nurMein ? await fcfHeimspiele.bilder(meine, meine.map(x => HS_TEAM[x.team])) : ui.hs.alle; } catch(e){ return toast('Das Bild konnte nicht erstellt werden'); }
   ui.hsBild = b; const teilen = fcfHeimspiele.kannTeilen(b), sichern = b.length > 1 ? 'Bilder speichern' : 'Bild speichern';
   const body = `${beide ? `<div class="seg etabs hswahl"><button type="button" class="${nurMein ? '' : 'on'}" data-act="hsDialog" data-id="alle">Alle Heimspiele</button><button type="button" class="${nurMein ? 'on' : ''}" data-act="hsDialog" data-id="mein">${new Set(meine.map(x => x.team)).size > 1 ? 'Nur meine Teams' : 'Nur mein Team'}</button></div>` : ''}
     <div class="hsbild${b.length > 1 ? ' mehr' : ''}">${b.map((d, i) => `<img src="${d.url}" alt="Statusbild ${b.length > 1 ? `${i + 1} von ${b.length} ` : ''}mit den Spielen">`).join('')}</div>

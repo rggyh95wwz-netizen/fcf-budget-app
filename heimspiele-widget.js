@@ -5,7 +5,7 @@
    Daten live aus dem Vereinsspielplan von football.ch (Club Corner), geholt über die Edge Function supabase/functions/heimspiele.
    Das Bild (1080 x 1920) entsteht im Browser, Hintergrund: heimspiele/hintergrund.jpg. Am Handy öffnet der Knopf das Teilen-Menü mit dem Bild, dort «Mein Status» wählen. Am Computer wird es heruntergeladen. */
 (function () {
-  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', ROT = '#d30d0e';
+  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', ROT = '#d30d0e';
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
   var PRO_BILD = 9;   // mehr Spiele: ein Bild pro Tag
   var TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -24,10 +24,10 @@
   function ort(s) { return daheim(s) ? ALLMEND : s.ort || 'Ort noch offen'; }
   function gruppen(l) { var g = []; l.forEach(function (s) { var x = g[g.length - 1]; if (!x || x.datum !== s.datum) g.push(x = {datum: s.datum, spiele: []}); x.spiele.push(s); }); return g; }
   /* Aufteilung in Bilder: alles auf eines, sonst eines pro Tag (und bei sehr vielen Spielen mehrere pro Tag) */
-  function seiten(l) {
-    if (l.length <= PRO_BILD) return [gruppen(l)];
+  function seiten(l, max) {
+    if (l.length <= max) return [gruppen(l)];
     var out = [];
-    gruppen(l).forEach(function (g) { var n = Math.ceil(g.spiele.length / PRO_BILD), je = Math.ceil(g.spiele.length / n); for (var i = 0; i < n; i++) out.push([{datum: g.datum, spiele: g.spiele.slice(i * je, (i + 1) * je)}]); });
+    gruppen(l).forEach(function (g) { var n = Math.ceil(g.spiele.length / max), je = Math.ceil(g.spiele.length / n); for (var i = 0; i < n; i++) out.push([{datum: g.datum, spiele: g.spiele.slice(i * je, (i + 1) * je)}]); });
     return out;
   }
   if (!document.getElementById('fcf-hs-css')) {
@@ -46,9 +46,10 @@
     if (!window.FontFace) return Promise.resolve();
     return Promise.all([600, 700, 800].map(function (w) { return new FontFace('FCF Montserrat', 'url(' + BASIS + 'fonts/montserrat-latin-' + w + '-normal.woff2)', {weight: String(w)}).load().then(function (f) { document.fonts.add(f); }); })).catch(function () {});
   }
-  function bild(datei) {
-    return new Promise(function (ok) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = BASIS + datei + '?bild=1'; });
+  function lade(url) {
+    return new Promise(function (ok) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { ok(i.naturalWidth ? i : null); }; i.onerror = function () { ok(null); }; i.src = url; });
   }
+  function bild(datei) { return lade(BASIS + datei + '?bild=1'); }
   function kuerzen(c, t, b) { if (c.measureText(t).width <= b) return t; while (t && c.measureText(t + '…').width > b) t = t.slice(0, -1); return t.trim() + '…'; }
   function rund(c, x, y, b, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + b, y, x + b, y + h, r); c.arcTo(x + b, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + b, y, r); c.closePath(); c.fill(); }
   /* Zeitraum im Bild: «Samstag, 23. Januar» oder «30. April bis 2. Mai» */
@@ -59,9 +60,9 @@
   }
   /* Oben 230 und unten 270 Pixel bleiben frei: dort liegen in WhatsApp Name und Antwortfeld.
      g = 1 grosse Darstellung bei wenigen Spielen, g = 0 kleine bei vielen, dazwischen stufenlos */
-  function zeichnen(tage, lg, bg) {
+  function zeichnen(tage, lg, bg, sp) {
     var k = document.createElement('canvas'); k.width = 1080; k.height = 1920; var c = k.getContext('2d');
-    var n = tage.reduce(function (m, t) { return m + t.spiele.length; }, 0), T = tage.length, g = 1.05, UNTEN = 1545, m, hoch;
+    var n = tage.reduce(function (m, t) { return m + t.spiele.length; }, 0), T = tage.length, g = 1.05, UNTEN = sp.length ? 1337 : 1545, m, hoch;
     function f(w, px) { c.font = w + ' ' + Math.round(px) + 'px "FCF Montserrat", Arial, sans-serif'; }
     /* Auswärtsspiele gibt es nur in FCF Staff («Nur mein Team»). Spielen alle am gleichen Ort, steht er unten, sonst bei jedem Spiel. */
     var alle = tage.reduce(function (l, t) { return l.concat(t.spiele); }, []), orte = alle.map(ort).filter(function (o, i, l) { return l.indexOf(o) === i; }), drei = orte.length > 1;
@@ -87,20 +88,50 @@
         y += h + m.luecke;
       });
     });
-    c.fillStyle = '#fff'; c.textAlign = 'center'; f(700, 42); if (!drei) c.fillText(kuerzen(c, orte[0], 960), 540, 1622);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; f(700, 42); if (!drei) c.fillText(kuerzen(c, orte[0], 960), 540, sp.length ? 1392 : 1622);
+    if (sp.length) sponsoren(c, sp);
     return k;
+  }
+  /* Teamsponsoren unter dem Ort, knapp über dem Bereich des Antwortfelds. Ohne brauchbares Logo steht der Name. */
+  function sponsoren(c, sp) {
+    c.textAlign = 'center'; c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(60, 1450, 960, 3);
+    c.fillStyle = '#fff'; c.font = '600 32px "FCF Montserrat", Arial, sans-serif'; c.fillText('mit Unterstützung von', 540, 1500);
+    sp.forEach(function (s, i) {
+      var x = sp.length > 1 ? 200 + i * 350 : 375, l = s.bild; c.fillStyle = '#fff'; rund(c, x, 1524, 330, 126, 14);
+      if (l) { var f = Math.min(286 / l.naturalWidth, 102 / l.naturalHeight), b = l.naturalWidth * f, h = l.naturalHeight * f; c.drawImage(l, x + 165 - b / 2, 1587 - h / 2, b, h); }
+      else {   // Name auf einer Zeile, langer Name auf zwei
+        var px = 34, z = [s.firma]; function gross(p) { c.font = '700 ' + p + 'px "FCF Montserrat", Arial, sans-serif'; }
+        c.fillStyle = '#111'; gross(px); while (px > 26 && c.measureText(s.firma).width > 290) gross(--px);
+        if (c.measureText(s.firma).width > 290) { var w = s.firma.split(' '), a = ''; while (w.length > 1 && c.measureText(a + w[0]).width <= 290) a += w.shift() + ' '; z = a ? [a.trim(), w.join(' ')] : [s.firma]; }
+        z.forEach(function (t, k) { c.fillText(kuerzen(c, t, 290), x + 165, 1587 + px * .35 + (k - (z.length - 1) / 2) * px * 1.25); });
+      }
+    });
+  }
+  /* Höchstens zwei Teamsponsoren aus den laufenden Verträgen der Teams in FCF Staff. Matchball und Spieler-Patronate zählen nicht dazu.
+     Ins Bild lassen sich nur Logos aus dem eigenen Speicher zeichnen, andere (z. B. von football.ch) sperrt der Browser. */
+  var gemerkt = {};
+  function teamsponsoren(teams) {
+    return Promise.all((teams || []).filter(function (t, i, l) { return t && l.indexOf(t) === i; }).map(function (t) {
+      return gemerkt[t] = gemerkt[t] || fetch(SB + '/rest/v1/rpc/sponsoren_web', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({team: t})})
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { delete gemerkt[t]; return []; });
+    })).then(function (l) {
+      l = [].concat.apply([], l).filter(function (s, i, a) { return !/^(matchball|spieler)/i.test(s.leistung || '') && a.map(function (x) { return x.firma; }).indexOf(s.firma) === i; }).slice(0, 2);
+      return Promise.all(l.map(function (s) {
+        return (s.logo && !/^https?:/i.test(s.logo) ? lade(SB + '/storage/v1/object/public/patronate/' + s.logo.split('/').map(encodeURIComponent).join('/') + '?bild=1') : Promise.resolve(null)).then(function (b) { return {firma: s.firma, bild: b}; });
+      }));
+    });
   }
   function datei(k, name) {
     return new Promise(function (ok) { k.toBlob(function (b) { var d = {blob: b, name: name, url: URL.createObjectURL(b)}; try { d.file = new File([b], name, {type: 'image/png'}); } catch (e) {} ok(d); }, 'image/png'); });
   }
   function laden(l) { l.forEach(function (d, i) { setTimeout(function () { var a = document.createElement('a'); a.href = d.url; a.download = d.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 400); }); }
   var zutaten;
-  /* Fertige Bilder zu einer Liste von Spielen: [{blob, name, url, file}] */
-  function bilder(l) {
-    var sn = seiten(l);
+  /* Fertige Bilder zu einer Liste von Spielen: [{blob, name, url, file}]. teams = Teams in FCF Staff (z. B. ['DAMEN1']), deren Sponsoren aufs Bild kommen. */
+  function bilder(l, teams) {
     zutaten = zutaten || Promise.all([schrift(), bild('logo.png'), bild('heimspiele/hintergrund.jpg')]);
-    return zutaten.then(function (r) {
-      return Promise.all(sn.map(function (s, i) { return datei(zeichnen(s, r[1], r[2]), (l.every(daheim) ? 'fcf-heimspiele-' : 'fcf-spiele-') + s[0].datum + (sn.length > 1 ? '-' + (i + 1) : '') + '.png'); }));
+    return Promise.all([zutaten, teamsponsoren(teams)]).then(function (z) {
+      var r = z[0], sp = z[1], sn = seiten(l, sp.length ? 6 : PRO_BILD);
+      return Promise.all(sn.map(function (s, i) { return datei(zeichnen(s, r[1], r[2], sp), (l.every(daheim) ? 'fcf-heimspiele-' : 'fcf-spiele-') + s[0].datum + (sn.length > 1 ? '-' + (i + 1) : '') + '.png'); }));
     });
   }
   function amHandy() { return !!window.matchMedia && matchMedia('(pointer: coarse)').matches; }
