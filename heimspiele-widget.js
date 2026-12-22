@@ -19,6 +19,9 @@
     return (t.length > 1 ? t.slice(0, -1).join(', ') + ' und ' : '') + t[t.length - 1] + ' ' + MON[e.getMonth()] + ' ' + e.getFullYear();
   }
   function gegner(s) { return (s.art === 'test' ? 'Testspiel ' : s.art === 'cup' ? 'Cup ' : '') + 'gegen ' + (s.gegner || 'noch offen'); }
+  var ALLMEND = 'Kleine Allmend, Frauenfeld';
+  function daheim(s) { return s.heim !== false; }
+  function ort(s) { return daheim(s) ? ALLMEND : s.ort || 'Ort noch offen'; }
   function gruppen(l) { var g = []; l.forEach(function (s) { var x = g[g.length - 1]; if (!x || x.datum !== s.datum) g.push(x = {datum: s.datum, spiele: []}); x.spiele.push(s); }); return g; }
   /* Aufteilung in Bilder: alles auf eines, sonst eines pro Tag (und bei sehr vielen Spielen mehrere pro Tag) */
   function seiten(l) {
@@ -60,13 +63,16 @@
     var k = document.createElement('canvas'); k.width = 1080; k.height = 1920; var c = k.getContext('2d');
     var n = tage.reduce(function (m, t) { return m + t.spiele.length; }, 0), T = tage.length, g = 1.05, UNTEN = 1545, m, hoch;
     function f(w, px) { c.font = w + ' ' + Math.round(px) + 'px "FCF Montserrat", Arial, sans-serif'; }
+    /* Auswärtsspiele gibt es nur in FCF Staff («Nur mein Team»). Spielen alle am gleichen Ort, steht er unten, sonst bei jedem Spiel. */
+    var alle = tage.reduce(function (l, t) { return l.concat(t.spiele); }, []), orte = alle.map(ort).filter(function (o, i, l) { return l.indexOf(o) === i; }), drei = orte.length > 1;
+    var titel = alle.every(daheim) ? (n === 1 ? 'Heimspiel' : 'Heimspiele') : alle.some(daheim) ? 'Unsere Spiele' : n === 1 ? 'Auswärtsspiel' : 'Auswärtsspiele';
     function z(klein, gross) { return klein + (gross - klein) * g; }
     do { g = Math.max(0, g - .05); m = {oben: z(430, 590), schild: z(48, 80), kasten: z(92, 172), luecke: z(10, 32), tag: z(8, 14)}; hoch = T * (m.schild + m.luecke + m.tag) + n * (m.kasten + m.luecke) - m.luecke - m.tag; } while (g > 0 && hoch > UNTEN - m.oben);
     if (hoch > UNTEN - m.oben) { m.kasten -= (hoch - UNTEN + m.oben) / n; hoch = UNTEN - m.oben; }
     c.fillStyle = ROT; c.fillRect(0, 0, 1080, 1920); if (bg) c.drawImage(bg, 0, 0, 1080, 1920);
     var x = 70, lh = z(170, 260), ly = z(230, 245);
     if (lg) { var lb = lh * lg.naturalWidth / lg.naturalHeight; c.drawImage(lg, x, ly, lb, lh); x += lb + 36; }
-    c.fillStyle = '#fff'; f(800, z(84, 104)); c.fillText(n === 1 ? 'Heimspiel' : 'Heimspiele', x - 4, ly + lh * .53); f(700, z(44, 54)); c.fillText(kuerzen(c, bereich(tage.map(function (t) { return t.datum; })), 1020 - x), x, ly + lh * .83);
+    c.fillStyle = '#fff'; f(800, z(84, titel.length > 11 ? 88 : 104)); c.fillText(titel, x - 4, ly + lh * .53); f(700, z(44, 54)); c.fillText(kuerzen(c, bereich(tage.map(function (t) { return t.datum; })), 1020 - x), x, ly + lh * .83);
     var y = m.oben + (UNTEN - m.oben - hoch) * z(.2, .5), h = m.kasten, zx = 60 + z(28, 38), tx = zx + z(181, 287), tb = 1020 - z(24, 30) - tx, s0 = Math.min(1, h / 92);
     tage.forEach(function (t, i) {
       if (i) y += m.tag;
@@ -75,24 +81,38 @@
       t.spiele.forEach(function (s) {
         var mi = y + h / 2; c.fillStyle = '#fff'; rund(c, 60, y, 960, h, z(12, 18));
         c.fillStyle = ROT; f(800, z(50, 82) * s0); c.fillText(s.anstoss, zx, mi + z(18, 29) * s0);
-        c.fillStyle = '#111'; f(800, z(36, 46) * s0); c.fillText(kuerzen(c, s.team, tb), tx, mi - z(3, 6) * s0);
-        c.fillStyle = '#444'; f(600, z(27, 34) * s0); c.fillText(kuerzen(c, gegner(s), tb), tx, mi + z(31, 42) * s0); y += h + m.luecke;
+        c.fillStyle = '#111'; f(800, z(36, 46) * s0); c.fillText(kuerzen(c, s.team, tb), tx, mi - z(3, 6) * s0 - (drei ? z(14, 20) * s0 : 0));
+        c.fillStyle = '#444'; f(600, z(27, 34) * s0); c.fillText(kuerzen(c, gegner(s), tb), tx, mi + (drei ? z(12, 20) : z(31, 42)) * s0);
+        if (drei) c.fillText(kuerzen(c, ort(s), tb), tx, mi + z(39, 62) * s0);
+        y += h + m.luecke;
       });
     });
-    c.fillStyle = '#fff'; c.textAlign = 'center'; f(700, 42); c.fillText('Kleine Allmend, Frauenfeld', 540, 1622);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; f(700, 42); if (!drei) c.fillText(kuerzen(c, orte[0], 960), 540, 1622);
     return k;
   }
   function datei(k, name) {
     return new Promise(function (ok) { k.toBlob(function (b) { var d = {blob: b, name: name, url: URL.createObjectURL(b)}; try { d.file = new File([b], name, {type: 'image/png'}); } catch (e) {} ok(d); }, 'image/png'); });
   }
   function laden(l) { l.forEach(function (d, i) { setTimeout(function () { var a = document.createElement('a'); a.href = d.url; a.download = d.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 400); }); }
+  var zutaten;
+  /* Fertige Bilder zu einer Liste von Spielen: [{blob, name, url, file}] */
+  function bilder(l) {
+    var sn = seiten(l);
+    zutaten = zutaten || Promise.all([schrift(), bild('logo.png'), bild('heimspiele/hintergrund.jpg')]);
+    return zutaten.then(function (r) {
+      return Promise.all(sn.map(function (s, i) { return datei(zeichnen(s, r[1], r[2]), (l.every(daheim) ? 'fcf-heimspiele-' : 'fcf-spiele-') + s[0].datum + (sn.length > 1 ? '-' + (i + 1) : '') + '.png'); }));
+    });
+  }
+  function amHandy() { return !!window.matchMedia && matchMedia('(pointer: coarse)').matches; }
+  function kannTeilen(b) { try { return amHandy() && b.every(function (d) { return d.file; }) && !!navigator.canShare && navigator.canShare({files: b.map(function (d) { return d.file; })}); } catch (e) { return false; } }
+  /* Nur die Bilder teilen: mit Text oder Link bietet WhatsApp den Status teils nicht an */
+  function teile(b) { return navigator.share({files: b.map(function (d) { return d.file; })}).catch(function (e) { if (e && e.name !== 'AbortError') laden(b); }); }
+  /* Auch FCF Staff (Startseite der Trainer) zeichnet und teilt damit */
+  window.fcfHeimspiele = {bilder: bilder, zeitraum: zeitraum, gegner: gegner, ort: ort, amHandy: amHandy, kannTeilen: kannTeilen, teile: teile, laden: laden};
   function zeigen(el, l) {
-    var g = gruppen(l), sn = seiten(l);
-    return Promise.all([schrift(), bild('logo.png'), bild('heimspiele/hintergrund.jpg')]).then(function (r) {
-      return Promise.all(sn.map(function (s, i) { return datei(zeichnen(s, r[1], r[2]), 'fcf-heimspiele-' + s[0].datum + (sn.length > 1 ? '-' + (i + 1) : '') + '.png'); }));
-    }).then(function (b) {
-      var files = b.map(function (d) { return d.file; }), hand = window.matchMedia && matchMedia('(pointer: coarse)').matches, teilen = false;
-      try { teilen = hand && files.every(Boolean) && !!navigator.canShare && navigator.canShare({files: files}); } catch (e) {}
+    var g = gruppen(l);
+    return bilder(l).then(function (b) {
+      var hand = amHandy(), teilen = kannTeilen(b);
       var viele = b.length > 1, sichern = viele ? 'Bilder speichern' : 'Bild speichern';
       el.innerHTML = '<div class="fcf-hs-k"><div class="fcf-hs-b' + (viele ? ' mehr' : '') + '">' + b.map(function (d, i) { return '<img src="' + d.url + '" width="1080" height="1920" alt="Statusbild ' + (viele ? (i + 1) + ' von ' + b.length + ' ' : '') + 'mit den Heimspielen, gleicher Inhalt wie die Liste">'; }).join('') + '</div>' +
         '<div><div class="fcf-hs-t" role="heading" aria-level="2">Nächste Heimspiele</div><p class="fcf-hs-d">' + zeitraum(g.map(function (t) { return t.datum; })) + ', Kleine Allmend</p>' +
@@ -100,8 +120,7 @@
           : '<button type="button" data-s>' + sichern + '</button><p class="fcf-hs-h">' + (hand ? 'Danach in WhatsApp unter «Aktuelles» als Status hinzufügen. Klappt das Speichern nicht, halte das Bild gedrückt.' : 'Am Handy geht es direkt: Öffne diese Seite dort und teile das Bild im WhatsApp-Status.') + '</p>') + '</div>' +
         g.map(function (t) { return '<div class="fcf-hs-tag">' + tagText(t.datum) + '</div><ul class="fcf-hs-l">' + t.spiele.map(function (s) { return '<li><i>' + esc(s.anstoss) + '</i><div><b>' + esc(s.team) + '</b><span>' + esc(gegner(s)) + '</span></div></li>'; }).join('') + '</ul>'; }).join('') + '</div></div>';
       var t = el.querySelector('[data-t]'); el.querySelector('[data-s]').onclick = function () { laden(b); };
-      /* Nur die Bilder teilen: mit Text oder Link bietet WhatsApp den Status teils nicht an */
-      if (t) t.onclick = function () { navigator.share({files: files}).catch(function (e) { if (e && e.name !== 'AbortError') laden(b); }); };
+      if (t) t.onclick = function () { teile(b); };
     });
   }
   function start(el) {
