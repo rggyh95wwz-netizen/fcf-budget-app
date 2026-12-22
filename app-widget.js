@@ -2,7 +2,7 @@
    Einbinden:
    <div class="fcf-app"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/app-widget.js"></script>
-   Zeigt beide Blöcke untereinander. Nur einer: <div class="fcf-app" data-app="staff"></div> oder data-app="sportmember".
+   Zwei einzelne Widgets: ohne Zusatz FCF Staff, für Sportmember <div class="fcf-app" data-app="sportmember"></div> mit dem gleichen Script.
    Texte und Links stehen unten in BLOECKE. Bilder in app-werbung/: FCF Staff sind echte Ansichten mit erfundenen Beispieldaten, Sportmember ist eine eigene, vereinfachte Darstellung. Nie Bilder mit echten Personen oder Beträgen einsetzen, sie sind öffentlich. */
 (function () {
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
@@ -19,7 +19,7 @@
     var st = document.createElement('style'); st.id = 'fcf-app-css';
     st.textContent = '.fcf-app{container-type:inline-size;font-family:Lato,Arial,sans-serif;max-width:1100px;line-height:1.5}.fcf-app *{box-sizing:border-box}' +
       '.fcf-app-k{display:grid;grid-template-columns:minmax(0,1fr) 60%;align-items:center;gap:3.5cqw;background:var(--h);color:var(--t);border-radius:16px;padding:4.5cqw 0 4.5cqw 4.5cqw;overflow:hidden}' +
-      '.fcf-app-k{--h:#c5221f;--t:#fff;--kh:#fff;--kt:#a81a17;--ko:#ffe9e8}.fcf-app-k.sportmember{--h:#eceef1;--t:#1c1f23;--kh:#c5221f;--kt:#fff;--ko:#a81a17}.fcf-app-k+.fcf-app-k{margin-top:24px}' +
+      '.fcf-app-k{--h:#c5221f;--t:#fff;--kh:#fff;--kt:#a81a17;--ko:#ffe9e8}.fcf-app-k.sportmember{--h:#eceef1;--t:#1c1f23;--kh:#c5221f;--kt:#fff;--ko:#a81a17}' +
       '.fcf-app-n{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:17px}.fcf-app-n img{width:40px;height:40px;border-radius:9px;display:block;margin:0}' +
       '.fcf-app-t{font-size:clamp(28px,3.9cqw,42px);line-height:1.1;font-weight:900;margin:18px 0 12px;color:inherit}.fcf-app-x{font-size:16px;margin:0 0 22px;color:inherit}.fcf-app-l{display:flex;flex-wrap:wrap;gap:12px}' +
       '.fcf-app a.fcf-app-b{display:inline-block;background:var(--kh);color:var(--kt);font-weight:bold;font-size:17px;line-height:1.2;text-decoration:none;border-radius:8px;padding:14px 26px}.fcf-app a.fcf-app-b:hover{background:var(--ko)}.fcf-app a:focus-visible{outline:3px solid var(--t);outline-offset:3px}' +
@@ -41,8 +41,8 @@
   }
   function start(el) {
     if (el.getAttribute('data-fertig')) return; el.setAttribute('data-fertig', '1');
-    var nur = el.getAttribute('data-app');
-    el.innerHTML = (BLOECKE[nur] ? [nur] : ['staff', 'sportmember']).map(block).join('');
+    var id = el.getAttribute('data-app');
+    el.innerHTML = block(BLOECKE[id] ? id : 'staff');
   }
   function alle() { Array.prototype.forEach.call(document.querySelectorAll('.fcf-app'), start); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', alle); else alle();
