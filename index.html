@@ -611,7 +611,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 98';
+const APP_VERSION = 'PR 99';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4750,6 +4750,13 @@ const HILFE = [
     'Danach unter Importe «Sportmember jetzt neu laden». Die Zahlen gehen auf 0, die Team-Seite wird grün.',
     'Zu viel in Sportmember: Die Person ist im Sportmember-Team, aber in Club Corner nicht in diesem Team. Entweder in Club Corner ins Team nehmen oder in Sportmember entfernen. Eine N-Nummer gehört zu einer laufenden Neuanmeldung, das ist in Ordnung, bis sie in Club Corner ist.',
     'Mitgliedsnummer: immer die PersonID aus Club Corner. Neue über das Anmeldeformular bekommen zuerst eine vorläufige Nummer N-… (siehe Neuanmeldungen).']],
+  ['nds', '🏅', 'NDS (J+S)', 'importe', 'Teilnehmende, Aktivitäten und Leitende in den J+S-Kursen (Admin)', [
+    'Ziel: Wer in Club Corner in einem J+S-Team spielt, ist auch im NDS-Kurs, alle Trainings des Halbjahres stehen im Kurs, und die Trainer und Sportchefs sind als Leitende eingetragen. In der NDS immer in dieser Reihenfolge: 1. Personen, 2. Aktivitäten, 3. Leitende prüfen, dann laufend Anwesenheit.',
+    'Grundlage: der Anwesenheits-Export pro Kurs (Entschädigung › NDS-Import) und der ZIP-Import aus Club Corner. AHV-Nummer, Geschlecht, Nationalität, Sprache und Adresse kommen aus Club Corner und bleiben nur in diesem Browser.',
+    '1. Personen: Unter Importe › NDS zeigt «Teilnehmende pro Team», wer im Kurs fehlt und wer zu viel ist. «⇩ Alle Personen-Dateien als ZIP» macht pro Team eine CSV, auch einzeln auf der Team-Seite. In der NDS beim Kurs «Teilnehmende» › «Importieren» die Datei hochladen. Die NDS erkennt bestehende Personen über die AHV-Nummer, sonst über Name und Geburtsdatum.',
+    '2. Aktivitäten: «Aktivitäten-Dateien erstellen» nimmt für jedes Team die Trainings aus dem Grundplan der Platzplanung (Wochentag und Startzeit), lässt Ferien weg und setzt Heimspiele als Wettkampf. Dauer 90 Minuten, Ort und Ferien sind im Dialog einstellbar. Achtung: Der Aktivitäten-Import löscht in der NDS alle bisherigen Aktivitäten und Anwesenheiten des Kurses, darum nur zu Beginn des Halbjahres.',
+    '3. Leitende: Dafür hat die NDS keinen Import. «Leitende pro Kurs anzeigen» listet pro Kurs die Trainer aus dem Staff und alle Sportchefs mit J+S-Status. In der NDS im Kurs unter «Leiter/innen» hinzufügen.',
+    'Zu viel im NDS-Kurs: Die Person ist im Kurs, aber in Club Corner nicht in diesem Team. Im Kurs abmelden oder in Club Corner ins Team nehmen.']],
   ['whatsapp', '💬', 'WhatsApp-Versand', 'whatsapp', 'Pro Mitglied eine WhatsApp-Nachricht (Admin und Geschäftsstelle)', [
     'Empfänger aus Sportmember (mit Handynummer der Eltern), aus dem Club-Corner-Mitgliederverzeichnis (CSV) oder aus den Personen in FCF Staff (Trainer, Funktionäre). Nach Team und Rolle filtern.',
     'Text mit Platzhaltern schreiben: {Vorname}, {Nachname}, {Team}, {Kontaktperson}. Die Vorschau zeigt den Text für den ersten Empfänger.',
@@ -4959,6 +4966,7 @@ const HILFE_ZWECK = {
 "einstellungen": "Die Grundeinstellungen, die überall in der App gelten: Ansätze, Listen, Mailversand und Datenimport. Meist braucht es sie nur einmal pro Saison.",
 "sportchef": "Jede Bereichsleitung sieht damit nur die eigenen Teams. Das macht die Listen kürzer und die Exporte passend für den Bereich.",
 "importe": "Damit die App weiss, wer im Verein ist und in welchem Team: Club Corner ist die Quelle für Mitglieder, Trainer und Funktionäre, Sportmember für die Teams im Alltag. Ein Import pro Woche hält alles aktuell.",
+"nds": "Damit die J+S-Kurse vollständig sind und die Beiträge stimmen: Die App macht die Importdateien für Teilnehmende und Trainings und zeigt, welche Leitenden in welchen Kurs gehören.",
 "smabgleich": "Damit in Sportmember alle im richtigen Team sind und jede Person eindeutig erkannt wird: Die App zeigt, wer fehlt oder zu viel ist, und macht die Importdateien für Sportmember.",
 "menue": "Tipps, wie du dich in der App schnell zurechtfindest, am Computer und am Handy.",
 "defekt": "Defekte an Material und Anlage kommen schnell und mit Foto bei der richtigen Stelle an, statt per WhatsApp verloren zu gehen.",
@@ -7005,6 +7013,7 @@ V.einstellungen = () => {
     ${!readOnly() && (src?.kind !== 'sb' || istAdmin()) ? `<div class="card" id="ccCard" data-etab="import">${ccCard()}</div>` : ''}
     ${src?.kind === 'sb' && istAdmin() && !src.vorschau ? `<div class="card" id="mgImpCard" data-etab="import">${mgImportCard()}</div>` : ''}
     ${src?.kind === 'sb' && istAdmin() && !src.vorschau ? `<div class="card" id="smCard" data-etab="import">${smCard()}</div>` : ''}
+    ${src?.kind === 'sb' && istAdmin() && !src.vorschau ? `<div class="card" id="ndsCard" data-etab="import">${ndsCard()}</div>` : ''}
     <div class="card" data-etab="listen"><h2>Auswahllisten <small>ein Eintrag pro Zeile, Reihenfolge = Reihenfolge im Dropdown</small></h2><div class="grid2">
       ${Object.entries(LISTEN).map(([k, l]) => { const fehlt = [...new Set(l.used().filter(x => x && !liste(k).includes(x)))]; return `<label>${l.label}<textarea data-liste="${k}" rows="8">${esc(liste(k).join('\n'))}</textarea>${fehlt.length ? `<span class="hint">Noch verwendet, aber nicht in der Liste: ${fehlt.map(esc).join(', ')}</span>` : ''}</label>`; }).join('')}</div>
       <p class="hint">Umbenennen hier ändert bestehende Funktionen und Teams nicht. Dafür die Funktion oder das Team bearbeiten.</p></div>
@@ -8275,11 +8284,16 @@ async function smCcLaden(file){
 /* Mitgliederverzeichnis -> eine Zeile pro PersonID (mit Kontaktdaten, nur im Browser) */
 function smCcAusMv(h, rows){
   const ix = n => h.indexOf(n), teamIx = h.map((x, i) => x === 'Teamzugehörigkeit' ? i : -1).filter(i => i >= 0);
+  // Für den NDS-Personenimport (nur im Browser, nie gespeichert): Spalten tolerant suchen
+  const fx = re => h.findIndex(x => re.test(String(x || '').trim())), iA = fx(/^AHV/i), iG = fx(/geschlecht/i), iAn = ix('Anrede'), iN = fx(/nationalit/i), iS = fx(/sprache/i), iL = fx(/^land$/i);
+  const opt = (r, i) => i >= 0 ? ccClean(r[i]) : '';
+  ui.ndsFelder = {ahv: iA >= 0, geschlecht: iG >= 0 || iAn >= 0, nat: iN >= 0, sprache: iS >= 0};
   const P = new Map();
   rows.forEach(r => {
     const g = n => ccClean(r[ix(n)]), id = g('PersonID'); if (!id) return;
     const p = P.get(id) || {ccId: id, nachname: g('Name'), vorname: g('Vorname'), geburtstag: smDat(g('Geburtsdatum')), email: (g('E-Mail Privat') || g('E-Mail Geschäftlich')).toLowerCase(),
-      mails: [g('E-Mail Privat'), g('E-Mail Geschäftlich')].filter(Boolean).map(m => m.toLowerCase()), handy: g('Tel. Mobil') || g('Tel. Privat'), adresse: g('Strasse'), plz: g('PLZ'), ort: g('Ort'), teams: new Set(), spieler: g('Spieler aktiv') === 'x', trainer: g('Trainer aktiv') === 'x', funktionaer: g('Funktionär aktiv') === 'x', schiri: g('Schiedsrichter aktiv') === 'x' || g('SR-Mini aktiv') === 'x'};
+      mails: [g('E-Mail Privat'), g('E-Mail Geschäftlich')].filter(Boolean).map(m => m.toLowerCase()), handy: g('Tel. Mobil') || g('Tel. Privat'), adresse: g('Strasse'), plz: g('PLZ'), ort: g('Ort'), teams: new Set(),
+      ahv: opt(r, iA), geschlecht: opt(r, iG) || opt(r, iAn), nat: opt(r, iN), sprache: opt(r, iS), land: opt(r, iL), spieler: g('Spieler aktiv') === 'x', trainer: g('Trainer aktiv') === 'x', funktionaer: g('Funktionär aktiv') === 'x', schiri: g('Schiedsrichter aktiv') === 'x' || g('SR-Mini aktiv') === 'x'};
     teamIx.forEach(i => { const t = smTeamName(r[i]); if (t) p.teams.add(t); });
     P.set(id, p);
   });
@@ -8526,7 +8540,7 @@ function tmPlus(id){
 }
 function tmMerkCc(rows){ const n = new Set(rows.flatMap(r => r.teams || [])); n.forEach(t => tmMerk('cc', t)); if (n.size) persist(); }
 const TM_ACTS = {
-  tmWahl, tmPlus, smDateiLaden: smDatei, smAlleZip,
+  tmWahl, tmPlus, smDateiLaden: smDatei, smAlleZip, ndsPersonenDatei, ndsPersonenZip, ndsAktDialog, ndsLeitende,
   tmOeffnen: () => { ui.view = 'teamzuordnung'; render(); },
   tmKonfliktOk: sid => tmSet(sid, 'konflikte', '', []),
   tmVorschlaege: sid => { const m = tmM(sid); let n = 0; TM_SYS.forEach(([k]) => tmNamen(k, sid).forEach(x => { const v = m[k][x.key]; if (!v || !(v === TM_AUS || idx.t[v])) { const r = tmRaten(k, x.key, sid); if (r) { m[k][x.key] = r; n++; } } })); persist(); tmGeaendert(); render(); toast(`${n} Vorschläge übernommen`); },
@@ -9996,33 +10010,37 @@ function tsAbgleich(tid){
     l = l.concat(zuviel);
     sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length};
   }
-  return {l, sx};
+  const nx = ndsAbgleich(tid, l); if (nx) l = l.concat(nx.zuviel);
+  return {l, sx, nx};
 }
 function tsMitglieder(t){
   if (!foDarf() || !(foLeitung() || spMeineTeams(S()).some(x => x.id === t.id))) return '';
   if (!ui.foRows) { foLaden().then(() => { if (ui.view === 'teamseite') render(); }); return '<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Lade …</p></div>'; }
-  const tid = t.id, r = tsAbgleich(tid), sx = r.sx; let l = r.l;
+  const tid = t.id, r = tsAbgleich(tid), sx = r.sx, nx = r.nx; let l = r.l;
   if (sx) ui.tsSm = {tid, ...sx};
-  l.sort((a, b) => { const na = a.m || a.sm, nb = b.m || b.sm; return `${na.nachname} ${na.vorname}`.localeCompare(`${nb.nachname} ${nb.vorname}`, 'de'); });
+  ui.tsNds = nx;
+  l.sort((a, b) => { const na = a.m || a.sm || a.nds, nb = b.m || b.sm || b.nds; return `${na.nachname} ${na.vorname}`.localeCompare(`${nb.nachname} ${nb.vorname}`, 'de'); });
   if (!l.length) return `<div class="card tsmit"><h2>Mitglieder</h2><p class="muted">Keine Spielerinnen und Spieler aus Club Corner für dieses Team. ${foLeitung() ? 'Ist das Team unter Importe › Team-Zuordnung zugeordnet?' : ''}</p></div>`;
   foUrls(l.filter(x => x.m).map(x => x.m.ccId));
   const nrTag = x => { if (!x.sm) return '<span class="muted">–</span>'; const nr = String(x.sm.mitgliedNr || '').trim();
     return !nr ? '<span class="tag eins">leer</span>' : x.m && nr === String(x.m.ccId) ? `<span class="tag pau">${esc(nr)}</span>` : /^N-/i.test(nr) ? `<span class="tag ein">${esc(nr)}</span>` : `<span class="tag eins" title="Nicht die PersonID">${esc(nr)}</span>`; };
-  const tun = x => !x.m ? [x.nachNr ? `Neuanmeldung, PersonID ${x.nachNr} bekannt: Mitgliedsnummer nachtragen (Update-Datei)` : x.anm ? `Neuanmeldung vom ${new Date(x.anm.erstellt).toLocaleDateString('de-CH')} läuft, noch nicht in Club Corner` : /^N-/i.test(String(x.sm.mitgliedNr || '')) ? 'N-Nummer ohne offene Neuanmeldung' : 'Zu viel in Sportmember: in Club Corner nicht in diesem Team'] :
-    [x.f.cc ? '' : 'In Club Corner nicht im Team', x.f.sm === false ? 'In Sportmember einladen' : '', x.sm && sx?.upd.includes(x) ? 'Mitgliedsnummer nachtragen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
+  const tun = x => x.nds ? ['Zu viel im NDS-Kurs: in Club Corner nicht in diesem Team (im Kurs abmelden oder in Club Corner ins Team nehmen)'] : !x.m ? [x.nachNr ? `Neuanmeldung, PersonID ${x.nachNr} bekannt: Mitgliedsnummer nachtragen (Update-Datei)` : x.anm ? `Neuanmeldung vom ${new Date(x.anm.erstellt).toLocaleDateString('de-CH')} läuft, noch nicht in Club Corner` : /^N-/i.test(String(x.sm.mitgliedNr || '')) ? 'N-Nummer ohne offene Neuanmeldung' : 'Zu viel in Sportmember: in Club Corner nicht in diesem Team'] :
+    [x.f.cc ? '' : 'In Club Corner nicht im Team', x.f.sm === false ? 'In Sportmember einladen' : '', x.sm && sx?.upd.includes(x) ? 'Mitgliedsnummer nachtragen' : '', x.f.nds === false ? (nx ? 'In NDS-Personenimport (Datei oben)' : 'Im NDS-Kurs nachtragen') : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
   const n = f => l.filter(f).length, ok = n(x => !tun(x).length);
-  const z = [[ok, 'überall ok', ''], [n(x => x.m && x.f.sm === false), 'fehlt in Sportmember', 'r'], [sx?.zuviel || 0, 'zu viel in Sportmember', 'r'], [sx?.upd.length || 0, 'ohne Mitgliedsnummer', ''], [n(x => x.f.nds === false), 'fehlt in NDS', 'r'], [n(x => x.m && !x.f.cc), 'nicht im Club-Corner-Team', 'r'], [n(x => x.m && !x.m.foto), 'ohne Foto', 'r']].filter(([v], i) => i === 0 || v);
+  const z = [[ok, 'überall ok', ''], [n(x => x.m && x.f.sm === false), 'fehlt in Sportmember', 'r'], [sx?.zuviel || 0, 'zu viel in Sportmember', 'r'], [sx?.upd.length || 0, 'ohne Mitgliedsnummer', ''], [n(x => x.f.nds === false), 'fehlt in NDS', 'r'], [nx?.zuviel.length || 0, 'zu viel in NDS', 'r'], [n(x => x.m && !x.f.cc), 'nicht im Club-Corner-Team', 'r'], [n(x => x.m && !x.m.foto), 'ohne Foto', 'r']].filter(([v], i) => i === 0 || v);
   const kont = !!ui.ccKontakte;
   const knoepfe = sx ? `<div class="toolbar" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn ${sx.neue.length ? 'pri' : ''}" data-act="smDateiLaden" data-id="neu" ${sx.neue.length && kont ? '' : 'disabled'}>⇩ Sportmember-Datei: ${sx.neue.length} Neue</button><button class="btn" data-act="smDateiLaden" data-id="upd" ${sx.upd.length ? '' : 'disabled'}>⇩ Update-Datei: ${sx.upd.length} Mitgliedsnummern</button>
     <span class="muted">${kont ? 'E-Mail und Adresse aus dem letzten ZIP-Import, nur in diesem Browser.' : 'Die Datei für Neue braucht die Kontaktdaten: zuerst unter Importe den ZIP-Import machen.'}</span></div>` : '';
+  const ndsKnopf = nx?.neu.length ? `<div class="toolbar" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn pri" data-act="ndsPersonenDatei" ${kont ? '' : 'disabled'}>⇩ NDS-Personenimport: ${nx.neu.length === 1 ? '1 Person' : nx.neu.length + ' Personen'}</button>
+    <span class="muted">${kont ? `CSV für «Teilnehmende importieren» im J+S-Kurs${nx.kurs ? ' ' + esc(nx.kurs) : ''} (14 Spalten, AHV aus Club Corner, nur in diesem Browser).` : 'Braucht AHV und Adresse: zuerst unter Importe den ZIP-Import machen.'}</span></div>` : '';
   return `<div class="card tsmit"><h2>Mitglieder (${l.length}) <small>${esc(sysStand())}</small></h2>
-    <div class="syszahl">${z.map(([v, s, c]) => `<span class="${c}"><b>${v}</b> ${s}</span>`).join('')}</div>${knoepfe}
+    <div class="syszahl">${z.map(([v, s, c]) => `<span class="${c}"><b>${v}</b> ${s}</span>`).join('')}</div>${knoepfe}${ndsKnopf}
     <div class="tw" style="max-height:none"><table><thead><tr><th class="ns" style="width:44px"></th><th class="ns">Name</th><th class="ns">Jg.</th><th class="ns c">Club Corner</th><th class="ns c">Sportmember</th>${sx ? '<th class="ns">Mitgliedsnr. in Sportmember</th>' : ''}<th class="ns c">NDS (J+S)</th><th class="ns c">Foto</th><th class="ns">Was tun</th></tr></thead><tbody>
-    ${l.map(x => { const p = x.m || x.sm; return `<tr><td>${x.m ? bwAv({id: x.m.ccId, vorname: x.m.vorname, nachname: x.m.nachname}) : `<span class="bwav">${bwIni(p)}</span>`}</td><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(String(p.geburtstag || '').slice(0, 4))}</td>
+    ${l.map(x => { const p = x.m || x.sm || x.nds; return `<tr><td>${x.m ? bwAv({id: x.m.ccId, vorname: x.m.vorname, nachname: x.m.nachname}) : `<span class="bwav">${bwIni(p)}</span>`}</td><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(String(p.geburtstag || '').slice(0, 4))}</td>
       <td class="c">${sysFl(x.f.cc, x.f.cc ? 'In Club Corner im Team' : 'In Club Corner nicht in diesem Team')}</td><td class="c">${sysFl(x.f.sm, x.f.sm === null ? 'Für dieses Team nicht nötig oder noch nicht geladen' : x.f.sm ? 'Im Sportmember-Team' : 'Fehlt im Sportmember-Team')}</td>${sx ? `<td>${nrTag(x)}</td>` : ''}
       <td class="c">${sysFl(x.f.nds, x.f.nds === null ? 'Kein J+S oder noch kein NDS-Import' : x.f.nds ? 'Im NDS-Kurs' : 'Fehlt im NDS-Kurs')}</td><td class="c">${x.m ? sysFl(!!x.m.foto, x.m.foto ? 'Foto vorhanden' : 'Foto fehlt') : sysFl(null, '')}</td>
       <td class="muted" style="white-space:normal">${esc(tun(x).join(', '))}</td></tr>`; }).join('')}</tbody></table></div>
-    <p class="hint">Grün = eingetragen, rot = fehlt dort, – = für dieses Team nicht nötig oder noch keine Daten.${sx ? ' Ablauf: Datei herunterladen, in Sportmember beim Team unter «Mitglieder importieren» hochladen, dann unter Importe «Sportmember jetzt neu laden». Mitgliedsnummer = Club-Corner-PersonID.' : ''}${foLeitung() ? ' Welches Team wo wie heisst: Importe › Team-Zuordnung.' : ''}</p></div>`;
+    <p class="hint">Grün = eingetragen, rot = fehlt dort, – = für dieses Team nicht nötig oder noch keine Daten.${sx ? ' Ablauf: Datei herunterladen, in Sportmember beim Team unter «Mitglieder importieren» hochladen, dann unter Importe «Sportmember jetzt neu laden». Mitgliedsnummer = Club-Corner-PersonID.' : ''}${nx?.neu.length ? ' NDS: Datei herunterladen, im NDS beim Kurs «Teilnehmende» › «Importieren» › «CSV-Datei hochladen». Die NDS erkennt bestehende Personen über die AHV-Nummer. Grün wird es nach dem nächsten Anwesenheits-Import.' : ''}${foLeitung() ? ' Welches Team wo wie heisst: Importe › Team-Zuordnung.' : ''}</p></div>`;
 }
 /* Sportmember-Importdatei (Vorlage «Mitglieder importieren»): neue = fehlende Spieler/innen mit Kontaktdaten aus dem letzten Club-Corner-Export,
    upd = schon im Team, nur Mitgliedsnummer nachtragen. Sportmember ergänzt bestehende Mitglieder, wenn Vorname, Nachname und E-Mail gleich sind,
@@ -10094,6 +10112,167 @@ function anmSmDatei(a){
   const d = a.daten || {};
   return smXlsx([[d.vorname || a.vorname, d.nachname || a.nachname, '', '', d.email || a.email || '', d.adresse || '', d.ort || '', d.plz || '', d.handy || '', d.telefon || '', smGeb(d.geburtsdatum || a.geburtsdatum), anmSmNr(a)]],
     `${tname(a.teamId)}_${d.vorname || a.vorname}_${d.nachname || a.nachname}`, (d.email || a.email) ? 0 : 1);
+}
+/* ---------- NDS (J+S): Abgleich, Personenimport, Aktivitäten, Leitende ----------
+   Vorlagen der NDS (jugendundsport.ch › Datenimport): CSV mit «;», UTF-8 mit BOM, Kopfzeile unverändert.
+   Reihenfolge in der NDS: Personen, dann Aktivitäten, dann Anwesenheit. Der Aktivitäten-Import löscht alle Aktivitäten samt Anwesenheit im Kurs. */
+const NDS_P_KOPF = ['PERSONENNUMMER', 'NAME', 'VORNAME', 'GEBURTSDATUM', 'GESCHLECHT', 'AHV_NR', 'PEID', 'NATIONALITAET', 'MUTTERSPRACHE', 'STRASSE', 'HAUSNUMMER', 'PLZ', 'ORT', 'LAND'];
+const NDS_A_KOPF = ['AKTIVITAETSTYP', 'DATUM', 'ZEIT', 'DAUER', 'ORT', 'FOKUS'];
+const ndsCsv = (kopf, rows) => '\ufeff' + [kopf, ...rows].map(r => r.map(v => String(v ?? '').replace(/[;\r\n]+/g, ' ').trim()).join(';')).join('\r\n') + '\r\n';
+const ndsDat = g => { const m = String(g || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(g || ''); };
+const ndsGeschlecht = v => /^(w|f|weib|frau|female)/i.test(String(v || '').trim()) ? 'w' : /^(m|männ|mann|herr|male)/i.test(String(v || '').trim()) ? 'm' : '';
+const ndsNat = v => { v = String(v || '').trim(); return !v ? '' : /^(ch|che|schweiz|suisse|svizzera)/i.test(v) ? 'CH' : /^(fl|li|lie|liechtenstein)/i.test(v) ? 'FL' : 'Andere'; };
+const ndsSprache = v => { v = String(v || '').trim(); return !v ? '' : /^(de|deutsch|german)/i.test(v) ? 'DE' : /^(fr|franz|french)/i.test(v) ? 'FR' : /^(it|ital)/i.test(v) ? 'IT' : 'Andere'; };
+const ndsLand = v => { v = String(v || '').trim(); if (!v || /^(ch|che|schweiz|suisse)/i.test(v)) return 'CH'; if (/^(li|fl|liechtenstein)/i.test(v)) return 'LI'; if (/^(de|deutschland)/i.test(v)) return 'DE'; if (/^(at|österreich)/i.test(v)) return 'AT'; return v.length === 2 ? v.toUpperCase() : ''; };
+const ndsAhv = v => { const d = String(v || '').replace(/\D/g, ''); return d.length === 13 && d.startsWith('756') ? `${d.slice(0, 3)}.${d.slice(3, 7)}.${d.slice(7, 11)}.${d.slice(11)}` : ''; };
+const ndsStrasse = s => { const m = String(s || '').trim().match(/^(.*?)[\s,]+(\d+\s*[a-zA-Z]?(?:[-/]\d+[a-zA-Z]?)?)$/); return m ? [m[1], m[2].replace(/\s+/g, '')] : [String(s || '').trim(), '']; };
+function ndsAnwLaden(){
+  if (ui.ndsAnw || ui.ndsAnwLaedt || src?.kind !== 'sb') return;
+  ui.ndsAnwLaedt = true;
+  sb(`anwesenheit?select=halbjahr,kurs,teamId,nachname,vorname,importiert&saisonId=eq.${encodeURIComponent(tmSid())}`).then(r => { ui.ndsAnw = r; }).catch(() => { ui.ndsAnw = []; })
+    .finally(() => { ui.ndsAnwLaedt = false; if (['teamseite', 'importe'].includes(ui.view)) render(); });
+}
+/* NDS-Teil des Team-Abgleichs: fehlt im Kurs (aus Mitglieder.ndsTeams) und zu viel im Kurs (Teilnehmende des letzten Imports, die nicht im Club-Corner-Team sind) */
+function ndsAbgleich(tid, l){
+  if (src?.kind === 'sb' && !istAdmin()) return null;
+  if (teamSys(tid, 'js') === false) return null;
+  ndsAnwLaden();
+  const alle = (ui.ndsAnw || []).filter(r => r.teamId === tid);
+  const hj = alle.map(r => r.halbjahr).sort().pop(), rows = alle.filter(r => r.halbjahr === hj);
+  const key = (n, v) => ccNorm(n) + '|' + ccNorm(v), drin = new Set(l.filter(x => x.m).map(x => key(x.m.nachname, x.m.vorname)));
+  const gesehen = new Set(), zuviel = [];
+  rows.forEach(r => { const k = key(r.nachname, r.vorname); if (drin.has(k) || gesehen.has(k)) return; gesehen.add(k); zuviel.push({m: null, sm: null, nds: {nachname: r.nachname, vorname: r.vorname}, f: {cc: false, sm: null, nds: true}}); });
+  const imp = alle.map(r => r.importiert).filter(Boolean).sort().pop();
+  return {tid, neu: l.filter(x => x.m && x.f.cc && x.f.nds === false), zuviel, kurs: [...new Set(rows.map(r => r.kurs).filter(Boolean))].join(', '), hj, importiert: imp || null, hatImport: !!rows.length};
+}
+function ndsPersonenZeilen(neu){
+  let ohneAhv = 0;
+  const rows = neu.map(({m}) => { const c = ui.ccKontakte?.get(String(m.ccId)) || {}, [str, nr] = ndsStrasse(c.adresse), ahv = ndsAhv(c.ahv); if (!ahv) ohneAhv++;
+    return ['', m.nachname, m.vorname, ndsDat(m.geburtstag || c.geburtstag), ndsGeschlecht(c.geschlecht), ahv, '', ndsNat(c.nat), ndsSprache(c.sprache), str, nr, c.plz || '', c.ort || '', ndsLand(c.land)]; });
+  return {rows, ohneAhv};
+}
+const ndsBlob = text => new Blob([text], {type: 'text/csv;charset=utf-8'});
+function ndsLaden(name, blob){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+function ndsPersonenDatei(){
+  const x = ui.tsNds; if (!x?.neu.length) return;
+  if (!ui.ccKontakte) return toast('Zuerst unter Importe den ZIP-Import machen (AHV und Adresse kommen aus Club Corner).');
+  const {rows, ohneAhv} = ndsPersonenZeilen(x.neu);
+  ndsLaden(`NDS_Personen_${zipTeil(tname(x.tid))}.csv`, ndsBlob(ndsCsv(NDS_P_KOPF, rows)));
+  toast(`${rows.length} Personen${ohneAhv ? `, ${ohneAhv} ohne AHV-Nummer (die NDS findet sie nur, wenn sie schon im Verein sind)` : ''}`);
+}
+/* Teams mit J+S für die Übersicht: J+S nicht ausgeschaltet und in der NDS-Zuordnung oder mit Import */
+const ndsTeams = () => D.teams.filter(t => t.aktiv !== false && teamSys(t.id, 'js') === true);
+function ndsCard(){
+  if (!ui.foRows) { if (!ui.foLaedt) foLaden().then(() => { if (ui.view === 'importe') render(); }); return '<h2>NDS (J+S)</h2><p class="muted">Lade Mitglieder …</p>'; }
+  ndsAnwLaden();
+  const teams = ndsTeams().map(t => { const r = tsAbgleich(t.id); return {t, nx: r.nx}; }).filter(x => x.nx);
+  ui.ndsUeb = teams;
+  const kont = !!ui.ccKontakte, sum = k => teams.reduce((a, x) => a + x.nx[k].length, 0);
+  const zahl = (v, rot) => v ? `<b class="${rot ? 'neg' : ''}">${v}</b>` : '<span class="muted">0</span>';
+  const alt = d => { if (!d) return '<span class="tag red">kein Import</span>'; const t = Math.floor((Date.now() - new Date(d)) / 864e5); return t > 14 ? `<span class="tag eins">vor ${t} Tagen</span>` : t ? `vor ${t} Tag${t > 1 ? 'en' : ''}` : 'heute'; };
+  const ohneAhv = kont ? teams.reduce((a, x) => a + ndsPersonenZeilen(x.nx.neu).ohneAhv, 0) : 0;
+  return `<h2>NDS (J+S) <small>Teilnehmende, Aktivitäten und Leitende pro Kurs</small></h2>
+    <p class="hint">Grundlage ist der Anwesenheits-Export pro Kurs (Entschädigung › NDS-Import). Verglichen werden alle Teams mit J+S (Stammdaten › Teams), die Kursnamen stehen unter Importe › Team-Zuordnung. In der NDS immer in dieser Reihenfolge: 1. Personen, 2. Aktivitäten, 3. Leitende prüfen.</p>
+    <h3 style="margin-top:14px">1. Teilnehmende pro Team <small class="hint">${teams.length} J+S-Teams</small></h3>
+    <div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns">NDS-Kurs</th><th class="ns n">Fehlt im Kurs</th><th class="ns n">Zu viel im Kurs</th><th class="ns">Letzter Import</th><th class="ns"></th></tr></thead><tbody>
+    ${teams.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td>${esc(x.nx.kurs || '–')}</td><td class="n">${zahl(x.nx.neu.length, 1)}</td><td class="n">${zahl(x.nx.zuviel.length, 1)}</td><td>${alt(x.nx.importiert)}</td><td><a data-act="tsOpen" data-id="${esc(x.t.id)}">Team-Seite ›</a></td></tr>`).join('')}
+    <tr><td><b>Total</b></td><td></td><td class="n"><b>${sum('neu')}</b></td><td class="n"><b>${sum('zuviel')}</b></td><td></td><td></td></tr></tbody></table></div>
+    <div class="toolbar" style="margin-top:8px;flex-wrap:wrap"><button class="btn pri" data-act="ndsPersonenZip" ${kont && sum('neu') ? '' : 'disabled'}>⇩ Alle Personen-Dateien als ZIP</button>
+      <span class="muted">${kont ? 'Eine CSV pro Team (höchstens 200 Personen). Im NDS beim Kurs «Teilnehmende» › «Importieren» › «CSV-Datei hochladen».' : 'Braucht AHV und Adresse aus Club Corner: zuerst oben «Alles aus Club Corner holen» und das ZIP hochladen.'}</span></div>
+    ${ohneAhv ? `<p class="hint">⚠ ${ohneAhv} Personen ohne AHV-Nummer in Club Corner. Die NDS findet sie nur, wenn sie schon im Verein sind (Name und Geburtsdatum). Sonst AHV in Club Corner nachtragen.</p>` : ''}
+    ${kont && ui.ndsFelder && Object.entries(ui.ndsFelder).some(([, v]) => !v) ? `<p class="hint">⚠ Im Club-Corner-Export fehlen Spalten: ${Object.entries(ui.ndsFelder).filter(([, v]) => !v).map(([k]) => ({ahv: 'AHV', geschlecht: 'Geschlecht', nat: 'Nationalität', sprache: 'Sprache'})[k]).join(', ')}. Diese Felder bleiben in der Datei leer.</p>` : ''}
+    <h3 style="margin-top:18px">2. Aktivitäten pro Halbjahr</h3>
+    <p class="hint">Alle Trainings eines Halbjahres pro Team, aus dem Grundplan der Platzplanung (Wochentag und Zeitfenster), ohne Ferien, dazu die Heimspiele als Wettkampf. <b>Achtung:</b> Der Import in der NDS löscht alle bisherigen Aktivitäten und Anwesenheiten des Kurses. Darum nur einmal zu Beginn des Halbjahres, bevor Anwesenheiten erfasst sind.</p>
+    <div class="toolbar" style="flex-wrap:wrap"><button class="btn" data-act="ndsAktDialog">📅 Aktivitäten-Dateien erstellen …</button></div>
+    <h3 style="margin-top:18px">3. Leitende pro Kurs</h3>
+    <p class="hint">Für Leitende hat die NDS keinen Import: im Kurs unter «Leiter/innen» von Hand hinzufügen. Die Liste zeigt pro Kurs die Trainerinnen und Trainer aus dem Staff des Teams (${esc(D.saisons.find(s => s.id === tmSid())?.name || tmSid())}) und alle Sportchefs, mit J+S-Status.</p>
+    <div class="toolbar" style="flex-wrap:wrap"><button class="btn" data-act="ndsLeitende">👥 Leitende pro Kurs anzeigen</button></div>`;
+}
+function ndsPersonenZip(){
+  if (!ui.ccKontakte) return toast('Zuerst den ZIP-Import machen.');
+  const enc = new TextEncoder(), files = []; let ohneAhv = 0;
+  (ui.ndsUeb || []).forEach(x => { if (!x.nx.neu.length) return; const z = ndsPersonenZeilen(x.nx.neu); ohneAhv += z.ohneAhv;
+    for (let i = 0; i < z.rows.length; i += 200) files.push({name: `NDS_Personen_${zipTeil(x.t.name)}${z.rows.length > 200 ? '_' + (i / 200 + 1) : ''}.csv`, data: enc.encode(ndsCsv(NDS_P_KOPF, z.rows.slice(i, i + 200)))}); });
+  if (!files.length) return toast('Niemand fehlt im NDS-Kurs');
+  ndsLaden(`NDS_Personen_${new Date().toISOString().slice(0, 10)}.zip`, zipBlob(files));
+  toast(`${files.length} Dateien im ZIP${ohneAhv ? `, ${ohneAhv} Personen ohne AHV-Nummer` : ''}`);
+}
+/* Aktivitäten aus dem Grundplan: pro Datum die Grundplan-Einträge des Teams (Periode, Wochentag, Zeitfenster) */
+const NDS_DAUER = [60, 75, 90];
+const ndsFerien = () => String(D.einstellungen.ndsFerien || '').split('\n').map(z => { const d = [...z.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4})/g)].map(m => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`); return d.length ? {von: d[0], bis: d[1] || d[0], text: z.trim()} : null; }).filter(Boolean);
+/* Halbjahre ab heute: das laufende und das nächste. Wert «2027-H2» = Januar bis Juni 2027 (J+S zählt Juli bis Dezember als 1. Halbjahr) */
+function ndsHjListe(){ const h = new Date(), y = h.getFullYear(), jetzt = h.getMonth() >= 6 ? [y, 'H1'] : [y, 'H2'], next = jetzt[1] === 'H1' ? [y + 1, 'H2'] : [y, 'H1'];
+  return [next, jetzt].map(([j, hj]) => ({v: `${j}-${hj}`, hj, von: hj === 'H1' ? `${j}-07-01` : `${j}-01-01`, bis: hj === 'H1' ? `${j}-12-31` : `${j}-06-30`, txt: hj === 'H1' ? `Juli bis Dezember ${j}` : `Januar bis Juni ${j}`})); }
+function ndsAktivitaeten(tid, von, bis, opt){
+  const pp = ui.pp, fer = ndsFerien(), out = [], warn = new Set();
+  const slotMin = sl => { const s = PP_SLOTS.find(x => x[0] === sl); if (!s) return 0; const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5); return m(s[2]) - m(s[1]); };
+  const spielTage = new Set((pp.spiele || []).filter(s => s.teamId === tid && s.datum >= von && s.datum <= bis).map(s => s.datum));
+  for (let d = ppDat(von); ppIso(d) <= bis; d.setDate(d.getDate() + 1)) {
+    const iso = ppIso(d);
+    if (fer.some(f => iso >= f.von && iso <= f.bis)) continue;
+    if (spielTage.has(iso) && opt.spiele) { out.push(['Wettkampf', ndsDat(iso), '', '', '', '']); continue; }
+    const per = ppPeriode(iso); if (!per) continue;
+    const g = pp.grundplan.filter(x => x.teamId === tid && x.periodeId === per.id && x.wochentag === ppWt(iso)).sort((a, b) => a.slot.localeCompare(b.slot));
+    if (!g.length) continue;
+    if (g.length > 1) warn.add('Mehrere Trainings am gleichen Tag: die NDS nimmt nur eines, die App nimmt das erste.');
+    const sl = PP_SLOTS.find(x => x[0] === g[0].slot); if (!sl) continue;
+    const dauer = opt.dauer || NDS_DAUER.filter(x => x <= slotMin(g[0].slot)).pop() || 60;
+    out.push(['Training', ndsDat(iso), sl[1], String(dauer), opt.ort, '']);
+  }
+  return {rows: out, warn: [...warn]};
+}
+async function ndsAktDialog(){
+  if (!ui.pp?.ok) { toast('Lade Platzplanung …'); await ppLaden(); }
+  if (ui.pp?.err) return toast('Platzplanung nicht verfügbar: ' + ui.pp.err);
+  const E = D.einstellungen, hjs = ndsHjListe();
+  const teams = ndsTeams();
+  dialog('NDS: Aktivitäten pro Halbjahr', `<div class="form">
+      <label>Halbjahr<select name="hj">${hjs.map(x => `<option value="${x.v}">${x.txt}</option>`).join('')}</select></label>
+      <label>Dauer Training (Minuten)<select name="dauer">${NDS_DAUER.map(d => `<option value="${d}" ${(+E.ndsDauer || 90) === d ? 'selected' : ''}>${d}</option>`).join('')}<option value="0" ${E.ndsDauer === 0 ? 'selected' : ''}>nach Zeitfenster</option></select></label>
+      <label class="full">Ort (wie im NDS-Kurs)<input name="ort" value="${esc(E.ndsOrt || 'Sportanlage Kleine Allmend, Frauenfeld')}"></label>
+      <label class="full">Ferien und freie Tage (eine Zeile pro Block, z. B. «06.04.2027 - 19.04.2027 Frühlingsferien»)<textarea name="ferien" rows="6" placeholder="06.04.2027 - 19.04.2027 Frühlingsferien">${esc(E.ndsFerien || '')}</textarea></label>
+      <label class="full" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" name="spiele" ${E.ndsSpiele === false ? '' : 'checked'}> Heimspiele aus der Platzplanung als Wettkampf (Auswärtsspiele trägt das Team selbst nach)</label></div>
+    <p class="hint">Teams: ${teams.map(t => esc(t.name)).join(', ') || 'keine'}. Ohne Einträge im Grundplan entsteht für ein Team keine Datei.</p>`,
+    '<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Vorschau</button>', (rv, f) => {
+      if (rv !== 'ok') return;
+      Object.assign(E, {ndsDauer: +f.dauer, ndsOrt: f.ort.trim(), ndsFerien: f.ferien.trim(), ndsSpiele: !!f.spiele}); persist();
+      const h = hjs.find(x => x.v === f.hj) || hjs[0], von = h.von, bis = h.bis, opt = {dauer: +f.dauer, ort: f.ort.trim() || 'Sportanlage Kleine Allmend, Frauenfeld', spiele: !!f.spiele};
+      ui.ndsAkt = {hj: h.hj, txt: h.txt, von, bis, teams: teams.map(t => ({t, ...ndsAktivitaeten(t.id, von, bis, opt)}))};
+      setTimeout(ndsAktVorschau, 0);
+    });
+}
+function ndsAktVorschau(){
+  const a = ui.ndsAkt; if (!a) return;
+  const n = (x, typ) => x.rows.filter(r => r[0] === typ).length;
+  dialog(`NDS-Aktivitäten ${a.txt}`, `<div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Trainings</th><th class="ns n">Wettkämpfe</th><th class="ns">Erstes</th><th class="ns">Letztes</th><th class="ns">Hinweis</th></tr></thead><tbody>
+    ${a.teams.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="n">${n(x, 'Training') || '<span class="neg">0</span>'}</td><td class="n">${n(x, 'Wettkampf')}</td><td>${esc(x.rows[0]?.[1] || '–')}</td><td>${esc(x.rows[x.rows.length - 1]?.[1] || '–')}</td><td class="muted" style="white-space:normal">${esc([!x.rows.length ? 'Kein Eintrag im Grundplan der Platzplanung' : '', ...x.warn].filter(Boolean).join(' '))}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">Im NDS beim Kurs «Aktivitäten» › «Importieren» die Datei des Teams hochladen. <b>Das löscht alle bisherigen Aktivitäten und Anwesenheiten dieses Kurses.</b></p>`,
+    '<button class="btn" value="cancel" formnovalidate>Schliessen</button><button class="btn pri" value="ok">⇩ Alle als ZIP</button>', rv => {
+      if (rv !== 'ok') return;
+      const enc = new TextEncoder(), files = a.teams.filter(x => x.rows.length).map(x => ({name: `NDS_Aktivitaeten_${zipTeil(x.t.name)}_${a.hj}.csv`, data: enc.encode(ndsCsv(NDS_A_KOPF, x.rows))}));
+      if (!files.length) return toast('Keine Aktivitäten: zuerst den Grundplan in der Platzplanung ausfüllen');
+      ndsLaden(`NDS_Aktivitaeten_${a.hj}_${a.von.slice(0, 4)}.zip`, zipBlob(files)); toast(`${files.length} Dateien im ZIP`);
+    });
+}
+/* Leitende: Trainer-Funktionen des Teams in der laufenden Saison plus alle Sportchefs (Benutzer mit Rolle Sportchef) */
+const NDS_LEITER_BEREICHE = ['Trainer', 'Spezialtrainer'];
+async function ndsLeitende(){
+  if (!ui.ndsChefs) { try { ui.ndsChefs = (await sb('benutzer?select=personId,rolle,aktiv&rolle=eq.sportchef')).filter(b => b.aktiv !== false && b.personId).map(b => b.personId); } catch(e){ ui.ndsChefs = []; } }
+  const s = D.saisons.find(x => x.id === tmSid()) || S(), chefs = [...new Set(ui.ndsChefs)].map(id => idx.p[id]).filter(Boolean);
+  const st = p => { const j = jsStatus(p, s); return `<span class="jsb ${j.k}" title="${esc(j.t)}">J+S</span> <span class="muted">${esc(j.k === 'none' ? 'kein Datum' : p.jsBis || '')}</span>`; };
+  const zeile = (p, fn) => `<tr><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(ndsDat(p.geburtsdatum) || '–')}</td><td>${esc(fn)}</td><td>${st(p)}</td><td>${esc(p.jsDiplom || '')}</td></tr>`;
+  const csvRows = [];
+  const teile = ndsTeams().map(t => { const zs = (s.zuordnungen || []).filter(z => z.teamId === t.id && z.personId && NDS_LEITER_BEREICHE.includes(idx.f[z.funktionId]?.bereich));
+    const ps = [...new Map(zs.map(z => [z.personId, z])).values()];
+    ps.forEach(z => { const p = idx.p[z.personId]; if (p) csvRows.push([t.name, p.nachname, p.vorname, ndsDat(p.geburtsdatum), z.rolle || fname(z.funktionId), jsStatus(p, s).t, p.jsDiplom || '']); });
+    chefs.forEach(p => csvRows.push([t.name, p.nachname, p.vorname, ndsDat(p.geburtsdatum), 'Sportchef', jsStatus(p, s).t, p.jsDiplom || '']));
+    return `<tr class="tmkat"><td colspan="5">${esc(t.name)}${ps.length ? '' : ' <span class="tag red">kein Trainer im Staff</span>'}</td></tr>` + ps.map(z => idx.p[z.personId] ? zeile(idx.p[z.personId], z.rolle || fname(z.funktionId)) : '').join(''); }).join('');
+  ui.ndsLeitCsv = csvRows;
+  dialog('NDS: Leitende pro Kurs', `<p class="hint">Im NDS beim Kurs unter «Leiter/innen» hinzufügen (Suche nach Name und Geburtsdatum). Leiten darf nur, wer eine gültige J+S-Anerkennung hat (grün). Rot = abgelaufen, grau = kein Datum in FCF Staff.</p>
+    <h3>Sportchefs: in alle Kurse</h3>${chefs.length ? `<div class="tw"><table><tbody>${chefs.map(p => zeile(p, 'Sportchef')).join('')}</tbody></table></div>` : '<p class="muted">Keine Sportchefs mit verknüpfter Person (Benutzer & Einladungen).</p>'}
+    <h3 style="margin-top:12px">Trainerinnen und Trainer pro Kurs</h3><div class="tw"><table><thead><tr><th class="ns">Name</th><th class="ns">Geburtsdatum</th><th class="ns">Funktion</th><th class="ns">J+S</th><th class="ns">Diplom</th></tr></thead><tbody>${teile}</tbody></table></div>`,
+    '<button class="btn" value="csv">⇩ Als Liste (CSV)</button><button class="btn pri" value="cancel" formnovalidate>Schliessen</button>', rv => {
+      if (rv === 'csv') download(`NDS_Leitende_${tmSid()}.csv`, csv([['Team', 'Name', 'Vorname', 'Geburtsdatum', 'Funktion', 'J+S', 'Diplom'], ...ui.ndsLeitCsv]), 'text/csv'); });
 }
 const foM = id => ui.foMap?.get(String(id));
 const foUrl = m => { const u = m?.foto && ui.mgUrls?.[m.foto]; return u && u !== '-' ? u : ''; };
