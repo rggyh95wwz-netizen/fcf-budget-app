@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 123';
+const APP_VERSION = 'PR 124';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5214,7 +5214,7 @@ const HILFE_TR = [
     'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.',
     'Teamspesen: grosser Knopf «Spesen erfassen» pro Team.',
     'Meine Entschädigung: so viel bekommst du voraussichtlich im Halbjahr. «Beleg ansehen» zeigt den Beleg.',
-    'Heimspiele am Wochenende: «Im WhatsApp-Status teilen» öffnet das fertige Bild mit allen Heimspielen oder nur mit den Spielen deines Teams, auch auswärts mit Spielort. Im Teilen-Menü «Mein Status» wählen. Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff.',
+    'Spielt dein Team am nächsten Wochenende mit Spielen, steht hier «Dein Spiel am …». «Teilen» öffnet das fertige Bild für den WhatsApp-Status, auch auswärts mit Spielort. Oben im Fenster kannst du auf «Alle Heimspiele» wechseln. Im Teilen-Menü «Mein Status» wählen. Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff.',
     'Winterplan: Im Winter siehst du hier, wann und wo dein Team trainiert, auf dem Kunstrasen oder in der Halle mit Kontaktperson.',
     'Gutscheine für Trainer-Kleider erscheinen hier auch.']],
   ['rueckmeldung', '💬', 'Fehler oder Idee melden', '', 'Direkt aus der App an den Admin', [
@@ -5981,9 +5981,9 @@ const BL_ACTS = {
   blErledigt: async id => { try { await sbRpc('bl_mangel', {lid: id, erledigt: !ui.bl.logbuch.find(l => l.id === id).erledigtAm}); await buLaden(); } catch(e){ toast(e.message); } },
   blErinnern: async id => { const [bid, art] = id.split('|'); toast('Sende …'); try { await busFn('erinnern', {id: bid, art}); toast('Erinnerung verschickt'); } catch(e){ toast(e.message); } },
 };
-/* Spiele am Wochenende für den WhatsApp-Status: alle Heimspiele oder die eigenen Teams (auch auswärts, mit Spielort). Gleiche Spiele (Edge Function heimspiele) und gleiches Bild (heimspiele-widget.js) wie auf der Webseite */
+/* Spiele der eigenen Teams für den WhatsApp-Status (auch auswärts, mit Spielort). Die Karte erscheint nur, wenn ein eigenes Team spielt, im Fenster sind auch alle Heimspiele wählbar. Gleiche Spiele (Edge Function heimspiele) und gleiches Bild (heimspiele-widget.js) wie auf der Webseite */
 const HS_TEAM = {'Herren 1. Mannschaft': 'H1', 'Herren 2a': 'H2', 'Herren 2b': 'H3', 'Frauen 1. Mannschaft': 'DAMEN1', 'Youth League A': 'A-Prom', 'Youth League B': 'YLB', 'Youth League C': 'YLC', 'Junioren Bb': 'B1', 'Junioren Cb': 'C1', 'Junioren Da': 'D-Prom', 'Junioren Db': 'D9b',
-  'Juniorinnen FF-17': 'FF17', 'Juniorinnen FF-14': 'FF14', 'Juniorinnen FF-11': 'FF11', 'Senioren 30+': 'S30', 'Senioren 40+': 'S40', 'Senioren 50+': 'S50'};   // Name im Vereinsspielplan → Team in der App. Fehlt ein Team, gibt es dort nur «Alle Heimspiele»
+  'Juniorinnen FF-17': 'FF17', 'Juniorinnen FF-14': 'FF14', 'Juniorinnen FF-11': 'FF11', 'Senioren 30+': 'S30', 'Senioren 40+': 'S40', 'Senioren 50+': 'S50'};   // Name im Vereinsspielplan → Team in der App. Fehlt ein Team, erscheint die Karte dort nicht
 const hsMeine = (hs, teamIds) => (hs?.eigene || []).filter(x => teamIds.includes(HS_TEAM[x.team]));
 async function hsLaden(){
   if (ui.hs?.laden) return; const alt = ui.hs; ui.hs = {...(alt || {spiele: []}), laden: true};
@@ -5992,22 +5992,21 @@ async function hsLaden(){
     const d = await r.json(), spiele = d.spiele || [], eigene = d.alle || spiele, meine = hsMeine({eigene}, spMeineTeams(S()).map(t => t.id));
     if (spiele.length || meine.length) await gsLadeJs('heimspiele-widget.js?v=' + encodeURIComponent(APP_VERSION), () => window.fcfHeimspiele);
     const alle = spiele.length ? await fcfHeimspiele.bilder(spiele) : [];
-    ui.hs = {zeit: Date.now(), spiele, eigene, alle, klein: (alle[0] || (meine.length ? (await fcfHeimspiele.bilder(meine))[0] : null))?.url};
+    ui.hs = {zeit: Date.now(), spiele, eigene, alle, klein: ((meine.length ? (await fcfHeimspiele.bilder(meine))[0] : null) || alle[0])?.url};
   } catch(e){ ui.hs = {...(alt || {spiele: []}), zeit: Date.now()}; }   // ohne Spielplan bleibt der letzte Stand oder die Karte fehlt
   if (ui.view === 'mein') render();
 }
 function hsKarte(teamIds){
   if (src?.kind !== 'sb') return '';
   if (!ui.hs || (!ui.hs.laden && Date.now() - ui.hs.zeit > 5 * 60e3)) setTimeout(hsLaden, 0);   // gespielte Spiele fallen auf dem Server nach 120 Minuten weg
-  const l = ui.hs?.spiele || [], mein = hsMeine(ui.hs, teamIds); if (!ui.hs?.klein || !(l.length || mein.length)) return '';
-  const tage = x => [...new Set(x.map(y => y.datum))];
-  return `<div class="card"><h2>${l.length ? 'Heimspiele' : 'Spiele'} am Wochenende</h2><div class="hskarte"><img src="${ui.hs.klein}" alt="" data-act="hsDialog"><div><b>${esc(fcfHeimspiele.zeitraum(tage(l.length ? l : mein)))}</b>${l.length ? `<div class="hint">${l.length} ${l.length === 1 ? 'Spiel' : 'Spiele'} auf der Kleinen Allmend</div>` : '<div></div>'}
-    ${mein.length ? `<span class="tag pau">${teamIds.length > 1 ? 'Deine Teams' : 'Dein Team'}</span>${mein.map(x => `<div class="hsmein"><b>${esc(buKurz(x.datum))}, ${esc(x.anstoss)}</b> <span style="display:inline-block">${esc(x.team)}</span><div class="hint">${esc(fcfHeimspiele.gegner(x))}${x.heim === false ? '<br>Auswärts: ' + esc(fcfHeimspiele.ort(x)) : ''}</div></div>`).join('')}` : ''}</div></div>
+  const mein = hsMeine(ui.hs, teamIds); if (!ui.hs?.klein || !mein.length) return '';
+  return `<div class="card"><h2>${hsTitel(mein)}</h2><div class="hskarte"><img src="${ui.hs.klein}" alt="" data-act="hsDialog"><div>${mein.map(x => `<div class="hsmein"><b>${esc(buKurz(x.datum))}, ${esc(x.anstoss)}</b> <span style="display:inline-block">${esc(x.team)}</span><div class="hint">${esc(fcfHeimspiele.gegner(x))}${x.heim === false ? '<br>Auswärts: ' + esc(fcfHeimspiele.ort(x)) : ''}</div></div>`).join('')}</div></div>
     <button class="btn pri gross" style="width:100%;margin-top:14px" data-act="hsDialog">Im WhatsApp-Status teilen</button></div>`;
 }
+const hsTitel = l => `${l.length === 1 ? 'Dein Spiel' : 'Deine Spiele'} am ${esc(fcfHeimspiele.zeitraum([...new Set(l.map(x => x.datum))]))}`;
 /* Bilder sind fertig, bevor der Knopf da ist: iPhones öffnen das Teilen-Menü nur direkt nach dem Antippen */
-async function hsDialog(nurMein){
-  const meine = hsMeine(ui.hs, spMeineTeams(S()).map(t => t.id)), beide = meine.length && ui.hs.spiele.length; nurMein = meine.length > 0 && (nurMein === 'mein' || !beide);
+async function hsDialog(wahl){
+  const meine = hsMeine(ui.hs, spMeineTeams(S()).map(t => t.id)), beide = meine.length && ui.hs.spiele.length, nurMein = meine.length > 0 && (wahl !== 'alle' || !beide);
   let b; try { b = nurMein ? await fcfHeimspiele.bilder(meine) : ui.hs.alle; } catch(e){ return toast('Das Bild konnte nicht erstellt werden'); }
   ui.hsBild = b; const teilen = fcfHeimspiele.kannTeilen(b), sichern = b.length > 1 ? 'Bilder speichern' : 'Bild speichern';
   const body = `${beide ? `<div class="seg etabs hswahl"><button type="button" class="${nurMein ? '' : 'on'}" data-act="hsDialog" data-id="alle">Alle Heimspiele</button><button type="button" class="${nurMein ? 'on' : ''}" data-act="hsDialog" data-id="mein">${new Set(meine.map(x => x.team)).size > 1 ? 'Nur meine Teams' : 'Nur mein Team'}</button></div>` : ''}
@@ -6110,8 +6109,8 @@ function mhAufgaben(s, hj, p, bu){
 /* Spiele am Wochenende in einer Zeile, gleiches Bild wie die grosse Karte */
 function mhSpiele(teamIds){
   if (!hsKarte(teamIds)) return '';
-  const l = ui.hs.spiele, x = l.length ? l : hsMeine(ui.hs, teamIds);
-  return `<div class="card mhk mhhs"><img src="${ui.hs.klein}" alt=""><div><b>${l.length ? 'Heimspiele' : 'Spiele'} am Wochenende</b><div class="hint">${x.length} ${x.length === 1 ? 'Spiel' : 'Spiele'}, für den WhatsApp-Status</div></div><button type="button" class="btn" data-act="hsDialog">Teilen</button></div>`;
+  const l = hsMeine(ui.hs, teamIds);
+  return `<div class="card mhk mhhs"><img src="${ui.hs.klein}" alt=""><div><b>${hsTitel(l)}</b><div class="hint">Bild für den WhatsApp-Status</div></div><button type="button" class="btn" data-act="hsDialog">Teilen</button></div>`;
 }
 function mhStart(){
   const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1', teams = spMeineTeams(s), ids = teams.map(t => t.id), a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0};
