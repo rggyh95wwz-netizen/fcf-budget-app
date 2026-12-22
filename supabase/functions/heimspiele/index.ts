@@ -25,21 +25,21 @@ export function lesen(ics: string): Spiel[] {
     const z = feld("DTSTART").match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/), titel = feld("SUMMARY").replace(/\s+/g, " "), text = feld("DESCRIPTION");
     const t = titel.match(/^(.*?\)) - (.*)$/) ?? titel.match(/^(.*?) - (.*)$/);
     if (!z || !t || !new RegExp(`^${VEREIN}(?![\\w-])`).test(t[1]) || !feld("LOCATION").includes(ANLAGE)) continue;
-    if (/verschoben|abgesagt|annulliert/i.test(text) || /CANCELLED/i.test(feld("STATUS"))) continue;
+    if (/verschoben|abgesagt|annulliert|findet nicht statt/i.test(text) || /CANCELLED/i.test(feld("STATUS"))) continue;
     out.push({ datum: `${z[1]}-${z[2]}-${z[3]}`, anstoss: z[4] + z[5] === "0000" ? "offen" : `${z[4]}:${z[5]}`, team: teamName(t[1]),
       gegner: t[2].replace(KLAMMER, "").replace(/\s*\bGrp\.$/, "").trim(), art: /^Trainingsspiel/i.test(text) ? "test" : /^Cup|^[^\n]*\bCup\b/i.test(text) ? "cup" : "" });
   }
   return out.sort((a, b) => (a.datum + a.anstoss + a.team).localeCompare(b.datum + b.anstoss + b.team));
 }
-// jetzt = Schweizer Zeit als «2027-01-23T14:05». Ein Spiel zählt bis zwei Stunden nach dem Anpfiff, vergangene Tage fallen weg.
+// jetzt = Schweizer Zeit als «2027-01-23T14:05». Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff, nach dem letzten kommt das nächste Wochenende. Ohne Anspielzeit bleibt es bis Ende Tag.
 export function wochenende(alle: Spiel[], jetzt: string) {
-  const ms = (d: string, z = "00:00") => Date.parse(`${d}T${z}:00Z`), heute = jetzt.slice(0, 10), nun = Date.parse(jetzt + ":00Z");
+  const ms = (d: string, z = "00:00") => Date.parse(`${d}T${z}:00Z`), nun = Date.parse(jetzt + ":00Z");
   const tag = (d: string) => new Date(ms(d)).getUTCDay();   // 0 = Sonntag
-  const we = alle.filter((s) => [0, 5, 6].includes(tag(s.datum)));
-  const erstes = we.find((s) => ms(s.datum, s.anstoss === "offen" ? "22:00" : s.anstoss) + 2 * 36e5 > nun);
+  const we = alle.filter((s) => [0, 5, 6].includes(tag(s.datum)) && ms(s.datum, s.anstoss === "offen" ? "22:00" : s.anstoss) + 120 * 60e3 > nun);
+  const erstes = we[0];
   if (!erstes) return [];
   const freitag = ms(erstes.datum) - ((tag(erstes.datum) + 2) % 7) * 864e5;
-  return we.filter((s) => s.datum >= heute && ms(s.datum) >= freitag && ms(s.datum) <= freitag + 2 * 864e5);
+  return we.filter((s) => ms(s.datum) >= freitag && ms(s.datum) <= freitag + 2 * 864e5);
 }
 
 let kopie: { zeit: number; spiele: Spiel[] } | null = null;
