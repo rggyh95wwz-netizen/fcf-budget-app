@@ -66,7 +66,7 @@
     var nur = el.getAttribute('data-ansicht'), kontakt = el.getAttribute('data-kontakt') || 'geschaeftsstelle@fcf.ch', an = nur === 'busse' ? 'busse' : 'kunstrasen', heute = iso(new Date()), pos = {kunstrasen: montag(heute), busse: heute.slice(0, 7) + '-01'}, lauf = 0;
     function info() {
       return '<div class="fcf-bel-info"><div><b>Trainerinnen und Trainer FCF</b>' + (an === 'busse' ? 'Zeiten sehen und den Bus für dein Team reservieren: alles in der App.' : 'Testspiel am Wochenende in der App anfragen.') + '<br><a class="btn" href="' + APP + '" target="_blank" rel="noopener">In der App buchen</a></div>' +
-        '<div><b>' + (an === 'busse' ? 'Externe' : 'Externe Vereine und Gruppen') + '</b>' + (an === 'busse' ? 'Die Busse sind zurzeit für die Teams des FC Frauenfeld reserviert. Fragen an die Geschäftsstelle: ' : 'Anfragen für den Kunstrasen bitte per E-Mail an die Geschäftsstelle: ') + mail(kontakt) + '</div></div>';
+        '<div><b>' + (an === 'busse' ? 'Externe' : 'Externe Vereine und Gruppen') + '</b>' + (an === 'busse' ? 'Unsere Teams haben Vorrang. Anfragen mit Datum und Zweck bitte per E-Mail an die Geschäftsstelle: ' : 'Anfragen für den Kunstrasen bitte per E-Mail an die Geschäftsstelle: ') + mail(kontakt) + '</div></div>';
     }
     function zeichnen(inhalt) {
       var p = pos[an], ende = an === 'busse' ? '' : plus(p, 6), jetzt = an === 'busse' ? heute.slice(0, 7) + '-01' : montag(heute), titel = an === 'busse' ? MON[dat(p).getMonth()] + ' ' + p.slice(0, 4) :
