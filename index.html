@@ -9345,7 +9345,8 @@ function treueCalc(){
 
 /* ---------- Spielerbewertung (G bis D): Trainer bewerten ihr Team pro Halbjahr, nur die Sportleitung sieht alle ----------
    Tabellen spieler (nur Club-Corner-ID, Vorname, Nachname, Geburtsmonat) und bewertungen, Rechte in supabase/schema.sql.
-   Kriterien und Gewichte vom Verein: erste Zahl für G bis E, zweite für D bis A (0 = wird dort nicht bewertet). */
+   Kriterien und Gewichte vom Verein: erste Zahl für G bis E, zweite für D bis A (0 = wird dort nicht bewertet).
+   Eltern sehen Kriterien und Gewichte in fussball/index.html (KRIT), Änderungen dort nachführen. */
 const BW_K = [['mot', 'Motivation & Einsatz', 3, 5], ['verh', 'Verhalten & Verlässlichkeit', 3, 5], ['team', 'Teamfähigkeit (macht Mitspieler besser)', 2, 5],
   ['athl', 'Athletische Fähigkeiten', 2, 5], ['fussb', 'Fussballerische Leistung', 2, 5], ['eltern', 'Verhalten & Verlässlichkeit Eltern', 3, 0], ['werte', 'Unterstützung Vereinswerte & Zusammenarbeit', 3, 0]];
 const BW_KURZ = {mot: 'Mot', verh: 'Verh', team: 'Team', athl: 'Athl', fussb: 'Fussb', eltern: 'Eltern', werte: 'Werte'};
