@@ -38,7 +38,7 @@ button:disabled{opacity:.5;cursor:default}button:focus-visible,.btn:focus-visibl
 .kl{width:auto!important;flex:none;min-height:46px;padding:9px 16px;font-size:15px}
 label{display:block;font-size:15px;color:#4a5058}input:not([type=checkbox]){display:block;width:100%;font:inherit;font-size:17px;margin-top:5px;padding:13px;border:1.5px solid #8d949d;border-radius:12px;background:#fff;color:#1c1f23}
 input[name=code]{letter-spacing:3px;font-weight:700}input[name=karte]{text-transform:uppercase;letter-spacing:1px}label.h{display:flex;gap:10px;align-items:flex-start;color:#1c1f23}label.h input{width:22px;height:22px;flex:none;margin:1px 0 0}
-form{display:grid;gap:12px}.f{color:#a81a17;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}h3{font:800 17px/1.3 FCF,Arial,sans-serif;margin:6px 0 0}h3 span,.ort summary span{display:block;font-weight:600;font-size:14px;color:#4a5058}.ort{display:grid;gap:12px}.ort summary{font-weight:800;font-size:18px;line-height:1.3;padding:8px 34px 8px 0;position:relative;list-style:none}.ort summary::-webkit-details-marker{display:none}.ort summary:after{content:'';position:absolute;right:8px;top:18px;width:9px;height:9px;border:solid #c50c0d;border-width:0 3px 3px 0;transform:rotate(45deg)}.ort[open] summary:after{transform:rotate(225deg);top:22px}.ort .k{margin-top:12px}
+.chips.wahl button[aria-pressed=true]{background:#111;border-color:#111;color:#fff}.kurs{display:grid;background:none}.kurs>*+*{margin-top:12px}.kurs>summary{position:relative;list-style:none;background:#fff;border:1px solid #e1e4e8;border-radius:16px;padding:14px 44px 14px 16px;font-weight:800;font-size:18px;line-height:1.3}.kurs>summary::-webkit-details-marker{display:none}.kurs>summary span{display:block;font-weight:600;font-size:14px;color:#4a5058;margin-top:4px}.kurs>summary:after{content:'';position:absolute;right:20px;top:20px;width:9px;height:9px;border:solid #c50c0d;border-width:0 3px 3px 0;transform:rotate(45deg)}.kurs[open]>summary:after{transform:rotate(225deg);top:25px}form{display:grid;gap:12px}.f{color:#a81a17;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}h3{font:800 17px/1.3 FCF,Arial,sans-serif;margin:6px 0 0}h3 span,.ort summary span{display:block;font-weight:600;font-size:14px;color:#4a5058}.ort{display:grid;gap:12px}.ort summary{font-weight:800;font-size:18px;line-height:1.3;padding:8px 34px 8px 0;position:relative;list-style:none}.ort summary::-webkit-details-marker{display:none}.ort summary:after{content:'';position:absolute;right:8px;top:18px;width:9px;height:9px;border:solid #c50c0d;border-width:0 3px 3px 0;transform:rotate(45deg)}.ort[open] summary:after{transform:rotate(225deg);top:22px}.ort .k{margin-top:12px}
 .liste{display:grid}.liste .r{padding:9px 0;border-top:1px solid #e8ebef}.liste .r:first-child{border-top:0}.liste .sum{border-top:2px solid #1c1f23!important}.st{text-align:right;flex:none}.mehr{border-top:1px solid #e8ebef;padding-top:6px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dfe2e6;padding:4px 8px env(safe-area-inset-bottom);z-index:2}nav>div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{border:0;background:none;color:#4a5058;font-size:13px;padding:8px 2px 10px;min-height:60px}nav button[aria-current]{color:#c50c0d}nav svg{display:block;margin:0 auto 3px}nav button:focus-visible{outline-offset:-4px}
 dialog{border:0;border-radius:18px;padding:22px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c1f23}dialog::backdrop{background:#1c1f2399}dialog h2{margin:0 0 8px}.kam{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:1}.kam video{width:100%;height:100%;object-fit:cover;display:block}.kam:after{content:'';position:absolute;inset:16%;border:3px solid #fff;border-radius:16px}dialog form{margin-top:16px}
@@ -57,9 +57,9 @@ a{color:#a81a17}footer{font-size:14px;color:#4a5058}
 const SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const speicher = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('ff_' + k) || 'null'); v === null ? localStorage.removeItem('ff_' + k) : localStorage.setItem('ff_' + k, JSON.stringify(v)); } catch (e) {} return null; };
-let sess = speicher('sess'), web = null, ich = null, verlauf = null, sicht = '', mail = '', bearb = null, reiter = speicher('karte') ? 'guthaben' : 'termine';   // sicht: '' | 'code' | 'kind' | 'kontakt'; reiter: 'termine' | 'guthaben' | 'familie'
+let sess = speicher('sess'), web = null, ich = null, verlauf = null, sicht = '', mail = '', bearb = null, reiter = speicher('karte') ? 'guthaben' : 'termine', wahl = null, kursId = '', kursKind = '', zielKurs = '';   // wahl: Kind (oder Jahrgänge vor dem Anmelden), null = noch nichts gewählt, '' = Alle; sicht: '' | 'code' | 'kind' | 'kontakt' | 'kurs'; reiter: 'termine' | 'guthaben' | 'familie'
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], TAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const dat = s => { const [y, m, d] = s.split('-').map(Number); return `${TAG[new Date(y, m - 1, d).getDay()]}, ${d}. ${MON[m - 1]}`; }, uhr = s => s.replace(':', '.');
+const dat = s => { const [y, m, d] = s.split('-').map(Number); return `${TAG[new Date(y, m - 1, d).getDay()]}, ${d}. ${MON[m - 1]}`; }, uhr = s => s.replace(/^0/, '').replace(':', '.');
 const nachm = n => `${n} ${n === 1 ? 'Nachmittag' : 'Nachmittage'}`, chf = n => 'CHF ' + (n % 1 ? (+n).toFixed(2) : n);
 function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('an'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('an'), 4000); }
 
@@ -73,7 +73,7 @@ async function hole(pfad, body, token){
   return j;
 }
 function merken(j){ sess = {a: j.access_token, r: j.refresh_token, bis: Date.now() + (j.expires_in || 3600) * 1000}; speicher('sess', sess); }
-function vergessen(){ reiter = 'termine'; sess = null; ich = null; verlauf = null; sicht = ''; bearb = null; speicher('sess', null); }
+function vergessen(){ reiter = 'termine'; wahl = null; kursKind = ''; sess = null; ich = null; verlauf = null; sicht = ''; bearb = null; speicher('sess', null); }
 /* Der Schlüssel zum Erneuern gilt nur einmal: Bei mehreren Tabs erneuert einer, die anderen übernehmen das Ergebnis. Sonst wäre man überall abgemeldet. */
 const allein = f => navigator.locks ? navigator.locks.request('ff_sitzung', f) : f();
 let erneuert = null;
@@ -95,12 +95,12 @@ async function laden(){
 const stand = t => t.status === 'abgesagt' ? '<span class="no">Abgesagt</span>' : !t.plaetze ? '<span class="m">Noch keine Plätze</span>' : t.frei < 1 ? '<span class="no">Ausgebucht</span>' : `<span class="ok">${t.frei} frei</span>`;
 const wochentag = s => { const [y, m, d] = s.split('-').map(Number); return ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][new Date(y, m - 1, d).getDay()]; }, lang = s => `${wochentag(s)}, ${+s.slice(8)}. ${MON[s.slice(5, 7) - 1]}`;
 const kurz = s => { const m = MON[s.slice(5, 7) - 1]; return m.length > 5 ? m.slice(0, m === 'September' ? 4 : 3) + '.' : m; };
-const kachel = (t, em = '') => `<div class="d${t.status === 'abgesagt' ? ' zu ab' : t.frei < 1 ? ' zu' : ''}"><span>${wochentag(t.datum).slice(0, 2)}</span><b>${+t.datum.slice(8)}.</b><span>${kurz(t.datum)}</span>${em}</div>`;
+const kachel = (t, em = '') => `<div class="d${t.status === 'abgesagt' ? ' zu ab' : !istGanz(t) && t.frei < 1 ? ' zu' : ''}"><span>${wochentag(t.datum).slice(0, 2)}</span><b>${+t.datum.slice(8)}.</b><span>${kurz(t.datum)}</span>${em}</div>`;
 const angaben = t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr${t.ort ? '<br>' + esc(t.ort) : ''}${t.hinweis ? '<br>' + esc(t.hinweis) : ''}${t.status === 'abgesagt' && t.grund ? '<br>' + esc(t.grund) : ''}`;
 const kopf = t => `<div class="t1">${kachel(t)}<div>${stand(t)}<p class="m">${angaben(t)}</p></div></div>`;
-const gleich = f => web.termine.length && web.termine.every(t => f(t) === f(web.termine[0])) ? f(web.termine[0]) : '';
+const gleich = (f, l = web.termine) => l.length && l.every(t => f(t) === f(l[0])) ? f(l[0]) : '';
 /* Orte in der Reihenfolge der Termine, zum Beispiel zuerst Halle, dann Kleine Allmend */
-const gruppen = () => [...web.termine.reduce((m, t) => m.set(t.ort || '', [...(m.get(t.ort || '') || []), t]), new Map())].map(([ort, termine]) => ({ort, termine}));
+const gruppen = (l = web.termine) => [...l.reduce((m, t) => m.set(t.ort || '', [...(m.get(t.ort || '') || []), t]), new Map())].map(([ort, termine]) => ({ort, termine}));
 const spanne = l => { const d = s => `${+s.slice(8)}. ${MON[s.slice(5, 7) - 1]}`, a = d(l[0].datum), b = d(l.at(-1).datum); return a === b ? a : `${a} bis ${b}`; };
 function orte(){
   const g = gruppen().map(x => x.ort); if (g.length === 1) return g[0]; if (g.length !== 2 || !g[0] || !g[1]) return '';
@@ -110,45 +110,94 @@ function orte(){
 const JUNGE = '<img class="junge" src="junge.webp" width="1000" height="705" alt="">', MARKE = r => `<div class="top"><img src="../logo.png" alt="">FC Frauenfeld${r || ''}</div>`;
 function band(){
   if (!web.aktiv || !sess || !ich) {
-    const zeit = [gleich(t => wochentag(t.datum)), gleich(t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr`)].filter(Boolean).join(', '), gross = sicht !== 'code';
+    const zeit = einzeln().length > 1 ? '' : [gleich(t => wochentag(t.datum)), gleich(t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr`)].filter(Boolean).join(', '), gross = sicht !== 'code';
     return `<div${gross ? '' : ' class="klein"'}>${MARKE()}${zeit ? `<small>${zeit}</small>` : ''}<h1${zeit ? '' : ' style="margin-top:20px"'}>${esc(web.titel)}</h1>${gross ? `<p>${esc([web.text || 'Einfach mitspielen, auch ohne Verein.', web.fuer, orte()].filter(Boolean).join('\n'))}</p>${JUNGE}` : ''}</div>`;
   }
+  const ku = sicht === 'kurs' && kurs(kursId);
+  if (ku) { const l = web.termine.filter(t => t.kursId === ku.id), t = l.find(t => t.status !== 'abgesagt') || l[0], wer = dabei(ku).map(k => k.vorname);
+    return `<div class="klein">${MARKE()}<small>${wer.length ? esc(und(wer)) + (wer.length > 1 ? ' sind dabei' : ' ist dabei') : 'Ganzer Kurs'}</small><h1>${esc(ku.name)}</h1>${t ? `<div class="cs"><b>${wochentag(t.datum).slice(0, 2)} ${uhr(t.von)}</b>${t.ort ? `<b>${esc(t.ort.split(/[,(]/)[0].trim())}</b>` : ''}</div>${wer.length ? `<p>Nächstes Training: ${lang(t.datum)}</p>` : ''}` : ''}</div>`; }
   if (!leisteDa() || reiter !== 'termine') return `<div style="padding-bottom:14px">${MARKE()}</div>`;
   const rest = `<button class="rest" data-a="reiter" data-id="guthaben" aria-label="Guthaben: ${nachm(ich.guthaben)}">${ich.guthaben} ${ich.guthaben === 1 ? 'Ball' : 'Bälle'}</button>`;
   const t = web.termine.find(t => t.status !== 'abgesagt' && ich.kinder.some(k => an(t, k)));
   if (!t) return `<div class="klein mit">${MARKE(rest)}<small>${esc(web.titel)}</small><h1>Wann spielt ihr mit?</h1><p>Wähle unten einen Nachmittag aus.</p>${JUNGE}</div>`;
   const wer = ich.kinder.filter(k => an(t, k)).map(k => k.vorname);
-  return `<div class="klein mit">${MARKE(rest)}<small>Euer nächster Nachmittag</small><h1>${lang(t.datum)}</h1><div class="cs"><b>${uhr(t.von)}</b>${t.ort ? `<b>${esc(t.ort.split(/[,(]/)[0].trim())}</b>` : ''}</div><p>✓ ${esc(wer.length > 1 ? wer.slice(0, -1).join(', ') + ' und ' + wer.at(-1) : wer[0])} ${wer.length > 1 ? 'spielen' : 'spielt'} mit</p>${JUNGE}</div>`;
+  return `<div class="klein mit">${MARKE(rest)}<small>${istGanz(t) ? esc(kurs(t.kursId).name) : 'Euer nächster Nachmittag'}</small><h1>${lang(t.datum)}</h1><div class="cs"><b>${uhr(t.von)}</b>${t.ort ? `<b>${esc(t.ort.split(/[,(]/)[0].trim())}</b>` : ''}</div><p>✓ ${esc(und(wer))} ${wer.length > 1 ? 'spielen' : 'spielt'} mit</p>${JUNGE}</div>`;
 }
-const leisteDa = () => !!(web.aktiv && sess && ich && !ich.neu && ich.kinder.length && !sicht);
+const leisteDa = () => !!(web.aktiv && sess && ich && !ich.neu && ich.kinder.length && (!sicht || sicht === 'kurs'));
+/* ---------- Kurse ----------
+   art «einzeln»: pro Nachmittag mit Guthaben. «ganz»: alle Termine zusammen mit einer Kurskarte, eine Karte pro Kind. */
+const kurse = () => web.kurse || [], kurs = id => kurse().find(k => k.id === id), einzeln = () => kurse().filter(k => k.art === 'einzeln'), ganze = () => kurse().filter(k => k.art === 'ganz'), istGanz = t => kurs(t.kursId)?.art === 'ganz';
+const jg = k => k.jgVon && k.jgBis ? k.jgVon === k.jgBis ? `Jahrgang ${k.jgVon}` : `Jahrgang ${k.jgVon} bis ${k.jgBis}` : k.jgVon ? `Jahrgang ${k.jgVon} und jünger` : k.jgBis ? `Jahrgang ${k.jgBis} und älter` : 'Alle Jahrgänge';
+const passt = (kind, k) => !k || kind.ausnahmen?.includes(k.id) || kind.jahrgang >= (k.jgVon || 0) && kind.jahrgang <= (k.jgBis || 9999), dabei = k => ich ? ich.kinder.filter(x => ich.kurse?.some(y => y.kursId === k.id && y.kindId === x.id)) : [];
+const und = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l.at(-1) : l[0] || '';
+const nachAlter = () => kurse().some(k => k.jgVon || k.jgBis);
+const infos = k => `${k.text ? `<p class="pre">${esc(k.text)}</p>` : ''}${k.whatsapp ? `<a class="btn w" href="${esc(k.whatsapp)}" target="_blank" rel="noopener">WhatsApp-Kanal ${esc(k.name)}</a>` : ''}`;
+const wannWo = l => { if (!l.length) return ''; const g = f => l.every(t => f(t) === f(l[0])) ? f(l[0]) : ''; return [g(t => wochentag(t.datum)), g(t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr`), g(t => t.ort || '')].filter(Boolean).join(', '); };
+const knopfReihe = (l, name) => `<div class="chips wahl" role="group" aria-label="${name}">${l.map(([id, t]) => `<button data-a="wahl" data-id="${esc(id)}" aria-pressed="${wahl === id}">${esc(t)}</button>`).join('')}</div>`;
+const kursFrei = k => k.frei < 1 ? '<span class="no">Ausgebucht</span>' : `<span class="ok">${k.frei} ${k.frei === 1 ? 'Platz' : 'Plätze'} frei</span>`;
+function ganzKarte(k){
+  const l = web.termine.filter(t => t.kursId === k.id), da = dabei(k), o = l.filter(t => t.status !== 'abgesagt'), an = ich && !ich.neu && ich.kinder.length;
+  return `<div class="k"><div class="r"><b>${esc(k.name)}</b><b>${chf(k.preis)}</b></div><p class="m">${jg(k)}<br>${o.length ? `${o.length} ${o.length === 1 ? 'Termin' : 'Termine'}, ${spanne(o)}<br>${wannWo(o)}` : ''}</p>${da.length ? `<p class="ok">✓ ${esc(und(da.map(x => x.vorname)))} ${da.length > 1 ? 'sind' : 'ist'} dabei</p>` : `<p>${kursFrei(k)}</p>`}${an ? `<button class="${da.length ? 'w' : ''}" data-a="kurs" data-id="${esc(k.id)}">${da.length ? 'Termine und Infos' : 'Zum Kurs'}</button>` : `${infos(k)}<p class="m">Melde dich oben an, dann kannst du die Kurskarte einlösen. Karten gibt es ${esc(web.verkaufText)}.</p>`}</div>`;
+}
+const ganzeHTML = l => l.length ? `<h2>Ganze Kurse</h2><p class="m">Eine Anmeldung für alle Termine zusammen.</p>${l.map(ganzKarte).join('')}` : '';
+/* Seite eines ganzen Kurses: Termine, Infos, Kurskarte einlösen und einzelne Tage abmelden */
+function kursSeite(){
+  const k = kurs(kursId), l = web.termine.filter(t => t.kursId === k.id), da = dabei(k), o = l.filter(t => t.status !== 'abgesagt'), neu = ich.kinder.filter(x => !da.includes(x) && passt(x, k)), w = neu.find(x => x.id === kursKind) || neu[0];
+  const zeile = t => `<div class="k"><div class="t1">${kachel(t)}<div>${t.status === 'abgesagt' ? '<span class="no">Abgesagt</span>' : ''}<p class="m">${angaben(t)}${t.ersatz ? `<br><b>Ersatz: ${dat(t.ersatz)}</b>` : ''}</p></div></div>${t.status === 'abgesagt' ? '' : `<div class="chips">${da.map(x => { const a = an(t, x); return a ? `<button class="an" data-a="ab" data-id="${esc(a.id)}">✓ ${esc(x.vorname)} kommt</button>` : `<button data-a="an" data-id="${esc(t.id)}" data-k="${esc(x.id)}">${esc(x.vorname)} fehlt, doch dabei?</button>`; }).join('')}</div>`}</div>`;
+  const info = `<div class="k"><div class="r"><b>${o.length} ${o.length === 1 ? 'Termin' : 'Termine'}</b>${da.length ? '' : kursFrei(k)}</div><p class="m">${jg(k)}<br>${o.length ? spanne(o) + '<br>' + wannWo(o) : ''}</p>${da.length ? '' : `<div class="kacheln">${l.map(t => kachel(t)).join('')}</div>`}${infos(k)}</div>`;
+  const war = (ich.kurse || []).filter(x => x.kursId === k.id && x.war).map(x => `${ich.kinder.find(y => y.id === x.kindId)?.vorname} war schon ${x.war}-mal da.`).join(' ');
+  return `<button class="t" data-a="zurueck">‹ Alle Kurse</button>${info}
+    ${da.length ? `<h2>Eure Termine</h2><p class="m">${esc(war)} Kann ${esc(und(da.map(x => x.vorname)))} einmal nicht, tippe auf den Namen. Dann weiss der Trainer Bescheid.</p>${l.map(zeile).join('')}${!pushAktiv() && pushGeht() && Notification.permission !== 'denied' ? pushKarte() : ''}` : ''}
+    ${neu.length ? `<h2>${da.length ? 'Weiteres Kind anmelden' : 'Wer macht mit?'}</h2><div class="k">${neu.length > 1 ? `<div class="chips wahl" role="group" aria-label="Kind wählen">${neu.map(x => `<button data-a="kursKind" data-id="${esc(x.id)}" aria-pressed="${x === w}">${esc(x.vorname)}</button>`).join('')}</div>` : ''}<div class="r"><span>${esc(w.vorname)}, ganzer Kurs</span><b>${chf(k.preis)}</b></div>${einlFeld('kurskarte', 'Code auf der Kurskarte', `Kurskarte für ${w.vorname} einlösen`)}<p class="m">${k.frei < 1 ? 'Im Moment ist kein Platz frei. Mit einer schon gekauften Karte ist dein Platz sicher.' : `Die Kurskarte gibt es ${esc(web.verkaufText)}. Eine Karte gilt für ein Kind.`} Fehlt dein Kind an einem Termin, gibt es dafür kein Geld zurück.</p></div>` : !da.length ? `<div class="k gut"><p>Der Kurs ist für ${jg(k)}. Passt das nicht, melde dich bei uns.</p></div>${kontakt()}` : ''}`;
+}
 const ZEICHEN = {termine: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/>', guthaben: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>', familie: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="10" r="2.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M17 15c3 0 4.5 2 4.5 4"/>'};
-const leiste = () => '<div>' + [['termine', 'Termine'], ['guthaben', 'Guthaben'], ['familie', 'Familie']].map(([id, n]) => `<button data-a="reiter" data-id="${id}"${reiter === id ? ' aria-current="page"' : ''}><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ZEICHEN[id]}</svg>${n}</button>`).join('') + '</div>';
+const leiste = () => '<div>' + [['termine', 'Kurse'], ['guthaben', 'Guthaben'], ['familie', 'Familie']].map(([id, n]) => `<button data-a="reiter" data-id="${id}"${reiter === id ? ' aria-current="page"' : ''}><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ZEICHEN[id]}</svg>${n}</button>`).join('') + '</div>';
 const preise = () => web.pakete.map(p => `<div class="r"><span>${nachm(p.anzahl)}</span><b>${chf(p.preis)}</b></div>`).join('');
 const kontakt = () => web.kontakt ? `<p class="m">Fragen: ${esc(web.kontakt).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/, '<a href="mailto:$&">$&</a>')}</p>` : '';
 const wa = () => web.whatsapp ? `<a class="btn w" href="${esc(web.whatsapp)}" target="_blank" rel="noopener">WhatsApp-Kanal für Neuigkeiten</a>` : '';
-const einlFeld = () => `<form data-f="karte"><label>Code auf der Karte<input name="karte" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="FFA-XXXX-XXXX" value="${esc(speicher('karte') || '')}" required></label><div class="f" role="alert"></div><button>Karte einlösen</button>${navigator.mediaDevices?.getUserMedia ? '<button type="button" class="w" data-a="scan">QR-Code scannen</button>' : ''}</form>`;
+const einlFeld = (f = 'karte', label = 'Code auf der Karte', knopf = 'Karte einlösen') => `<form data-f="${f}"><label>${label}<input name="karte" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="FFA-XXXX-XXXX" value="${esc(speicher('karte') || '')}" required></label><div class="f" role="alert"></div><button>${esc(knopf)}</button>${navigator.mediaDevices?.getUserMedia ? '<button type="button" class="w" data-a="scan">QR-Code scannen</button>' : ''}</form>`;
 const fuss = () => `<footer>${kontakt()}${web.datenschutz ? `<details><summary>Datenschutz</summary><p class="pre">${esc(web.datenschutz)}</p></details>` : ''}</footer>`;
+/* Vor dem Anmelden: Kacheln eines Kurses, gruppiert nach Ort. Bei mehreren Altersgruppen wählt man zuerst den Jahrgang. */
+function gastTermine(){
+  const alle = web.termine.filter(t => !istGanz(t)), g = ganze(); if (!alle.length) return g.length ? '' : '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>';
+  const teil = l => gleich(t => t.von + t.bis, l) && !l.some(t => t.hinweis || t.status === 'abgesagt') ? gruppen(l).map((g, i, x) => `${x.length > 1 ? `<h3>${esc(g.ort) || 'Weitere Termine'}<span>${spanne(g.termine)}</span></h3>` : ''}<div class="kacheln">${g.termine.map(t => kachel(t, `<em${t.frei > 0 ? ' class="ok"' : ''}>${!t.plaetze ? 'folgt' : t.frei < 1 ? 'voll' : t.frei + ' frei'}</em>`)).join('')}</div>`).join('') : l.map(t => `<div class="k">${kopf(t)}</div>`).join('');
+  const e = einzeln(); if (e.length < 2) return teil(alle);
+  if (!e.some(k => k.id === wahl)) wahl = e[0].id; const k = kurs(wahl), l = alle.filter(t => t.kursId === k.id);
+  return `${knopfReihe(e.map(k => [k.id, nachAlter() ? jg(k).replace('Jahrgang ', '') : k.name]), 'Jahrgang wählen')}<h3>${esc(k.name)}<span>${[jg(k), wannWo(l)].filter(Boolean).join('<br>')}</span></h3>${teil(l)}${infos(k)}`;
+}
 function gast(){
   const code = speicher('karte');
   return `${code ? `<div class="k gut"><p><b>Deine Karte ${esc(code)}</b><br>Melde dich an, danach kannst du sie einlösen.</p></div>` : ''}
     <div class="k">${sicht === 'code' ? `<form data-f="code"><p>Wir haben dir einen Code an <b>${esc(mail)}</b> geschickt.</p><label>Code aus der E-Mail<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label><div class="f" role="alert"></div><button>Anmelden</button><button type="button" class="w" data-a="nochmal">Andere Adresse oder neuer Code</button><p class="m">Nichts bekommen? Schau auch im Spam-Ordner nach.</p></form>`
       : `<form data-f="mail"><b>Anmelden</b><label>E-Mail der Eltern<input name="mail" type="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(mail)}" required></label><div class="f" role="alert"></div><button>Code schicken</button><p class="m">Du bekommst einen Code per E-Mail. Ein Passwort brauchst du nicht.</p></form>`}</div>
-    <h2>Nächste Nachmittage</h2>${!web.termine.length ? '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>' : gleich(t => t.von + t.bis) && !web.termine.some(t => t.hinweis || t.status === 'abgesagt') ? gruppen().map((g, i, l) => `${l.length > 1 ? `<h3>${esc(g.ort) || 'Weitere Termine'}<span>${spanne(g.termine)}</span></h3>` : ''}<div class="kacheln">${g.termine.map(t => kachel(t, `<em${t.frei > 0 ? ' class="ok"' : ''}>${!t.plaetze ? 'folgt' : t.frei < 1 ? 'voll' : t.frei + ' frei'}</em>`)).join('')}</div>`).join('') : web.termine.map(t => `<div class="k">${kopf(t)}</div>`).join('')}
+    <h2>${einzeln().length > 1 ? 'Kurse' : 'Nächste Nachmittage'}</h2>${gastTermine()}${ganzeHTML(ganze())}
     <h2>Preise</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}.</p></div>${wa()}${fuss()}`;
 }
 const kontaktForm = neu => `<div class="k"><form data-f="kontakt"><label>Dein Vorname und Nachname<input name="name" autocomplete="name" maxlength="80" value="${esc(ich.name)}" required></label><label>Deine Handynummer, für den Notfall<input name="handy" type="tel" autocomplete="tel" maxlength="30" value="${esc(ich.handy)}" required></label>
     ${neu ? `<label class="h"><input type="checkbox" name="datenschutz" required><span>Ich bin mit dem Datenschutz einverstanden.</span></label><details><summary>Datenschutz lesen</summary><p class="m pre">${esc(web.datenschutz)}</p></details>` : ''}<div class="f" role="alert"></div><button>${neu ? 'Weiter' : 'Speichern'}</button>${neu ? '' : '<button type="button" class="w" data-a="zurueck">Abbrechen</button>'}</form></div>`;
 const kindForm = k => `<div class="k"><form data-f="kind"><label>Vorname<input name="vorname" autocomplete="off" maxlength="60" value="${esc(k?.vorname)}" required></label><label>Nachname<input name="nachname" autocomplete="off" maxlength="60" value="${esc(k?.nachname ?? ich.kinder[0]?.nachname)}" required></label><label>Jahrgang<input name="jahrgang" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="zum Beispiel 2018" value="${esc(k?.jahrgang)}" required></label><div class="f" role="alert"></div><button>Speichern</button>${ich.kinder.length ? '<button type="button" class="w" data-a="zurueck">Abbrechen</button>' : ''}${k ? `<button type="button" class="t" data-a="kindWeg" data-id="${esc(k.id)}">Kind entfernen</button>` : ''}</form></div>`;
 const an = (t, k) => ich.anmeldungen.find(a => a.terminId === t.id && a.kindId === k.id && a.status === 'angemeldet');
+/* Knöpfe gibt es für Kinder mit passendem Jahrgang, bei gewähltem Kind nur für dieses. Wer schon angemeldet ist, bleibt sichtbar. */
+const kinder = t => ich.kinder.filter(k => (!wahl || k.id === wahl) && passt(k, kurs(t.kursId)) || an(t, k));
 function terminKarte(t){
   const zurueck = ich.kinder.filter(k => ich.anmeldungen.some(a => a.terminId === t.id && a.kindId === k.id && a.status === 'abgesagt'));
-  return `<div class="k">${kopf(t)}${t.status === 'abgesagt' ? zurueck.length ? `<p class="m">Der Nachmittag für ${esc(zurueck.map(k => k.vorname).join(' und '))} ist wieder auf dem Guthaben.</p>` : '' : `<div class="chips">${ich.kinder.map(k => { const a = an(t, k); return a ? `<button class="an" data-a="ab" data-id="${esc(a.id)}" aria-label="${esc(k.vorname)} ist am ${dat(t.datum)} angemeldet, antippen zum Abmelden">✓ ${esc(k.vorname)}</button>` : `<button data-a="an" data-id="${esc(t.id)}" data-k="${esc(k.id)}" ${t.frei < 1 ? 'disabled' : ''} aria-label="${esc(k.vorname)} für ${dat(t.datum)} anmelden">+ ${esc(k.vorname)}</button>`; }).join('')}</div>`}</div>`;
+  return `<div class="k">${kopf(t)}${t.ersatz ? `<p><b>Ersatz: ${dat(t.ersatz)}</b></p>` : ''}${t.status === 'abgesagt' ? zurueck.length ? `<p class="m">Der Nachmittag für ${esc(zurueck.map(k => k.vorname).join(' und '))} ist wieder auf dem Guthaben.</p>` : '' : `<div class="chips">${kinder(t).map(k => { const a = an(t, k); return a ? `<button class="an" data-a="ab" data-id="${esc(a.id)}" aria-label="${esc(k.vorname)} ist am ${dat(t.datum)} angemeldet, antippen zum Abmelden">✓ ${esc(k.vorname)}</button>` : `<button data-a="an" data-id="${esc(t.id)}" data-k="${esc(k.id)}" ${t.frei < 1 ? 'disabled' : ''} aria-label="${esc(k.vorname)} für ${dat(t.datum)} anmelden">+ ${esc(k.vorname)}</button>`; }).join('')}</div>`}</div>`;
 }
 /* Mehrere Orte: pro Ort zum Aufklappen, der erste ist offen. auf merkt sich, was jemand auf- oder zugeklappt hat. */
 const auf = {};
-function nachOrt(){
-  const g = gruppen(); if (!g.length) return '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'; if (g.length === 1) return g[0].termine.map(terminKarte).join('');
-  return g.map((x, i) => `<details class="ort" data-ort="${esc(x.ort)}"${auf[x.ort] ?? !i ? ' open' : ''}><summary>${esc(x.ort) || 'Weitere Termine'}<span>${spanne(x.termine)}, ${nachm(x.termine.length)}</span></summary>${x.termine.map(terminKarte).join('')}</details>`).join('');
+function nachOrt(l = web.termine, id = ''){
+  const g = gruppen(l); if (!g.length) return '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'; if (g.length === 1) return g[0].termine.map(terminKarte).join('');
+  return g.map((x, i) => `<details class="ort" data-ort="${esc(id + x.ort)}"${auf[id + x.ort] ?? !i ? ' open' : ''}><summary>${esc(x.ort) || 'Weitere Termine'}<span>${spanne(x.termine)}, ${nachm(x.termine.length)}</span></summary>${x.termine.map(terminKarte).join('')}</details>`).join('');
+}
+/* Alle Kurse, die zum gewählten Kind passen. Ohne Altersgrenzen und mit nur einem Kurs sieht die Seite aus wie eine einfache Liste. */
+function kurseHTML(){
+  if (nachAlter() && (wahl === null || wahl && !ich.kinder.some(k => k.id === wahl))) wahl = ich.kinder.length > 1 ? '' : ich.kinder[0].id; if (!nachAlter()) wahl = '';
+  const kind = ich.kinder.find(k => k.id === wahl), da = k => !kind || passt(kind, k) || web.termine.some(t => t.kursId === k.id && an(t, kind)) || dabei(k).includes(kind), e = einzeln().filter(da), g = ganze().filter(da), viele = einzeln().length > 1;
+  const kopf = e.length || !g.length ? ich.guthaben ? '<p class="m">Tippe auf einen Namen, um dein Kind anzumelden oder abzumelden.</p>' : '<div class="k gut"><p>Zum Anmelden brauchst du Guthaben. Löse zuerst eine Karte ein.</p><button data-a="reiter" data-id="guthaben">Karte einlösen</button></div>' : '';
+  return `${nachAlter() && ich.kinder.length > 1 ? knopfReihe([['', 'Alle'], ...ich.kinder.map(k => [k.id, `${k.vorname}, ${k.jahrgang}`])], 'Kind wählen') : ''}
+    ${!e.length && !g.length && kurse().length ? `<h2 id="termine">Kein passender Kurs</h2><div class="k"><p>Für Jahrgang ${kind.jahrgang} gibt es im Moment keinen Kurs. Frag uns, ob ${esc(kind.vorname)} trotzdem mitmachen kann.</p></div>${kontakt()}`
+      : e.length || !g.length ? viele ? `<h2 id="termine">Pro Nachmittag</h2>${kopf}${e.map(k => { const l = web.termine.filter(t => t.kursId === k.id); return `<details class="kurs" data-ort="k:${esc(k.id)}"${auf['k:' + k.id] ?? (e.length === 1 || !!kind) ? ' open' : ''}><summary>${esc(k.name)}<span>${[jg(k), wannWo(l), spanne(l)].filter(Boolean).join('<br>')}</span></summary>${infos(k)}${nachOrt(l, k.id)}</details>`; }).join('')}` : `<h2 id="termine">Alle Nachmittage</h2>${kopf}${e.map(infos).join('')}${nachOrt(web.termine.filter(t => !istGanz(t)))}` : ''}
+    ${e.length ? '<p class="m">Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend. Fällt ein Nachmittag aus, kommt er von selbst zurück aufs Guthaben.</p>' : ''}${ganzeHTML(g)}`;
 }
 const pushGeht = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const pushAktiv = () => pushGeht() && Notification.permission === 'granted' && speicher('push') === ich.email;
@@ -167,7 +216,7 @@ function ballkarte(){
 }
 /* Verlauf: jede Karte und jede Buchung mit dem Stand danach, das Neuste zuerst. Oben die Zusammenfassung, sie geht immer auf: Karten − Anmeldungen + Rückgaben = Guthaben. */
 const VERLAUF = {karte: v => [`Karte mit ${nachm(v.n).replace('Nachmittage', 'Nachmittagen')} eingelöst`, +v.betrag ? chf(+v.betrag) : 'Gratis'], anmeldung: v => [`${v.kind || 'Kind'} angemeldet`, `für ${dat(v.datum)}`], abgemeldet: v => [`${v.kind || 'Kind'} abgemeldet`, `für ${dat(v.datum)}, Ball zurück`],
-  verfallen: v => [`${v.kind || 'Kind'} zu spät abgemeldet`, `für ${dat(v.datum)}, kein Ball zurück`], abgesagt: v => ['Nachmittag abgesagt', `${dat(v.datum)}, Ball für ${v.kind || 'Kind'} zurück`], abgelaufen: v => ['Karte abgelaufen', `gültig bis ${v.datum.split('-').reverse().map(Number).join('.')}`]};
+  verfallen: v => [`${v.kind || 'Kind'} zu spät abgemeldet`, `für ${dat(v.datum)}, kein Ball zurück`], abgesagt: v => ['Nachmittag abgesagt', `${dat(v.datum)}, Ball für ${v.kind || 'Kind'} zurück`], kurs: v => [`Kurskarte ${v.kind}`, +v.betrag ? chf(+v.betrag) : 'Gratis'], abgelaufen: v => ['Karte abgelaufen', `gültig bis ${v.datum.split('-').reverse().map(Number).join('.')}`]};
 function verlaufHTML(){
   if (!verlauf?.length) return '';
   const sum = (...a) => verlauf.filter(v => a.includes(v.art)), k = sum('karte'), an = sum('anmeldung').length, zur = sum('abgemeldet', 'abgesagt').length, weg = -sum('abgelaufen').reduce((s, v) => s + v.n, 0), geld = k.reduce((s, v) => s + +v.betrag, 0);
@@ -177,24 +226,24 @@ function verlaufHTML(){
     <div class="k"><div class="liste">${z.slice(0, 5).join('')}</div>${z.length > 5 ? `<details class="mehr"${auf.verlauf ? ' open' : ''} data-ort="verlauf"><summary>Ältere Buchungen (${z.length - 5})</summary><div class="liste">${z.slice(5).join('')}</div></details>` : ''}</div>`;
 }
 const REITER = {
-  termine: () => `<h2 id="termine">Alle Nachmittage</h2>${ich.guthaben ? '<p class="m">Tippe auf einen Namen, um dein Kind anzumelden oder abzumelden.</p>' : '<div class="k gut"><p>Zum Anmelden brauchst du Guthaben. Löse zuerst eine Karte ein.</p><button data-a="reiter" data-id="guthaben">Karte einlösen</button></div>'}
-    ${nachOrt()}
-    <p class="m">Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend. Fällt ein Nachmittag aus, kommt er von selbst zurück aufs Guthaben.</p>${!pushAktiv() && (pushGeht() ? Notification.permission !== 'denied' : iphone) ? pushKarte() : ''}`,
+  termine: () => `${kurseHTML()}${!pushAktiv() && (pushGeht() ? Notification.permission !== 'denied' : iphone) ? pushKarte() : ''}`,
   guthaben: () => `${ballkarte()}${ich.guthaben && web.termine.length ? '<button data-a="reiter" data-id="termine">Nachmittage auswählen</button>' : ''}
     <h2 id="karte">Karte einlösen</h2><div class="k">${einlFeld()}</div>
-    <h2>Karte kaufen</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}. Eine Karte gilt für alle deine Kinder.</p></div>${verlaufHTML()}`,
+    <h2>Karte kaufen</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}. Eine Karte gilt für alle deine Kinder.</p>${ganze().length ? `<div class="liste">${ganze().map(k => `<div class="r"><span>${esc(k.name)}, ganzer Kurs</span><b>${chf(k.preis)}</b></div>`).join('')}</div>` : ''}</div>${verlaufHTML()}`,
   familie: () => `<h2>Kinder</h2><div class="k"><div class="liste">${ich.kinder.map(k => `<div class="r"><span><b>${esc(k.vorname)} ${esc(k.nachname)}</b><br><span class="m">Jahrgang ${k.jahrgang}</span></span><button class="w kl" data-a="kind" data-id="${esc(k.id)}">Ändern</button></div>`).join('')}</div><button class="w" data-a="kind" data-id="">+ Weiteres Kind</button></div>
     ${pushKarte()}${wa()}
     ${web.neuanmeldung ? `<div class="k"><b>Gefällt es deinem Kind?</b><p class="m">Im Verein trainiert es regelmässig in einem Team.</p><a class="btn w" href="${esc(web.neuanmeldung)}" target="_blank" rel="noopener">Mitglied werden</a></div>` : ''}
     <h2>Konto</h2><div class="k"><p>${esc(ich.name)}<br><span class="m">${esc(ich.handy)}<br>${esc(ich.email)}</span></p><button class="w" data-a="kontakt">Kontakt ändern</button><button class="w" data-a="logout">Von diesem Gerät abmelden</button><button class="t" data-a="weg">Konto löschen</button></div>${fuss()}`
 };
 function zeigen(){
+  if (zielKurs && leisteDa()) { if (kurs(zielKurs)) { kursId = zielKurs; sicht = 'kurs'; reiter = 'termine'; } zielKurs = ''; }
   document.title = web.titel + ', FC Frauenfeld';
-  let h;
+  let h; if (sicht === 'kurs' && !kurs(kursId)) sicht = '';
   if (!web.aktiv) h = '<div class="k"><p>Bald geht es los. Hier siehst du dann alle Nachmittage und kannst deine Kinder anmelden.</p></div>';
   else if (!sess || !ich) h = gast();
   else if (ich.neu) h = '<h2>Willkommen</h2><p class="m">Zuerst brauchen wir deinen Namen und eine Handynummer.</p>' + kontaktForm(true);
   else if (sicht === 'kontakt') h = '<h2>Kontakt ändern</h2>' + kontaktForm(false);
+  else if (sicht === 'kurs' && ich.kinder.length && kurs(kursId)) h = kursSeite();
   else if (!ich.kinder.length || sicht === 'kind') h = `<h2>${bearb ? 'Kind ändern' : 'Kind erfassen'}</h2>` + kindForm(bearb);
   else h = REITER[reiter]();
   $('#kopf').innerHTML = band(); $('#app').innerHTML = h;
@@ -233,22 +282,25 @@ async function scannen(){
 
 /* ---------- Aktionen ---------- */
 const TUN = {
-  neu: laden, reiter: el => { const unten = !!el.closest('nav'); reiter = el.dataset.id; zeigen(); window.scrollTo(0, 0); if (unten) $('nav [aria-current]')?.focus({preventScroll: true}); else if (reiter === 'guthaben') $('[name=karte]')?.focus({preventScroll: true}); },
-  scan: async () => { const c = await scannen(); if (!c) return; const f = $('[data-f=karte]'); if (!f) return; f.karte.value = c; f.querySelector('.f').textContent = ''; f.querySelector('button').focus(); toast('Code erkannt. Jetzt «Karte einlösen» antippen.'); },
-  zurueck: () => { bearb = null; gehe(''); }, nochmal: () => gehe(''),
+  neu: laden, reiter: el => { const unten = !!el.closest('nav'); reiter = el.dataset.id; sicht = ''; zeigen(); window.scrollTo(0, 0); if (unten) $('nav [aria-current]')?.focus({preventScroll: true}); else if (reiter === 'guthaben') $('[name=karte]')?.focus({preventScroll: true}); },
+  scan: async () => { const c = await scannen(); if (!c) return; const f = $('[name=karte]')?.form; if (!f) return; f.karte.value = c; f.querySelector('.f').textContent = ''; f.querySelector('button').focus(); toast('Code erkannt. Jetzt einlösen.'); },
+  zurueck: () => { bearb = null; gehe(''); }, wahl: el => { wahl = el.dataset.id; zeigen(); $(`[data-a=wahl][data-id="${wahl}"]`)?.focus({preventScroll: true}); },
+  kurs: el => { kursId = el.dataset.id; reiter = 'termine'; sicht = 'kurs'; zeigen(); window.scrollTo(0, 0); }, kursKind: el => { const c = $('[name=karte]').value; kursKind = el.dataset.id; zeigen(); $('[name=karte]').value = c; $(`[data-a=kursKind][data-id="${kursKind}"]`)?.focus({preventScroll: true}); }, nochmal: () => gehe(''),
   kind: el => { bearb = ich.kinder.find(k => k.id === el.dataset.id) || null; gehe('kind'); }, kontakt: () => gehe('kontakt'),
   an: async el => {
     const t = web.termine.find(x => x.id === el.dataset.id), k = ich.kinder.find(x => x.id === el.dataset.k);
+    if (istGanz(t)) { await rpc('ff_anmelden', {kid: k.id, tid: t.id}); await laden(); return toast(`${k.vorname} kommt am ${dat(t.datum)}`); }
     if (!ich.guthaben) { reiter = 'guthaben'; zeigen(); window.scrollTo(0, 0); toast('Zum Anmelden brauchst du Guthaben'); return; }
     if (new Date(t.frist) < new Date() && !await frage(`${k.vorname} anmelden?`, `${dat(t.datum)}: Die Frist zum Abmelden ist schon vorbei. Der Nachmittag kommt bei einer Abmeldung nicht mehr zurück aufs Guthaben.`, 'Anmelden')) return;
     await rpc('ff_anmelden', {kid: k.id, tid: t.id}); await laden(); toast(`${k.vorname} ist angemeldet. Guthaben: ${ich.guthaben}`);
   },
   ab: async el => {
     const a = ich.anmeldungen.find(x => x.id === el.dataset.id), t = web.termine.find(x => x.id === a.terminId), k = ich.kinder.find(x => x.id === a.kindId), spaet = new Date(t.frist) < new Date();
+    if (istGanz(t)) { if (!await frage(`${k.vorname} fehlt?`, `${dat(t.datum)}: Der Trainer sieht, dass ${k.vorname} nicht kommt. Der Platz im Kurs bleibt, Geld gibt es für diesen Tag nicht zurück.`, 'Abmelden')) return; await rpc('ff_abmelden', {aid: a.id}); await laden(); return toast(`${k.vorname} ist für diesen Tag abgemeldet`); }
     if (!await frage(`${k.vorname} abmelden?`, `${dat(t.datum)}: ` + (spaet ? 'Die Frist ist vorbei. Der Nachmittag kommt nicht mehr zurück aufs Guthaben.' : 'Der Nachmittag kommt zurück aufs Guthaben.'), 'Abmelden')) return;
     const r = await rpc('ff_abmelden', {aid: a.id}); await laden(); toast(`${k.vorname} ist abgemeldet.${r.zurueck ? ` Guthaben: ${ich.guthaben}` : ''}`);
   },
-  kindWeg: async el => { const k = ich.kinder.find(x => x.id === el.dataset.id); if (!await frage(`${k.vorname} entfernen?`, 'Offene Anmeldungen werden abgemeldet. Bis 18 Uhr am Vorabend kommen sie zurück aufs Guthaben.', 'Entfernen')) return; await rpc('ff_kind_loeschen', {kid: k.id}); sicht = ''; bearb = null; await laden(); toast('Entfernt'); },
+  kindWeg: async el => { const k = ich.kinder.find(x => x.id === el.dataset.id); if (!await frage(`${k.vorname} entfernen?`, (ich.kurse?.some(x => x.kindId === k.id) ? 'Der Platz im Kurs wird frei, das Geld kommt nicht zurück. ' : '') + 'Offene Anmeldungen werden abgemeldet. Bis 18 Uhr am Vorabend kommen sie zurück aufs Guthaben.', 'Entfernen')) return; await rpc('ff_kind_loeschen', {kid: k.id}); sicht = ''; bearb = null; await laden(); toast('Entfernt'); },
   logout: async () => { const t = sess?.a; await pushAus(); vergessen(); zeigen(); window.scrollTo(0, 0); hole('/auth/v1/logout?scope=local', {}, t).catch(() => {}); },
   weg: async () => { if (!await frage('Konto löschen?', `Deine Angaben, die Kinder und alle Anmeldungen werden gelöscht.${ich.guthaben ? ` Dein Guthaben (${nachm(ich.guthaben)}) verfällt.` : ''} Das lässt sich nicht rückgängig machen.`, 'Endgültig löschen')) return; await rpc('ff_konto_loeschen'); await pushAus(); vergessen(); await laden(); window.scrollTo(0, 0); toast('Dein Konto ist gelöscht'); },
   pushAn: async () => {
@@ -275,7 +327,10 @@ const SENDEN = {
     speicher('mail', null); sicht = ''; reiter = speicher('karte') ? 'guthaben' : 'termine'; await laden(); window.scrollTo(0, 0); },
   kontakt: async f => { const neu = ich.neu; await rpc('ff_familie_speichern', {d: {name: f.name.value, handy: f.handy.value, datenschutz: !!f.datenschutz?.checked}}); sicht = ''; await laden(); window.scrollTo(0, 0); if (!neu) toast('Gespeichert'); },
   kind: async f => { await rpc('ff_kind_speichern', {d: {id: bearb?.id || '', vorname: f.vorname.value, nachname: f.nachname.value, jahrgang: f.jahrgang.value}}); sicht = ''; bearb = null; await laden(); window.scrollTo(0, 0); toast('Gespeichert'); },
-  karte: async f => { const r = await rpc('ff_einloesen', {code: f.karte.value}); if (!r.ok) throw new Error(r.fehler); speicher('karte', null); await laden(); window.scrollTo(0, 0); toast(`${nachm(r.anzahl)} gutgeschrieben`); }
+  /* Kurskarte unter «Guthaben» eingegeben: zum Kurs wechseln, dort wählt man das Kind */
+  karte: async f => { const r = await rpc('ff_einloesen', {code: f.karte.value}); if (r.kursId && kurs(r.kursId)) { speicher('karte', f.karte.value.trim().toUpperCase()); TUN.kurs({dataset: {id: r.kursId}}); $('[data-f=kurskarte]')?.scrollIntoView({block: 'center'}); return toast(`Kurskarte für «${kurs(r.kursId).name}». Wähle dein Kind und löse sie ein.`); }
+    if (!r.ok) throw new Error(r.fehler); speicher('karte', null); await laden(); window.scrollTo(0, 0); toast(`${nachm(r.anzahl)} gutgeschrieben`); },
+  kurskarte: async f => { const k = kurs(kursId), neu = ich.kinder.filter(x => !dabei(k).includes(x) && passt(x, k)), x = neu.find(x => x.id === kursKind) || neu[0], r = await rpc('ff_kurs_einloesen', {code: f.karte.value, kid: x.id, kurs: k.id}); if (!r.ok) throw new Error(r.fehler); speicher('karte', null); kursKind = ''; await laden(); window.scrollTo(0, 0); toast(`${x.vorname} ist im Kurs dabei`); }
 };
 let laeuft = false;
 document.addEventListener('click', async e => {
@@ -291,7 +346,8 @@ document.addEventListener('toggle', e => { if (e.target.dataset?.ort !== undefin
 /* Beim Zurückkommen frische Plätze zeigen, aber nie beim Ausfüllen stören */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !laeuft && web && !sicht && !$('#dlg').open && !/INPUT/.test(document.activeElement?.tagName) && sess && ich && !ich.neu && ich.kinder.length) laden(); });
 
-function karteAusLink(){ const m = /[#&]code=([^&]+)/.exec(location.hash); if (!m) return; try { speicher('karte', decodeURIComponent(m[1]).toUpperCase().slice(0, 20)); } catch (e) {} reiter = 'guthaben'; history.replaceState(null, '', location.pathname + location.search); }
+/* Link vom Widget auf einen ganzen Kurs (#kurs=…): nach dem Anmelden gleich dorthin */
+function karteAusLink(){ const x = /[#&]kurs=(\w+)/.exec(location.hash); if (x) { zielKurs = x[1]; history.replaceState(null, '', location.pathname + location.search); } const m = /[#&]code=([^&]+)/.exec(location.hash); if (!m) return; try { speicher('karte', decodeURIComponent(m[1]).toUpperCase().slice(0, 20)); } catch (e) {} reiter = 'guthaben'; history.replaceState(null, '', location.pathname + location.search); }
 karteAusLink(); window.addEventListener('hashchange', () => { karteAusLink(); if (web) zeigen(); });
 /* Wer die Mail-App öffnet und zurückkommt, soll den Code noch eingeben können */
 const o = speicher('mail'); if (o && Date.now() - o.t < 36e5 && !sess) { mail = o.mail; sicht = 'code'; }
