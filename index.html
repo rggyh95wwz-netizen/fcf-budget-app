@@ -667,7 +667,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 156';
+const APP_VERSION = 'PR 158';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5682,7 +5682,7 @@ const HILFE = [
     '«⚙ Vorschlag erstellen» verteilt alle Teams ohne Platz auf Plätze und Garderoben. Danach änderst du von Hand, was nicht passt. «+ weiteres Team einteilen» nimmt ein Team dazu, das an diesem Tag nicht im Grundplan steht.',
     'Eine gelbe Zeile mit ⚠ heisst, dass etwas nicht passt: Platz gesperrt oder doppelt belegt, falsche Spielform, Garderobe nicht verfügbar oder das Team hat am gleichen Tag ein Heimspiel. Der Grund steht rechts in der Zeile.',
     '«✓ Tag bestätigen»: Erst jetzt sehen die Trainer Platz und Garderobe auf ihrem Start, und der Tag erscheint auf dem Infoscreen.',
-    '«📺 Infoscreen» öffnet die Anzeige für einen grossen Bildschirm in einem neuen Fenster. Sie zeigt nur bestätigte Tage und keine Personennamen.',
+    '«📺 Infoscreen» öffnet die Anzeige für einen grossen Bildschirm in einem neuen Fenster. Sie zeigt nur bestätigte Tage und keine Personennamen. Für eine Vorführung hängst du in der Adresse «?demo» an, dann erscheint ein Beispieltag.',
     'img:hilfe/platz_5_infoscreen.webp|Infoscreen: Team, Platz und Garderobe pro Zeit (Beispieldaten)',
     'Plätze & Freigabe: Pro Platz, Wochentag und Zeit legst du fest, was erlaubt ist. Ein Klick aufs Feld wechselt die Stufe: voll, 1 Training pro Tag, nur leichte Spieler, gesperrt. Das gilt für die gewählte Periode.',
     'img:hilfe/platz_3_freigabe.webp|Freigabe pro Platz und Zeit, darunter die Ausnahmen (Beispieldaten)',
@@ -5917,7 +5917,7 @@ const HILFE_TR = [
     '«⚙ Vorschlag erstellen» verteilt alle Teams ohne Platz auf Plätze und Garderoben. Danach änderst du von Hand, was nicht passt. «+ weiteres Team einteilen» nimmt ein Team dazu, das an diesem Tag nicht im Grundplan steht.',
     'Eine gelbe Zeile mit ⚠ heisst, dass etwas nicht passt: Platz gesperrt oder doppelt belegt, falsche Spielform, Garderobe nicht verfügbar oder das Team hat am gleichen Tag ein Heimspiel. Der Grund steht rechts in der Zeile.',
     '«✓ Tag bestätigen»: Erst jetzt sehen die Trainer Platz und Garderobe auf ihrem Start, und der Tag erscheint auf dem Infoscreen.',
-    '«📺 Infoscreen» öffnet die Anzeige für einen grossen Bildschirm in einem neuen Fenster. Sie zeigt nur bestätigte Tage und keine Personennamen.',
+    '«📺 Infoscreen» öffnet die Anzeige für einen grossen Bildschirm in einem neuen Fenster. Sie zeigt nur bestätigte Tage und keine Personennamen. Für eine Vorführung hängst du in der Adresse «?demo» an, dann erscheint ein Beispieltag.',
     'img:hilfe/platz_5_infoscreen.webp|Infoscreen: Team, Platz und Garderobe pro Zeit (Beispieldaten)',
     'Ist ein Platz nicht bespielbar: Reiter «Plätze & Freigabe», «+ Ausnahme» mit Datum, Platz, Stufe und Grund.',
     'Reiter «Heimspiele»: Bestätigte Testspiele stehen automatisch hier. Die Garderobe trägst du mit ✎ ein.']],
