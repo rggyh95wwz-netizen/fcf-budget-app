@@ -49,7 +49,8 @@
   function ganz(k, alle) {
     var l = alle.filter(function (x) { return x.kursId === k.id && x.status !== 'abgesagt'; }), a = l[0], b = l[l.length - 1], gleich = a && l.every(function (x) { return uhr(x) === uhr(a) && tag(x.datum) === tag(a.datum); });
     var zeile = [jg(k), a ? l.length + (l.length === 1 ? ' Termin' : ' Termine') + ', ' + dat(a.datum) + (a === b ? '' : ' bis ' + dat(b.datum)) + (gleich ? ', ' + tag(a.datum) + ' ' + uhr(a) : '') + (a.ort ? ', ' + a.ort : '') : ''].filter(Boolean).join('\n');
-    return '<div class="fcf-ff-g"><div><h4>' + esc(k.name) + '</h4><p>' + esc(zeile) + (k.helfer ? '\nEltern helfen an einem Tag mit' : '') + (k.text ? '\n' + esc(k.text) : '') + (k.whatsapp ? '\n' + kanal(k) : '') + '</p></div><b>CHF ' + esc(k.preis) + '</b><b class="' + (k.frei ? 'frei' : 'voll') + '">' + (k.frei ? k.frei + (k.frei === 1 ? ' Platz' : ' Plätze') + ' frei' : 'ausgebucht') + '</b>' + link(SEITE + '#kurs=' + k.id, 'fcf-ff-a', k.frei ? 'Zum Kurs' : 'Zur Warteliste') + '</div>';
+    var tage = l.filter(function (x) { return x.gast > 0; }).map(function (x) { return dat(x.datum); });
+    return '<div class="fcf-ff-g"><div><h4>' + esc(k.name) + '</h4><p>' + esc(zeile) + (k.helfer ? '\nEltern helfen an einem Tag mit' : '') + (tage.length ? '\nEinzelne Tage frei: ' + esc(tage.slice(0, 4).join(', ')) + (tage.length > 4 ? ' und weitere' : '') : '') + (k.text ? '\n' + esc(k.text) : '') + (k.whatsapp ? '\n' + kanal(k) : '') + '</p></div><b>CHF ' + esc(k.preis) + '</b><b class="' + (k.frei ? 'frei' : 'voll') + '">' + (k.frei ? k.frei + (k.frei === 1 ? ' Platz' : ' Plätze') + ' frei' : 'ausgebucht') + '</b>' + link(SEITE + '#kurs=' + k.id, 'fcf-ff-a', k.frei || tage.length ? 'Zum Kurs' : 'Zur Warteliste') + '</div>';
   }
   /* Die Zeit der meisten Termine steht oben, abweichende Zeiten einzeln unter den Kacheln. wahl = gewählter Kurs, wenn es mehrere gibt. */
   function bau(w, wahl) {
