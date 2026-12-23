@@ -77,6 +77,17 @@ alter table ff_karten add column if not exists "kindId" text references ff_kinde
 alter table ff_karten add column if not exists geschenk boolean not null default false;
 alter table ff_karten add column if not exists "geschenkVon" text references ff_familien(id) on delete set null;
 create index if not exists ff_karten_geschenk on ff_karten ("geschenkVon");
+-- Online kaufen über Stripe: aus = nur Shop und Beizli, test = nur die Leitung sieht den Kauf (Testumgebung von Stripe, ohne Geld), an = alle Eltern. Dafür braucht es Impressum und Verkaufsbedingungen.
+alter table ff_einstellung add column if not exists "onlineKauf" text not null default 'aus' check ("onlineKauf" in ('aus', 'test', 'an'));
+alter table ff_einstellung add column if not exists agb text;
+alter table ff_einstellung add column if not exists impressum text;
+-- Ein Kauf pro Zeile, ohne Angaben zur Karte oder zum Twint-Konto. zahlung = Nummer bei Stripe, für Rückfragen und Rückerstattungen.
+create table if not exists ff_zahlungen (
+  id text primary key default 'fz' || replace(gen_random_uuid()::text, '-', ''),
+  "familieId" text references ff_familien(id) on delete set null, anzahl int not null check (anzahl between 1 and 50), betrag numeric not null check (betrag > 0), echt boolean not null,
+  status text not null default 'offen' check (status in ('offen', 'bezahlt', 'zurueck')), sitzung text, zahlung text, "karteId" text references ff_karten(id) on delete set null,
+  am timestamptz not null default now(), "bezahltAm" timestamptz);
+create index if not exists ff_zahlungen_familie on ff_zahlungen ("familieId", am);
 create index if not exists ff_karten_kurs on ff_karten ("kursId");
 create unique index if not exists ff_karten_kurskind on ff_karten ("kursId", "kindId");
 create unique index if not exists ff_karten_quittung on ff_karten (quittung);
@@ -148,7 +159,7 @@ create table if not exists ff_push (
   p256dh text not null, auth text not null, "erstelltAm" timestamptz not null default now());
 
 do $$ declare t text; begin
-  foreach t in array array['ff_einstellung', 'ff_kurse', 'ff_termine', 'ff_familien', 'ff_kinder', 'ff_karten', 'ff_anmeldungen', 'ff_helfer', 'ff_helfer_mails', 'ff_zusagen', 'ff_push', 'ff_warteliste', 'ff_team', 'ff_post'] loop
+  foreach t in array array['ff_einstellung', 'ff_kurse', 'ff_termine', 'ff_familien', 'ff_kinder', 'ff_karten', 'ff_anmeldungen', 'ff_helfer', 'ff_helfer_mails', 'ff_zusagen', 'ff_push', 'ff_warteliste', 'ff_team', 'ff_post', 'ff_zahlungen'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
   end loop;
@@ -413,7 +424,7 @@ create or replace function ff_post_ok(pid text) returns void language sql securi
 -- ---------- Öffentlich: Seite und Widget ----------
 create or replace function ff_web() returns json language sql stable security definer set search_path = public as $$
   select case when not e.aktiv then json_build_object('aktiv', false, 'titel', e.titel, 'termine', '[]'::json) else json_build_object('aktiv', true, 'titel', e.titel, 'text', e.text, 'fuer', e.fuer, 'pakete', e.pakete, 'whatsapp', e.whatsapp,
-    'neuanmeldung', e.neuanmeldung, 'kontakt', e.kontakt, 'verkaufText', e."verkaufText", 'datenschutz', e.datenschutz,
+    'neuanmeldung', e.neuanmeldung, 'kontakt', e.kontakt, 'verkaufText', e."verkaufText", 'datenschutz', e.datenschutz, 'online', e."onlineKauf" = 'an', 'agb', e.agb, 'impressum', e.impressum,
     'kurse', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.name, 'art', k.art, 'jgVon', k."jgVon", 'jgBis', k."jgBis", 'text', k.text, 'whatsapp', k.whatsapp, 'baelle', case when k.art = 'ganz' then ff_kurs_baelle(k.id) end, 'preis', case when k.art = 'ganz' then ff_kurs_preis(k.id) end, 'plaetze', k.plaetze, 'helfer', k."helferProTag", 'helferMehr', k."helferProTag" is not null and ff_helfer_offen(k.id) > ff_helfer_fehlt(k.id),
         'frei', case when k.art = 'ganz' then ff_kurs_frei(k.id) end, 'warten', case when k.art = 'ganz' then (select count(*) from ff_warteliste w where w."kursId" = k.id and w."angebotBis" is null) end, 'anzahl', (select count(*) from ff_termine t where t."kursId" = k.id and t.status = 'offen')) order by (select min(t.datum) from ff_termine t where t."kursId" = k.id and not ff_vorbei(t.datum, t.bis)), k."jgVon" desc nulls last, k.name)
       from ff_kurse k where k.sichtbar and exists (select 1 from ff_termine t where t."kursId" = k.id and not ff_vorbei(t.datum, t.bis))), '[]'::json),
@@ -440,7 +451,7 @@ declare f ff_familien; m text := ff_mail();
 begin
   select * into f from ff_familien where email = m;
   if f.id is null then return json_build_object('email', m, 'neu', true, 'guthaben', 0, 'kinder', '[]'::json, 'anmeldungen', '[]'::json, 'karten', '[]'::json, 'kurse', '[]'::json); end if;
-  return json_build_object('email', m, 'neu', false, 'name', f.name, 'handy', f.handy, 'guthaben', ff_guthaben(f.id),
+  return json_build_object('email', m, 'neu', false, 'name', f.name, 'handy', f.handy, 'guthaben', ff_guthaben(f.id), 'kauf', ff_kauf_modus(),
     'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'vorname', k.vorname, 'nachname', k.nachname, 'jahrgang', k.jahrgang, 'ausnahmen', k.ausnahmen) order by k."erstelltAm") from ff_kinder k where k."familieId" = f.id), '[]'::json),
     'karten', coalesce((select json_agg(json_build_object('anzahl', c.anzahl, 'rest', c.rest, 'gueltigBis', c."gueltigBis", 'am', c."eingeloestAm") order by c."gueltigBis") from ff_karten c where c."familieId" = f.id and c.status = 'eingeloest' and c."kursId" is null), '[]'::json),
     'geschenke', coalesce((select json_agg(json_build_object('id', c.id, 'code', case when c.status = 'verkauft' then c.code end, 'anzahl', c.anzahl, 'gueltigBis', c."gueltigBis", 'am', c."verkauftAm", 'stand', case when c.status <> 'verkauft' then 'eingeloest' when c."gueltigBis" < ff_heute() then 'abgelaufen' else 'offen' end) order by c."verkauftAm" desc)
@@ -465,7 +476,7 @@ begin
   return coalesce((with a as (
       select x.*, t.datum, k.vorname from ff_anmeldungen x join ff_karten c on c.id = x."karteId" join ff_termine t on t.id = x."terminId" left join ff_kinder k on k.id = x."kindId" where c."familieId" = f and c."kursId" is null
     ), v as (
-      select 'karte' art, c."eingeloestAm" am, c.anzahl n, c.betrag, null::date datum, case when c.geschenk then case when c."geschenkVon" = f then 'zurueck' else 'geschenk' end end kind, 1 r from ff_karten c where c."familieId" = f and c.status = 'eingeloest' and c."kursId" is null
+      select 'karte' art, c."eingeloestAm" am, c.anzahl n, c.betrag, null::date datum, case when c.geschenk then case when c."geschenkVon" = f then 'zurueck' else 'geschenk' end when c.stelle = 'online' then 'online' end kind, 1 r from ff_karten c where c."familieId" = f and c.status = 'eingeloest' and c."kursId" is null
       union all select 'geschenk', c."verkauftAm", -c.anzahl, null, null, null, 1 from ff_karten c where c."geschenkVon" = f
       union all select 'kurs', c."eingeloestAm", -c.anzahl, null, null, x.name || coalesce(' für ' || k.vorname, ''), 1 from ff_karten c join ff_kurse x on x.id = c."kursId" left join ff_kinder k on k.id = c."kindId" where c."familieId" = f and c.status = 'eingeloest'
       union all select 'abgesagt', x."geaendertAm", 1, null, t.datum, k.vorname, 3 from ff_anmeldungen x join ff_karten c on c.id = x."karteId" join ff_termine t on t.id = x."terminId" left join ff_kinder k on k.id = x."kindId" where c."familieId" = f and c."kursId" is not null and x.zurueck
@@ -603,6 +614,51 @@ begin
   if not (p ->> 'ok')::boolean then return p; end if;
   update ff_karten set status = 'eingeloest', "familieId" = p ->> 'familieId', "eingeloestAm" = now() where id = p ->> 'id';
   return json_build_object('ok', true, 'anzahl', (p ->> 'anzahl')::int, 'guthaben', ff_guthaben(p ->> 'familieId'));
+end $$;
+-- ---------- Online kaufen (Edge Function «zahlung») ----------
+-- Start und Stand ruft die Function mit der Anmeldung der Eltern auf. Sitzung, Gutschrift und Rückerstattung gehen nur mit service_role, nachdem Stripe die Zahlung gemeldet hat.
+create or replace function ff_kauf_modus() returns text language sql stable security definer set search_path = public as $$
+  select case when e.aktiv and e."onlineKauf" = 'an' then 'an' when e."onlineKauf" = 'test' and ff_leitung() then 'test' end from ff_einstellung e where e.id = 1
+$$;
+create or replace function ff_kauf_start(anzahl int) returns json language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); m text := ff_kauf_modus(); p numeric; z ff_zahlungen;
+begin
+  if m is null then raise exception 'Der Online-Kauf ist im Moment nicht möglich'; end if;
+  select (x ->> 'preis')::numeric into p from ff_einstellung e, jsonb_array_elements(e.pakete) x where e.id = 1 and (x ->> 'anzahl')::int = ff_kauf_start.anzahl; if p is null then raise exception 'Diese Karte gibt es nicht'; end if;
+  perform 1 from ff_familien where id = f for update;
+  if (select count(*) from ff_zahlungen x where x."familieId" = f and x.status = 'offen' and x.am > now() - interval '1 hour') >= 10 then raise exception 'Zu viele Versuche. Bitte in einer Stunde nochmals versuchen.'; end if;
+  insert into ff_zahlungen ("familieId", anzahl, betrag, echt) values (f, ff_kauf_start.anzahl, p, m = 'an') returning * into z;
+  return json_build_object('id', z.id, 'anzahl', z.anzahl, 'rappen', (z.betrag * 100)::int, 'echt', z.echt, 'email', ff_mail());
+end $$;
+create or replace function ff_kauf_stand(zid text) returns json language plpgsql stable security definer set search_path = public as $$
+declare z ff_zahlungen;
+begin
+  select * into z from ff_zahlungen where id = zid and "familieId" = ff_familie(); if z.id is null then raise exception 'Kauf nicht gefunden'; end if;
+  return json_build_object('status', z.status, 'anzahl', z.anzahl, 'echt', z.echt, 'sitzung', z.sitzung);
+end $$;
+create or replace function ff_kauf_sitzung(zid text, sitzung text) returns void language sql security definer set search_path = public as $$ update ff_zahlungen set sitzung = ff_kauf_sitzung.sitzung where id = zid $$;
+-- Gutschrift, genau einmal pro Kauf: Stripe meldet eine Zahlung manchmal mehrfach. Ein Testkauf zählt nicht als Einnahme.
+create or replace function ff_kauf_ok(zid text, rappen int, waehrung text, echt boolean, art text, hinweis text, beleg text) returns void language plpgsql security definer set search_path = public as $$
+declare z ff_zahlungen; c text;
+begin
+  select * into z from ff_zahlungen where id = zid for update; if z.id is null then raise exception 'Kauf nicht gefunden'; end if;
+  if z.status <> 'offen' then return; end if;
+  if rappen is distinct from (z.betrag * 100)::int or lower(waehrung) is distinct from 'chf' or ff_kauf_ok.echt is distinct from z.echt then raise exception 'Die Zahlung passt nicht zum Kauf'; end if;
+  insert into ff_karten (code, anzahl, rest, betrag, stelle, zahlart, status, "gueltigBis", "familieId", "eingeloestAm", bemerkung)
+    values (ff_code(), z.anzahl, z.anzahl, case when z.echt then z.betrag else 0 end, 'online', case when not z.echt then 'gratis' when art = 'twint' then 'twint' else 'karte' end, case when z."familieId" is null then 'verkauft' else 'eingeloest' end, ff_gueltig_bis(ff_heute()),
+      z."familieId", case when z."familieId" is not null then now() end, case when z.echt then hinweis else 'Testkauf' end) returning id into c;    -- Konto inzwischen gelöscht: Die Karte bleibt offen, die Leitung kann den Code weitergeben
+  update ff_zahlungen set status = 'bezahlt', "bezahltAm" = now(), zahlung = beleg, "karteId" = c where id = zid;
+end $$;
+-- Ganz zurückerstattet (in Stripe): Sind noch alle Bälle da, verschwinden sie. Sonst bleiben die Bälle, und die Leitung sieht den Hinweis. Die Einnahme ist in beiden Fällen weg.
+create or replace function ff_kauf_zurueck(zid text, echt boolean) returns void language plpgsql security definer set search_path = public as $$
+declare z ff_zahlungen;
+begin
+  select * into z from ff_zahlungen where id = zid for update; if z.id is null or z.status = 'zurueck' or ff_kauf_zurueck.echt is distinct from z.echt then return; end if;
+  if z.status = 'offen' then raise exception 'Die Zahlung ist noch nicht verbucht'; end if;
+  perform 1 from ff_familien where id = z."familieId" for update;
+  update ff_karten set status = 'storniert', rest = 0, "storniertAm" = now(), grund = 'In Stripe zurückerstattet' where id = z."karteId" and rest = anzahl and status <> 'storniert';
+  if not found then update ff_karten set betrag = 0, bemerkung = 'In Stripe zurückerstattet, Bälle waren schon gebraucht' where id = z."karteId" and status <> 'storniert'; end if;
+  update ff_zahlungen set status = 'zurueck' where id = zid;
 end $$;
 -- Bälle verschenken: Sie gehen vom eigenen Guthaben weg auf eine neue Karte mit Code. Sie gilt so lange wie der Ball, der zuerst abläuft.
 create or replace function ff_schenken(anzahl int) returns json language plpgsql security definer set search_path = public as $$
@@ -844,7 +900,9 @@ begin
     pakete = (select jsonb_agg(jsonb_build_object('anzahl', (y ->> 'anzahl')::int, 'preis', (y ->> 'preis')::numeric) order by (y ->> 'anzahl')::int) from jsonb_array_elements(p) y),
     ferien = (select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(y ->> 'name', ''), 60), 'von', (y ->> 'von')::date, 'bis', (y ->> 'bis')::date) order by y ->> 'von'), '[]') from jsonb_array_elements(fe) y),
     whatsapp = nullif(d ->> 'whatsapp', ''), neuanmeldung = nullif(d ->> 'neuanmeldung', ''), kontakt = left(nullif(trim(d ->> 'kontakt'), ''), 200), "verkaufText" = coalesce(left(nullif(trim(d ->> 'verkaufText'), ''), 200), 'im Beizli und im Sportshop'),
-    datenschutz = left(nullif(trim(d ->> 'datenschutz'), ''), 6000) where id = 1;
+    datenschutz = left(nullif(trim(d ->> 'datenschutz'), ''), 6000),
+    "onlineKauf" = coalesce(d ->> 'onlineKauf', "onlineKauf"), agb = case when d ? 'agb' then left(nullif(trim(d ->> 'agb'), ''), 6000) else agb end, impressum = case when d ? 'impressum' then left(nullif(trim(d ->> 'impressum'), ''), 2000) else impressum end where id = 1;
+  if exists (select 1 from ff_einstellung where id = 1 and "onlineKauf" = 'an' and (agb is null or impressum is null)) then raise exception 'Für den Online-Kauf braucht es Impressum und Verkaufsbedingungen'; end if;
 end $$;
 -- Kurs anlegen oder ändern. termine: neue Termine [{datum, von, bis, ort}], bestehende bleiben, doppelte lässt die Funktion weg. Die Art lässt sich nach dem Anlegen nicht mehr ändern.
 create or replace function ff_kurs_speichern(d jsonb) returns json language plpgsql security definer set search_path = public as $$
@@ -1014,6 +1072,7 @@ begin
   update ff_anmeldungen a set "ohneHandy" = null from ff_termine t where t.id = a."terminId" and a."ohneHandy" is not null and t.datum < ff_heute() - 30;
   update ff_anmeldungen a set "ohneName" = 'Gelöscht', "ohneJahrgang" = null from ff_termine t where t.id = a."terminId" and a."ohneName" is not null and a."ohneName" <> 'Gelöscht' and t.datum < ff_heute() - interval '12 months';
   delete from ff_post where am < now() - interval '60 days';
+  delete from ff_zahlungen where status = 'offen' and am < now() - interval '60 days';
   return n;
 end $$;
 do $$ begin
@@ -1025,16 +1084,16 @@ end $$;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ff\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
-    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_warten', 'ff_kurs_warten', 'ff_team_melden', 'ff_team_entscheid', 'ff_war_im_team', 'ff_abmelden', 'ff_einloesen', 'ff_schenken', 'ff_schenken_zurueck', 'ff_kurs_buchen', 'ff_helfer_speichern', 'ff_helfer_uebernehmen', 'ff_helfer_zurueck', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
+    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_warten', 'ff_kurs_warten', 'ff_team_melden', 'ff_team_entscheid', 'ff_war_im_team', 'ff_abmelden', 'ff_einloesen', 'ff_schenken', 'ff_schenken_zurueck', 'ff_kauf_start', 'ff_kauf_stand', 'ff_kurs_buchen', 'ff_helfer_speichern', 'ff_helfer_uebernehmen', 'ff_helfer_zurueck', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
         'ff_liste', 'ff_kinderliste', 'ff_zusage', 'ff_anwesend', 'ff_ohne_anmeldung', 'ff_ohne_weg', 'ff_einstellung_speichern', 'ff_kurs_speichern', 'ff_kurs_loeschen', 'ff_kurs_austragen', 'ff_helfer_leitung', 'ff_kurs_zusage', 'ff_ausnahme', 'ff_termin_speichern', 'ff_termin_loeschen', 'ff_absagen', 'ff_verkaufen', 'ff_stornieren', 'ff_web')
       then execute format('grant execute on function %s to authenticated', f); end if;
   end loop;
 end $$;
 grant execute on function ff_web() to anon;
-grant execute on function ff_absage_holen(text), ff_helfer_holen(), ff_helfer_ok(text, text, text), ff_post_holen(), ff_post_ok(text) to service_role;
+grant execute on function ff_absage_holen(text), ff_helfer_holen(), ff_helfer_ok(text, text, text), ff_post_holen(), ff_post_ok(text), ff_kauf_sitzung(text, text), ff_kauf_ok(text, int, text, boolean, text, text, text), ff_kauf_zurueck(text, boolean) to service_role;
 -- Nächtliche Sicherung und Edge Function (service_role): keine Namen, Mailadressen oder Telefonnummern von Familien
-revoke all on ff_einstellung, ff_kurse, ff_termine, ff_familien, ff_kinder, ff_karten, ff_anmeldungen, ff_helfer, ff_helfer_mails, ff_zusagen, ff_push, ff_warteliste, ff_team, ff_post from service_role;
-grant select on ff_einstellung, ff_kurse, ff_termine, ff_zusagen, ff_karten to service_role;
+revoke all on ff_einstellung, ff_kurse, ff_termine, ff_familien, ff_kinder, ff_karten, ff_anmeldungen, ff_helfer, ff_helfer_mails, ff_zusagen, ff_push, ff_warteliste, ff_team, ff_post, ff_zahlungen from service_role;
+grant select on ff_einstellung, ff_kurse, ff_termine, ff_zusagen, ff_karten, ff_zahlungen to service_role;
 grant select (id, "terminId", "kindId", "karteId", status, anwesend, bezahlt, zurueck, "erstelltAm", "geaendertAm") on ff_anmeldungen to service_role;
 grant select, delete on ff_push to service_role;
 -- Quittungen des Sportshops: privat. Hochladen, wer verkaufen darf, ansehen die Leitung und wer sie hochgeladen hat. Kein Ändern, kein Löschen.
