@@ -40,6 +40,9 @@ Die Regeln setzt die Datenbank durch, nicht nur die App.
    Für alle Trainer unter **Authentication → Emails → SMTP Settings** einen eigenen Versand eintragen, z. B. ein Gmail- oder Vereins-Mailkonto
    (Gmail: Host `smtp.gmail.com`, Port `465`, Benutzer = Gmail-Adresse, Passwort = ein "App-Passwort" aus dem Google-Konto).
 
+4. **Fussball für Alle**: Eltern bekommen den Code aus den gleichen Vorlagen. Darum dort neutral schreiben, zum Beispiel Betreff `Dein Code vom FC Frauenfeld: {{ .Token }}` und im Text «Hier ist dein Code für die Anmeldung beim FC Frauenfeld» statt «in der App FCF Staff».
+   Unter **Authentication → Rate Limits** die Anzahl Mails pro Stunde prüfen und vor dem Start genügend hoch setzen.
+
 ## 4. App verbinden
 **Project Settings → API Keys** (bzw. "Data API"): **Project URL** und den **anon / publishable key** kopieren.
 Diese beiden Werte sind öffentlich (kein Geheimnis) und kommen fest in die App. Bis dahin: in der App "Erweitert" aufklappen und einfügen.
