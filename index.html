@@ -34,16 +34,16 @@ html.ios input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type
 :root{
   --bg:#f5f6f8;--panel:#fff;--panel2:#f0f2f5;--line:#e1e4e9;--text:#1c2230;--muted:#667085;
   --accent:#c8102e;--accent2:#8f0b20;--accentSoft:#fbe9ec;--ok:#1f8a4c;--okSoft:#e6f4ec;--warn:#b26a00;--warnSoft:#fff4e0;
-  --bar1:#c8102e;--bar2:#c8102e;--bar3:#9aa4b5;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --bar1:#c8102e;--bar2:#c8102e;--bar3:#9aa4b5;--link:#1a56c4;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#12151b;--panel:#1a1e26;--panel2:#222733;--line:#2e3442;--text:#e6e9ef;--muted:#9aa3b2;
   --accent:#ef4058;--accent2:#ff6b80;--accentSoft:#3a1c22;--ok:#4cc280;--okSoft:#17301f;--warn:#e0a040;--warnSoft:#33280f;
-  --bar1:#ef4058;--bar2:#ef4058;--bar3:#5b6475;--shadow:none}}
+  --bar1:#ef4058;--bar2:#ef4058;--bar3:#5b6475;--link:#8ab4ff;--shadow:none}}
 :root[data-theme=dark]{
   --bg:#12151b;--panel:#1a1e26;--panel2:#222733;--line:#2e3442;--text:#e6e9ef;--muted:#9aa3b2;
   --accent:#ef4058;--accent2:#ff6b80;--accentSoft:#3a1c22;--ok:#4cc280;--okSoft:#17301f;--warn:#e0a040;--warnSoft:#33280f;
-  --bar1:#ef4058;--bar2:#ef4058;--bar3:#5b6475;--shadow:none}
+  --bar1:#ef4058;--bar2:#ef4058;--bar3:#5b6475;--link:#8ab4ff;--shadow:none}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -228,6 +228,8 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .hilfezweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px;line-height:1.5}
 .form .formsek{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--text);border-bottom:1px solid var(--line);padding:6px 0 3px;margin-top:4px}.form .formsek:first-child{margin-top:0}
 .form .calc{grid-column:1/-1;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13px}
+.jgb>div{display:flex;align-items:center;gap:12px;padding:5px 0}.jgb>div>span{flex:none;width:40px;font-variant-numeric:tabular-nums;color:var(--muted)}.jgb i{flex:1;min-width:0;height:18px}.jgb i b{display:block;height:100%;background:var(--bar1);border-radius:0 4px 4px 0}.jgb>div:hover i b{opacity:.8}.jgb strong{flex:none;width:28px;text-align:right;font-variant-numeric:tabular-nums}.jgb small{flex:none;width:64px;color:var(--muted)}
+:where(a[href]){color:var(--link)}
 .hint{font-size:12px;color:var(--muted)}
 .notice{padding:10px 14px;border-radius:10px;background:var(--warnSoft);color:var(--warn);margin-bottom:14px}
 .notice.ok{background:var(--okSoft);color:var(--ok)}
@@ -661,7 +663,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 140';
+const APP_VERSION = 'PR 141';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -718,6 +720,12 @@ const saisonStart = s => { const m = String(s?.id || '').match(/^(\d{4})/); retu
 const jsAuto = () => !!D.einstellungen.jsAuto;
 const jsBetrag = () => isSet(D.einstellungen.jsBetrag) ? num(D.einstellungen.jsBetrag) : 10;
 const jsGueltig = (p, s) => { const d = jsDatum(p?.jsBis); return !!d && d >= saisonStart(s); };
+/* Offene Angebote («Fussball für Alle»): Budget, Lohn und Material wie ein Team, aber kein J+S-Angebot. Darum fester Ansatz ohne J+S und Treue, keine Platzplanung, keine Testspiele, keine Mitglieder. */
+const OFFEN_KAT = 'Offene Angebote', OFFEN_ANSATZ = 15, OHNE_PLATZ = ['Funktionäre', 'Schiedsrichter', OFFEN_KAT];
+const istOffen = tid => idx.t[tid]?.kategorie === OFFEN_KAT;
+/* Bezeichnung der Abrechnung: offene Angebote zählen Einsätze (Nachmittage), nicht Einheiten aus der NDS */
+const artName = z => istOffen(z.teamId) && art(z) === 'einheiten' ? 'pro Einsatz' : ART[art(z)], einhWort = (z, kurz) => istOffen(z.teamId) ? kurz ? 'Eins.' : 'Einsätze' : kurz ? 'Einh.' : 'Einheiten';
+const jsWertT = (z, s) => istOffen(z.teamId) ? 0 : z.personId ? jsWert(z.personId, s) : jsBetrag();
 const jsWert = (personId, s) => jsGueltig(idx.p[personId], s) ? jsBetrag() : 0;
 const saisonEnde = s => { const a = saisonStart(s); return new Date(a.getFullYear() + 1, 5, 30); };
 const jsStatus = (p, s) => { const d = jsDatum(p?.jsBis); if (!d) return {k: 'none', t: 'kein J+S-Datum erfasst'}; if (d >= saisonEnde(s)) return {k: 'ok', t: `J+S gültig bis ${p.jsBis}`};
@@ -733,7 +741,7 @@ ${esc(d)}">${k}</span>`).join(''); };
 const jsInfo = (personId, s) => { const p = idx.p[personId]; if (!p) return ''; const st = jsStatus(p, s); return `<span class="jsb ${st.k}" style="margin-left:0">J+S</span> <span class="lbl-js ${st.k}">${esc(st.t)}</span>`; };
 function jsSync(){
   if (!jsAuto()) return 0; let n = 0;
-  D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = z.personId ? jsWert(z.personId, s) : jsBetrag(); if (num(z.js) !== v) { z.js = v; n++; } }));
+  D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = jsWertT(z, s); if (num(z.js) !== v) { z.js = v; n++; } }));
   return n;
 }
 /* Ansatz effektiv: bei manuellem Budget = Budget manuell ÷ Einheiten Budget (gilt auch für die Abrechnung) */
@@ -775,7 +783,7 @@ function detailText(z, hj, e){
   let t;
   if (isSet(e.manuell)) t = 'Betrag manuell';
   else switch (art(z)) {
-    case 'einheiten': t = `${num(e.einheiten)} Einheiten × CHF ${chf(ansatzEff(z))}`; break;
+    case 'einheiten': t = `${num(e.einheiten)} ${einhWort(z)} × CHF ${chf(ansatzEff(z))}`; break;
     case 'einsatz': { const n = num(e.einsaetze), b = bonusE(z, n); t = `${n} Einsätze × CHF ${chf(ansatzE(z))}` + (b ? ` + Pauschale CHF ${chf0(b)}` : ''); break; }
     default: t = 'Pauschale ' + HJk[hj];
   }
@@ -1822,7 +1830,7 @@ const ansSpeichern = x => { try { localStorage.setItem(ANS_KEY, JSON.stringify({
 const ansTeamsTrainer = () => {   // Sportteams der Person in der laufenden oder einer späteren Saison
   const d = new Date(), y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1, ab = `${y}-${String(y + 1).slice(2)}`;
   const ids = new Set(D.saisons.filter(s => s.id >= ab).flatMap(s => s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId)));
-  return D.teams.filter(t => ids.has(t.id) && t.aktiv !== false && !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie));
+  return D.teams.filter(t => ids.has(t.id) && t.aktiv !== false && !OHNE_PLATZ.includes(t.kategorie));
 };
 const ansTeamsBereich = () => D.teams.filter(t => t.aktiv !== false && zustaendig()[t.id] === src.personId);
 function ansichten(){
@@ -2081,16 +2089,16 @@ V.teamseite = () => {
   const pcell = (z, i) => { const wd = i > 0 && z.personId && zs[i - 1].personId === z.personId; return wd ? '<span class="muted" style="padding-left:14px">↳ 2. Funktion</span>' : z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer"><b>${esc(pname(idx.p[z.personId]))}</b></a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'; };
   let staff;
   if (mode === 'J') {
-    const menge = z => art(z) === 'einheiten' ? `${num(z.einheitenBudget)} Einh. × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `Pauschale ${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`;
+    const menge = z => art(z) === 'einheiten' ? `${num(z.einheitenBudget)} ${einhWort(z, 1)} × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `Pauschale ${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`;
     staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns n">Budget</th><th class="ns n">Ist 1. HJ</th><th class="ns n">Ist 2. HJ</th><th class="ns n">Rest</th>${tr ? '' : '<th class="ns"></th>'}</tr></thead><tbody>` +
-      zs.map((z, i) => { const r = budget(z) - istJahr(s, z); return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}<br><span class="hint"><span class="tag ${ARTtag[art(z)]}" style="font-size:10px">${ART[art(z)]}</span> ${esc(menge(z))}</span></td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td class="n ${r < 0 ? 'neg' : ''}">${chf0(r)}</td>${tr ? '' : `<td><button class="btn sm" data-act="zuEdit" data-id="${z.id}" aria-label="Zuordnung bearbeiten">bearbeiten</button></td>`}</tr>`; }).join('') +
+      zs.map((z, i) => { const r = budget(z) - istJahr(s, z); return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}<br><span class="hint"><span class="tag ${ARTtag[art(z)]}" style="font-size:10px">${artName(z)}</span> ${esc(menge(z))}</span></td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td class="n ${r < 0 ? 'neg' : ''}">${chf0(r)}</td>${tr ? '' : `<td><button class="btn sm" data-act="zuEdit" data-id="${z.id}" aria-label="Zuordnung bearbeiten">bearbeiten</button></td>`}</tr>`; }).join('') +
       andereRows(4) + (tr ? '</tbody></table>' : `</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H1'), 0))}</td><td class="n">${chf0(zs.reduce((a, z) => a + ist(s, z, 'H2'), 0))}</td><td class="n">${chf0(pb - zs.reduce((a, z) => a + istJahr(s, z), 0))}</td><td></td></tr></tfoot></table>`);
   } else {
     const hj = mode;
     const inp = (z, f, ph) => { const e = erf(s, hj, z.id) || {}; return `<input type="number" step="any" style="width:70px" data-erf="${z.id}" data-hj="${hj}" data-f="${f}" placeholder="${ph}" value="${esc(e[f] ?? '')}" class="${isSet(e[f]) ? '' : 'tsfehlt'}">`; };
     staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns n">Ansatz</th><th class="ns n">Budget HJ</th><th class="ns">Erfassung</th><th class="ns n">Betrag</th><th class="ns">Beleg</th></tr></thead><tbody>` +
       zs.map((z, i) => { const e = erf(s, hj, z.id) || {}; const b = z.personId && (i === 0 || zs[i - 1].personId !== z.personId) ? (s.belege[hj]?.[z.personId]?.status || 'offen') : '';
-        const m = art(z) === 'einheiten' ? inp(z, 'einheiten', 'Einh.') + ` <span class="hint">von ${num(z.einheitenBudget) / 2}</span>` : art(z) === 'einsatz' ? inp(z, 'einsaetze', 'Eins.') : `<label class="hint"><input type="checkbox" data-erf="${z.id}" data-hj="${hj}" data-f="ok" ${e.ok ? 'checked' : ''} ${tr ? 'disabled title="bestätigt die Leitung"' : ''}> bestätigt</label>`;
+        const m = art(z) === 'einheiten' ? inp(z, 'einheiten', einhWort(z, 1)) + ` <span class="hint">von ${num(z.einheitenBudget) / 2}</span>${ffVorschlag(s, hj, z)}` : art(z) === 'einsatz' ? inp(z, 'einsaetze', 'Eins.') : `<label class="hint"><input type="checkbox" data-erf="${z.id}" data-hj="${hj}" data-f="ok" ${e.ok ? 'checked' : ''} ${tr ? 'disabled title="bestätigt die Leitung"' : ''}> bestätigt</label>`;
         return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td class="n muted">${art(z) === 'einheiten' ? chf(ansatzEff(z)) : art(z) === 'einsatz' ? chf(ansatzE(z)) : '–'}</td><td class="n">${chf0(tsHalb(z, hj))}</td><td>${m}</td><td class="n"><b data-istcell="${z.id}">${chf(ist(s, z, hj))}</b></td><td>${b ? `<span class="tag ${b === 'ausbezahlt' || b === 'freigegeben' ? 'pau' : b === 'offen' ? '' : 'eins'}">${esc(b)}</span>` : ''}</td></tr>`; }).join('') + andereRows(5) +
       `</tbody></table>`;
   }
@@ -2118,9 +2126,9 @@ V.teamseite = () => {
         <div class="tspop card"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:6px"><div class="tslist">${pick}</div></div></details>
         <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div><span class="sp"></span>
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
-      ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>
-      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
-      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' ? buStartKarte([t.id], t.id) + tsMitglieder(t) : ''}</div>`;
+      ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>${istOffen(t.id) ? ffTeamKarte(s) : ''}
+      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() && !istOffen(t.id) ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
+      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' && !istOffen(t.id) ? buStartKarte([t.id], t.id) + tsMitglieder(t) : ''}</div>`;
 };
 
 /* ---------- Budget-Matrix: Saison-Parameter, Team-Eckdaten, Formeln und Übersteuerungen ----------
@@ -2520,8 +2528,8 @@ async function sbStorage(method, path, body, headers = {}){
   return r.json().catch(() => ({}));
 }
 const spUpload = (path, file) => sbStorage('POST', `object/belege/${path}`, file, {'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true'});
-async function spBelegOeffnen(path){
-  try { const j = await sbStorage('POST', `object/sign/belege/${path}`, JSON.stringify({expiresIn: 600}), {'Content-Type': 'application/json'}); window.open(sbCfg().url + '/storage/v1' + j.signedURL, '_blank', 'noopener'); }
+async function spBelegOeffnen(path, bucket = 'belege'){
+  try { const j = await sbStorage('POST', `object/sign/${bucket}/${path}`, JSON.stringify({expiresIn: 600}), {'Content-Type': 'application/json'}); window.open(sbCfg().url + '/storage/v1' + j.signedURL, '_blank', 'noopener'); }
   catch(e){ toast('Quittung konnte nicht geöffnet werden: ' + e.message); }
 }
 const spPers = (pid, a) => pid && idx.p[pid] ? pname(idx.p[pid]) : a?.empfaengerId && idx.p[a.empfaengerId] ? pname(idx.p[a.empfaengerId]) + ' (Empfänger)' : '–';
@@ -3515,7 +3523,7 @@ const ppPlatz = id => ui.pp?.plaetze?.find(p => p.id === id);
 const ppPName = id => ppPlatz(id)?.name || id || '–';
 const ppKurz = id => String(ppPName(id)).replace(/^Platz\s*/, '').replace(/\s.*$/, '');
 const ppProfil = tid => ui.pp?.profil?.find(p => p.teamId === tid) || {teamId: tid, spielform: '11', bedarf: 1, belastung: 'normal', garderoben: 1, gruppe: 'herren', kunstrasen: true};
-const ppTeams = () => D.teams.filter(t => t.aktiv !== false && !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie)).sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9));
+const ppTeams = () => D.teams.filter(t => t.aktiv !== false && !OHNE_PLATZ.includes(t.kategorie)).sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9));
 async function ppLaden(){
   const pp = ui.pp ||= {}; if (pp.laden) return; pp.laden = true;
   const q = {plaetze: 'pp_plaetze?select=*&order=pos.asc', perioden: 'pp_perioden?select=*&order=von.asc', freigabe: 'pp_freigabe?select=*', ausnahmen: 'pp_ausnahmen?select=*&order=datum.asc',
@@ -4920,7 +4928,42 @@ async function ffLaden(){
   if (ui.ff?.laden) return; ui.ff = {...(ui.ff || {}), laden: true};
   try { const d = await sbRpc('ff_liste'), t = ui.ffId && d.termine.find(x => x.id === ui.ffId && x.liste); ui.ff = {...d, ok: true, kinder: t ? await sbRpc('ff_kinderliste', {tid: t.id}) : null}; }
   catch(e){ ui.ff = {ok: true, err: e.status === 404 || /schema cache|does not exist|Could not find/i.test(e.message) ? 'fehlt' : e.message}; }
-  if (ui.view === 'fussball') render();
+  if (ui.view === 'fussball' || ffWartet) { ffWartet = false; render(); }
+}
+/* Team-Seite und Entschädigung: Daten nachladen, falls noch nicht da */
+let ffWartet = false;
+const ffDa = () => { if (!ffDarf()) return null; if (!ui.ff?.ok) { if (!ui.ff?.laden) { ffWartet = true; setTimeout(ffLaden, 0); } return null; } return ui.ff.err ? null : ui.ff; };
+/* Nachmittage im Halbjahr, an denen die Person dabei war. Trainer bekommen von der Datenbank nur die eigenen (dabei). */
+const ffDabei = (g, s, hj, pid) => { const [a, b] = hjRange(s, hj), im = d => d >= a && d <= b;
+  return (g.leitung ? g.termine.filter(t => t.vorbei && t.status === 'offen' && t.trainer.some(x => x.dabei && x.personId === pid)).map(t => t.datum) : pid === g.personId ? g.dabei || [] : []).filter(im).length; };
+function ffVorschlag(s, hj, z, darf = true){
+  if (!istOffen(z.teamId) || !z.personId) return ''; const g = ffDa(), n = g ? ffDabei(g, s, hj, z.personId) : 0; if (!n) return '';
+  return num(erf(s, hj, z.id)?.einheiten) === n ? ` <span class="hint">✓ laut Zusagen</span>` : !darf || readOnly() ? ` <span class="hint">laut Zusagen: ${ffNachm(n)}</span>` : ` <button class="btn sm" data-act="ffEinheiten" data-id="${z.id}|${n}" title="Vergangene Nachmittage mit Zusage «Dabei»">${ffNachm(n)} übernehmen</button>`;
+}
+/* Entschädigung: Einsätze aller Trainer aus den Zusagen übernehmen, Gegenstück zum NDS-Import. Freigegebene und ausbezahlte Zeilen bleiben unverändert. */
+const ffEinsaetze = (s, hj) => { const zs = s.zuordnungen.filter(z => istOffen(z.teamId) && z.personId && art(z) === 'einheiten'), g = zs.length ? ffDa() : null; if (!g?.leitung) return [];
+  return zs.map(z => ({z, alt: erf(s, hj, z.id)?.einheiten, neu: ffDabei(g, s, hj, z.personId)})).filter(x => x.neu && num(x.alt) !== x.neu && !['freigegeben', 'ausbezahlt'].includes(entSt(s, hj, x.z))); };
+const ffEinsaetzeKnopf = (s, hj) => { const n = ffEinsaetze(s, hj).length; return n ? `<button class="btn" data-act="ffEinsaetze" title="Vergangene Nachmittage mit Zusage «Dabei»">Einsätze Fussball für Alle (${n})</button>` : ''; };
+function ffEinsaetzeDialog(){
+  const s = S(), hj = ui.hj, l = ffEinsaetze(s, hj); if (!l.length) return;
+  dialog('Einsätze Fussball für Alle', `<p class="hint" style="margin-top:0">${esc(HJ[hj])}, gezählt sind vergangene Nachmittage mit Zusage «Dabei».</p><div class="tw"><table><thead><tr><th>Person</th><th class="n">Bisher</th><th class="n">Einsätze</th><th class="n">CHF</th></tr></thead><tbody>${l.map(x => `<tr><td>${esc(pname(idx.p[x.z.personId]))}</td><td class="n">${isSet(x.alt) ? num(x.alt) : '–'}</td><td class="n"><b>${x.neu}</b></td><td class="n">${chf(x.neu * ansatzEff(x.z))}</td></tr>`).join('')}</tbody></table></div>`, buKnoepfe('Übernehmen'), rv => {
+    if (rv !== 'ok') return; const tgt = s.erfassung[hj] ||= {};
+    l.forEach(x => { const e = tgt[x.z.id] ||= {}; e.einheiten = x.neu; ['status', 'statusAm', 'statusVon', 'stimmt'].forEach(k => delete e[k]); }); persist(); render(); toast(`${l.length} ${l.length === 1 ? 'Person' : 'Personen'} übernommen`); });
+}
+/* Anmeldungen pro Jahrgang als Balken, Lücken dazwischen bleiben sichtbar */
+function ffJahrgangHTML(liste, titel, mitKind){
+  const l = liste.filter(x => num(x.jahrgang)); if (!l.length) return ''; const m = new Map(l.map(x => [num(x.jahrgang), x])), a = Math.min(...m.keys()), b = Math.max(...m.keys()), max = Math.max(...l.map(x => num(x.anmeldungen)));
+  const jahre = b - a > 20 ? [...m.keys()].sort((x, y) => x - y) : Array.from({length: b - a + 1}, (_, i) => a + i), sum = l.reduce((x, y) => x + num(y.anmeldungen), 0);
+  return `<div class="card"><h2>${titel} <small>${sum} ${sum === 1 ? 'Anmeldung' : 'Anmeldungen'}</small></h2><div class="jgb" role="list">${jahre.map(j => { const x = m.get(j), n = num(x?.anmeldungen), k = num(x?.kinder);
+    return `<div role="listitem" title="Jahrgang ${j}: ${n} ${n === 1 ? 'Anmeldung' : 'Anmeldungen'}${mitKind && n ? `, ${k} ${k === 1 ? 'Kind' : 'Kinder'}` : ''}"><span>${j}</span><i><b style="width:${n / max * 100}%"></b></i><strong>${n || '<span class="muted">0</span>'}</strong>${mitKind ? `<small>${n ? `${k} ${k === 1 ? 'Kind' : 'Kinder'}` : ''}</small>` : ''}</div>`; }).join('')}</div></div>`;
+}
+const ffJgZaehlen = l => { const m = {}; l.forEach(k => { if (k.jahrgang) m[k.jahrgang] = (m[k.jahrgang] || 0) + 1; }); return Object.entries(m).map(([jahrgang, anmeldungen]) => ({jahrgang, anmeldungen})); };
+function ffTeamKarte(s){
+  const g = ffDa(); if (!g) return ''; const l = g.termine.filter(t => !t.vorbei).slice(0, 3), [a, b] = [hjRange(s, 'H1')[0], hjRange(s, 'H2')[1]];
+  const k = g.karten.filter(c => c.status !== 'storniert' && ppIso(new Date(c.verkauftAm)) >= a && ppIso(new Date(c.verkauftAm)) <= b), t2 = g.termine.filter(t => t.vorbei && t.status === 'offen' && t.datum >= a && t.datum <= b);
+  return `<div class="card"><h2>Nächste Nachmittage</h2>${l.map(t => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)"><span style="min-width:0"><b>${esc(ffTag(t.datum))}</b>, ${ffUhr(t.von)} bis ${ffUhr(t.bis)}<br><span class="hint">${esc([t.ort, t.trainer.filter(x => x.dabei).map(x => x.name).join(', ')].filter(Boolean).join(' · '))}</span></span><span style="flex:none;text-align:right">${ffStand(t)}<br><span class="hint">${t.belegt} von ${t.plaetze}</span></span></div>`).join('') || '<p class="muted">Keine Termine geplant.</p>'}
+    ${g.leitung ? `<p style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)"><b>Kartenverkauf ${esc(s.name)}:</b> ${k.length} ${k.length === 1 ? 'Karte' : 'Karten'}, CHF ${chf(k.reduce((x, c) => x + num(c.betrag), 0))}${t2.length ? `. Bisher ${ffNachm(t2.length)}, im Schnitt ${fmtN(t2.reduce((x, t) => x + t.belegt, 0) / t2.length)} Kinder` : ''}</p>` : ''}
+    <div class="toolbar" style="margin-top:12px"><button class="btn" data-act="nav" data-v="fussball">Termine${g.leitung ? ', Verkauf und Familien' : ' und Zusagen'}</button></div></div>`;
 }
 async function ffTun(fn, args, ok){
   const k = $('#dlgFoot .pri'); if (k) k.disabled = true;
@@ -4956,7 +4999,7 @@ function ffTermineHTML(){
       <td class="n" style="white-space:nowrap"><button class="btn sm" data-act="ffZeigen" data-id="${esc(t.id)}">Liste</button>${rw && !t.vorbei && t.status === 'offen' ? ` <button class="btn sm" data-act="ffTermin" data-id="${esc(t.id)}">Ändern</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   return `${eng.map(t => `<div class="notice warn"><b>${esc(ffTag(t.datum))}: Es fehlt ein Trainer.</b> ${t.belegt} Kinder sind angemeldet, Plätze gibt es für ${t.plaetze}. Die Kinder bleiben angemeldet.</div>`).join('')}
     <div class="card"><h2>Termine</h2>${rw ? `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><button class="btn pri" data-act="ffSerie">Mehrere Termine anlegen</button><button class="btn" data-act="ffTermin" data-id="">+ Termin</button></div>` : ''}
-    ${neu.length ? ffNachOrt(neu, tab) : '<p class="muted">Noch keine Termine.</p>'}${alt.length ? `<details style="margin-top:12px"><summary>Vergangene (${alt.length})</summary>${tab(alt)}</details>` : ''}</div>`;
+    ${neu.length ? ffNachOrt(neu, tab) : '<p class="muted">Noch keine Termine.</p>'}${alt.length ? `<details style="margin-top:12px"><summary>Vergangene (${alt.length})</summary>${tab(alt)}</details>` : ''}</div>${ffJahrgangHTML(ui.ff.jahrgaenge || [], 'Anmeldungen pro Jahrgang', true)}`;
 }
 function ffDetailHTML(t){
   const g = ui.ff, l = g.kinder || [], heute = t.datum === ppIso(new Date()), platz = t.status === 'offen' && !src.vorschau && (heute || g.leitung && t.datum < ppIso(new Date())), da = l.filter(k => k.anwesend).length;
@@ -4968,12 +5011,13 @@ function ffDetailHTML(t){
         ${k.handy ? `<div class="hint">Notfall: ${k.eltern ? esc(k.eltern) + ', ' : ''}<a href="tel:${esc(k.handy.replace(/[^\d+]/g, ''))}">${esc(k.handy)}</a></div>` : ''}</div>
         ${platz ? `<div class="toolbar" style="flex:none">${k.ohne ? `<button class="btn sm" data-act="ffOhneWeg" data-id="${esc(k.id)}" title="Eintrag entfernen" aria-label="Eintrag entfernen">✕</button>` : ''}<button class="btn${k.anwesend ? ' pri' : ''}" aria-pressed="${k.anwesend}" data-act="ffDa" data-id="${esc(k.id)}|${k.anwesend ? '' : 1}">${k.anwesend ? '✓ Da' : 'Da?'}</button></div>` : ''}</div>`).join('') || (t.status === 'abgesagt' ? '' : '<p class="muted">Noch keine Kinder angemeldet.</p>')}
       ${platz ? `<button class="btn" style="width:100%;margin-top:12px" data-act="ffOhne" data-id="${esc(t.id)}">Kind ohne Anmeldung</button>` : ''}${!g.leitung && !heute ? '<p class="hint">Abhaken und Handynummern gibt es am Trainingstag.</p>' : ''}</div>
+    ${t.status === 'abgesagt' ? '' : ffJahrgangHTML(ffJgZaehlen(l), 'Jahrgänge')}
     ${g.leitung ? `<div class="card"><h2>Trainer <small>${dabei.length} dabei, je ${t.proTrainer} Kinder</small></h2>${t.trainer.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)"><span>${esc(x.name)}</span><span class="toolbar"><span class="tag ${x.dabei ? 'pau' : ''}">${x.dabei ? 'dabei' : 'nicht dabei'}</span>${lt ? `<button class="btn sm" data-act="ffTrainerWeg" data-id="${esc(t.id)}|${esc(x.personId)}">Entfernen</button>` : ''}</span></div>`).join('') || '<p class="muted">Noch keine Zusage.</p>'}
       ${lt ? `<div class="toolbar" style="margin-top:12px"><select id="ffPerson" aria-label="Trainer wählen" style="min-width:0;flex:1"><option value="">Trainer wählen</option>${D.personen.filter(p => p.aktiv !== false && !dabei.some(x => x.personId === p.id)).sort((a, b) => pname(a).localeCompare(pname(b), 'de')).map(p => `<option value="${esc(p.id)}">${esc(pname(p))}</option>`).join('')}</select><button class="btn" data-act="ffTrainerNeu" data-id="${esc(t.id)}">Eintragen</button></div>` : ''}</div>` : ''}`;
 }
 function ffVerkaufHTML(){
   const g = ui.ff, heute = ppIso(new Date()), tag = c => ppIso(new Date(c.verkauftAm)), l = g.karten, h = l.filter(c => tag(c) === heute), summe = x => x.filter(c => c.status !== 'storniert').reduce((s, c) => s + num(c.betrag), 0), rest = l.filter(c => tag(c) !== heute);
-  const zeile = c => `<tr><td><b>${ffNachm(c.anzahl)}</b><div class="hint" style="font-family:ui-monospace,monospace">${esc(c.code)}</div></td><td>${tag(c) === heute ? '' : new Date(c.verkauftAm).toLocaleDateString('de-CH') + ', '}${new Date(c.verkauftAm).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'})}<div class="hint">${esc(angName(ANG_STELLEN, c.stelle))}, ${esc(angName(ANG_ZAHL, c.zahlart))}</div></td><td><span class="tag ${FF_STATUS[c.status][1]}">${FF_STATUS[c.status][0]}</span>${c.grund ? `<div class="hint">${esc(c.grund)}</div>` : ''}</td><td class="n">${chf(c.betrag)}</td>
+  const zeile = c => `<tr><td><b>${ffNachm(c.anzahl)}</b><div class="hint" style="font-family:ui-monospace,monospace">${esc(c.code)}</div></td><td>${tag(c) === heute ? '' : new Date(c.verkauftAm).toLocaleDateString('de-CH') + ', '}${new Date(c.verkauftAm).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'})}<div class="hint">${esc(angName(ANG_STELLEN, c.stelle))}, ${esc(angName(ANG_ZAHL, c.zahlart))}</div>${c.bemerkung ? `<div class="hint">«${esc(c.bemerkung)}»</div>` : ''}${c.quittung ? `<div style="margin-top:4px"><button class="btn sm" data-act="ffQuittung" data-id="${esc(c.quittung)}">Quittung ansehen</button></div>` : ''}</td><td><span class="tag ${FF_STATUS[c.status][1]}">${FF_STATUS[c.status][0]}</span>${c.grund ? `<div class="hint">${esc(c.grund)}</div>` : ''}</td><td class="n">${chf(c.betrag)}</td>
       <td class="n" style="white-space:nowrap">${c.status === 'verkauft' ? `<button class="btn sm" data-act="ffKarte" data-id="${esc(c.id)}">Zeigen</button>${!src.vorschau && (g.leitung || c.eigen && tag(c) === heute) ? ` <button class="btn sm" data-act="ffStorno" data-id="${esc(c.id)}">Stornieren</button>` : ''}` : ''}</td></tr>`;
   const tab = x => `<div class="tw" style="max-height:none"><table><thead><tr><th>Karte</th><th>Verkauft</th><th>Stand</th><th class="n">CHF</th><th></th></tr></thead><tbody>${x.map(zeile).join('')}</tbody></table></div>`;
   const st = ANG_STELLEN.map(([k, n]) => [n, l.filter(c => c.stelle === k && c.status !== 'storniert')]).filter(x => x[1].length), z = (x, k) => summe(x.filter(c => c.zahlart === k));
@@ -5009,11 +5053,25 @@ function ffOhneDialog(id){
   dialog('Kind ohne Anmeldung', `<div class="form">${ff('name', 'Vorname und Name', '', 'text', 'w2')}${ff('jahrgang', 'Jahrgang', '', 'number')}${ff('handy', 'Handy der Eltern', '', 'tel')}</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" name="bezahlt" style="width:auto"> Nachmittag ist bezahlt</label>`, buKnoepfe('Eintragen'));
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); ffTun('ff_ohne_anmeldung', {tid: id, d: formData()}, 'Eingetragen'); };
 }
+/* Quittung vom Sportshop: Fotos werden verkleinert, PDF bleiben unverändert. Privater Bucket, kein Name im Pfad. */
+async function ffQuittungHoch(datei){
+  const pdf = datei.type === 'application/pdf', b = pdf ? datei : await ptBlob(datei, 1800, false); if (b.size > 5242880) throw new Error('Die Datei ist grösser als 5 MB');
+  const pfad = `${ppIso(new Date()).slice(0, 7)}/${crypto.randomUUID()}.${pdf ? 'pdf' : 'jpg'}`; await sbStorage('POST', `object/ff-quittungen/${pfad}`, b, {'Content-Type': pdf ? 'application/pdf' : 'image/jpeg'}); return pfad;
+}
 function ffVerkaufDialog(n){
   const p = ui.ff.einstellung.pakete.find(x => x.anzahl === +n), lt = ui.ff.leitung; let st = ''; try { st = localStorage.getItem('fcf_ang_stelle') || ''; } catch(e){}
-  dialog('Karte verkaufen', `<p style="margin:0 0 12px;font-size:20px"><b>${ffNachm(p.anzahl)}, CHF ${chf(p.preis)}</b></p><div class="form">${fs('stelle', 'Verkaufsstelle', st || (lt ? 'geschaeftsstelle' : 'beizli'), ANG_STELLEN.filter(x => x[0] !== 'online'))}${fs('zahlart', 'Bezahlt mit', '', [['', 'bitte wählen'], ...ANG_ZAHL.filter(x => x[0] !== 'gratis' || lt)])}</div><p class="hint">Zuerst kassieren, dann die Karte erstellen.</p>`, buKnoepfe('Bezahlt, Karte erstellen'));
-  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.zahlart) { toast('Zahlart wählen'); return; } try { localStorage.setItem('fcf_ang_stelle', f.stelle); } catch(x){}
-    const r = await ffTun('ff_verkaufen', {anzahl: +n, stelle: f.stelle, zahlart: f.zahlart}); if (r) ffKarteDialog(r.id); };
+  dialog('Karte verkaufen', `<p style="margin:0 0 12px;font-size:20px"><b>${ffNachm(p.anzahl)}, <span id="ffPreis">CHF ${chf(p.preis)}</span></b></p><div class="form">${fs('stelle', 'Verkaufsstelle', st || (lt ? 'geschaeftsstelle' : 'beizli'), ANG_STELLEN.filter(x => x[0] !== 'online'))}${fs('zahlart', 'Bezahlt mit', '', [['', 'bitte wählen'], ...ANG_ZAHL.filter(x => x[0] !== 'gratis' || lt)])}
+      <label class="w2" id="ffBem">Kommentar, warum gratis<input name="bemerkung" maxlength="300" placeholder="zum Beispiel Preis am Turnier"></label><label class="w2" id="ffBeleg">Quittung vom Sportshop, Foto oder PDF<input type="file" name="quittung" accept="image/*,application/pdf"></label></div><p class="hint" id="ffHinweis"></p>`, buKnoepfe('Karte erstellen'));
+  const B = $('#dlgBody'), feld = k => B.querySelector(`[name=${k}]`), gratis = () => feld('zahlart').value === 'gratis', beleg = () => feld('stelle').value === 'sportshop' && !gratis();
+  const zeigen = () => { $('#ffBem').style.display = gratis() ? '' : 'none'; $('#ffBeleg').style.display = beleg() ? '' : 'none'; $('#ffPreis').textContent = gratis() ? 'gratis' : `CHF ${chf(p.preis)}`; $('#ffHinweis').textContent = gratis() ? 'Der Kommentar bleibt bei der Karte, Eltern sehen ihn nicht.' : 'Zuerst kassieren, dann die Karte erstellen.'; };
+  feld('stelle').onchange = feld('zahlart').onchange = zeigen; zeigen();
+  let hoch = null; feld('quittung').onchange = () => { hoch = null; };
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const k = e.currentTarget, f = formData(), datei = beleg() ? feld('quittung').files[0] : null; if (!f.zahlart) return toast('Zahlart wählen');
+    if (gratis() && !f.bemerkung.trim()) { feld('bemerkung').focus(); return toast('Bitte einen Kommentar schreiben, warum die Karte gratis ist'); }
+    if (beleg() && !datei) return toast('Bitte die Quittung vom Sportshop hochladen');
+    try { localStorage.setItem('fcf_ang_stelle', f.stelle); } catch(x){}
+    if (datei && !hoch) { k.disabled = true; try { hoch = await ffQuittungHoch(datei); } catch(x){ k.disabled = false; return toast('Quittung nicht hochgeladen: ' + x.message); } }
+    const r = await ffTun('ff_verkaufen', {anzahl: +n, stelle: f.stelle, zahlart: f.zahlart, bemerkung: gratis() ? f.bemerkung.trim() : null, quittung: datei ? hoch : null}); if (r) ffKarteDialog(r.id); };
 }
 /* Text zum Verschicken einer Karte. WhatsApp und Mail-Programm öffnen sich mit dem fertigen Text, den Empfänger wählt man dort. Die App speichert keinen Empfänger. */
 const ffKarteText = c => `Hallo\n\nHier ist deine Karte für «${ui.ff.einstellung.titel}» beim FC Frauenfeld: ${ffNachm(c.anzahl)}, Code ${c.code}\n\nSo geht es: Link öffnen, mit deiner E-Mail anmelden, Karte einlösen und Nachmittage wählen.\n${ffLink(c)}\n\nDer Code gilt einmal, bis ${gsDatum(c.gueltigBis)}.`;
@@ -5047,6 +5105,9 @@ function ffEinstDialog(){
     ffTun('ff_einstellung_speichern', {d: {titel: f.titel, text: f.text, fuer: f.fuer, verkaufText: f.verkaufText, whatsapp: f.whatsapp.trim(), neuanmeldung: f.neuanmeldung.trim(), kontakt: f.kontakt, datenschutz: f.datenschutz, aktiv: f.aktiv, ferien: fe, pakete: [0, 1, 2, 3].filter(i => f['anz' + i]).map(i => ({anzahl: f['anz' + i], preis: f['pr' + i]}))}}, 'Gespeichert'); };
 }
 const FF_ACTS = {
+  ffEinheiten: id => { const [z, n] = id.split('|'), i = document.querySelector(`[data-erf="${z}"][data-f="einheiten"]`); if (!i || i.disabled) return; i.value = n; i.dispatchEvent(new Event('change', {bubbles: true})); render(); toast('Übernommen'); },
+  ffEinsaetze: () => ffEinsaetzeDialog(),
+  ffQuittung: pfad => spBelegOeffnen(pfad, 'ff-quittungen'),
   ffTab: id => { ui.ffTab = id; render(); }, ffNeuLaden: () => ffLaden(), ffZeigen: async id => { ui.ffId = id; if (id) ui.ff.kinder = null; render(); window.scrollTo(0, 0); if (id) await ffLaden(); },
   ffSerie: ffSerieDialog, ffTermin: ffTerminDialog, ffAbsage: ffAbsageDialog, ffOhne: ffOhneDialog, ffVerkauf: ffVerkaufDialog, ffKarte: ffKarteDialog, ffStorno: ffStornoDialog, ffEinst: ffEinstDialog,
   ffZusage: id => { const [t, v] = id.split('|'); return ffTun('ff_zusage', {tid: t, dabei: v === '' ? null : v === 'true'}, v === 'true' ? 'Danke, du bist dabei' : 'Gespeichert'); },
@@ -5430,12 +5491,13 @@ const HILFE = [
     'Drei Teile gehören zusammen: Das Widget auf der Webseite zeigt die Nachmittage, auf der eigenen Seite melden Eltern ihre Kinder an, und hier in FCF Staff pflegt der Verein Termine, Trainer und Verkauf.',
     'Trainer: Tippe pro Nachmittag auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze frei. Ein zweiter Tipp setzt zurück auf offen.',
     'Kinderliste am Platz: Bist du dabei, siehst du die Kinder. Am Trainingstag kannst du sie mit «Da?» abhaken und siehst die Handynummer der Eltern für den Notfall. Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein.',
-    'Verkaufen: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Die Karte mit QR-Code drucken oder mit «WhatsApp senden» und «E-Mail senden» verschicken. Der Text ist fertig, den Empfänger wählst du dort. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
+    'Verkaufen: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Beim Sportshop gehört ein Foto der Quittung dazu, bei «Gratis» ein Kommentar. Beides steht danach in der Liste der Verkäufe. Die Karte mit QR-Code drucken oder mit «WhatsApp senden» und «E-Mail senden» verschicken. Der Text ist fertig, den Empfänger wählst du dort. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
     'Stornieren geht nur, solange die Karte nicht eingelöst ist. Der Shop kann das am gleichen Tag, danach die Leitung.',
     'Termine (Leitung): «Mehrere Termine anlegen» erstellt zum Beispiel alle Mittwoche von bis und lässt die Schulferien weg. Mit «Ändern» passt du Zeit, Ort, Kinder pro Trainer oder den Hinweis an. Die Leitung kann in der Liste auch andere Trainer eintragen.',
     'Mehrere Orte: Lege pro Ort eine Serie an, zum Beispiel im Winter in der Halle und im Sommer auf der Kleinen Allmend. Webseite, Elternseite und diese Liste gruppieren die Termine nach Ort. Schreibe den Ort darum jedes Mal genau gleich.',
     'Plätze: Anzahl zugesagte Trainer mal Kinder pro Trainer. Sagt ein Trainer wieder ab, bleiben angemeldete Kinder angemeldet, und die Leitung sieht oben einen Hinweis.',
     'Absagen: In der Liste «Nachmittag absagen». Die Webseite zeigt «Abgesagt», alle bekommen den Nachmittag zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. Schreibe es zusätzlich in den WhatsApp-Kanal.',
+    'Budget und Entschädigung: «Fussball für Alle» ist auch ein Team (Kategorie «Offene Angebote») mit Budget, Trainern und Material wie die anderen. Der Ansatz ist CHF 15 pro Nachmittag ohne J+S und Treue. Unter Entschädigung und auf der Team-Seite zählt die App die Nachmittage, an denen ein Trainer dabei war, als Einsätze. Der Knopf «Einsätze Fussball für Alle» übernimmt sie für alle Trainer, einen NDS-Import braucht es dafür nicht.','Anmeldungen pro Jahrgang: Unter «Termine» steht unten eine Grafik über alle Nachmittage, in der Liste eines Nachmittags nur dessen Kinder.',
     'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen». Darunter zeigt «Verlauf» jede eingelöste Karte, jede Anmeldung und jede Rückgabe mit Datum und Stand.',
     'Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend, danach verfällt der Nachmittag. Karten gelten bis Ende der folgenden Saison.',
     'Einstellungen (Leitung): Titel, Text, Preise, Schulferien, WhatsApp-Kanal und Datenschutz. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
@@ -6137,7 +6199,7 @@ const buWann = b => b.zeitOffen ? `${ppDatTxt(buTag(b.von))}${buTag(b.von) === b
 const buKosten = b => b.kosten == null ? 'auf Anfrage' : +b.kosten ? 'CHF ' + chf0(b.kosten) : 'gratis';
 /* Gleiche Regel wie bu_tarif() in der Datenbank, hier nur für die Vorschau im Formular */
 function buTarif(tage, tid){ const t = idx.t[tid] || {}, jung = ['Kinderfussball', 'Junioren'].includes(t.kategorie) || /^Juniorinnen/i.test(t.name || ''); return tage > 8 ? null : tage <= 2 || jung ? 0 : tage * 75; }
-const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darfTest; return (alle ? (art === 'bus' ? D.teams.filter(t => t.aktiv !== false) : ppTeams()) : spMeineTeams(S())).filter(t => art === 'bus' || !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie)); };
+const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darfTest; return (alle ? (art === 'bus' ? D.teams.filter(t => t.aktiv !== false) : ppTeams()) : spMeineTeams(S())).filter(t => art === 'bus' || !OHNE_PLATZ.includes(t.kategorie)); };
 const buKann = art => src?.kind === 'sb' && !src.vorschau && buTeams(art).length > 0;
 async function buLaden(){
   if (ui.bu?.laden) return; const alt = ui.bu; ui.bu = {...(alt || {}), laden: true};
@@ -6867,10 +6929,10 @@ function pbDaten(s, rows){
   const tPos = new Map(D.teams.map((t, i) => [t.id, i])), fPos = new Map(D.funktionen.map((f, i) => [f.id, i]));
   // innerhalb des Teams nach Person (Nachname), offene Zuordnungen zuletzt, dann nach Funktion
   const sortiert = [...rows].sort((a, b) => (tPos.get(a.z.teamId) ?? 999) - (tPos.get(b.z.teamId) ?? 999) || (!a.p - !b.p) || (a.p && b.p ? pnameRev(a.p).localeCompare(pnameRev(b.p), 'de') : 0) || (fPos.get(a.z.funktionId) ?? 999) - (fPos.get(b.z.funktionId) ?? 999));
-  const einheit = z => ({einheiten: 'Einheiten', einsatz: 'Einsätze', pauschal: 'Pauschale'})[art(z)] || '';
+  const einheit = z => ({einheiten: einhWort(z), einsatz: 'Einsätze', pauschal: 'Pauschale'})[art(z)] || '';
   const rein = x => String(x ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
   const werte = r => { const z = r.z, e = art(z) === 'einheiten';
-    return {person: r.p ? pname(r.p) : 'offen', vorname: r.p?.vorname || '', nachname: r.p?.nachname || '', fkt: z.rolle || fname(z.funktionId), bereich: idx.f[z.funktionId]?.bereich || '', art: ART[art(z)] || '',
+    return {person: r.p ? pname(r.p) : 'offen', vorname: r.p?.vorname || '', nachname: r.p?.nachname || '', fkt: z.rolle || fname(z.funktionId), bereich: idx.f[z.funktionId]?.bereich || '', art: artName(z) || '',
       js: e ? num(z.js) : null, treue: e ? num(z.treue) : null, faktor: e ? num(z.faktor) : null,
       ansatz: e ? Math.round(ansatzEff(z) * 100) / 100 : art(z) === 'einsatz' ? ansatzE(z) : null, m: ansatzM(z) || isSet(z.budgetManuell) ? 'm' : '',
       menge: e ? num(z.einheitenBudget) : art(z) === 'einsatz' ? num(z.budgetEinsaetze) : null, einheit: einheit(z),
@@ -7033,7 +7095,7 @@ async function entVorstandPdf(){
   const berK = r => { const e = r.e, a = art(r.z); let t;
     if (vzText(e)) t = vzNicht(e) ? 'nicht ausgeübt' : 'Verzicht';
     else if (isSet(e.manuell)) t = 'manuell';
-    else if (a === 'einheiten') t = isSet(e.einheiten) ? `${num(e.einheiten)} Einh. × ${chf(ansatzEff(r.z))}` : '';
+    else if (a === 'einheiten') t = isSet(e.einheiten) ? `${num(e.einheiten)} ${einhWort(r.z, 1)} × ${chf(ansatzEff(r.z))}` : '';
     else if (a === 'einsatz') t = isSet(e.einsaetze) ? `${num(e.einsaetze)} Eins. × ${chf(ansatzE(r.z))}` : '';
     else t = 'Pauschale';
     if (num(e.korrektur)) t += ' + Korr.';
@@ -7134,12 +7196,12 @@ V.personenbudget = () => {
       {key: 'person', label: 'Person', v: r => pnameRev(r.p), h: r => (drag ? '<span class="pbgriff" title="Ziehen, um das Team zu wechseln" aria-hidden="true">⠿</span>' : '') + (r.p ? `<a data-act="personDetail" data-id="${r.p.id}" style="cursor:pointer">${esc(pname(r.p))}</a>${jsBadge(r.p, s, r.z)}` : '<span class="tag red">offen</span>')},
       ...(gruppe ? [] : [{key: 'team', label: 'Team', kurz: 1, v: r => tname(r.z.teamId)}]),
       {key: 'fkt', label: 'Funktion', kurz: 1, v: r => r.z.rolle || fname(r.z.funktionId)},
-      {key: 'art', label: 'Abrechnung', v: r => art(r.z), h: r => `<span class="tag ${ARTtag[art(r.z)]}">${ART[art(r.z)]}</span>`},
+      {key: 'art', label: 'Abrechnung', v: r => art(r.z), h: r => `<span class="tag ${ARTtag[art(r.z)]}">${artName(r.z)}</span>`},
       {key: 'js', label: 'J+S', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.js) : '', h: r => art(r.z) === 'einheiten' ? num(r.z.js) : ''},
       {key: 'treue', label: 'Treue', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.treue) : ''},
       {key: 'faktor', label: 'Faktor', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.faktor) : ''},
       {key: 'ansatz', label: 'Ansatz', n: 1, v: r => art(r.z) === 'einheiten' ? ansatzEff(r.z) : art(r.z) === 'einsatz' ? ansatzE(r.z) : 0, h: r => art(r.z) === 'einheiten' ? (ansatzM(r.z) ? `<span title="aus Budget manuell ÷ Einheiten (berechnet wäre ${chf(ansatz(r.z))})">${chf(ansatzEff(r.z))} <span class="tag">m</span></span>` : chf(ansatz(r.z))) : art(r.z) === 'einsatz' ? chf(ansatzE(r.z)) : ''},
-      {key: 'menge', label: 'Menge Budget', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.einheitenBudget) : art(r.z) === 'einsatz' ? num(r.z.budgetEinsaetze) : '', h: r => art(r.z) === 'einheiten' ? num(r.z.einheitenBudget) + ' Einh.' : art(r.z) === 'einsatz' ? num(r.z.budgetEinsaetze) + ' Eins.' : `${chf0(r.z.pauschaleH1)} / ${chf0(r.z.pauschaleH2)}`},
+      {key: 'menge', label: 'Menge Budget', n: 1, v: r => art(r.z) === 'einheiten' ? num(r.z.einheitenBudget) : art(r.z) === 'einsatz' ? num(r.z.budgetEinsaetze) : '', h: r => art(r.z) === 'einheiten' ? num(r.z.einheitenBudget) + ' ' + einhWort(r.z, 1) : art(r.z) === 'einsatz' ? num(r.z.budgetEinsaetze) + ' Eins.' : `${chf0(r.z.pauschaleH1)} / ${chf0(r.z.pauschaleH2)}`},
       {key: 'budget', label: 'Budget Jahr', n: 1, v: r => budget(r.z), h: r => `<b>${chf0(budget(r.z))}</b>${isSet(r.z.budgetManuell) ? ' <span class="tag" title="Betrag manuell gesetzt">m</span>' : ''}`},
       {key: 'ist', label: 'Ist (1.+2. HJ)', n: 1, v: r => istJahr(s, r.z), h: r => chf0(istJahr(s, r.z))},
       {key: 'notiz', label: 'Notiz', v: r => r.z.notiz, h: r => `<span class="muted" title="${esc(r.z.notiz)}">${esc((r.z.notiz || '').slice(0, 28))}</span>`},
@@ -7174,7 +7236,7 @@ function vzDialog(zid){
       if (!Object.keys(e2).length) delete t[zid];
       persist(); render(); toast(!txt ? `${altArt === 'nicht' ? '«Nicht ausgeübt»' : 'Verzicht'} aufgehoben` : neuArt === 'nicht' ? `Gespeichert: ${wer} hat diese Funktion nicht ausgeübt, CHF 0` : `Verzicht gespeichert: ${wer} erhält für diese Funktion CHF 0`); });
 }
-const ENT_ART = [['einheiten', 'Einheiten aus der NDS'], ['einsatz', 'Pro Einsatz'], ['pauschal', 'Pauschalen']];
+const ENT_ART = [['einheiten', 'Einheiten aus der NDS'], ['offen', 'Einsätze «Fussball für Alle»'], ['einsatz', 'Pro Einsatz'], ['pauschal', 'Pauschalen']];
 /* ---------- Vergleich Entschädigung mit einem früheren Halbjahr ----------
    ui.q.erVgl: '' (aus), 'vorhj' (Halbjahr davor, z. B. Vorrunde 26/27 ↔ Rückrunde 25/26) oder 'vorjahr' (gleiches Halbjahr der Saison davor).
    Beträge kommen aus abrechnung(), also auch aus Nachtrag-Belegen (Excel-Zeit). Brutto vor Ausrüstungsgutschein, wie die Spalte CHF. */
@@ -7225,7 +7287,7 @@ V.erfassung = () => {
       return r.e.ok ? `<span class="tag pau">✓ Pauschale ${chf0(pb)} bestätigt</span>${pzDarf && !r.zu ? ` <button class="btn sm" data-act="pzOk" data-id="${r.z.id}" title="Bestätigung zurücknehmen" aria-label="Bestätigung zurücknehmen">↺</button>` : ''}`
         : pzDarf ? `<button class="btn sm pri" data-act="pzOk" data-id="${r.z.id}">✓ Pauschale ${chf0(pb)} bestätigen</button>` : `<span class="muted">Pauschale ${chf0(pb)}, noch nicht bestätigt</span>`; }
     const f = a === 'einheiten' ? 'einheiten' : 'einsaetze', ans = a === 'einheiten' ? ansatzEff(r.z) : ansatzE(r.z), bud = a === 'einheiten' ? num(r.z.einheitenBudget) / 2 : 0;
-    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? 'Einheiten' : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span></span>`;
+    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? einhWort(r.z) : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span></span>${ffVorschlag(s, hj, r.z, darf(r))}`;
   };
   const nKor = sicht.filter(r => isSet(r.e.manuell) || isSet(r.e.korrektur) || r.e.bemerkung).length, kor = ui.erKorr ?? (proArt && nKor > 0);
   const cols = [
@@ -7241,7 +7303,7 @@ V.erfassung = () => {
     {key: 'korrektur', label: 'Korrektur ±', ns: 1, h: r => lt ? inp(r, 'korrektur', 75) : esc(r.e.korrektur ?? '')},
     {key: 'bemerkung', label: 'Bemerkung', ns: 1, h: r => inp(r, 'bemerkung', 130, 'text')}] : []).filter(c => !(trainer || fp) || c.key !== 'p').filter(c => !fp || !['s', 'x'].includes(c.key));   // eine Person: ohne Personen-Spalte; Status und Knöpfe stehen oben im Statusbalken
   const group = proArt
-    ? {key: r => art(r.z), order: k => ENT_ART.findIndex(x => x[0] === k), head: (k, l) => {
+    ? {key: r => istOffen(r.z.teamId) && art(r.z) === 'einheiten' ? 'offen' : art(r.z), order: k => ENT_ART.findIndex(x => x[0] === k), head: (k, l) => {
         return `<span class="erg"><b>${ENT_ART.find(x => x[0] === k)[1]}</b> <span class="muted">· ${l.length} · CHF ${chf0(sum(l))}</span></span>`; }}
     : {key: r => r.z.teamId, order: tid => num(idx.t[tid]?.pos), head: (tid, l) => `<a data-act="erTeamOpen" data-id="${tid}" style="cursor:pointer"><b>${esc(tname(tid))}</b></a> <span class="muted">· ${l.length} · CHF ${chf0(sum(l))}</span>`};
   /* Kopf Trainer: eigener Statusbalken mit «Stimmt» */
@@ -7251,7 +7313,7 @@ V.erfassung = () => {
     kopf = entPersonKopf(s, hj, src.personId, false) + (ro ? '' : stBar(mo.length ? `<b>${mo.length === 1 ? 'Ein Einsatz von dir ist erfasst' : `${mo.length} Einsätze von dir sind erfasst`}.</b> Stimmt alles? Dann «Stimmt» drücken. Danach bestätigt der Bereich und der Vorstand gibt frei.` : 'Hier trägst du deine Einsätze ein und sagst mit «Stimmt», dass sie passen. Danach bestätigt der Bereich und der Vorstand gibt frei.', mo.length ? [stKnopf('entMehr', mo.length === 1 ? 'Stimmt' : 'Stimmt, alle', 1, `data-v="stimmt" data-ids="${mo.map(r => r.z.id).join(',')}"`)] : [], mo.length));
   }
   const teams = D.teams.filter(t => s.zuordnungen.some(z => z.teamId === t.id && scOk(t.id))).sort((a, b) => num(a.pos) - num(b.pos));
-  const tbRechts = `${lt && !trainer ? '<button class="btn" data-act="entVorstandPdf" title="Liste für die Vorstandssitzung: nach Bereich, mit Spalten zum Abhaken und QR-Code zur App">📄 PDF Vorstand</button>' : ''}${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Eingabefelder öffnen und Spalten Betrag manuell, Korrektur und Bemerkung einblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}`;
+  const tbRechts = `${lt && !trainer ? '<button class="btn" data-act="entVorstandPdf" title="Liste für die Vorstandssitzung: nach Bereich, mit Spalten zum Abhaken und QR-Code zur App">📄 PDF Vorstand</button>' : ''}${!ro && lt ? '<button class="btn" data-act="ndsImport">NDS-Import</button>' : ''}${!ro && lt ? ffEinsaetzeKnopf(s, hj) : ''}${lt ? `<button class="btn${kor ? ' pri' : ''}" data-act="erKorr" title="Eingabefelder öffnen und Spalten Betrag manuell, Korrektur und Bemerkung einblenden">${kor ? 'Korrekturen ausblenden' : `Korrekturen${nKor ? ` (${nKor})` : ''}`}</button>` : ''}`;
   const tb = fp ? `<div class="toolbar"><span class="sp"></span>${tbRechts}</div>` : `<div class="toolbar">${ft && !trainer ? '<button class="btn" data-act="erAlle">‹ Übersicht</button>' : ''}${searchBox('er', trainer ? 'Suchen …' : 'Team oder Person …')}
     ${trainer ? '' : `<select data-qs="erTeam" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${t.id}" ${ft === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`}${trainer || ft ? '' : `<select data-qs="erGrp" aria-label="Gruppierung"><option value="team">Nach Team gruppiert</option><option value="keine" ${ui.q.erGrp === 'keine' ? 'selected' : ''}>Nicht gruppiert</option></select>`}${trainer ? '' : `<select data-qs="erVgl" aria-label="Vergleich" title="Beträge mit einem früheren Halbjahr vergleichen"><option value="">Kein Vergleich</option>${[['vorhj', 'Halbjahr davor'], ['vorjahr', 'Vorjahr, gleiches Halbjahr']].map(([k, l]) => { const r = vglRef(s, hj, k); return r ? `<option value="${k}" ${ui.q.erVgl === k ? 'selected' : ''}>Vergleich: ${esc(vglLang(r))}</option>` : ''; }).join('')}</select>`}<span class="sp"></span>
     ${tbRechts}</div>`;
@@ -7314,12 +7376,12 @@ V.erfassung = () => {
       + `<tbody>${body || `<tr><td colspan="${NC}" class="empty">${tab ? 'Niemand in diesem Status' : 'Keine Einträge'}</td></tr>`}</tbody>`
       + `<tfoot><tr><td class="entpchev"></td><td><b>${zeigen.length} ${zeigen.length === 1 ? 'Person' : 'Personen'}</b></td><td></td><td></td><td class="n"><b>${chf0(psum(zeigen))}</b></td>${vd ? `<td class="n">${tab ? '' : vglZelle(psum(zeigen), vTot)}</td>` : ''}<td></td></tr></tfoot></table></div>
       ${vd ? `<p class="hint">Vergleich mit der ${esc(vglLang(vr))}: links der Betrag damals, rechts die Abweichung zu jetzt. Farbig markiert ist eine grosse Abweichung (ab CHF ${VGL_ABS} und ${Math.round(VGL_PROZ * 100)} %). Graue Zeilen «jetzt kein Betrag» haben damals etwas bekommen, jetzt nicht.${vd.total ? '' : ' <b>Für dieses Halbjahr sind noch keine Beträge in der App.</b> Frühere Auszahlungen aus der Excel-Zeit trägt die Geschäftsstelle unter Dokumente → «📝 Nachtrag» ein.'}</p>` : ''}
-      <p class="hint">Eine Zeile pro Person. Die Runden zeigen, wo sie steht (der tiefste Stand ihrer Funktionen). ▸ klappt ihre Funktionen auf: Einheiten kommen aus dem NDS-Import, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach sagt die Person «Stimmt», der Bereich bestätigt, der Vorstand gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».</p></div>`;
+      <p class="hint">Eine Zeile pro Person. Die Runden zeigen, wo sie steht (der tiefste Stand ihrer Funktionen). ▸ klappt ihre Funktionen auf: Einheiten kommen aus dem NDS-Import, bei «Fussball für Alle» aus den Zusagen, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach sagt die Person «Stimmt», der Bereich bestätigt, der Vorstand gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».</p></div>`;
   }
   return pageTop(trainer ? 'Meine Entschädigung' : 'Entschädigung', true, true) + kopf + `<div class="card">${tb}${table('ent', cols, sicht, {sort: {key: trainer ? 'f' : 'p'}, group,
       foot: {[trainer || fp ? 'f' : 'p']: `${sicht.length} ${sicht.length === 1 ? 'Funktion' : 'Funktionen'}`, b: chf0(sum(sicht))}})}
-    <p class="hint">${trainer ? 'Einheiten kommen meist aus der NDS. Prüfe die Zahl und drücke «Stimmt». Stimmt etwas nicht? Melde dich bei deiner Bereichsleitung.'
-      : 'Jede Zeile ist eine Funktion einer Person. Einheiten kommen aus dem NDS-Import, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach sagt die Person «Stimmt», der Bereich bestätigt (bei Pauschalen erledigt das der Knopf), der Vorstand gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».'}</p></div>`;
+    <p class="hint">${trainer ? 'Einheiten kommen meist aus der NDS, bei «Fussball für Alle» aus deinen Zusagen. Prüfe die Zahl und drücke «Stimmt». Stimmt etwas nicht? Melde dich bei deiner Bereichsleitung.'
+      : 'Jede Zeile ist eine Funktion einer Person. Einheiten kommen aus dem NDS-Import, bei «Fussball für Alle» aus den Zusagen, Einsätze trägst du ein, Pauschalen bestätigst du mit dem Knopf. Danach sagt die Person «Stimmt», der Bereich bestätigt (bei Pauschalen erledigt das der Knopf), der Vorstand gibt frei, die Geschäftsstelle zahlt. Wer einen Wert ändert, setzt den Status zurück auf «erfasst».'}</p></div>`;
 };
 
 /* ---------- Halbjahresabschluss: Entschädigung und Teamspesen in den gleichen Schritten ----------
@@ -8171,7 +8233,7 @@ V.statistik = () => {
         {key: 'aus', label: 'Ausschöpfung ' + (v.vorS ? stSaisonKurz(v.vorS) : 'davor'), n: 1, v: r => r.aus ?? -1, h: r => r.aus === null ? '–' : Math.round(r.aus * 100) + ' %'}], rows, {sort: {key: 'b', dir: 'desc'}, foot: {k: '<b>Total</b>', ...stVglFoot(rows)}, rowAttr: r => r.weg ? 'class="vglweg"' : ''})}</div>`;
   } else if (ui.stat === 'bereiche') {
     const g = {}; s.zuordnungen.forEach(z => { const f = idx.f[z.funktionId]; const k = f?.bereich || 'Andere'; g[k] ||= {n: 0, b: 0, i1: 0, i2: 0, p: new Set()}; g[k].n++; g[k].b += budget(z); g[k].i1 += ist(s, z, 'H1'); g[k].i2 += ist(s, z, 'H2'); if (z.personId) g[k].p.add(z.personId); });
-    const a = {}; s.zuordnungen.forEach(z => { const k = ART[art(z)]; a[k] ||= {b: 0, i: 0}; a[k].b += budget(z); a[k].i += istJahr(s, z); });
+    const a = {}; s.zuordnungen.forEach(z => { const k = artName(z); a[k] ||= {b: 0, i: 0}; a[k].b += budget(z); a[k].i += istJahr(s, z); });
     const rows = Object.entries(g).map(([k, v]) => ({k, ...v, pn: v.p.size}));
     body = stVglToolbar(s, v) + `<div class="card"><h2>Nach Bereich</h2>${table('stb', [{key: 'k', label: 'Bereich'}, {key: 'n', label: 'Zuordnungen', n: 1}, {key: 'pn', label: 'Personen', n: 1},
         {key: 'b', label: 'Budget', n: 1, h: r => chf0(r.b)}, {key: 'i1', label: 'Ist 1. HJ', n: 1, h: r => chf0(r.i1)}, {key: 'i2', label: 'Ist 2. HJ', n: 1, h: r => chf0(r.i2)},
@@ -8299,7 +8361,7 @@ V.teams = () => {
     const pb = zs.reduce((a, z) => a + budget(z), 0), i1 = zs.reduce((a, z) => a + ist(s, z, 'H1'), 0), i2 = zs.reduce((a, z) => a + ist(s, z, 'H2'), 0);
     sumTb += aufw; sumPb += pb; sumIst += i1 + i2; sumN += zs.length;
     const open = q ? true : !!ui.open[t.id];
-    const menge = z => art(z) === 'einheiten' ? `${num(z.einheitenBudget)} Einh. × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`;
+    const menge = z => art(z) === 'einheiten' ? `${num(z.einheitenBudget)} ${einhWort(z, 1)} × ${chf(ansatzEff(z))}` : art(z) === 'einsatz' ? `${num(z.budgetEinsaetze)} Eins. × ${chf(ansatzE(z))}` : `${chf0(z.pauschaleH1)} + ${chf0(z.pauschaleH2)}`;
     const posRows = groups.map(g => {
       const ps = D.budgetPositionen.filter(p => p.gruppe === g && num(tb[p.id]));
       if (!ps.length) return '';
@@ -8321,7 +8383,7 @@ V.teams = () => {
           <div><div class="toolbar" style="margin-bottom:6px"><b>Personen</b><span class="sp"></span><button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button></div>
             <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns">Club Corner</th><th class="ns">Abrechnung</th><th class="ns n">Menge × Ansatz</th><th class="ns n">Budget</th><th class="ns n">Ist 1. HJ</th><th class="ns n">Ist 2. HJ</th><th class="ns"></th></tr></thead><tbody>
             ${besetzung.filter(b => b.teamId === t.id).map(b => `<tr><td>${esc(`${b.nachname || ''} ${b.vorname || ''}`.trim() || 'offen')}</td><td>${esc(b.rolle || b.funktion || '')}</td><td></td><td colspan="6" class="muted">Beträge nur für Leitung sichtbar</td></tr>`).join('')}
-            ${zs.map((z, i) => { const wd = i > 0 && z.personId && zs[i - 1].personId === z.personId; return `<tr${wd ? ' class="zwd"' : ''}><td>${wd ? '<span class="muted" style="padding-left:14px">↳ 2. Funktion</span>' : z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer">${esc(pname(idx.p[z.personId]))}</a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td>${wd ? '' : ccSpalte(idx.p[z.personId])}</td><td><span class="tag ${ARTtag[art(z)]}">${ART[art(z)]}</span></td><td class="n muted">${menge(z)}</td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Noch keine Personen</td></tr>'}
+            ${zs.map((z, i) => { const wd = i > 0 && z.personId && zs[i - 1].personId === z.personId; return `<tr${wd ? ' class="zwd"' : ''}><td>${wd ? '<span class="muted" style="padding-left:14px">↳ 2. Funktion</span>' : z.personId ? `<a data-act="personDetail" data-id="${z.personId}" style="cursor:pointer">${esc(pname(idx.p[z.personId]))}</a>${jsBadge(idx.p[z.personId], s, z)}` : '<span class="tag red">offen</span>'}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td>${wd ? '' : ccSpalte(idx.p[z.personId])}</td><td><span class="tag ${ARTtag[art(z)]}">${artName(z)}</span></td><td class="n muted">${menge(z)}</td><td class="n"><b>${chf0(budget(z))}</b></td><td class="n">${chf0(ist(s, z, 'H1'))}</td><td class="n">${chf0(ist(s, z, 'H2'))}</td><td><button class="btn sm" data-act="zuEdit" data-id="${z.id}">bearbeiten</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Noch keine Personen</td></tr>'}
             </tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf0(pb)}</td><td class="n">${chf0(i1)}</td><td class="n">${chf0(i2)}</td><td></td></tr></tfoot></table></div></div>
           <div><div class="toolbar" style="margin-bottom:6px"><b>Budgetpositionen</b><span class="sp"></span>${budgetDarf() ? `<button class="btn sm" data-act="teamDetail" data-id="${t.id}">Budget bearbeiten</button>` : ''}</div>
             <div class="tw" style="max-height:none"><table class="bpos"><tbody>${posRows || '<tr><td class="empty">Kein Teambudget erfasst</td></tr>'}</tbody>
@@ -8494,6 +8556,7 @@ function anmRender(){
 function anmFormHTML(){
   const I = anmS.info, v = anmS.vorlage || {}, k = v.kontakt || {}, eltern = v.ausgefuelltVon ? v.ausgefuelltVon === 'eltern' : true;
   const f = (name, label, opt = {}) => `<label class="${opt.cls || ''}" ${opt.show ? `data-show="${opt.show}"` : ''}><span>${esc(label)}${opt.req ? ' <b class="req">*</b>' : ''}${opt.reqJung ? ' <b class="req" data-show="jung">*</b>' : ''}</span><input name="${name}" type="${opt.type || 'text'}" ${opt.ac ? `autocomplete="${opt.ac}"` : ''} ${opt.im ? `inputmode="${opt.im}"` : ''} placeholder="${esc(opt.ph || '')}" value="${esc(opt.val ?? '')}">${opt.hint ? `<small>${esc(opt.hint)}</small>` : ''}</label>`;
+  I.teams = I.teams.filter(t => t.kategorie !== OFFEN_KAT);
   const kats = [...new Set((I.kategorien || []).concat(I.teams.map(t => t.kategorie || 'Weitere')))].filter(x => I.teams.some(t => (t.kategorie || 'Weitere') === x));
   const teamWahl = ANM && I.teams.some(t => t.id === ANM) ? ANM : (v.teamId || '');
   return `<form id="anmForm" class="anm" novalidate onsubmit="return false">
@@ -8929,7 +8992,7 @@ function anmSetup(){
 }
 async function anmQRBild(link, px = 10){ await gsQR(link); const q = window.qrcode(0, 'M'); q.addData(link); q.make(); return {q, url: q.createDataURL(px, 4)}; }
 function anmQR(){
-  const teams = D.teams.filter(t => t.aktiv !== false), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
+  const teams = D.teams.filter(t => t.aktiv !== false && !istOffen(t.id)), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
   dialog('QR-Code & Aushang', `<div class="anmqr"><div><label class="hint">Team vorauswählen (freiwillig)<br><select id="anmQrTeam" style="width:100%;margin-top:4px"><option value="">Kein Team (Eltern wählen selbst)</option>${kats.map(k => `<optgroup label="${esc(k)}">${teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <p class="hint">Eltern scannen den Code mit der Handy-Kamera und kommen direkt aufs Formular, ohne Login. Mit Team-Vorauswahl ist das Team schon eingetragen (z. B. für den Aushang in der Garderobe oder den Elternabend).</p>
     <input id="anmQrLink" readonly style="width:100%;font-size:12px"></div><div id="anmQrBox" class="anmqrbox">⏳</div></div>`,
@@ -9135,14 +9198,14 @@ function personDialog(id){
 function zuEdit(id, preTeam, prePerson, saisonId, zurueck){
   if (budgetGesperrt(saisonId || S().id)) return budgetFrei(() => zuEdit(id, preTeam, prePerson, saisonId, zurueck), saisonId || S().id);
   const s = (saisonId && D.saisons.find(x => x.id === saisonId)) || S();
-  const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: D.einstellungen.ansatzGrund || 10, js: 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
+  const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: istOffen(preTeam) ? OFFEN_ANSATZ : D.einstellungen.ansatzGrund || 10, js: istOffen(preTeam) ? 0 : 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
   dialog((id ? 'Zuordnung bearbeiten' : 'Neue Zuordnung') + (saisonId ? ' · ' + s.name : ''), `<div class="form" id="zuForm">
     ${fp('personId', 'Person', z.personId || '', 'w2')}${fs('teamId', 'Team', z.teamId, D.teams.map(t => [t.id, t.name]))}
     ${fs('funktionId', 'Funktion', z.funktionId, D.funktionen.map(f => [f.id, `${f.name} (${ART[f.abrechnung]})`]))}${ff('rolle', 'Bezeichnung (z. B. Haupttrainer)', z.rolle)}
     <div class="calc" style="background:none;padding:0;font-weight:600" data-show="einheiten">Pro Einheit</div>
     ${ff('trainings', 'Trainings / Jahr', z.trainings, 'number', 'x-einheiten')}${ff('spiele', 'Spiele / Jahr', z.spiele, 'number', 'x-einheiten')}${ff('einheitenBudget', 'Einheiten Budget', z.einheitenBudget, 'number', 'x-einheiten')}
     ${ff('grund', 'Grundbeitrag', z.grund, 'number', 'x-einheiten')}
-    <label class="x-einheiten"><span id="jsLbl" class="lbl-js ${z.personId ? jsStatus(idx.p[z.personId], s).k : ''}">J+S${jsAuto() ? ' (automatisch)' : ''}</span><input name="js" type="number" step="any" value="${esc(jsAuto() ? (z.personId ? jsWert(z.personId, s) : jsBetrag()) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist><span class="hint" id="jsInfo">${jsInfo(z.personId, s)}</span></label>
+    <label class="x-einheiten"><span id="jsLbl" class="lbl-js ${z.personId ? jsStatus(idx.p[z.personId], s).k : ''}">J+S${jsAuto() ? ' (automatisch)' : ''}</span><input name="js" type="number" step="any" value="${esc(jsAuto() ? jsWertT(z, s) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist><span class="hint" id="jsInfo">${jsInfo(z.personId, s)}</span></label>
     <label class="x-einheiten">Vereinstreue<input name="treue" type="number" step="any" value="${esc(z.treue)}"><button type="button" class="btn sm" data-act="treueCalc" style="margin-top:3px">aus Eintrittsjahr</button></label>
     ${ff('faktor', 'Faktor', z.faktor, 'number', 'x-einheiten')}
     ${ff('pauschaleH1', 'Pauschale 1. HJ', z.pauschaleH1, 'number', 'x-pauschal')}${ff('pauschaleH2', 'Pauschale 2. HJ', z.pauschaleH2, 'number', 'x-pauschal')}
@@ -9174,7 +9237,9 @@ function zuEdit(id, preTeam, prePerson, saisonId, zurueck){
   const form = $('#zuForm');
   form.addEventListener('input', e => {
     if (e.target.name === 'personId') { $('#jsInfo').innerHTML = jsInfo(e.target.value, s); $('#jsLbl').className = 'lbl-js ' + (e.target.value ? jsStatus(idx.p[e.target.value], s).k : ''); }
-    if (e.target.name === 'personId' && jsAuto()) form.querySelector('[name=js]').value = e.target.value ? jsWert(e.target.value, s) : jsBetrag();
+    const fw = n => form.querySelector(`[name=${n}]`);
+    if (e.target.name === 'teamId' && istOffen(e.target.value)) { fw('grund').value = OFFEN_ANSATZ; fw('treue').value = 0; fw('js').value = 0; }
+    if (['personId', 'teamId'].includes(e.target.name) && jsAuto()) fw('js').value = jsWertT({teamId: fw('teamId').value, personId: fw('personId').value}, s);
     if (e.target.name === 'trainings' || e.target.name === 'spiele') form.querySelector('[name=einheitenBudget]').value = num(form.querySelector('[name=trainings]').value) + num(form.querySelector('[name=spiele]').value);
     if (e.target.name === 'funktionId' && !id) { const f = idx.f[e.target.value]; if (f?.abrechnung === 'pauschal') { form.querySelector('[name=pauschaleH1]').value = f.pauschaleHJ; form.querySelector('[name=pauschaleH2]').value = f.pauschaleHJ; } }
     upd();
@@ -10836,7 +10901,7 @@ function hjRange(s, hj){
 /* Aushilfe: Person hat in der NDS Einheiten in einem Team, in dem sie keine Zuordnung hat.
    Neue Zuordnung im Aushilfe-Team (Kosten dort), Budget 0, Ansatz wie in ihrer bisherigen Trainer-Zuordnung. Ausbezahlt wird mit ihrem Beleg. */
 function ndsAushilfe(s, pid, teamId, notiz = 'Aushilfe aus NDS-Import'){
-  const vor = s.zuordnungen.find(z => z.personId === pid && art(z) === 'einheiten');
+  const vor = s.zuordnungen.find(z => z.personId === pid && art(z) === 'einheiten' && !istOffen(z.teamId));
   const z = {id: uid('z'), personId: pid, teamId, funktionId: vor?.funktionId || 'TR', rolle: 'Aushilfe', trainings: 0, spiele: 0, einheitenBudget: 0,
     grund: vor ? num(vor.grund) : (D.einstellungen.ansatzGrund || 10), js: jsAuto() ? jsWert(pid, s) : (vor ? num(vor.js) : 0), treue: vor ? num(vor.treue) : 0, faktor: vor ? num(vor.faktor) || 1 : 1,
     pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz};
@@ -10847,7 +10912,7 @@ function ndsAushilfe(s, pid, teamId, notiz = 'Aushilfe aus NDS-Import'){
    Trainer dürfen das für ihr eigenes Team (Funktion aushilfe_erfassen, supabase/aushilfe.sql); geprüft wird wie immer vom Sportchef. */
 const ausDarf = () => (!readOnly() || !!src?.vorschau) && (   // in der Vorschau sichtbar wie für die Person, Speichern geht dort nicht
   src?.kind !== 'sb' || ['admin', 'sportchef', 'trainer', 'funktionaer'].includes(rolle()));
-function ausVor(s, pid){ return s.zuordnungen.filter(z => z.personId === pid && art(z) === 'einheiten' && z.rolle !== 'Aushilfe').sort((a, b) => num(b.einheitenBudget) - num(a.einheitenBudget))[0]; }
+function ausVor(s, pid){ return s.zuordnungen.filter(z => z.personId === pid && art(z) === 'einheiten' && z.rolle !== 'Aushilfe' && !istOffen(z.teamId)).sort((a, b) => num(b.einheitenBudget) - num(a.einheitenBudget))[0]; }
 function ausLokal(s, teamId, hj, pid, n, bem){
   const im = s.zuordnungen.filter(z => z.teamId === teamId && z.personId === pid), alt = im.find(z => z.rolle === 'Aushilfe');
   if (!alt && im.length) throw new Error(`${pname(idx.p[pid])} hat schon eine Funktion in diesem Team. Die Einheiten bitte dort erfassen.`);
@@ -11099,7 +11164,7 @@ const csv = rows => '﻿' + rows.map(r => r.map(v => { const s = String(v ?? '')
 const f2 = v => (Math.round(num(v) * 100) / 100).toFixed(2);
 const EXP = {
   csvPersonen: () => download('Personen.csv', csv([['ID', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'E-Mail', 'Telefon', 'IBAN', 'AHV-Nr', 'AHV', 'Eintritt', 'Aktiv', 'Notiz']].concat(D.personen.map(p => [p.id, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.email, p.telefon, p.iban, p.ahvNr, p.ahvPflicht, p.eintritt, p.aktiv !== false ? 'ja' : 'nein', p.notiz]))), 'text/csv'),
-  csvZuordnungen: () => { const s = S(); download(`Budget_Personen_${s.id}.csv`, csv([['Person', 'Team', 'Funktion', 'Abrechnung', 'Einheiten Budget', 'Grund', 'J+S', 'Treue', 'Faktor', 'Ansatz', 'Pauschale 1. HJ', 'Pauschale 2. HJ', 'Budget', 'Ist 1. HJ', 'Ist 2. HJ', 'Notiz']].concat(s.zuordnungen.map(z => [pname(idx.p[z.personId]), tname(z.teamId), z.rolle || fname(z.funktionId), ART[art(z)], z.einheitenBudget, z.grund, z.js, z.treue, z.faktor, f2(ansatzEff(z)), z.pauschaleH1, z.pauschaleH2, f2(budget(z)), f2(ist(s, z, 'H1')), f2(ist(s, z, 'H2')), z.notiz]))), 'text/csv'); },
+  csvZuordnungen: () => { const s = S(); download(`Budget_Personen_${s.id}.csv`, csv([['Person', 'Team', 'Funktion', 'Abrechnung', 'Einheiten Budget', 'Grund', 'J+S', 'Treue', 'Faktor', 'Ansatz', 'Pauschale 1. HJ', 'Pauschale 2. HJ', 'Budget', 'Ist 1. HJ', 'Ist 2. HJ', 'Notiz']].concat(s.zuordnungen.map(z => [pname(idx.p[z.personId]), tname(z.teamId), z.rolle || fname(z.funktionId), artName(z), z.einheitenBudget, z.grund, z.js, z.treue, z.faktor, f2(ansatzEff(z)), z.pauschaleH1, z.pauschaleH2, f2(budget(z)), f2(ist(s, z, 'H1')), f2(ist(s, z, 'H2')), z.notiz]))), 'text/csv'); },
   csvTeams: () => { const s = S(); download(`Budget_Teams_${s.id}.csv`, csv([['Team', 'Kategorie'].concat(D.budgetPositionen.map(p => `${p.gruppe}: ${p.name}`), ['Aufwand', 'Ertrag', 'DB'])].concat(D.teams.map(t => [t.name, t.kategorie].concat(D.budgetPositionen.map(p => num((s.teamBudget[t.id] || {})[p.id])), [teamAufwand(s, t.id), teamErtrag(s, t.id), teamErtrag(s, t.id) - teamAufwand(s, t.id)])))), 'text/csv'); },
   csvAuszahlung: () => { const s = S(); download(`Auszahlung_${s.id}_${ui.hj}${ui.q.azTeam ? '_' + ui.q.azTeam : ''}.csv`, csv([['Beleg-Nr', 'Anrede', 'Vorname', 'Nachname', 'Adresse', 'PLZ', 'Ort', 'IBAN', 'Funktionen', 'Brutto', 'Spesenanteil', 'Lohnanteil', 'AHV-Abzug', 'Netto', 'Status', 'Datum', 'Verzicht', 'Nicht ausgeübt', 'Kommentar Verzicht / nicht ausgeübt']].concat(azExport(s, ui.hj).map(({p, a}) => [`${s.id}-${ui.hj}-${p.id}`, p.anrede, p.vorname, p.nachname, p.adresse, p.plz, p.ort, p.iban, a.pos.map(x => x.z.rolle || fname(x.z.funktionId)).join(', '), f2(a.brutto), f2(a.spesen), f2(a.lohn), f2(a.ahv), f2(a.netto), s.belege[ui.hj]?.[p.id]?.status || 'offen', s.belege[ui.hj]?.[p.id]?.datum || '', a.verzicht ? f2(a.verzicht) : '', a.nichtAus ? f2(a.nichtAus) : '', vzListeText(a.vzPos || []).join(' | ')]))), 'text/csv'); },
   exportJson: () => download(`fcf_daten_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(D, null, 1), 'application/json'),
