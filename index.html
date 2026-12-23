@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 135';
+const APP_VERSION = 'PR 136';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4888,6 +4888,8 @@ async function ffTun(fn, args, ok){
   catch(e){ if (k) k.disabled = false; toast(e.message); return false; }
 }
 const ffStand = t => t.status === 'abgesagt' ? '<span class="tag red">abgesagt</span>' : t.vorbei ? '<span class="tag">vorbei</span>' : !t.plaetze ? '<span class="tag warn">kein Trainer</span>' : t.belegt >= t.plaetze ? '<span class="tag red">voll</span>' : '<span class="tag pau">offen</span>';
+/* Nach Ort gruppiert, in der Reihenfolge der Termine (Halle im Winter, Kleine Allmend im Sommer). Nur ein Ort: ohne Titel. */
+const ffNachOrt = (l, html) => { const o = [...new Set(l.map(t => t.ort || ''))]; return o.length < 2 ? html(l) : o.map(x => `<h3 style="margin:18px 0 8px;font-size:16px">${esc(x || 'Ohne Ort')}</h3>${html(l.filter(t => (t.ort || '') === x))}`).join(''); };
 V.fussball = () => {
   const top = pageTop(angDarf() ? 'Angebote' : 'Fussball für Alle', false), g = ui.ff;
   if (!ffDarf()) return top + '<div class="card empty">Nur mit Anmeldung.</div>';
@@ -4904,9 +4906,9 @@ V.fussball = () => {
 const ffZusage = t => `<div class="seg etabs">${[[true, 'Dabei'], [false, 'Nicht dabei']].map(([v, l]) => `<button class="${t.ich === v ? 'on' : ''}" aria-pressed="${t.ich === v}" data-act="ffZusage" data-id="${esc(t.id)}|${t.ich === v ? '' : v}" ${src.vorschau ? 'disabled' : ''}>${t.ich === v && v ? '✓ ' : ''}${l}</button>`).join('')}</div>`;
 function ffTrainerHTML(){
   const l = ui.ff.termine.filter(t => !t.vorbei || t.liste && t.datum === ppIso(new Date()));
-  return `<p class="hint" style="margin-top:0">Für Kinder, die noch nicht im Verein sind. An welchen Nachmittagen hilfst du mit? Jede Zusage gibt Plätze frei.</p>` + (l.map(t => `<div class="card"><h2>${esc(ffTag(t.datum))} <small>${ffUhr(t.von)} bis ${ffUhr(t.bis)}${t.ort ? ', ' + esc(t.ort) : ''}</small><span>${t.status === 'abgesagt' ? ffStand(t) : ''}</span></h2>
+  return `<p class="hint" style="margin-top:0">Für Kinder, die noch nicht im Verein sind. An welchen Nachmittagen hilfst du mit? Jede Zusage gibt Plätze frei.</p>` + (ffNachOrt(l, x => x.map(t => `<div class="card"><h2>${esc(ffTag(t.datum))} <small>${ffUhr(t.von)} bis ${ffUhr(t.bis)}${t.ort ? ', ' + esc(t.ort) : ''}</small><span>${t.status === 'abgesagt' ? ffStand(t) : ''}</span></h2>
     ${t.hinweis ? `<p class="hint" style="margin-top:0">${esc(t.hinweis)}</p>` : ''}${t.status === 'abgesagt' ? `<p class="hint" style="margin:0">${esc(t.grund || 'Dieser Nachmittag fällt aus.')}</p>` : `<p style="margin:0 0 10px">${t.belegt} ${t.belegt === 1 ? 'Kind' : 'Kinder'} angemeldet, ${t.plaetze} Plätze${t.trainer.length ? '. Dabei: ' + esc(t.trainer.map(x => x.name).join(', ')) : ''}</p>
-    <div class="toolbar" style="flex-wrap:wrap">${ui.ff.personId && !t.vorbei ? ffZusage(t) : ''}${t.liste ? `<button class="btn pri" data-act="ffZeigen" data-id="${esc(t.id)}">Kinderliste</button>` : ''}</div>`}</div>`).join('') || '<div class="card empty">Im Moment sind keine Nachmittage geplant.</div>');
+    <div class="toolbar" style="flex-wrap:wrap">${ui.ff.personId && !t.vorbei ? ffZusage(t) : ''}${t.liste ? `<button class="btn pri" data-act="ffZeigen" data-id="${esc(t.id)}">Kinderliste</button>` : ''}</div>`}</div>`).join('')) || '<div class="card empty">Im Moment sind keine Nachmittage geplant.</div>');
 }
 function ffTermineHTML(){
   const l = ui.ff.termine, neu = l.filter(t => !t.vorbei), alt = l.filter(t => t.vorbei).reverse(), eng = neu.filter(t => t.status === 'offen' && t.belegt > t.plaetze), rw = !src.vorschau;
@@ -4914,7 +4916,7 @@ function ffTermineHTML(){
       <td class="n" style="white-space:nowrap"><button class="btn sm" data-act="ffZeigen" data-id="${esc(t.id)}">Liste</button>${rw && !t.vorbei && t.status === 'offen' ? ` <button class="btn sm" data-act="ffTermin" data-id="${esc(t.id)}">Ändern</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   return `${eng.map(t => `<div class="notice warn"><b>${esc(ffTag(t.datum))}: Es fehlt ein Trainer.</b> ${t.belegt} Kinder sind angemeldet, Plätze gibt es für ${t.plaetze}. Die Kinder bleiben angemeldet.</div>`).join('')}
     <div class="card"><h2>Termine</h2>${rw ? `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap"><button class="btn pri" data-act="ffSerie">Mehrere Termine anlegen</button><button class="btn" data-act="ffTermin" data-id="">+ Termin</button></div>` : ''}
-    ${neu.length ? tab(neu) : '<p class="muted">Noch keine Termine.</p>'}${alt.length ? `<details style="margin-top:12px"><summary>Vergangene (${alt.length})</summary>${tab(alt)}</details>` : ''}</div>`;
+    ${neu.length ? ffNachOrt(neu, tab) : '<p class="muted">Noch keine Termine.</p>'}${alt.length ? `<details style="margin-top:12px"><summary>Vergangene (${alt.length})</summary>${tab(alt)}</details>` : ''}</div>`;
 }
 function ffDetailHTML(t){
   const g = ui.ff, l = g.kinder || [], heute = t.datum === ppIso(new Date()), platz = t.status === 'offen' && !src.vorschau && (heute || g.leitung && t.datum < ppIso(new Date())), da = l.filter(k => k.anwesend).length;
@@ -5024,7 +5026,7 @@ const WIDGETS = [
   ['Werbung Sportmember', 'Gleiche Art, für Spieler und Eltern.', '<div class="fcf-app" data-app="sportmember"></div>', 'app-widget.js'],
   ['Werbung NDS und J+S', 'Gleiche Art, für Trainer.', '<div class="fcf-app" data-app="nds"></div>', 'app-widget.js'],
   ['Unsere Angebote', 'Kurse und Anlässe mit Preis und freien Plätzen, Anmeldung mit Startcode. Aus Verein › Angebote. Ersetzt den Event-Block von Sportmember.', '<div class="fcf-angebote"></div>', 'angebote-widget.js'],
-  ['Fussball für Alle', 'Rotes Band wie bei den Teams, darunter jeder Nachmittag mit freien Plätzen, voll oder abgesagt. «folgt» heisst, dass noch kein Trainer zugesagt hat. Die Anmeldung öffnet die eigene Seite für Eltern im gleichen Aussehen. Aus Verein › Angebote.', '<div class="fcf-fussball"></div>', 'fussball-widget.js'],
+  ['Fussball für Alle', 'Rotes Band wie bei den Teams, darunter jeder Nachmittag nach Ort gruppiert, mit freien Plätzen, voll oder abgesagt. «folgt» heisst, dass noch kein Trainer zugesagt hat. Die Anmeldung öffnet die eigene Seite für Eltern im gleichen Aussehen. Aus Verein › Angebote.', '<div class="fcf-fussball"></div>', 'fussball-widget.js'],
   ['Belegung Kunstrasen', 'Kalender mit freien und belegten Zeiten, ohne Personen.', '<div class="fcf-belegung" data-ansicht="kunstrasen"></div>', 'belegung-widget.js'],
   ['Belegung Vereinsbusse', 'Kalender mit frei, teilweise belegt oder belegt.', '<div class="fcf-belegung" data-ansicht="busse"></div>', 'belegung-widget.js'],
   ['Sportanlage Kleine Allmend', 'Info zur Anlage mit Platzplan und Belegung des Kunstrasens.', '<div class="fcf-sportanlage"></div>', 'sportanlage-widget.js'],
@@ -5387,6 +5389,7 @@ const HILFE = [
     'Verkaufen: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Die Karte mit QR-Code drucken oder den Code kopieren. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
     'Stornieren geht nur, solange die Karte nicht eingelöst ist. Der Shop kann das am gleichen Tag, danach die Leitung.',
     'Termine (Leitung): «Mehrere Termine anlegen» erstellt zum Beispiel alle Mittwoche von bis und lässt die Schulferien weg. Mit «Ändern» passt du Zeit, Ort, Kinder pro Trainer oder den Hinweis an. Die Leitung kann in der Liste auch andere Trainer eintragen.',
+    'Mehrere Orte: Lege pro Ort eine Serie an, zum Beispiel im Winter in der Halle und im Sommer auf der Kleinen Allmend. Webseite, Elternseite und diese Liste gruppieren die Termine nach Ort. Schreibe den Ort darum jedes Mal genau gleich.',
     'Plätze: Anzahl zugesagte Trainer mal Kinder pro Trainer. Sagt ein Trainer wieder ab, bleiben angemeldete Kinder angemeldet, und die Leitung sieht oben einen Hinweis.',
     'Absagen: In der Liste «Nachmittag absagen». Die Webseite zeigt «Abgesagt», alle bekommen den Nachmittag zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. Schreibe es zusätzlich in den WhatsApp-Kanal.',
     'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie.',
