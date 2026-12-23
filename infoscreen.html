@@ -8,12 +8,13 @@
 <style>html,body{margin:0;background:#14181f;overflow:hidden}</style>
 </head>
 <body>
-<!-- Infoscreen 16:9 im Vollbild. Optionen in der Adresse: ?ansicht=wechsel|tabelle|schema&wechsel=40,15 (Sekunden Tabelle,Schema) -->
+<!-- Infoscreen 16:9 im Vollbild. Optionen in der Adresse: ?ansicht=wechsel|tabelle|schema&wechsel=40,15 (Sekunden Tabelle,Schema). ?demo zeigt einen Beispieltag. -->
 <div class="fcf-infoscreen" data-vollbild="1"></div>
 <script>
   (function () {
     var q = new URLSearchParams(location.search), b = document.querySelector('.fcf-infoscreen');
     ['ansicht', 'wechsel', 'datum'].forEach(function (k) { if (q.get(k)) b.setAttribute('data-' + k, q.get(k)); });
+    if (q.has('demo')) b.setAttribute('data-demo', '1');
   })();
 </script>
 <script src="infoscreen-widget.js"></script>

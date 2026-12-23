@@ -6,6 +6,7 @@
    data-ansicht = wechsel (Standard: Tabelle, dazwischen Schema) | tabelle | schema
    data-wechsel = Sekunden Tabelle,Schema (Standard 40,15)
    data-datum   = JJJJ-MM-TT (nur zum Testen, sonst heute)
+   data-demo    = 1 zeigt einen erfundenen Beispieltag statt der echten Daten (infoscreen.html?demo)
    data-vollbild = 1 füllt das ganze Fenster (für infoscreen.html)
    Gezeigt werden nur Teamnamen, Zeiten, Plätze und Garderoben. Trainings erscheinen, sobald der Platzwart den Tag bestätigt hat;
    Heimspiele und gesperrte Plätze immer. Daten: Funktion pp_infoscreen (supabase/infoscreen.sql). Aktualisiert sich alle 2 Minuten. */
@@ -18,6 +19,19 @@
   var TEIL_K = {ganz: [1, 2, 3, 4], H1: [1, 2], H2: [3, 4], V1: [1], V2: [2], V3: [3], V4: [4]};
   /* Schema Kleine Allmend: x, y, Breite, Höhe (Meter), v = Tore oben/unten, h = links/rechts. Gleich wie in FCF Staff. */
   var GEO = {P6: [0, 15, 65, 100, 'v'], P1: [125, 15, 65, 100, 'v'], P5: [232, 0, 60, 45, 'h'], P4: [310, 0, 65, 90, 'v'], P2: [230, 58, 65, 100, 'v'], P3: [310, 103, 65, 100, 'v'], P7: [108, 150, 100, 65, 'h']};
+  /* Beispieltag für Vorführungen: Teams und Zeiten wie im Sommerplan, Plätze und Spiel erfunden. Die Uhr beginnt um 17:45 und startet nach 75 Minuten neu. */
+  var DEMO = {datum: '2027-04-28', status: 'bestaetigt',
+    plaetze: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'].map(function (id) {
+      var st = id === 'P4' ? 'gesperrt' : 'voll';
+      return {id: id, belag: id === 'P7' ? 'Kunstrasen' : 'Naturrasen', stufen: {S1: st, S2: st, S3: st}};
+    }),
+    training: [
+      ['S1', 'Junioren G', 'P5', 'ganz', []], ['S1', 'Junioren D 7er', 'P6', 'H1', ['G8']], ['S1', 'Junioren Db 9er', 'P3', 'H1', ['G8']],
+      ['S1', 'Junioren Dc 9er', 'P3', 'H2', ['G4']], ['S1', 'Junioren Da Promotion', 'P2', 'H1', ['G3']], ['S1', 'Junioren YLC', 'P7', 'ganz', ['G7']],
+      ['S2', 'Junioren YLB', 'P7', 'ganz', ['G4']], ['S2', 'Herren 2. Liga', 'P2', 'ganz', ['G5']], ['S2', 'Herren 4. Liga b', 'P3', 'ganz', ['G6']],
+      ['S3', 'Senioren 30+', 'P7', 'H1', ['G8']], ['S3', 'Senioren 40+', 'P7', 'H2', ['G7']], ['S3', 'Senioren 50+', 'P3', 'ganz', ['G1', 'G2']]
+    ].map(function (t) { return {slot: t[0], team: t[1], platz: t[2], teil: t[3], garderoben: t[4]}; }),
+    spiele: [{anstoss: '20:00', team: 'Frauen 2. Liga', gegner: 'FC Beispiel', platz: 'P1', garderoben: ['G9', 'G10']}]};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function min(t) { var a = String(t).split(':'); return +a[0] * 60 + +a[1]; }
   function kurz(id) { return String(id || '').replace(/^P/, ''); }
@@ -30,6 +44,7 @@
       '.fcf-is{position:absolute;inset:0;display:flex;flex-direction:column;padding:2.2cqw 2.6cqw}' +
       '.fcf-is-kopf{display:flex;align-items:center;gap:1.6cqw;border-bottom:.35cqw solid ' + RED + ';padding-bottom:1.1cqw;margin-bottom:1.4cqw}' +
       '.fcf-is-kopf img{height:4.6cqw;width:auto}.fcf-is-titel{font-size:3cqw;font-weight:900;line-height:1}.fcf-is-titel small{display:block;font-size:1.6cqw;font-weight:600;color:#aab3c0;margin-top:.5cqw}' +
+      '.fcf-is-demo{display:inline-block;background:#f2c94c;color:#14181f;border-radius:.4cqw;padding:.1cqw .7cqw;margin-left:.9cqw;font-size:1.25cqw;font-weight:800}' +
       '.fcf-is-uhr{margin-left:auto;font-size:3.6cqw;font-weight:900;font-variant-numeric:tabular-nums}' +
       '.fcf-is-spiele{display:flex;gap:1cqw;flex-wrap:wrap;margin-bottom:1.2cqw}.fcf-is-spiel{background:#2b3240;border-left:.5cqw solid #f2c94c;border-radius:.6cqw;padding:.6cqw 1.1cqw;font-size:1.55cqw;font-weight:700}.fcf-is-spiel span{color:#f2c94c}' +
       '.fcf-is-slots{flex:1;display:flex;gap:1.4cqw;min-height:0}' +
@@ -103,6 +118,9 @@
           : '<line x1="' + (x + w / 2) + '" y1="' + (y + 4) + '" x2="' + (x + w / 2) + '" y2="' + (y + h - 4) + '" stroke="rgba(255,255,255,.55)" stroke-width="2"/>');
       bel.filter(function (e) { return e.platz === id; }).forEach(function (e) {
         var b = box(x, y, w, h, o, e.teil), fs = b[2] > 120 ? 28 : b[2] > 100 ? 21 : 16, max = b[2] > 200 ? 22 : b[2] > 120 ? 12 : 8, name = ((e.spiel ? '⚽ ' : '') + e.team);
+        /* Lange Namen: zuerst «Junioren» weglassen, dann kleiner schreiben */
+        if (name.length > max) name = name.replace(/^Junior(en|innen) /, '');
+        fs = Math.max(14, Math.min(fs, Math.floor((b[2] - 16) / (.58 * Math.min(name.length, max)))));
         g += '<rect x="' + (b[0] + 4) + '" y="' + (b[1] + 4) + '" width="' + (b[2] - 8) + '" height="' + (b[3] - 8) + '" rx="6" fill="' + (e.spiel ? '#b8860b' : RED) + '"/>' +
           '<text x="' + (b[0] + b[2] / 2) + '" y="' + (b[1] + b[3] / 2 + 4) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#fff">' + esc(name.length > max ? name.slice(0, max - 1) + '…' : name) + '</text>' +
           ((e.garderoben || []).length ? '<text x="' + (b[0] + b[2] / 2) + '" y="' + (b[1] + b[3] / 2 + 30) + '" text-anchor="middle" font-size="19" fill="#fff">' + esc(e.garderoben.join('+')) + '</text>' : '');
@@ -119,22 +137,24 @@
   }
   function start(box) {
     box.setAttribute('data-fertig', '1');
-    var ansicht = box.getAttribute('data-ansicht') || 'wechsel', fest = box.getAttribute('data-datum') || '';
-    var w = (box.getAttribute('data-wechsel') || '40,15').split(',').map(Number), daten = null, fehler = false, seite = 0, seitSeit = Date.now();
+    var ansicht = box.getAttribute('data-ansicht') || 'wechsel', fest = box.getAttribute('data-datum') || '', demo = box.getAttribute('data-demo') === '1', beginn = Date.now();
+    var w = (box.getAttribute('data-wechsel') || (demo ? '20,15' : '40,15')).split(',').map(Number), daten = null, fehler = false, seite = 0, seitSeit = Date.now();
+    function uhrzeit() { return demo ? new Date(new Date(DEMO.datum + 'T17:45:00').getTime() + (Date.now() - beginn) % (75 * 60000)) : new Date(); }
     function zeichnen() {
-      var n = new Date(), heute = iso(n), jetzt = n.getHours() * 60 + n.getMinutes();
+      var n = uhrzeit(), heute = iso(n), jetzt = n.getHours() * 60 + n.getMinutes();
       if (Date.now() - seitSeit > (seite ? w[1] || 15 : w[0] || 40) * 1000) { seite = seite ? 0 : 1; seitSeit = Date.now(); }
       var zeigSchema = ansicht === 'schema' || (ansicht === 'wechsel' && seite === 1);
       var dt = daten ? new Date(daten.datum + 'T12:00:00') : n, istHeute = !daten || daten.datum === heute;
-      var kopf = '<div class="fcf-is-kopf"><img src="' + BASIS + 'logo.png" alt=""><div class="fcf-is-titel">Trainings heute<small>' + TAGE[dt.getDay()] + ', ' + dt.toLocaleDateString('de-CH', {day: 'numeric', month: 'long', year: 'numeric'}) + ' · Kleine Allmend</small></div>' +
+      var kopf = '<div class="fcf-is-kopf"><img src="' + BASIS + 'logo.png" alt=""><div class="fcf-is-titel">Trainings heute<small>' + TAGE[dt.getDay()] + ', ' + dt.toLocaleDateString('de-CH', {day: 'numeric', month: 'long', year: 'numeric'}) + ' · Kleine Allmend' + (demo ? '<span class="fcf-is-demo">Demo</span>' : '') + '</small></div>' +
         '<div class="fcf-is-uhr">' + ('0' + n.getHours()).slice(-2) + ':' + ('0' + n.getMinutes()).slice(-2) + '</div></div>';
       var inhalt = !daten ? '<div class="fcf-is-leer">' + (fehler ? 'Einteilung zurzeit nicht verfügbar' : 'Lade Einteilung …') + '</div>' :
         (daten.spiele.length ? '<div class="fcf-is-spiele">' + daten.spiele.map(function (s) { return '<div class="fcf-is-spiel"><span>⚽ ' + esc(s.anstoss) + '</span> ' + esc(s.team) + (s.gegner ? ' – ' + esc(s.gegner) : '') + (s.platz ? ' · Platz ' + esc(kurz(s.platz)) : '') + ((s.garderoben || []).length ? ' · Garderobe ' + esc(s.garderoben.join(' + ')) : '') + '</div>'; }).join('') + '</div>' : '') +
         (zeigSchema ? schema(daten, jetzt, istHeute) : tabelle(daten, jetzt, istHeute));
-      box.innerHTML = '<div class="fcf-is">' + kopf + inhalt + '<div class="fcf-is-fuss"><span>FC Frauenfeld · Platz- und Garderobeneinteilung</span>' +
+      box.innerHTML = '<div class="fcf-is">' + kopf + inhalt + '<div class="fcf-is-fuss"><span>FC Frauenfeld · Platz- und Garderobeneinteilung' + (demo ? ' · Beispieldaten' : '') + '</span>' +
         (ansicht === 'wechsel' ? '<span class="fcf-is-dots"><i class="' + (seite ? '' : 'on') + '"></i><i class="' + (seite ? 'on' : '') + '"></i></span>' : '<span></span>') + '</div></div>';
     }
     function laden() {
+      if (demo) { daten = DEMO; zeichnen(); return; }
       holen(fest).then(function (d) { daten = d; fehler = false; zeichnen(); }).catch(function () { fehler = true; zeichnen(); });
     }
     zeichnen(); laden();
