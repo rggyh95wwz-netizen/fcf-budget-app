@@ -73,6 +73,10 @@ alter table ff_karten add column if not exists quittung text;
 -- Zeile mit kursId = Platz eines Kindes in einem ganzen Kurs, keine verkaufte Karte: anzahl = dafür abgezogene Bälle, rest und betrag sind 0. Ohne kindId ist der Platz wieder frei.
 alter table ff_karten add column if not exists "kursId" text references ff_kurse(id) on delete restrict;
 alter table ff_karten add column if not exists "kindId" text references ff_kinder(id) on delete set null;
+-- Geschenk: Eine Familie gibt Bälle als neue Karte weiter. "geschenkVon" = wer sie gemacht hat, zählt nicht als Verkauf (betrag 0).
+alter table ff_karten add column if not exists geschenk boolean not null default false;
+alter table ff_karten add column if not exists "geschenkVon" text references ff_familien(id) on delete set null;
+create index if not exists ff_karten_geschenk on ff_karten ("geschenkVon");
 create index if not exists ff_karten_kurs on ff_karten ("kursId");
 create unique index if not exists ff_karten_kurskind on ff_karten ("kursId", "kindId");
 create unique index if not exists ff_karten_quittung on ff_karten (quittung);
@@ -439,6 +443,8 @@ begin
   return json_build_object('email', m, 'neu', false, 'name', f.name, 'handy', f.handy, 'guthaben', ff_guthaben(f.id),
     'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'vorname', k.vorname, 'nachname', k.nachname, 'jahrgang', k.jahrgang, 'ausnahmen', k.ausnahmen) order by k."erstelltAm") from ff_kinder k where k."familieId" = f.id), '[]'::json),
     'karten', coalesce((select json_agg(json_build_object('anzahl', c.anzahl, 'rest', c.rest, 'gueltigBis', c."gueltigBis", 'am', c."eingeloestAm") order by c."gueltigBis") from ff_karten c where c."familieId" = f.id and c.status = 'eingeloest' and c."kursId" is null), '[]'::json),
+    'geschenke', coalesce((select json_agg(json_build_object('id', c.id, 'code', case when c.status = 'verkauft' then c.code end, 'anzahl', c.anzahl, 'gueltigBis', c."gueltigBis", 'am', c."verkauftAm", 'stand', case when c.status <> 'verkauft' then 'eingeloest' when c."gueltigBis" < ff_heute() then 'abgelaufen' else 'offen' end) order by c."verkauftAm" desc)
+      from ff_karten c where c."geschenkVon" = f.id and c.status <> 'storniert' and c."familieId" is distinct from f.id and (c.status = 'verkauft' and c."gueltigBis" >= ff_heute() or c."verkauftAm" > now() - interval '60 days')), '[]'::json),
     'kurse', coalesce((select json_agg(json_build_object('kursId', c."kursId", 'kindId', c."kindId", 'helfer', coalesce((select json_agg(json_build_object('id', h.id, 'terminId', h."terminId", 'datum', t.datum, 'gilt', t.status = 'offen', 'fest', ff_frist(t.datum) <= now(), 'uebernommen', h."uebernommenVon" is not null,
           'name', case when h."uebernommenVon" is null then h.name else ff_kurzname(h.name) end, 'handy', case when h."uebernommenVon" is null then h.handy end, 'wissen', case when h."uebernommenVon" is null then h.wissen end) order by t.datum, t.von)
         from ff_helfer h join ff_termine t on t.id = h."terminId" where h."karteId" = c.id), '[]'::json),
@@ -459,7 +465,8 @@ begin
   return coalesce((with a as (
       select x.*, t.datum, k.vorname from ff_anmeldungen x join ff_karten c on c.id = x."karteId" join ff_termine t on t.id = x."terminId" left join ff_kinder k on k.id = x."kindId" where c."familieId" = f and c."kursId" is null
     ), v as (
-      select 'karte' art, c."eingeloestAm" am, c.anzahl n, c.betrag, null::date datum, null::text kind, 1 r from ff_karten c where c."familieId" = f and c.status = 'eingeloest' and c."kursId" is null
+      select 'karte' art, c."eingeloestAm" am, c.anzahl n, c.betrag, null::date datum, case when c.geschenk then case when c."geschenkVon" = f then 'zurueck' else 'geschenk' end end kind, 1 r from ff_karten c where c."familieId" = f and c.status = 'eingeloest' and c."kursId" is null
+      union all select 'geschenk', c."verkauftAm", -c.anzahl, null, null, null, 1 from ff_karten c where c."geschenkVon" = f
       union all select 'kurs', c."eingeloestAm", -c.anzahl, null, null, x.name || coalesce(' für ' || k.vorname, ''), 1 from ff_karten c join ff_kurse x on x.id = c."kursId" left join ff_kinder k on k.id = c."kindId" where c."familieId" = f and c.status = 'eingeloest'
       union all select 'abgesagt', x."geaendertAm", 1, null, t.datum, k.vorname, 3 from ff_anmeldungen x join ff_karten c on c.id = x."karteId" join ff_termine t on t.id = x."terminId" left join ff_kinder k on k.id = x."kindId" where c."familieId" = f and c."kursId" is not null and x.zurueck
       union all select case status when 'wartet' then 'wartet' else 'anmeldung' end, "erstelltAm", -1, null, datum, vorname, 2 from a
@@ -597,6 +604,31 @@ begin
   update ff_karten set status = 'eingeloest', "familieId" = p ->> 'familieId', "eingeloestAm" = now() where id = p ->> 'id';
   return json_build_object('ok', true, 'anzahl', (p ->> 'anzahl')::int, 'guthaben', ff_guthaben(p ->> 'familieId'));
 end $$;
+-- Bälle verschenken: Sie gehen vom eigenen Guthaben weg auf eine neue Karte mit Code. Sie gilt so lange wie der Ball, der zuerst abläuft.
+create or replace function ff_schenken(anzahl int) returns json language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); n int := ff_schenken.anzahl; offen int; w int; c record; bis date; r ff_karten;
+begin
+  if n is null or n not between 1 and 50 then raise exception 'Bitte die Anzahl Bälle prüfen'; end if;
+  perform 1 from ff_familien where id = f for update;
+  if (select count(*) from ff_karten x where x."geschenkVon" = f and x.status = 'verkauft' and x."gueltigBis" >= ff_heute()) >= 20 then raise exception 'Es sind schon 20 Gutscheine offen. Nimm zuerst einen zurück.'; end if;
+  offen := n;
+  for c in select x.id, x.rest, x."gueltigBis" from ff_karten x where x."familieId" = f and x."kursId" is null and x.status = 'eingeloest' and x.rest > 0 and x."gueltigBis" >= ff_heute() order by x."gueltigBis", x."eingeloestAm", x.id for update loop
+    exit when offen = 0; w := least(c.rest, offen); update ff_karten set rest = rest - w where id = c.id; offen := offen - w; bis := least(bis, c."gueltigBis");
+  end loop;
+  if offen > 0 then raise exception 'So viele Bälle hast du nicht mehr'; end if;
+  insert into ff_karten (code, anzahl, rest, betrag, stelle, zahlart, "gueltigBis", geschenk, "geschenkVon") values (ff_code(), n, n, 0, 'online', 'gratis', bis, true, f) returning * into r;
+  return json_build_object('id', r.id, 'code', r.code, 'anzahl', n, 'gueltigBis', bis, 'guthaben', ff_guthaben(f));
+end $$;
+-- Noch nicht eingelöst: Die Bälle kommen zurück aufs eigene Guthaben, der Code gilt nicht mehr.
+create or replace function ff_schenken_zurueck(cid text) returns json language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); c ff_karten;
+begin
+  select * into c from ff_karten where id = cid and "geschenkVon" = f for update; if c.id is null then raise exception 'Gutschein nicht gefunden'; end if;
+  if c.status <> 'verkauft' then raise exception 'Der Gutschein ist schon eingelöst'; end if;
+  if c."gueltigBis" < ff_heute() then raise exception 'Der Gutschein ist abgelaufen'; end if;
+  update ff_karten set status = 'eingeloest', "familieId" = f, "eingeloestAm" = now() where id = cid;
+  return json_build_object('guthaben', ff_guthaben(f));
+end $$;
 -- Ganzen Kurs mit Bällen buchen. baelle = was die Seite angezeigt hat: Hat sich der Kurs seither geändert, bucht niemand zu einem anderen Preis.
 create or replace function ff_kurs_buchen(kid text, kurs text, baelle int, helfer jsonb) returns json language plpgsql security definer set search_path = public as $$
 declare f text := ff_familie(); k ff_kurse; n int; offen int; w int; c record; platz text; gast text[];
@@ -719,7 +751,7 @@ begin
       from ff_termine t join ff_kurse k on k.id = t."kursId" where t.datum >= ff_heute() - case when lt then 400 else 7 end), '[]'::json) end,
     'karten', case when lt or shop then coalesce((select json_agg(json_build_object('id', c.id, 'code', case when c.status = 'verkauft' then c.code else left(c.code, 8) || '…' end, 'anzahl', c.anzahl, 'rest', c.rest, 'betrag', c.betrag, 'stelle', c.stelle, 'zahlart', c.zahlart,
         'status', c.status, 'verkauftAm', c."verkauftAm", 'verkauftVon', case when lt then c."verkauftVon" end, 'eigen', c."verkauftVon" = mail, 'gueltigBis', c."gueltigBis", 'grund', c.grund, 'bemerkung', c.bemerkung, 'quittung', c.quittung) order by c."verkauftAm" desc)
-      from ff_karten c where c."kursId" is null and (lt or (c."verkauftVon" = mail and c."verkauftAm" > now() - interval '30 days'))), '[]'::json) else '[]'::json end,
+      from ff_karten c where c."kursId" is null and not c.geschenk and (lt or (c."verkauftVon" = mail and c."verkauftAm" > now() - interval '30 days'))), '[]'::json) else '[]'::json end,
     'familien', case when lt then coalesce((select json_agg(json_build_object('id', f.id, 'name', f.name, 'email', f.email, 'handy', f.handy, 'guthaben', ff_guthaben(f.id), 'push', exists (select 1 from ff_push p where p."familieId" = f.id),
         'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.vorname || ' ' || k.nachname, 'jahrgang', k.jahrgang, 'ausnahmen', k.ausnahmen, 'warImTeam', k."warImTeam", 'vorrang', ff_vorrang(k.id),
             'besucht', (select count(*) from ff_anmeldungen a where a."kindId" = k.id and a.anwesend)) order by k.jahrgang) from ff_kinder k where k."familieId" = f.id), '[]'::json)) order by f.name)
@@ -993,7 +1025,7 @@ end $$;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ff\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
-    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_warten', 'ff_kurs_warten', 'ff_team_melden', 'ff_team_entscheid', 'ff_war_im_team', 'ff_abmelden', 'ff_einloesen', 'ff_kurs_buchen', 'ff_helfer_speichern', 'ff_helfer_uebernehmen', 'ff_helfer_zurueck', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
+    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_warten', 'ff_kurs_warten', 'ff_team_melden', 'ff_team_entscheid', 'ff_war_im_team', 'ff_abmelden', 'ff_einloesen', 'ff_schenken', 'ff_schenken_zurueck', 'ff_kurs_buchen', 'ff_helfer_speichern', 'ff_helfer_uebernehmen', 'ff_helfer_zurueck', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
         'ff_liste', 'ff_kinderliste', 'ff_zusage', 'ff_anwesend', 'ff_ohne_anmeldung', 'ff_ohne_weg', 'ff_einstellung_speichern', 'ff_kurs_speichern', 'ff_kurs_loeschen', 'ff_kurs_austragen', 'ff_helfer_leitung', 'ff_kurs_zusage', 'ff_ausnahme', 'ff_termin_speichern', 'ff_termin_loeschen', 'ff_absagen', 'ff_verkaufen', 'ff_stornieren', 'ff_web')
       then execute format('grant execute on function %s to authenticated', f); end if;
   end loop;

@@ -664,7 +664,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 151';
+const APP_VERSION = 'PR 152';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5608,6 +5608,7 @@ const HILFE = [
     'Absagen: In der Liste «Nachmittag absagen», wenn du willst gleich mit Ersatztermin. Die Webseite zeigt «Abgesagt», das Guthaben kommt zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. In einem ganzen Kurs sind alle Kinder am Ersatztermin schon eingetragen. Schreibe es zusätzlich in den WhatsApp-Kanal.',
     'Budget und Entschädigung: «Fussball für Alle» ist auch ein Team (Kategorie «Offene Angebote») mit Budget, Trainern und Material wie die anderen. Der Ansatz ist CHF 15 pro Nachmittag ohne J+S und Treue. Unter Entschädigung und auf der Team-Seite zählt die App die Nachmittage, an denen ein Trainer dabei war, als Einsätze. Der Knopf «Einsätze Fussball für Alle» übernimmt sie für alle Trainer, einen NDS-Import braucht es dafür nicht.','Anmeldungen pro Jahrgang: Unter «Kurse» steht unten eine Grafik über alle Nachmittage, in der Liste eines Nachmittags nur dessen Kinder.',
     'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen». Darunter zeigt «Verlauf» jede eingelöste Karte, jede Anmeldung und jede Rückgabe mit Datum und Stand.',
+    'Bälle verschenken: Eltern machen unter «Guthaben» aus eigenen Bällen einen Gutschein mit Code und geben ihn weiter. Die Bälle gehen von ihrem Guthaben weg und kommen beim Einlösen auf das andere Konto. Solange der Code offen ist, können sie ihn zurücknehmen. Gutscheine zählen nicht als Verkauf und stehen darum nicht in der Kartenliste.',
     'Abmelden geht bis zum Beginn. Bei FCF Flex kommt der Ball bis 48 Stunden vorher zurück, danach verfällt er. Kinder, die von der Warteliste nachgerückt sind, haben bis 18 Uhr am Vorabend Zeit. Karten gelten bis Ende der folgenden Saison.',
     'Einstellungen (Leitung): Titel, Text, Preise, Schulferien, WhatsApp-Kanal und Datenschutz. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
   ['angebote', '🎫', 'Kurse mit Startcode', 'angebote', 'Kurse und Anlässe verkaufen, Anmeldung in Sportmember', [
