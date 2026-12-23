@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 139';
+const APP_VERSION = 'PR 140';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5436,7 +5436,7 @@ const HILFE = [
     'Mehrere Orte: Lege pro Ort eine Serie an, zum Beispiel im Winter in der Halle und im Sommer auf der Kleinen Allmend. Webseite, Elternseite und diese Liste gruppieren die Termine nach Ort. Schreibe den Ort darum jedes Mal genau gleich.',
     'Plätze: Anzahl zugesagte Trainer mal Kinder pro Trainer. Sagt ein Trainer wieder ab, bleiben angemeldete Kinder angemeldet, und die Leitung sieht oben einen Hinweis.',
     'Absagen: In der Liste «Nachmittag absagen». Die Webseite zeigt «Abgesagt», alle bekommen den Nachmittag zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. Schreibe es zusätzlich in den WhatsApp-Kanal.',
-    'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen».',
+    'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen». Darunter zeigt «Verlauf» jede eingelöste Karte, jede Anmeldung und jede Rückgabe mit Datum und Stand.',
     'Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend, danach verfällt der Nachmittag. Karten gelten bis Ende der folgenden Saison.',
     'Einstellungen (Leitung): Titel, Text, Preise, Schulferien, WhatsApp-Kanal und Datenschutz. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
   ['angebote', '🎫', 'Kurse mit Startcode', 'angebote', 'Kurse und Anlässe verkaufen, Anmeldung in Sportmember', [

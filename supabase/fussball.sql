@@ -139,6 +139,20 @@ begin
     'anmeldungen', coalesce((select json_agg(json_build_object('id', a.id, 'terminId', a."terminId", 'kindId', a."kindId", 'status', a.status) order by a."erstelltAm")
       from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" join ff_termine t on t.id = a."terminId" where k."familieId" = f.id and t.datum >= ff_heute()), '[]'::json));
 end $$;
+-- Verlauf fürs Guthaben, nur die eigene Familie: eingelöste Karten (+), Anmeldungen (-1), Rückgaben (+1), zu spät abgemeldet (0), abgelaufene Karten (-Rest). Die Summe von «n» ist das Guthaben.
+-- Läuft über die Karten statt über die Kinder, damit auch Buchungen eines entfernten Kindes sichtbar bleiben.
+create or replace function ff_verlauf() returns json language plpgsql stable security definer set search_path = public as $$
+declare f text := ff_familie();
+begin
+  return coalesce((with a as (
+      select x.*, t.datum, k.vorname from ff_anmeldungen x join ff_karten c on c.id = x."karteId" join ff_termine t on t.id = x."terminId" left join ff_kinder k on k.id = x."kindId" where c."familieId" = f
+    ), v as (
+      select 'karte' art, c."eingeloestAm" am, c.anzahl n, c.betrag, null::date datum, null::text kind, 1 r from ff_karten c where c."familieId" = f and c.status = 'eingeloest'
+      union all select 'anmeldung', "erstelltAm", -1, null, datum, vorname, 2 from a
+      union all select status, coalesce("geaendertAm", "erstelltAm"), case status when 'verfallen' then 0 else 1 end, null, datum, vorname, 3 from a where status <> 'angemeldet'
+      union all select 'abgelaufen', (c."gueltigBis" + 1)::timestamp at time zone 'Europe/Zurich', -c.rest, null, c."gueltigBis", null, 4 from ff_karten c where c."familieId" = f and c.status = 'eingeloest' and c.rest > 0 and c."gueltigBis" < ff_heute()
+    ) select json_agg(json_build_object('art', art, 'am', am, 'n', n, 'betrag', betrag, 'datum', datum, 'kind', kind) order by am, r) from v), '[]'::json);
+end $$;
 create or replace function ff_familie_speichern(d jsonb) returns void language plpgsql security definer set search_path = public as $$
 declare m text := ff_mail(); n text := left(trim(coalesce(d ->> 'name', '')), 80); h text := left(trim(coalesce(d ->> 'handy', '')), 30);
 begin
@@ -434,7 +448,7 @@ end $$;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ff\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
-    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_abmelden', 'ff_einloesen', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
+    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_abmelden', 'ff_einloesen', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
         'ff_liste', 'ff_kinderliste', 'ff_zusage', 'ff_anwesend', 'ff_ohne_anmeldung', 'ff_ohne_weg', 'ff_einstellung_speichern', 'ff_termine_anlegen', 'ff_termin_speichern', 'ff_termin_loeschen', 'ff_absagen', 'ff_verkaufen', 'ff_stornieren', 'ff_web')
       then execute format('grant execute on function %s to authenticated', f); end if;
   end loop;
