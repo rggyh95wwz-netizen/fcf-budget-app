@@ -5,8 +5,12 @@ Danach melden sich alle mit E-Mail und Code an. Was jemand sieht und ändern dar
 | Rolle | Sieht | Darf ändern |
 |---|---|---|
 | **Admin** | alles | alles, inkl. Auszahlung, Einstellungen, Benutzer |
+| **Geschäftsstelle** | wie Admin, kürzeres Menü | wie Admin |
 | **Sportchef** | alles ausser Adresse/IBAN/AHV-Nr. | Budgets, Zuordnungen, Erfassung, Stammdaten, Saisons |
+| **Vorstand** | wie Sportchef, ohne Spielerbewertung | wie Sportchef, gibt zusätzlich Entschädigungen frei |
 | **Trainer** | eigene Teams (Teambudget, wer im Team ist), eigene Ansätze, eigene Belege | eigene Einheiten/Einsätze (bis zur Auszahlung), eigene Adresse/IBAN |
+| **Shop** | eigene Verkäufe, Gutschein per Code, keine Kinder | Gutscheine einlösen, Karten und Startcodes verkaufen |
+| Eltern (ohne Rolle) | auf der Seite `fussball/` nur die eigene Familie | Anmeldungen und Angaben der eigenen Familie |
 
 Die Regeln setzt die Datenbank durch, nicht nur die App.
 
@@ -60,5 +64,21 @@ Nicht weitergeben: den **service_role / secret key**. Der gehört nur in Schritt
 ## 6. Rollen vergeben
 In der App als Admin: **Einstellungen & Daten → Benutzer & Rollen**. Sportchefs auf "Sportchef" stellen, weitere Zugänge mit "+ Zugang".
 Trainer sehen automatisch die Teams, in denen sie eine Zuordnung haben.
+
+## 7. Weitere Module
+Jedes neuere Modul hat eine eigene SQL-Datei in `supabase/`. Alle lassen sich mehrmals ausführen. Zuerst die Grunddatei, dann die Ergänzungen, zum Beispiel `sponsoren.sql` vor `sponsoren_start.sql`, `mitglieder.sql` vor `mitglieder_systeme.sql` und `mitglieder_trainer.sql`, `fussball.sql` und `bewertungen.sql` vor `teamwarteliste.sql`.
+
+Edge Functions liegen in `supabase/functions/`. **verify_jwt** bleibt an bei `mail` und `sportmember`, aus bei `anmeldung`, `heimspiele`, `kalender`, `bus`, `fussball` und `zahlung`.
+
+Secrets unter **Edge Functions → Secrets**, nur dort eintragen, nie im Code oder im Chat:
+
+| Name | Wofür |
+|---|---|
+| `SMTP_USER`, `SMTP_PASS` | Mails aus der App |
+| `SM_USER`, `SM_PASS` | Abgleich mit Sportmember |
+| `STRIPE_KEY_TEST`, `STRIPE_WEBHOOK_TEST` | Online-Kauf im Test |
+| `STRIPE_KEY`, `STRIPE_WEBHOOK` | Online-Kauf mit echtem Geld |
+
+**Online-Kauf (Stripe):** Der Webhook zeigt auf `<Project URL>/functions/v1/zahlung` und braucht `checkout.session.completed`, `checkout.session.async_payment_succeeded` und `charge.refunded`. Danach in der App unter **Angebote → Einstellungen** zuerst «Test» wählen. «An» geht erst mit Impressum und Verkaufsbedingungen.
 
 Ab jetzt ist Supabase die einzige Quelle. Die CSV-Dateien im Repo sind nur noch die Sicherung und werden nicht mehr direkt bearbeitet.

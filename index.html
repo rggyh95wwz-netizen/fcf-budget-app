@@ -667,7 +667,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 158';
+const APP_VERSION = 'PR 159';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1747,6 +1747,9 @@ ICONS.vereinbarungen = 'M6 3h9l4 4v5M15 3v4h4M9 11h6M9 15h3M6 3v18h6M14 21l.8-2.
 ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
 ICONS.buchungen = 'M4 6h16v14H4zM4 10h16M8 3.5v4M16 3.5v4M8.5 15l2.3 2.3 4.7-4.6';
 ICONS.fussball = ICONS.angebote = 'M4 4.5h16v15H4zM8 4.5v15M11.5 9h5M11.5 12.5h5M11.5 16h3';
+ICONS.ffkurse = 'M4 6h16v14H4zM4 10h16M8 3.5v4M16 3.5v4M8 14h2M14 14h2M8 17h2';
+ICONS.ffwarte = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 8v4.5l3 2';
+ICONS.ffverkauf = 'M3 6h18v12H3zM3 10h18M6.5 14.5h4';
 ICONS.bus = 'M3 6h14l4 6v5H3zM3 12h18M8 6v6M13 6v6M7 17a1.7 1.7 0 1 0 .01 0M17 17a1.7 1.7 0 1 0 .01 0';
 ICONS.hallen = 'M3 20V9l9-5 9 5v11M3 20h18M7 20v-8h10v8M7 16h10';
 ICONS.kontakte = 'M4 5h16v14H4zM9 12a2 2 0 1 0 0-4a2 2 0 1 0 0 4zM5.8 16.5c.5-1.6 1.7-2.5 3.2-2.5s2.7.9 3.2 2.5M14.5 9.5h3.5M14.5 13h3.5';
@@ -5152,7 +5155,7 @@ function ffTerminDialog(id){
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); ffTun('ff_termin_speichern', {d: {...formData(), id: tid || '', kursId: ku || ''}}, 'Gespeichert'); };
 }
 function ffAbsageDialog(id){
-  const t = ffFind(id), ganz = ffGanz(t), wort = ffWort(t), zurueck = ganz ? 'Alle Kinder im Kurs sind am Ersatztermin gleich eingetragen. Ohne Ersatz kannst du unter «Verkauf» eine Gratis-Karte geben.' : 'Alle bekommen den Nachmittag zurück aufs Guthaben.';
+  const t = ffFind(id), ganz = ffGanz(t), wort = ffWort(t), zurueck = ganz ? 'Mit Ersatztermin sind alle Kinder dort gleich eingetragen. Ohne Ersatztermin bekommen alle einen Ball zurück.' : 'Alle bekommen den Nachmittag zurück aufs Guthaben.';
   dialog(`${wort} absagen`, `<p style="margin-top:0"><b>${esc(ffKurs(t.kursId)?.name)}, ${esc(ffTag(t.datum))}</b>, ${t.belegt} ${t.belegt === 1 ? 'Kind' : 'Kinder'} angemeldet</p><div class="form">${ff('grund', 'Grund, sehen die Eltern (freiwillig)', '', 'text', 'w2')}${ff('ersatz', 'Ersatztermin, gleiche Zeit und gleicher Ort (freiwillig)', '', 'date', 'w2')}</div><p class="hint">Die Webseite zeigt «Abgesagt». ${zurueck} Eltern mit eingeschalteten Mitteilungen werden informiert. Das lässt sich nicht rückgängig machen.</p>`, buKnoepfe(`${wort} absagen`));
   $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), r = await ffTun('ff_absagen', {tid: id, grund: f.grund, ersatz: f.ersatz || null}); if (!r) return;
     const da = `${f.ersatz ? `Der Ersatztermin am ${esc(ffTag(f.ersatz))} ist angelegt, dort braucht es noch die Zusage der Trainer. ` : ''}`, bal = ganz ? 'Der Termin ist abgesagt.' : 'Der Nachmittag ist abgesagt und das Guthaben ist zurück.', kanal = ffKurs(t.kursId)?.whatsapp ? `<a href="${esc(ffKurs(t.kursId).whatsapp)}" target="_blank" rel="noopener">WhatsApp-Kanal des Kurses</a>` : 'WhatsApp-Kanal';
@@ -5280,7 +5283,8 @@ const HILFE = [
     'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
     'Admin sieht und darf alles. Die Geschäftsstelle hat dieselben Rechte, ihr Menü zeigt aber nur, was sie braucht: Funktionskatalog, Vereinbarungen, Teamspesen, Zahlungslauf, Belege und Lohnausweise, Neuanmeldungen, Sponsoring, Kontakte Webseite, WhatsApp-Versand und Buchungen. Sie bekommt die Mail bei jeder neuen Anmeldung.',
     'Sportchef plant das Budget, bestätigt Entschädigungen und Teamspesen und sieht die Spielerbewertung. Vorstand arbeitet wie ein Sportchef und gibt zusätzlich die Entschädigungen frei, sieht aber keine Spielerbewertung. Beide sehen keine privaten Personendaten (Adresse, IBAN, AHV) und keinen Zahlungslauf.',
-    'Trainer sehen nur ihre Teams und ihre eigenen Beträge, bei den Teams G bis D zusätzlich die Spielerbewertung. Funktionäre (z. B. Koordination, Material) sehen dasselbe ohne Spielerbewertung. Shop sieht nur «Gutschein einlösen».']],
+    'Trainer sehen nur ihre Teams und ihre eigenen Beträge, bei den Teams G bis D zusätzlich die Spielerbewertung. Funktionäre (z. B. Koordination, Material) sehen dasselbe ohne Spielerbewertung. Shop sieht «Angebote», um Karten und Startcodes zu verkaufen, und «Gutschein einlösen».',
+    'Neben FCF Staff ist Sportmember die zweite Haupt-App des Vereins. Dort sind alle Mitglieder, Eltern und Trainer, und dort laufen die Kommunikation per E-Mail und teamübergreifende Anlässe mit einfachen Aufgaben für Helfer. FCF Staff ist für Trainer und Funktionäre: Budget, Geld, Planung und Bewertung. Eltern brauchen keinen Zugang zu FCF Staff. Für «Fussball für Alle» haben sie eine eigene Seite.']],
   ['ansicht', '⇄', 'Ansicht wechseln', '', 'Trainer, Sportchef oder Admin', [
     'Hast du mehrere Aufgaben im Verein, fragt die App nach dem Anmelden: «Womit möchtest du starten?». Zur Wahl stehen nur Ansichten, die zu dir passen.',
     'img:hilfe/ansicht_1_wechseln.webp|Die rote Zahl zeigt, was in der anderen Ansicht zu tun ist (Beispieldaten)',
@@ -5328,9 +5332,9 @@ const HILFE = [
     'img:hilfe/bewertung_4_erfassen.webp|Bewertungsfenster am Handy: oben das Netz, darunter pro Kriterium 1 bis 5 (Beispieldaten)',
     'Auf eine Person tippen öffnet das Profil: Netz gegen Team und Jahrgang, die letzten Halbjahre, jede einzelne Trainer-Wertung mit Datum, alle Kommentare und die Entwicklung. «Selbst bewerten» öffnet das Bewertungsfenster.',
     'Unten «Teams und Trainer vergleichen»: die Team-Schnitte im Netz (nur Kriterien, die alle Teams haben), Spanne und Stand pro Team. «Massstab der Trainer» zeigt, ob jemand strenger oder grosszügiger bewertet als der Vereins-Schnitt. Aussagekräftig ist vor allem die Abweichung zu Co-Trainern, die dieselben Spieler bewertet haben.',
-    'Team-Warteliste (nur Sportleitung): Der Reiter «Warteliste» zeigt alle Jungs der Junioren G bis D, die ins Team möchten. Sie kommen aus dem Anmeldeformular oder aus FCF Play. «Bewerten» öffnet das gleiche Fenster wie bei den Teams, «Eltern» zeigt den Kontakt.',
+    'Team-Warteliste (nur Sportleitung): Der Reiter «Warteliste» zeigt alle Jungs der Junioren G bis D, die ins Team möchten. Sie kommen aus dem Anmeldeformular oder aus FCF Play. «Bewerten» öffnet das gleiche Fenster wie bei den Teams, «Eltern» zeigt den Kontakt. Dort nimmst du ein Kind aus dem Formular auch mit «Von der Liste nehmen» weg, wenn die Eltern es wünschen. Die Trainer von «Fussball für Alle» sehen diese Kinder ebenfalls und bewerten mit.',
     'img:hilfe/bewertung_5_warteliste.webp|Die Team-Warteliste (Beispieldaten)',
-    'Evaluationstraining in Sportmember: Lege dort einmal ein Team mit dem Namen «Warteliste» an. «⇩ Datei für Sportmember» enthält die Kinder für «Mitglieder importieren» bei diesem Team. Nach «Mit Sportmember vergleichen» stehen nur noch die Fehlenden drin. Zum Training lädst du die Kinder in Sportmember mit einem Anlass ein. Der Geburtstag fehlt bei Kindern aus FCF Play, weil Eltern dort nur den Jahrgang angeben.',
+    'Evaluationstraining in Sportmember: Lege dort einmal ein Team mit dem Namen «Warteliste» an. «⇩ Datei für Sportmember» enthält die Kinder für «Mitglieder importieren» bei diesem Team. Nach «Mit Sportmember vergleichen» (nur Admin) stehen nur noch die Fehlenden drin. Zum Training lädst du die Kinder in Sportmember mit einem Anlass ein. Der Geburtstag fehlt bei Kindern aus FCF Play, weil Eltern dort nur den Jahrgang angeben.',
     'Rangliste (nur Sportleitung): pro Jahrgang alle Kinder aus Teams und Warteliste nach Note. Die Zahl der Plätze ist auf 22 vorgegeben, Admins können sie ändern. Eine rote Zeile zeigt, wo die Plätze enden. Das ist ein Vorschlag, du entscheidest bei jedem Kind einzeln.',
     'img:hilfe/bewertung_6_rangliste.webp|Rangliste eines Jahrgangs mit der Grenze der Plätze (Beispieldaten)',
     '«Ins Team»: Die Eltern bekommen eine E-Mail mit dem Link zum ganzen Formular. «Bleibt auf der Liste»: Die Eltern erfahren, dass es diesmal nicht gereicht hat, mit dem Hinweis auf FCF Flex und Play. Das Kind ist bei der nächsten Evaluation wieder dabei. Kinder aus FCF Play melden die Eltern für die nächste Evaluation neu.',
@@ -5612,37 +5616,56 @@ const HILFE = [
     'Sponsoring: Firmen fragen über das Sponsoring-Formular auf der Vereinswebseite an (auch über «Patronat übernehmen» auf einer freien Spielerkarte). Die Anfrage erscheint hier mit Rolle «Sponsoring»: gewünschte Pakete mit Preis, Firma, Kontaktperson und Logo. Info-Mail an Admins, Geschäftsstelle und das Team «Sponsoring».',
     'Bei einem Spieler-Patronat überträgt «🤝 Als Patronat übernehmen» Logo, Name und Webseite auf die Spielerkarte; das ist sofort auf der Webseite sichtbar. Checkliste Sponsoring: Kontakt, Vereinbarung, Rechnung, bezahlt, Logo auf der Webseite, Dankesmail («✉ Danke»).']],
   ['fussball', '🎫', 'Fussball für Alle', 'fussball', 'FCF Flex und FCF Play, die Angebote ohne feste Mannschaft', [
-    'Drei Teile gehören zusammen: Das Widget auf der Webseite zeigt die Nachmittage, auf der eigenen Seite melden Eltern ihre Kinder an, und hier in FCF Staff pflegt der Verein Termine, Trainer und Verkauf.',
-    'Trainer: Tippe pro Nachmittag auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze frei. Ein zweiter Tipp setzt zurück auf offen.',
-    'Kinderliste am Platz: Bist du dabei, siehst du die Kinder. Am Trainingstag kannst du sie mit «Da?» abhaken und siehst die Handynummer der Eltern für den Notfall. Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein.',
-    'Verkaufen im Beizli, im Sportshop oder auf der Geschäftsstelle: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Beim Sportshop gehört ein Foto der Quittung dazu, bei «Gratis» ein Kommentar. Beides steht danach in der Liste der Verkäufe. Die Karte mit QR-Code drucken oder mit «WhatsApp senden» und «E-Mail senden» verschicken. Der Text ist fertig, den Empfänger wählst du dort. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
-    'Stornieren geht nur, solange die Karte nicht eingelöst ist. Der Shop kann das am gleichen Tag, danach die Leitung. Online-Käufe gibst du bei Stripe zurück.',
-    'Kurse (Leitung): Ein Kurs ist eine Serie von Terminen für bestimmte Jahrgänge. «+ Neuer Kurs» schlägt zum Beispiel alle Mittwoche von bis vor, ohne Schulferien. Einzelne Tage streichst du vor dem Anlegen mit einem Tipp. Unter dem Motto «Fussball für Alle» gibt es zwei Angebote: Bei FCF Flex buchen Eltern einzelne Nachmittage, solange es Platz hat, und zahlen je einen Ball. Bei FCF Play buchen sie alle Termine zusammen und haben einen fixen Platz. Kinder in beiden Angeboten sind keine Mitglieder, dürfen aber FCF-Kleider tragen.',
+    'Es gibt zwei Angebote: Bei FCF Flex buchen Eltern einzelne Nachmittage, solange es Platz hat. Bei FCF Play buchen sie einen ganzen Kurs und haben einen fixen Platz. Kinder in beiden Angeboten sind keine Mitglieder, dürfen aber FCF-Kleider tragen.',
+    'Drei Teile gehören zusammen: Das Widget auf der Webseite zeigt die Termine, auf der eigenen Seite melden Eltern ihre Kinder an, und hier in FCF Staff pflegt der Verein Kurse, Trainer und Verkauf.',
+    'Trainer: Tippe pro Termin auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze frei. Ein zweiter Tipp setzt zurück auf offen. Unter «Trainer gesucht» stehen die Termine, bei denen Kinder warten oder noch niemand zugesagt hat.',
+    'img:hilfe/fussball_4_trainer.webp|So sehen es die Trainer am Handy (Beispieldaten)',
+    'Kinderliste am Platz: Bist du dabei, siehst du die Kinder. Am Trainingstag hakst du sie mit «Da?» ab und siehst die Handynummer der Eltern für den Notfall. Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein. «Nur dieser Tag» heisst, dass das Kind bei FCF Play für einmal mitspielt.',
+    'img:hilfe/fussball_6_kinderliste.webp|Kinderliste am Trainingstag (Beispieldaten)',
+    'Absagen (Leitung): In der Liste «Nachmittag absagen», bei FCF Play «Training absagen», wenn du willst gleich mit Ersatztermin. Die Webseite zeigt «Abgesagt», und Eltern mit eingeschalteten Mitteilungen werden informiert. Bei FCF Flex kommt der Ball zurück. Bei FCF Play sind alle Kinder am Ersatztermin schon eingetragen, ohne Ersatztermin kommt der Ball zurück. Schreibe die Absage zusätzlich in den WhatsApp-Kanal.',
+    'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff.',
+    'img:fussball/hilfe/3_nachmittag.webp|So buchen die Eltern: Ein Tipp auf den Namen, Grün heisst angemeldet (Beispieldaten)',
+    'Hilfe für Eltern: Die Elternseite erklärt unter «Hilfe» alle Funktionen mit Bildern, vergleicht die Angebote und zeigt den Weg ins Team. Direkt verlinken kannst du sie mit einem Zusatz am Ende der Adresse der Elternseite: #hilfe, #hilfe=mithilfe, #angebote oder #verein.',
+    'Sommer und Winter: FCF Flex und FCF Play laufen in der Sommersaison, solange die Rasenplätze offen sind. Im Winter gibt es nur Kunstrasen und Hallen, darum ist dann grundsätzlich Pause. Ausnahmen sind möglich, zum Beispiel ein Kurs in der Halle. Die Teams trainieren durch.',
+    'Budget und Entschädigung: «Fussball für Alle» ist auch ein Team (Kategorie «Offene Angebote») mit Budget, Trainern und Material wie die anderen. Der Ansatz ist CHF 15 pro Nachmittag ohne J+S und Treue. Unter Entschädigung und auf der Team-Seite zählt die App die Nachmittage, an denen ein Trainer dabei war, als Einsätze. Der Knopf «Einsätze Fussball für Alle» übernimmt sie für alle Trainer, einen NDS-Import braucht es dafür nicht.']],
+  ['ffkurse', '📅', 'Fussball für Alle: Kurse', 'fussball', 'Kurse, Termine, Trainer und Elternhilfe (Leitung)', [
+    'Ein Kurs ist eine Serie von Terminen für bestimmte Jahrgänge. Unter «Kurse» siehst du pro Kurs die Termine, die fehlenden Trainer, den Preis und wie voll er ist. Je dunkler ein Kästchen, desto voller der Termin. Ein leeres Kästchen heisst, dass noch kein Trainer zugesagt hat.',
+    'img:hilfe/fussball_2_kurse.webp|Alle Kurse auf einen Blick (Beispieldaten)',
+    'Neuer Kurs: «+ Neuer Kurs» schlägt zum Beispiel alle Mittwoche von bis vor, ohne Schulferien. Einzelne Tage streichst du vor dem Anlegen mit einem Tipp.',
+    'img:hilfe/fussball_7_neuer_kurs.webp|Neuer Kurs, durchgestrichene Tage liegen in den Schulferien (Beispieldaten)',
     'Mehrere Altersgruppen: Lege einen Kurs an und nimm «Kopieren». Die Termine bleiben gleich, du gibst nur Name und Jahrgänge neu ein. Kurse dürfen gleichzeitig laufen, ein Trainer ist aber nur in einem davon dabei. Eltern sehen nur Kurse, die zum Jahrgang ihres Kindes passen. Eine Ausnahme erlaubst du unter «Familien».',
-    'Infos und WhatsApp: Jeder Kurs hat ein Feld für Infos an die Eltern und einen eigenen Link zum WhatsApp-Kanal. Beides steht beim Kurs auf der Webseite und bei den Eltern.',
-    'Karten: Eine Karte enthält Bälle. 1 Ball gilt für 1 Kind und 1 Termin, in allen Kursen. Preise und Grössen stehen unter «Einstellungen».',
-    'FCF Play (ganzer Kurs): Er kostet einen Ball pro kommenden Termin, wer später einsteigt, zahlt also weniger. Eltern kaufen Bälle und buchen den Kurs selber, der Platz ist erst dann vergeben. Kann ein Kind einmal nicht, melden es die Eltern bis zum Beginn für diesen Tag ab, der Ball kommt dafür nicht zurück. Sagst du einen Termin ohne Ersatz ab, kommt er zurück.',
-    'Einmal mitspielen bei FCF Play: Meldet sich ein Kind für einen Tag ab, ist sein Platz für andere frei. Eltern buchen ihn auf der Kursseite für 1 Ball, es gelten die 48 Stunden wie bei Flex. In der Liste des Trainers steht beim Kind «nur dieser Tag». Helfen müssen diese Eltern nicht.',
-    'Termine: Öffne den Kurs. Mit «Ändern» passt du Zeit, Ort, Kinder pro Trainer oder den Hinweis an, mit «+ Termin» oder «Weitere Serie anlegen» kommen Tage dazu. Trainer trägst du für einen Termin oder mit «Überall eintragen» für alle ein.',
+    'Kurs öffnen: Mit «Ändern» passt du bei einem Termin Zeit, Ort, Kinder pro Trainer oder den Hinweis an, mit «+ Termin» oder «Weitere Serie anlegen» kommen Tage dazu. Trainer trägst du für einen Termin oder mit «Überall eintragen» für alle ein.',
+    'img:hilfe/fussball_3_kurs.webp|Ein FCF Play Kurs mit Kindern, Helfertagen und Warteliste (Beispieldaten)',
     'Mehrere Orte: Ein Kurs kann an mehreren Orten stattfinden, mit «Weitere Serie anlegen». Webseite, Elternseite und diese Liste gruppieren die Termine nach Ort. Schreibe den Ort darum jedes Mal genau gleich.',
     'Plätze: Anzahl zugesagte Trainer mal Kinder pro Trainer. Ein ganzer Kurs hat eine feste Zahl Plätze. Sagt ein Trainer wieder ab, bleiben angemeldete Kinder angemeldet, und die Leitung sieht oben einen Hinweis.',
-    'Warteliste FCF Flex: Eltern setzen ihr Kind auf die Warteliste, wenn ein Nachmittag voll ist oder noch kein Trainer zugesagt hat. Ein Ball ist dann reserviert. Sagt ein Trainer zu oder meldet sich ein Kind ab, rückt das nächste nach, der Reihe nach, und die Eltern bekommen eine E-Mail. Das geht bis 18 Uhr am Vorabend. Wer dann noch wartet, bekommt den Ball zurück. Trainer sehen unter «Trainer gesucht», wo Kinder warten.',
-    'Warteliste FCF Play: Wird ein Platz frei, ist er 3 Tage für das nächste Kind reserviert. Die Eltern bekommen eine E-Mail und buchen den Kurs. Buchen sie nicht, kommt das nächste Kind dran. Kinder, die schon in einem Team waren, haben Vorrang. Die App erkennt sie an Name und Jahrgang in der Spielerliste, sonst setzt du unter «Familien» den Knopf «War im Team?». Die Liste steht im Kurs.',
-    'Von Play ins Team: Eltern melden ihr Kind auf der Kursseite. Es erscheint in der Spielerbewertung bei der «Team-Warteliste», wo die Trainer des Kurses es bewerten, zusammen mit den Kindern aus dem Anmeldeformular. Unter «Ins Team» sieht die Sportleitung alle Meldungen mit Note und entscheidet jedes halbe Jahr: «Ins Team» oder «Bleibt bei Play». Die Eltern bekommen den Entscheid per E-Mail, bei einem Platz mit dem Link zum Anmeldeformular.',
-    'Sommer und Winter: FCF Flex und FCF Play laufen in der Sommersaison, solange die Rasenplätze offen sind. Im Winter gibt es nur Kunstrasen und Hallen, darum ist dann grundsätzlich Pause. Ausnahmen sind möglich, zum Beispiel ein Kurs in der Halle. Die Teams trainieren durch.',
-    'Hilfe für Eltern: Die Elternseite erklärt unter «Hilfe» alle Funktionen mit Bildern, vergleicht die Angebote und zeigt den Weg ins Team. Direkt verlinken kannst du sie mit einem Zusatz am Ende der Adresse der Elternseite: #hilfe, #hilfe=mithilfe, #angebote oder #verein.',
-    'Elternhilfe: Bei einem ganzen Kurs legst du mit «Kurs ändern» fest, wie viele Eltern pro Termin mithelfen. Eltern wählen bei der Anmeldung pro Kind einen Helfertag und geben Name, Handynummer und Fussballerfahrung an. Trainer sehen die Helfer ihres Termins, die Leitung passt sie im Kurs mit «Helfer» an. Die Eltern bekommen per E-Mail einen Kalendereintrag und zwei Erinnerungen, 7 Tage und 24 Stunden vorher. Fällt ein Helfertag aus, bekommen sie eine Mail und wählen einen neuen. Im Helferplan kann eine Familie den Einsatz einer anderen übernehmen, wenn sie sich abgesprochen haben. Die andere bekommt eine Mail und kann ihn zurückholen.',
-    'Absagen: In der Liste «Nachmittag absagen», wenn du willst gleich mit Ersatztermin. Die Webseite zeigt «Abgesagt», das Guthaben kommt zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. In einem ganzen Kurs sind alle Kinder am Ersatztermin schon eingetragen. Schreibe es zusätzlich in den WhatsApp-Kanal.',
-    'Budget und Entschädigung: «Fussball für Alle» ist auch ein Team (Kategorie «Offene Angebote») mit Budget, Trainern und Material wie die anderen. Der Ansatz ist CHF 15 pro Nachmittag ohne J+S und Treue. Unter Entschädigung und auf der Team-Seite zählt die App die Nachmittage, an denen ein Trainer dabei war, als Einsätze. Der Knopf «Einsätze Fussball für Alle» übernimmt sie für alle Trainer, einen NDS-Import braucht es dafür nicht.','Anmeldungen pro Jahrgang: Unter «Kurse» steht unten eine Grafik über alle Nachmittage, in der Liste eines Nachmittags nur dessen Kinder.',
-    'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Bälle gelten für alle Kinder der Familie. Eltern kaufen sie online oder mit einer Karte. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen». Darunter zeigt «Verlauf» jeden Kauf, jede eingelöste Karte, jede Anmeldung und jede Rückgabe mit Datum und Stand.',
-    'Online-Verkauf: Eltern kaufen Bälle unter «Guthaben» mit Twint, Apple Pay oder Karte. Bezahlt wird auf der Seite von Stripe, Angaben zu Karte oder Twint sieht der Verein nicht. Die Bälle sind gleich im Konto der Eltern, einen Code braucht es nicht. Der Preis ist überall gleich, ob online, im Beizli oder im Sportshop.',
+    'Infos und WhatsApp: Jeder Kurs hat ein Feld für Infos an die Eltern und einen eigenen Link zum WhatsApp-Kanal. Beides steht beim Kurs auf der Webseite und bei den Eltern.',
+    'Elternhilfe: Bei einem ganzen Kurs legst du mit «Kurs ändern» fest, wie viele Eltern pro Termin mithelfen. Eltern wählen bei der Anmeldung pro Kind einen Helfertag und geben Name, Handynummer und Fussballerfahrung an. Trainer sehen die Helfer ihres Termins, die Leitung passt sie im Kurs mit «Helfer» an.',
+    'Mails an Helfer: Die Eltern bekommen einen Kalendereintrag und zwei Erinnerungen, 7 Tage und 24 Stunden vorher. Fällt ein Helfertag aus, bekommen sie eine Mail und wählen einen neuen. Im Helferplan kann eine Familie den Einsatz einer anderen übernehmen, wenn sie sich abgesprochen haben. Die andere bekommt eine Mail und kann ihn zurückholen.',
+    'Anmeldungen pro Jahrgang: Unter «Kurse» steht unten eine Grafik über alle Termine, in der Liste eines Termins nur dessen Kinder.']],
+  ['ffwarte', '⏳', 'Fussball für Alle: Wartelisten', 'fussball', 'Nachrücken bei Flex und Play, der Weg ins Team', [
+    'Warteliste FCF Flex: Eltern setzen ihr Kind auf die Warteliste, wenn ein Nachmittag voll ist oder noch kein Trainer zugesagt hat. Ein Ball ist dann reserviert. Sagt ein Trainer zu oder meldet sich ein Kind ab, rückt das nächste nach, der Reihe nach, und die Eltern bekommen eine E-Mail. Das geht bis 18 Uhr am Vorabend. Wer dann noch wartet, bekommt den Ball zurück.',
+    'Fehlt ein Trainer, sagt es die App: Die Leitung sieht oben, bei welchen Terminen Kinder warten. Trainer sehen es unter «Trainer gesucht», und mit «Ich helfe» rücken die Kinder sofort nach.',
+    'Warteliste FCF Play: Wird ein Platz frei, ist er 3 Tage für das nächste Kind reserviert. Die Eltern bekommen eine E-Mail und buchen den Kurs. Buchen sie nicht, kommt das nächste Kind dran. Die Liste steht im Kurs.',
+    'Vorrang bei FCF Play haben Kinder, die schon in einem Team waren. Die App erkennt sie an Name und Jahrgang in der Spielerliste, sonst setzt du unter «Familien» den Knopf «War im Team?».',
+    'Einmal mitspielen bei FCF Play: Meldet sich ein Kind für einen Tag ab, ist sein Platz für andere frei. Eltern buchen ihn auf der Kursseite für 1 Ball, es gelten die 48 Stunden wie bei Flex. In der Liste des Trainers steht beim Kind «nur dieser Tag». Helfen müssen diese Eltern nicht.',
+    'Von Play ins Team: Eltern melden ihr Kind auf der Kursseite. Es erscheint in der Spielerbewertung bei der «Team-Warteliste», wo die Trainer des Angebots es bewerten, zusammen mit den Kindern aus dem Anmeldeformular.',
+    'Entscheid (Sportleitung): Unter «Ins Team» stehen alle Meldungen mit Note. Jedes halbe Jahr entscheidest du: «Ins Team» oder «Bleibt bei Play». Die Eltern bekommen den Entscheid per E-Mail, bei einem Platz mit dem Link zum Anmeldeformular. Warteliste und Rangliste im Vergleich mit den Teams sind bei der Spielerbewertung erklärt.']],
+  ['ffverkauf', '💳', 'Fussball für Alle: Verkauf', 'fussball', 'Karten, Online-Kauf, Rückerstattung und Einstellungen', [
+    'Eine Karte enthält Bälle. 1 Ball gilt für 1 Kind und 1 Termin, in allen Kursen und für alle Kinder der Familie. Der Preis ist überall gleich, ob online, im Beizli oder im Sportshop. Karten gelten bis Ende der folgenden Saison.',
+    'FCF Play kostet einen Ball pro kommenden Termin, wer später einsteigt, zahlt also weniger. Eltern kaufen Bälle und buchen den Kurs selber, der Platz ist erst dann vergeben.',
+    'Verkaufen im Beizli, im Sportshop oder auf der Geschäftsstelle: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Beim Sportshop gehört ein Foto der Quittung dazu, bei «Gratis» ein Kommentar. Beides steht danach in der Liste der Verkäufe. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
     'img:hilfe/fussball_1_verkauf.webp|Verkauf mit Online-Käufen und Abrechnung pro Verkaufsstelle (Beispieldaten)',
+    'Karte weitergeben: Die Karte mit QR-Code drucken oder mit «WhatsApp senden» und «E-Mail senden» verschicken. Der Text ist fertig, den Empfänger wählst du dort. Eltern tippen den Code unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen».',
+    'img:hilfe/fussball_5_karte.webp|Die fertige Karte nach dem Verkauf (Beispieldaten)',
+    'Stornieren geht nur, solange die Karte nicht eingelöst ist. Der Shop kann das am gleichen Tag, danach die Leitung. Online-Käufe gibst du bei Stripe zurück.',
+    'Online-Verkauf: Eltern kaufen Bälle unter «Guthaben» mit Twint, Apple Pay oder Karte. Bezahlt wird auf der Seite von Stripe, Angaben zu Karte oder Twint sieht der Verein nicht. Die Bälle sind gleich im Konto der Eltern, einen Code braucht es nicht.',
     'Online-Verkauf ein- und ausschalten (Leitung): Unter «Einstellungen» gibt es «Aus», «Test» und «An». Mit «An» sehen ihn alle Eltern, dafür braucht es Impressum und Verkaufsbedingungen. Mit «Test» sieht ihn nur die Leitung, und es fliesst kein Geld. Die Hilfe der Elternseite passt sich von selber an.',
     'Geld aus dem Online-Verkauf: Stripe sammelt die Zahlungen, zieht die Gebühr ab und überweist den Rest aufs Vereinskonto. Wie oft, stellst du bei Stripe ein, zum Beispiel monatlich. Hier in der App steht der volle Preis, auf dem Konto kommt darum etwas weniger an. Welche Käufe und Gebühren in einer Auszahlung stecken, siehst du bei Stripe unter «Salden».',
     'Online-Kauf zurückerstatten: Öffne bei Stripe unter «Transaktionen» die Zahlung und erstatte den ganzen Betrag. Sind noch alle Bälle da, nimmt die App sie von selber weg. Sind schon Bälle gebraucht, bleiben die übrigen im Konto. Teilbeträge verbucht die App nicht. Die Gebühr behält Stripe auch bei einer Rückerstattung.',
     'Bälle verschenken: Eltern machen unter «Guthaben» aus eigenen Bällen einen Gutschein mit Code und geben ihn weiter. Die Bälle gehen von ihrem Guthaben weg und kommen beim Einlösen auf das andere Konto. Solange der Code offen ist, können sie ihn zurücknehmen. Gutscheine zählen nicht als Verkauf und stehen darum nicht in der Kartenliste.',
-    'Abmelden geht bis zum Beginn. Bei FCF Flex kommt der Ball bis 48 Stunden vorher zurück, danach verfällt er. Kinder, die von der Warteliste nachgerückt sind, haben bis 18 Uhr am Vorabend Zeit. Karten gelten bis Ende der folgenden Saison.',
-    'Einstellungen (Leitung): Titel, Text, Preise, Schulferien, WhatsApp-Kanal, Datenschutz, Online-Verkauf, Impressum und Verkaufsbedingungen. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
+    'Abmelden geht bis zum Beginn. Bei FCF Flex kommt der Ball bis 48 Stunden vorher zurück, danach verfällt er. Kinder, die von der Warteliste nachgerückt sind, haben bis 18 Uhr am Vorabend Zeit. Bei FCF Play kommt der Ball für einen einzelnen Tag nicht zurück, ausser der Verein sagt den Termin ohne Ersatz ab.',
+    'Verlauf: Eltern sehen unter «Guthaben» jeden Kauf, jede eingelöste Karte, jede Anmeldung und jede Rückgabe mit Datum und Stand. Das hilft, wenn jemand nach seinen Bällen fragt.',
+    'Einstellungen (Leitung): Titel, Text, Preise und Grössen der Karten, Schulferien, WhatsApp-Kanal, Datenschutz, Online-Verkauf, Impressum und Verkaufsbedingungen. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
   ['angebote', '🎫', 'Kurse mit Startcode', 'angebote', 'Kurse und Anlässe verkaufen, Anmeldung in Sportmember', [
     'Ein Startcode ist ein bezahlter Platz. Er gilt für ein Kind und lässt sich genau einmal einlösen.',
     'Vorbereiten in Sportmember: Beim Event ein einziges Ticket mit CHF 0 und einem klaren Namen anlegen, zum Beispiel «Anmeldung mit Startcode». Auf Anmelden klicken und die Adresse kopieren.',
@@ -5792,8 +5815,9 @@ const HILFE = [
     'Oben in Reitern: Verein & Ansätze (Adresse und E-Mail erscheinen auf jedem Beleg), Listen & Saisons, Mailversand, Daten. Der Club-Corner- und Sportmember-Import hat eine eigene Seite: Importe (siehe dort).',
     'Listen & Saisons: unter «Bereiche und Verantwortung» legst du pro Team fest, wer verantwortlich ist (Sport, Ressort oder Gesamtvorstand). Das steuert den Bereichsfilter.',
     'img:hilfe/einstellungen_1_bereiche.webp|Pro Team festlegen, wer verantwortlich ist (Beispieldaten)',
-    'Mailversand: Testmail, Protokoll aller Mails und ob Trainer bei Bestätigung und Auszahlung der Teamspesen automatisch eine Mail bekommen. In der Karte «📮 Empfänger für Meldungen» legst du fest, wer Defekte und Trainingsabmeldungen bekommt (Gruppen Anlage und Materialwart).',
+    'Mailversand: Testmail, Protokoll der Mails und ob Trainer bei Bestätigung und Auszahlung der Teamspesen automatisch eine Mail bekommen. In der Karte «📮 Empfänger für Meldungen» legst du fest, wer Defekte und Trainingsabmeldungen bekommt (Gruppen Anlage und Materialwart).',
     'Kann eine Mail nicht verschickt werden (z. B. Gmail-Tageslimit von rund 500 Mails erreicht), steht der Fehler im Protokoll, und Admins sehen 24 Stunden lang oben einen roten Hinweis. «Zum Mailversand» zeigt die Mails, «Gesehen» blendet den Hinweis aus. Beim Tageslimit nach einigen Stunden nochmals senden, nicht verschickte Mails gehen nicht automatisch raus.',
+    'Nicht im Protokoll stehen die Codes für die Anmeldung und die Mails von «Fussball für Alle» und der Team-Warteliste. Geht dort eine Mail nicht raus, versucht es die App von selber nochmals, insgesamt höchstens dreimal.',
     'Weitere Mails: Erinnerung «Spesen einreichen» in der Teamspesen-Übersicht, Beleg-Info unter Belege und Lohnausweise (✉). Gleiche Infos werden nicht doppelt verschickt.']],
   ['sportchef', '🎯', 'Bereichsfilter', '', 'Nur die Teams eines Bereichs zeigen', [
     'Oben rechts in Auswertungen › Budget Teams, Budget-Matrix, Budget-Protokoll, Budget Personen, Vereinbarungen, Staff, Entschädigung, Teamspesen, Zahlungslauf und Belege und Lohnausweise wählst du einen Bereich. Dann siehst du nur noch dessen Teams, Summen und Exporte inklusive. «Alle Bereiche» hebt den Filter auf.',
@@ -5815,7 +5839,8 @@ const HILFE_TR = [
     'Du bleibst angemeldet. Erst wenn du die App 30 Tage nicht benutzt, brauchst du einen neuen Code.',
     'Du landest auf «Start». Dort siehst du das Wichtigste: heute Training oder Spiel, was zu tun ist, deine Entschädigung, deine Teams.',
     'Auf dem Handy ist das Menü unten. Am Computer ist es links.',
-    'Du siehst nur deine Teams und deine eigenen Beträge. Alles speichert sich von selbst.']],
+    'Du siehst nur deine Teams und deine eigenen Beträge. Alles speichert sich von selbst.',
+    'Eltern und Spieler erreichst du weiter über Sportmember, auch per E-Mail. FCF Staff ist für alles rund um Geld, Planung und Bewertung.']],
   ['ansicht', '⇄', 'Ansicht wechseln', '', 'Trainer, Sportchef oder Admin', [
     'Hast du mehrere Aufgaben im Verein, fragt die App nach dem Anmelden: «Womit möchtest du starten?». Zur Wahl stehen nur Ansichten, die zu dir passen.',
     'img:hilfe/ansicht_1_wechseln.webp|Die rote Zahl zeigt, was in der anderen Ansicht zu tun ist (Beispieldaten)',
@@ -5862,7 +5887,8 @@ const HILFE_TR = [
     'img:hilfe/bewertung_4_erfassen.webp|Pro Kriterium eine Zahl antippen (Beispieldaten)',
     '«Speichern & weiter» öffnet gleich die nächste Person, die noch offen ist.',
     'Sind mehrere im Trainerteam, bewertet jede und jeder selbst. Die Note ist der Schnitt aller Wertungen. Du änderst nur deine eigene Wertung.',
-    'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Darunter das Alter im Team: Die Streifen sind die Jahrgänge, der Jahrgang der Person ist rot hinterlegt. Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur die Trainer deines Teams und die Sportleitung, nie die Spieler oder Eltern.']],
+    'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Darunter das Alter im Team: Die Streifen sind die Jahrgänge, der Jahrgang der Person ist rot hinterlegt. Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur die Trainer deines Teams und die Sportleitung, nie die Spieler oder Eltern.',
+    'Bist du Trainer bei «Fussball für Alle», siehst du zusätzlich die «Team-Warteliste». Das sind Kinder, die ins Team möchten, aus FCF Play oder über das Anmeldeformular. Du bewertest sie nach einem Training genau gleich wie ein Team. Den Entscheid trifft die Sportleitung.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO, Teamkasse', [
     'Team und Halbjahr wählen.',
     '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen. Arten: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse (z. B. Teamevent), Wäsche Überzieher, Diverses.',
@@ -6003,13 +6029,17 @@ const HILFE_TR = [
     'Auf deinem Beleg siehst du die Aufteilung. ' + LG_HINWEIS,
     'img:hilfe/lohngutschein_2_beleg.png|Beleg mit Ausrüstungsgutschein (Beispiel)']],
   ['fussball', '⚽', 'Fussball für Alle', 'fussball', 'An offenen Nachmittagen mithelfen', [
-    'FCF Flex und FCF Play gehören zum FCF wie die Mannschaften, nur mit weniger Verbindlichkeit. Du findest sie im Menü unter «Fussball für Alle».',
-    'Gibt es mehrere Kurse, wählst du oben deinen aus. Tippe pro Termin auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze für Kinder frei. Ein zweiter Tipp setzt zurück auf offen.',
-    'Oben steht «Trainer gesucht» mit den Nachmittagen, an denen Kinder warten oder noch niemand zugesagt hat. Tippst du auf «Ich helfe», rücken die Kinder von der Warteliste sofort nach, und die Eltern bekommen eine E-Mail. Trainer dieses Angebots sehen es auch auf der Startseite.',
-    'Kinder aus FCF Play, die ins Team möchten, bewertest du in der Spielerbewertung bei der «Team-Warteliste».',
-    'FCF Flex und FCF Play laufen in der Sommersaison. Im Winter ist grundsätzlich Pause, mit Ausnahmen in der Halle. Die Teams trainieren durch.',
+    'FCF Flex und FCF Play gehören zum FCF wie die Mannschaften, nur mit weniger Verbindlichkeit. Bei Flex buchen Eltern einzelne Nachmittage, bei Play einen ganzen Kurs. Du findest beide im Menü unter «Fussball für Alle».',
+    'Oben steht «Trainer gesucht» mit den Terminen, bei denen Kinder warten oder noch niemand zugesagt hat. Tippst du auf «Ich helfe», rücken die Kinder von der Warteliste sofort nach, und die Eltern bekommen eine E-Mail. Trainer dieses Angebots sehen es auch auf der Startseite.',
+    'img:hilfe/fussball_4_trainer.webp|Oben fehlen Trainer, darunter deine Termine (Beispieldaten)',
+    'Tippe pro Termin auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze für Kinder frei. Ein zweiter Tipp setzt zurück auf offen. Gibt es mehrere Kurse, wählst du oben deinen aus.',
     'Bist du dabei, öffnet «Kinderliste» die Namen. Am Trainingstag hakst du die Kinder mit «Da?» ab und siehst die Handynummer der Eltern für den Notfall.',
-    'Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein, mit Handynummer der Eltern. Das Häkchen zeigt der Leitung, ob der Nachmittag bezahlt ist.']],
+    'img:hilfe/fussball_6_kinderliste.webp|Kinderliste am Trainingstag (Beispieldaten)',
+    'Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein, mit Handynummer der Eltern. Das Häkchen zeigt der Leitung, ob der Nachmittag bezahlt ist.',
+    'Bei FCF Play helfen Eltern mit. In der Kinderliste siehst du, wer an deinem Termin hilft und wie gut die Person Fussball kennt. Steht bei einem Kind «nur dieser Tag», spielt es für einmal mit, weil ein anderes fehlt.',
+    'Fällt ein Termin aus, melde dich bei der Sportleitung. Sie sagt ihn in der App ab, und die Eltern werden informiert.',
+    'Kinder, die ins Team möchten, bewertest du in der Spielerbewertung bei der «Team-Warteliste».',
+    'FCF Flex und FCF Play laufen in der Sommersaison. Im Winter ist grundsätzlich Pause, mit Ausnahmen in der Halle. Die Teams trainieren durch.']],
   ['personen', '☺', 'Mein Profil', 'personen', 'Deine Daten', [
     'Adresse, E-Mail, Telefon, IBAN und AHV-Nummer selbst eintragen und «Speichern».',
     'img:hilfe/profil_1_handy.webp|Mein Profil (Beispieldaten)',
@@ -6019,6 +6049,9 @@ const HILFE_TR = [
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
 const HILFE_ZWECK = {
 "fussball": "Kinder kommen für einzelne Nachmittage (FCF Flex) oder einen ganzen Kurs (FCF Play) zum FCF. Eltern melden selber an, die Plätze richten sich nach den Trainern, die mithelfen.",
+"ffkurse": "Einmal angelegt, laufen Termine, Plätze und Anmeldungen von selber. Du siehst früh, wo noch ein Trainer oder ein Helfer fehlt.",
+"ffwarte": "Kein Platz geht verloren, und niemand muss Listen führen. Die App rückt der Reihe nach nach und informiert die Eltern.",
+"ffverkauf": "Alle Käufe an einem Ort, ob online, im Beizli oder im Sportshop. So stimmt die Abrechnung, und Eltern haben ihre Bälle sofort.",
 "angebote": "Kurse und Anlässe werden zuerst bezahlt und dann angemeldet. Codes gibt es im Sportshop und im Beizli, die Anmeldung bleibt in Sportmember.",
 "buchungen": "Alle sehen, wann der Kunstrasen und die Busse frei sind. Anfragen, bestätigen und löschen läuft an einem Ort statt über Mails und Listen.",
 "hallen": "Im Winter weichen viele Teams in Hallen aus. Hier steht an einem Ort, welches Team wann in welcher Halle ist und wen man vor Ort anruft.",
@@ -6073,6 +6106,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
+"fussball": "Mit jeder Zusage bekommen mehr Kinder einen Platz. Du siehst sofort, wo ein Trainer fehlt und wer am Nachmittag kommt.",
 "ansicht": "Wer mehrere Aufgaben im Verein hat, sieht nur, was er gerade braucht. Als Trainer dein Team, als Sportchef deinen Bereich.",
 "tagesplan": "Jedes Team weiss, auf welchem Platz und in welcher Garderobe es ist. Du teilst ein, die Trainer sehen es auf dem Handy.",
 "defekte": "Damit keine Meldung verloren geht: alle Defekte an einem Ort, mit Status, bis sie erledigt sind.",
@@ -6105,7 +6139,8 @@ const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => i
 // Themen zu Knöpfen, die nur Admin und Geschäftsstelle haben (Zahlungsdatei, Nachtrag, Lohnausweise, ZIP)
 const HILFE_NUR_FINANZ = ['zahlungen', 'nachtrag', 'lohnausweis', 'belegezip', 'lohngutschein'];
 const hilfeFinanz = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src?.vorschau);
-const hilfeOk = (id, v) => (id !== 'ansicht' || ansichten().length > 0) && hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
+// Kurse und Wartelisten sieht der Shop nicht
+const hilfeOk = (id, v) => (!['ffkurse', 'ffwarte'].includes(id) || src?.kind !== 'sb' || rolle() !== 'shop') && (id !== 'ansicht' || ansichten().length > 0) && hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
 /* Schritt «img:pfad|Bildtext» zeigt ein Bild (antippen = gross) unter dem vorherigen Schritt, ohne eigene Nummer */
 const hilfeListe = schritte => { let h = '', offen = false;
   schritte.forEach(x => { x = String(x);
@@ -6164,23 +6199,24 @@ function ueberblickHTML(){
     ['Buchungen', 'Testspiele auf dem Kunstrasen und Vereinsbusse anfragen und bestätigen, mit Logbuch und Führerausweis.', 'Trainer, Spiko, Geschäftsstelle'],
     ['Sponsoring', 'Sponsoren, Verträge, Rechnungsliste, Pakete und Patronate. Logos erscheinen automatisch auf der Webseite.', 'Sponsoring, Admin'],
     ['Webseite', 'Spiele, Teamseiten, Kontakte, Sponsoren und Belegung aktualisieren sich selber. Bild für den WhatsApp-Status.', 'öffentlich'],
-    ['Spielerbewertung', 'Die Trainer G bis D bewerten jedes Halbjahr nach gleichen Kriterien. Dazu Namen lernen mit Foto.', 'Trainer, Sportchef, Admin'],
+    ['Spielerbewertung', 'Die Trainer G bis D bewerten jedes Halbjahr nach gleichen Kriterien. Dazu Team-Warteliste, Rangliste und Namen lernen.', 'Trainer, Sportchef, Admin'],
+    ['Fussball für Alle', 'FCF Flex und FCF Play: Eltern buchen selber auf einer eigenen Seite, mit Warteliste. Bälle gibt es als Karte oder online.', 'Eltern, Trainer, Shop, Leitung'],
     ['Mitglieder', 'Online-Anmeldung statt Papier, eine Liste aus Club Corner mit Foto, Abgleich mit Sportmember und NDS.', 'Admin, Geschäftsstelle'],
     ['Hilfe & Rückmeldung', 'Hilfe mit Bildern pro Rolle. Fehler und Ideen gehen aus der App direkt an den Admin.', 'alle']];
   const rollen = [['Admin', 'Alles: Daten, Benutzer, Einstellungen, Auszahlung.'], ['Geschäftsstelle', 'Wie Admin, Schwerpunkt Neuanmeldungen und Auszahlung.'], ['Sportchef', 'Plant das Budget, bestätigt Entschädigungen und Spesen, Bewertung, Platzplanung.'],
     ['Vorstand', 'Wie Sportchef, gibt zusätzlich die Entschädigungen frei. Ohne IBAN, AHV, Adressen und Bewertungen.'], ['Trainer, Funktionär', 'Eigene Teams und eigenes Geld, Spesen, Buchungen. Trainer G bis D auch die Bewertung.'],
-    ['Materialchef, Shop', 'Materialchef: zusätzlich das Materiallager. Shop: nur Gutscheine einlösen.']];
+    ['Materialchef, Shop', 'Materialchef: zusätzlich das Materiallager. Shop: Gutscheine einlösen, Karten und Startcodes verkaufen.']];
   const jahr = [['Saisonstart', 'Teams, Personen und Funktionen nachführen, Budget pro Team und Person festlegen.'], ['Laufend', 'Trainer erfassen Teamspesen, der Materialchef bucht Abgaben, Anmeldungen kommen online.'],
     ['Ende Halbjahr', 'Einsätze aus der NDS importieren, Bereich bestätigt, Vorstand gibt frei, Zahlungsdatei hochladen, Belege versenden.'], ['Januar', 'Lohnausweise für das Kalenderjahr erstellen. Trainer laden ihren selbst herunter.']];
   return `<div class="msum">${kopf(1)}<h1>FCF Staff auf einen Blick</h1>
-    <p class="lead">FCF Staff ist die App des ${esc(v.name || 'FC Frauenfeld')} für alle Trainerinnen, Trainer und Funktionäre. Sie bündelt Budget, Entschädigungen, Spesen, Platzplanung, Buchungen, Material und Sponsoring an einem Ort, am Computer und auf dem Handy.</p>
+    <p class="lead">FCF Staff ist die App des ${esc(v.name || 'FC Frauenfeld')} für alle Trainerinnen, Trainer und Funktionäre. Sie bündelt Budget, Entschädigungen, Spesen, Platzplanung, Buchungen, Material und Sponsoring an einem Ort, am Computer und auf dem Handy. Daneben bleibt Sportmember die Haupt-App für alle Mitglieder und Eltern: Dort laufen die E-Mails, die Anlässe und die Helfereinsätze.</p>
     <div class="kz"><div><b class="kl">${esc(s.name)}</b><span>aktuelle Saison</span></div><div><b>${teams}</b><span>Teams</span></div><div><b>${pers}</b><span>Trainer und Funktionäre</span></div><div><b>8</b><span>Rollen mit eigenen Rechten</span></div></div>
     <h2>Was die App dem Verein bringt</h2><div class="nz">${nutzen.map(([t, x]) => `<div class="pdfstelle"><b>${esc(t)}</b>${esc(x)}</div>`).join('')}</div>
     <h2>Ablauf im Jahr</h2><div class="zl">${jahr.map(([t, x]) => `<div><b>${esc(t)}</b>${esc(x)}</div>`).join('')}</div>
-    <h2>Sicherheit & Datenschutz</h2><ul>${['Anmeldung mit E-Mail-Code, für Admins zusätzlich Zwei-Faktor-Schutz für heikle Daten.', 'Die Rechte sind direkt in der Datenbank geregelt: Wer eine Rolle nicht hat, bekommt die Daten gar nicht erst geladen.', 'IBAN, AHV-Nummer und Adressen sehen nur die Person selbst und die Administration. Sie stehen nie in Mails.', 'Jede Änderung an den Daten wird protokolliert.'].map(x => `<li class="pdfstelle">${esc(x)}</li>`).join('')}</ul>${fuss}</div>
+    <h2>Sicherheit & Datenschutz</h2><ul>${['Anmeldung mit E-Mail-Code, für Admins zusätzlich Zwei-Faktor-Schutz für heikle Daten.', 'Die Rechte sind direkt in der Datenbank geregelt: Wer eine Rolle nicht hat, bekommt die Daten gar nicht erst geladen.', 'IBAN, AHV-Nummer und Adressen sehen nur die Person selbst und die Administration. Sie stehen nie in Mails.', 'Jede Änderung an den Daten wird protokolliert.'].map(x => `<li class="pdfstelle">${esc(x)}</li>`).join('')}</ul>
+    <p style="margin-top:12px">Die App läuft im Browser und lässt sich wie eine normale App auf den Startbildschirm legen. Eine ausführliche Hilfe mit Bildern ist in der App unter «Hilfe» zu finden, jedes Thema auch als Link und PDF.</p>${fuss}</div>
   <div class="msum">${kopf(2)}<h2 style="margin-top:0">Funktionen</h2><table><colgroup><col style="width:35mm"><col><col style="width:38mm"></colgroup><thead><tr><th>Bereich</th><th>Was die App macht</th><th>Wer</th></tr></thead><tbody>${funk.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table>
-    <h2>Rollen</h2><table><colgroup><col style="width:30mm"><col></colgroup><tbody>${rollen.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>
-    <p style="margin-top:12px">Die App läuft im Browser und lässt sich wie eine normale App auf den Startbildschirm legen. Eine ausführliche Hilfe mit Bildern ist in der App unter «Hilfe» zu finden, jedes Thema auch als Link und PDF.</p>${fuss}</div>`;
+    <h2>Rollen</h2><table><colgroup><col style="width:30mm"><col></colgroup><tbody>${rollen.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${fuss}</div>`;
 }
 function ueberblickZeigen(){
   dialog('FCF Staff auf einen Blick', `<div class="msumwrap">${ueberblickHTML()}</div>`, '<button class="btn" value="cancel">Schliessen</button><button class="btn" value="link">🔗 Link</button><button class="btn pri" value="pdf">📄 Als PDF</button>',
@@ -6200,7 +6236,7 @@ async function technikPdf(){
   pdfZeigen(html, `FCF Staff Technische Dokumentation ${new Date().toISOString().slice(0, 10)}`);
 }
 const technikKarte = () => technikDarf() ? `<div class="card" id="h-technik" data-hcard="technik" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">🛠 Technische Dokumentation <small>für Entwickler</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="technik">🔗 Link</button><button class="btn sm" data-act="technikPdf">📄 PDF</button><a class="btn pri sm" href="docs/technik.html" target="_blank" rel="noopener" style="text-decoration:none">Öffnen ↗</a></div>
-  <p style="margin:0">Vier Seiten für eine Entwicklerin oder einen Entwickler: Architekturbild, wo was läuft (GitHub Pages, Supabase, Edge Functions, Gmail, Sicherung), Secrets, Datenmodell, Datenfluss, Abläufe, Rollen in der Datenbank, nötige Zugänge, wie man ändert und testet. Enthält keine Passwörter oder Schlüssel. Wer die Doku nachführt: Datei docs/technik.html im Repo.</p></div>` : '';
+  <p style="margin:0">Für eine Entwicklerin oder einen Entwickler: Architekturbild, wo was läuft (GitHub Pages, Supabase, Edge Functions, Gmail, Stripe, Sicherung), Secrets, Zeitpläne, Datenmodell, Datenfluss, Abläufe, «Fussball für Alle» mit Online-Kauf, Rollen in der Datenbank, nötige Zugänge, wie man ändert und testet. Enthält keine Passwörter oder Schlüssel. Wer die Doku nachführt: Datei docs/technik.html im Repo.</p></div>` : '';
 /* Hilfe nach Menügruppen: ein Thema kommt in die Gruppe seines Menüpunkts (Reihenfolge wie im Menü), Themen ohne Menüpunkt oben unter «Allgemein» */
 function hilfeGruppen(l){
   const rest = new Set(l), out = [], nimm = th => { th.forEach(x => rest.delete(x)); return th; };
