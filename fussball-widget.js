@@ -49,7 +49,7 @@
   function ganz(k, alle) {
     var l = alle.filter(function (x) { return x.kursId === k.id && x.status !== 'abgesagt'; }), a = l[0], b = l[l.length - 1], gleich = a && l.every(function (x) { return uhr(x) === uhr(a) && tag(x.datum) === tag(a.datum); });
     var zeile = [jg(k), a ? l.length + (l.length === 1 ? ' Termin' : ' Termine') + ', ' + dat(a.datum) + (a === b ? '' : ' bis ' + dat(b.datum)) + (gleich ? ', ' + tag(a.datum) + ' ' + uhr(a) : '') + (a.ort ? ', ' + a.ort : '') : ''].filter(Boolean).join('\n');
-    return '<div class="fcf-ff-g"><div><h4>' + esc(k.name) + '</h4><p>' + esc(zeile) + (k.text ? '\n' + esc(k.text) : '') + (k.whatsapp ? '\n' + kanal(k) : '') + '</p></div><b>CHF ' + esc(k.preis) + '</b><b class="' + (k.frei ? 'frei' : 'voll') + '">' + (k.frei ? k.frei + (k.frei === 1 ? ' Platz' : ' Plätze') + ' frei' : 'ausgebucht') + '</b>' + link(SEITE + '#kurs=' + k.id, 'fcf-ff-a', 'Zum Kurs') + '</div>';
+    return '<div class="fcf-ff-g"><div><h4>' + esc(k.name) + '</h4><p>' + esc(zeile) + (k.helfer ? '\nEltern helfen an einem Tag mit' : '') + (k.text ? '\n' + esc(k.text) : '') + (k.whatsapp ? '\n' + kanal(k) : '') + '</p></div><b>CHF ' + esc(k.preis) + '</b><b class="' + (k.frei ? 'frei' : 'voll') + '">' + (k.frei ? k.frei + (k.frei === 1 ? ' Platz' : ' Plätze') + ' frei' : 'ausgebucht') + '</b>' + link(SEITE + '#kurs=' + k.id, 'fcf-ff-a', 'Zum Kurs') + '</div>';
   }
   /* Die Zeit der meisten Termine steht oben, abweichende Zeiten einzeln unter den Kacheln. wahl = gewählter Kurs, wenn es mehrere gibt. */
   function bau(w, wahl) {
