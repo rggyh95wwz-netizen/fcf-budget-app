@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 138';
+const APP_VERSION = 'PR 139';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5015,12 +5015,15 @@ function ffVerkaufDialog(n){
   $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.zahlart) { toast('Zahlart wählen'); return; } try { localStorage.setItem('fcf_ang_stelle', f.stelle); } catch(x){}
     const r = await ffTun('ff_verkaufen', {anzahl: +n, stelle: f.stelle, zahlart: f.zahlart}); if (r) ffKarteDialog(r.id); };
 }
+/* Text zum Verschicken einer Karte. WhatsApp und Mail-Programm öffnen sich mit dem fertigen Text, den Empfänger wählt man dort. Die App speichert keinen Empfänger. */
+const ffKarteText = c => `Hallo\n\nHier ist deine Karte für «${ui.ff.einstellung.titel}» beim FC Frauenfeld: ${ffNachm(c.anzahl)}, Code ${c.code}\n\nSo geht es: Link öffnen, mit deiner E-Mail anmelden, Karte einlösen und Nachmittage wählen.\n${ffLink(c)}\n\nDer Code gilt einmal, bis ${gsDatum(c.gueltigBis)}.`;
 async function ffKarteDialog(cid){
   const c = ui.ff.karten.find(x => x.id === cid); if (!c) return toast('Karte nicht gefunden');
-  const qr = await gsQR(ffLink(c)).catch(() => '');
-  dialog('Karte', `<div style="text-align:center"><p style="margin:0"><b>${ffNachm(c.anzahl)}</b></p>${qr ? `<div style="width:190px;margin:12px auto;background:#fff">${qr}</div>` : ''}<div style="font:700 24px ui-monospace,monospace;letter-spacing:1px;margin:12px 0">${esc(c.code)}</div><p class="hint">Eltern scannen den QR-Code und melden sich an, dann ist das Guthaben im Konto. Der Code gilt einmal.</p></div>`,
+  const qr = await gsQR(ffLink(c)).catch(() => ''), text = ffKarteText(c), url = encodeURIComponent;
+  dialog('Karte', `<div style="text-align:center"><p style="margin:0"><b>${ffNachm(c.anzahl)}</b></p>${qr ? `<div style="width:190px;margin:12px auto;background:#fff">${qr}</div>` : ''}<div style="font:700 24px ui-monospace,monospace;letter-spacing:1px;margin:12px 0">${esc(c.code)}</div><p class="hint">Eltern scannen den QR-Code und melden sich an, dann ist das Guthaben im Konto. Der Code gilt einmal.</p>
+      <div class="toolbar" style="justify-content:center;flex-wrap:wrap;margin-top:12px"><a class="btn" style="text-decoration:none;color:var(--text)" target="_blank" rel="noopener" href="https://wa.me/?text=${esc(url(text))}">WhatsApp senden</a><a class="btn" style="text-decoration:none;color:var(--text)" href="mailto:?subject=${esc(url(`Deine Karte für ${ui.ff.einstellung.titel}`))}&amp;body=${esc(url(text.replace(/\n/g, '\r\n')))}">E-Mail senden</a></div></div>`,
     `<button class="btn" value="kopie" style="margin-right:auto">Kopieren</button><button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="druck">Karte drucken</button>`, v => {
-      if (v === 'kopie') buCopy(`Fussball für Alle, ${ffNachm(c.anzahl)}: ${c.code}\nHier einlösen: ${ffLink(c)}`, 'Kopiert');
+      if (v === 'kopie') buCopy(text, 'Kopiert');
       if (v === 'druck') printHTML(ffKarteDruck(c, qr)); });
 }
 const ffKarteDruck = (c, qr) => `<div style="width:148mm;margin:14mm auto;border:1px solid #bbb;border-top:3mm solid #d0312d;padding:8mm;font-family:Arial,sans-serif;color:#111;display:grid;grid-template-columns:1fr 46mm;gap:8mm;align-items:center">
@@ -5427,7 +5430,7 @@ const HILFE = [
     'Drei Teile gehören zusammen: Das Widget auf der Webseite zeigt die Nachmittage, auf der eigenen Seite melden Eltern ihre Kinder an, und hier in FCF Staff pflegt der Verein Termine, Trainer und Verkauf.',
     'Trainer: Tippe pro Nachmittag auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze frei. Ein zweiter Tipp setzt zurück auf offen.',
     'Kinderliste am Platz: Bist du dabei, siehst du die Kinder. Am Trainingstag kannst du sie mit «Da?» abhaken und siehst die Handynummer der Eltern für den Notfall. Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein.',
-    'Verkaufen: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Die Karte mit QR-Code drucken oder den Code kopieren. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
+    'Verkaufen: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Die Karte mit QR-Code drucken oder mit «WhatsApp senden» und «E-Mail senden» verschicken. Der Text ist fertig, den Empfänger wählst du dort. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
     'Stornieren geht nur, solange die Karte nicht eingelöst ist. Der Shop kann das am gleichen Tag, danach die Leitung.',
     'Termine (Leitung): «Mehrere Termine anlegen» erstellt zum Beispiel alle Mittwoche von bis und lässt die Schulferien weg. Mit «Ändern» passt du Zeit, Ort, Kinder pro Trainer oder den Hinweis an. Die Leitung kann in der Liste auch andere Trainer eintragen.',
     'Mehrere Orte: Lege pro Ort eine Serie an, zum Beispiel im Winter in der Halle und im Sommer auf der Kleinen Allmend. Webseite, Elternseite und diese Liste gruppieren die Termine nach Ort. Schreibe den Ort darum jedes Mal genau gleich.',
