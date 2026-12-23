@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 140';
+const APP_VERSION = 'PR 141';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -718,6 +718,10 @@ const saisonStart = s => { const m = String(s?.id || '').match(/^(\d{4})/); retu
 const jsAuto = () => !!D.einstellungen.jsAuto;
 const jsBetrag = () => isSet(D.einstellungen.jsBetrag) ? num(D.einstellungen.jsBetrag) : 10;
 const jsGueltig = (p, s) => { const d = jsDatum(p?.jsBis); return !!d && d >= saisonStart(s); };
+/* Offene Angebote («Fussball für Alle»): Budget, Lohn und Material wie ein Team, aber kein J+S-Angebot. Darum fester Ansatz ohne J+S und Treue, keine Platzplanung, keine Testspiele, keine Mitglieder. */
+const OFFEN_KAT = 'Offene Angebote', OFFEN_ANSATZ = 15, OHNE_PLATZ = ['Funktionäre', 'Schiedsrichter', OFFEN_KAT];
+const istOffen = tid => idx.t[tid]?.kategorie === OFFEN_KAT;
+const jsWertT = (z, s) => istOffen(z.teamId) ? 0 : z.personId ? jsWert(z.personId, s) : jsBetrag();
 const jsWert = (personId, s) => jsGueltig(idx.p[personId], s) ? jsBetrag() : 0;
 const saisonEnde = s => { const a = saisonStart(s); return new Date(a.getFullYear() + 1, 5, 30); };
 const jsStatus = (p, s) => { const d = jsDatum(p?.jsBis); if (!d) return {k: 'none', t: 'kein J+S-Datum erfasst'}; if (d >= saisonEnde(s)) return {k: 'ok', t: `J+S gültig bis ${p.jsBis}`};
@@ -733,7 +737,7 @@ ${esc(d)}">${k}</span>`).join(''); };
 const jsInfo = (personId, s) => { const p = idx.p[personId]; if (!p) return ''; const st = jsStatus(p, s); return `<span class="jsb ${st.k}" style="margin-left:0">J+S</span> <span class="lbl-js ${st.k}">${esc(st.t)}</span>`; };
 function jsSync(){
   if (!jsAuto()) return 0; let n = 0;
-  D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = z.personId ? jsWert(z.personId, s) : jsBetrag(); if (num(z.js) !== v) { z.js = v; n++; } }));
+  D.saisons.filter(s => s.status !== 'abgeschlossen').forEach(s => s.zuordnungen.forEach(z => { if (art(z) !== 'einheiten') return; const v = jsWertT(z, s); if (num(z.js) !== v) { z.js = v; n++; } }));
   return n;
 }
 /* Ansatz effektiv: bei manuellem Budget = Budget manuell ÷ Einheiten Budget (gilt auch für die Abrechnung) */
@@ -1822,7 +1826,7 @@ const ansSpeichern = x => { try { localStorage.setItem(ANS_KEY, JSON.stringify({
 const ansTeamsTrainer = () => {   // Sportteams der Person in der laufenden oder einer späteren Saison
   const d = new Date(), y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1, ab = `${y}-${String(y + 1).slice(2)}`;
   const ids = new Set(D.saisons.filter(s => s.id >= ab).flatMap(s => s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId)));
-  return D.teams.filter(t => ids.has(t.id) && t.aktiv !== false && !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie));
+  return D.teams.filter(t => ids.has(t.id) && t.aktiv !== false && !OHNE_PLATZ.includes(t.kategorie));
 };
 const ansTeamsBereich = () => D.teams.filter(t => t.aktiv !== false && zustaendig()[t.id] === src.personId);
 function ansichten(){
@@ -2090,7 +2094,7 @@ V.teamseite = () => {
     const inp = (z, f, ph) => { const e = erf(s, hj, z.id) || {}; return `<input type="number" step="any" style="width:70px" data-erf="${z.id}" data-hj="${hj}" data-f="${f}" placeholder="${ph}" value="${esc(e[f] ?? '')}" class="${isSet(e[f]) ? '' : 'tsfehlt'}">`; };
     staff = `<table><thead><tr><th class="ns">Person</th><th class="ns">Funktion</th><th class="ns n">Ansatz</th><th class="ns n">Budget HJ</th><th class="ns">Erfassung</th><th class="ns n">Betrag</th><th class="ns">Beleg</th></tr></thead><tbody>` +
       zs.map((z, i) => { const e = erf(s, hj, z.id) || {}; const b = z.personId && (i === 0 || zs[i - 1].personId !== z.personId) ? (s.belege[hj]?.[z.personId]?.status || 'offen') : '';
-        const m = art(z) === 'einheiten' ? inp(z, 'einheiten', 'Einh.') + ` <span class="hint">von ${num(z.einheitenBudget) / 2}</span>` : art(z) === 'einsatz' ? inp(z, 'einsaetze', 'Eins.') : `<label class="hint"><input type="checkbox" data-erf="${z.id}" data-hj="${hj}" data-f="ok" ${e.ok ? 'checked' : ''} ${tr ? 'disabled title="bestätigt die Leitung"' : ''}> bestätigt</label>`;
+        const m = art(z) === 'einheiten' ? inp(z, 'einheiten', 'Einh.') + ` <span class="hint">von ${num(z.einheitenBudget) / 2}</span>${ffVorschlag(s, hj, z)}` : art(z) === 'einsatz' ? inp(z, 'einsaetze', 'Eins.') : `<label class="hint"><input type="checkbox" data-erf="${z.id}" data-hj="${hj}" data-f="ok" ${e.ok ? 'checked' : ''} ${tr ? 'disabled title="bestätigt die Leitung"' : ''}> bestätigt</label>`;
         return `<tr><td>${pcell(z, i)}</td><td>${esc(z.rolle || fname(z.funktionId))}</td><td class="n muted">${art(z) === 'einheiten' ? chf(ansatzEff(z)) : art(z) === 'einsatz' ? chf(ansatzE(z)) : '–'}</td><td class="n">${chf0(tsHalb(z, hj))}</td><td>${m}</td><td class="n"><b data-istcell="${z.id}">${chf(ist(s, z, hj))}</b></td><td>${b ? `<span class="tag ${b === 'ausbezahlt' || b === 'freigegeben' ? 'pau' : b === 'offen' ? '' : 'eins'}">${esc(b)}</span>` : ''}</td></tr>`; }).join('') + andereRows(5) +
       `</tbody></table>`;
   }
@@ -2118,9 +2122,9 @@ V.teamseite = () => {
         <div class="tspop card"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:6px"><div class="tslist">${pick}</div></div></details>
         <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div><span class="sp"></span>
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
-      ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>
-      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
-      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' ? buStartKarte([t.id], t.id) + tsMitglieder(t) : ''}</div>`;
+      ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>${istOffen(t.id) ? ffTeamKarte(s) : ''}
+      <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() && !istOffen(t.id) ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
+      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' && !istOffen(t.id) ? buStartKarte([t.id], t.id) + tsMitglieder(t) : ''}</div>`;
 };
 
 /* ---------- Budget-Matrix: Saison-Parameter, Team-Eckdaten, Formeln und Übersteuerungen ----------
@@ -2520,8 +2524,8 @@ async function sbStorage(method, path, body, headers = {}){
   return r.json().catch(() => ({}));
 }
 const spUpload = (path, file) => sbStorage('POST', `object/belege/${path}`, file, {'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true'});
-async function spBelegOeffnen(path){
-  try { const j = await sbStorage('POST', `object/sign/belege/${path}`, JSON.stringify({expiresIn: 600}), {'Content-Type': 'application/json'}); window.open(sbCfg().url + '/storage/v1' + j.signedURL, '_blank', 'noopener'); }
+async function spBelegOeffnen(path, bucket = 'belege'){
+  try { const j = await sbStorage('POST', `object/sign/${bucket}/${path}`, JSON.stringify({expiresIn: 600}), {'Content-Type': 'application/json'}); window.open(sbCfg().url + '/storage/v1' + j.signedURL, '_blank', 'noopener'); }
   catch(e){ toast('Quittung konnte nicht geöffnet werden: ' + e.message); }
 }
 const spPers = (pid, a) => pid && idx.p[pid] ? pname(idx.p[pid]) : a?.empfaengerId && idx.p[a.empfaengerId] ? pname(idx.p[a.empfaengerId]) + ' (Empfänger)' : '–';
@@ -3515,7 +3519,7 @@ const ppPlatz = id => ui.pp?.plaetze?.find(p => p.id === id);
 const ppPName = id => ppPlatz(id)?.name || id || '–';
 const ppKurz = id => String(ppPName(id)).replace(/^Platz\s*/, '').replace(/\s.*$/, '');
 const ppProfil = tid => ui.pp?.profil?.find(p => p.teamId === tid) || {teamId: tid, spielform: '11', bedarf: 1, belastung: 'normal', garderoben: 1, gruppe: 'herren', kunstrasen: true};
-const ppTeams = () => D.teams.filter(t => t.aktiv !== false && !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie)).sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9));
+const ppTeams = () => D.teams.filter(t => t.aktiv !== false && !OHNE_PLATZ.includes(t.kategorie)).sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9));
 async function ppLaden(){
   const pp = ui.pp ||= {}; if (pp.laden) return; pp.laden = true;
   const q = {plaetze: 'pp_plaetze?select=*&order=pos.asc', perioden: 'pp_perioden?select=*&order=von.asc', freigabe: 'pp_freigabe?select=*', ausnahmen: 'pp_ausnahmen?select=*&order=datum.asc',
@@ -4920,7 +4924,24 @@ async function ffLaden(){
   if (ui.ff?.laden) return; ui.ff = {...(ui.ff || {}), laden: true};
   try { const d = await sbRpc('ff_liste'), t = ui.ffId && d.termine.find(x => x.id === ui.ffId && x.liste); ui.ff = {...d, ok: true, kinder: t ? await sbRpc('ff_kinderliste', {tid: t.id}) : null}; }
   catch(e){ ui.ff = {ok: true, err: e.status === 404 || /schema cache|does not exist|Could not find/i.test(e.message) ? 'fehlt' : e.message}; }
-  if (ui.view === 'fussball') render();
+  if (ui.view === 'fussball' || ffWartet) { ffWartet = false; render(); }
+}
+/* Team-Seite und Entschädigung: Daten nachladen, falls noch nicht da */
+let ffWartet = false;
+const ffDa = () => { if (!ffDarf()) return null; if (!ui.ff?.ok) { if (!ui.ff?.laden) { ffWartet = true; setTimeout(ffLaden, 0); } return null; } return ui.ff.err ? null : ui.ff; };
+/* Nachmittage im Halbjahr, an denen die Person dabei war. Trainer bekommen von der Datenbank nur die eigenen (dabei). */
+const ffDabei = (g, s, hj, pid) => { const [a, b] = hjRange(s, hj), im = d => d >= a && d <= b;
+  return (g.leitung ? g.termine.filter(t => t.vorbei && t.status === 'offen' && t.trainer.some(x => x.dabei && x.personId === pid)).map(t => t.datum) : pid === g.personId ? g.dabei || [] : []).filter(im).length; };
+function ffVorschlag(s, hj, z, darf = true){
+  if (!istOffen(z.teamId) || !z.personId) return ''; const g = ffDa(), n = g ? ffDabei(g, s, hj, z.personId) : 0; if (!n) return '';
+  return num(erf(s, hj, z.id)?.einheiten) === n ? ` <span class="hint">✓ laut Zusagen</span>` : !darf || readOnly() ? ` <span class="hint">laut Zusagen: ${ffNachm(n)}</span>` : ` <button class="btn sm" data-act="ffEinheiten" data-id="${z.id}|${n}" title="Vergangene Nachmittage mit Zusage «Dabei»">${ffNachm(n)} übernehmen</button>`;
+}
+function ffTeamKarte(s){
+  const g = ffDa(); if (!g) return ''; const l = g.termine.filter(t => !t.vorbei).slice(0, 3), [a, b] = [hjRange(s, 'H1')[0], hjRange(s, 'H2')[1]];
+  const k = g.karten.filter(c => c.status !== 'storniert' && ppIso(new Date(c.verkauftAm)) >= a && ppIso(new Date(c.verkauftAm)) <= b), t2 = g.termine.filter(t => t.vorbei && t.status === 'offen' && t.datum >= a && t.datum <= b);
+  return `<div class="card"><h2>Nächste Nachmittage</h2>${l.map(t => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)"><span style="min-width:0"><b>${esc(ffTag(t.datum))}</b>, ${ffUhr(t.von)} bis ${ffUhr(t.bis)}<br><span class="hint">${esc([t.ort, t.trainer.filter(x => x.dabei).map(x => x.name).join(', ')].filter(Boolean).join(' · '))}</span></span><span style="flex:none;text-align:right">${ffStand(t)}<br><span class="hint">${t.belegt} von ${t.plaetze}</span></span></div>`).join('') || '<p class="muted">Keine Termine geplant.</p>'}
+    ${g.leitung ? `<p style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)"><b>Kartenverkauf ${esc(s.name)}:</b> ${k.length} ${k.length === 1 ? 'Karte' : 'Karten'}, CHF ${chf(k.reduce((x, c) => x + num(c.betrag), 0))}${t2.length ? `. Bisher ${ffNachm(t2.length)}, im Schnitt ${fmtN(t2.reduce((x, t) => x + t.belegt, 0) / t2.length)} Kinder` : ''}</p>` : ''}
+    <div class="toolbar" style="margin-top:12px"><button class="btn" data-act="nav" data-v="fussball">Termine${g.leitung ? ', Verkauf und Familien' : ' und Zusagen'}</button></div></div>`;
 }
 async function ffTun(fn, args, ok){
   const k = $('#dlgFoot .pri'); if (k) k.disabled = true;
@@ -4973,7 +4994,7 @@ function ffDetailHTML(t){
 }
 function ffVerkaufHTML(){
   const g = ui.ff, heute = ppIso(new Date()), tag = c => ppIso(new Date(c.verkauftAm)), l = g.karten, h = l.filter(c => tag(c) === heute), summe = x => x.filter(c => c.status !== 'storniert').reduce((s, c) => s + num(c.betrag), 0), rest = l.filter(c => tag(c) !== heute);
-  const zeile = c => `<tr><td><b>${ffNachm(c.anzahl)}</b><div class="hint" style="font-family:ui-monospace,monospace">${esc(c.code)}</div></td><td>${tag(c) === heute ? '' : new Date(c.verkauftAm).toLocaleDateString('de-CH') + ', '}${new Date(c.verkauftAm).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'})}<div class="hint">${esc(angName(ANG_STELLEN, c.stelle))}, ${esc(angName(ANG_ZAHL, c.zahlart))}</div></td><td><span class="tag ${FF_STATUS[c.status][1]}">${FF_STATUS[c.status][0]}</span>${c.grund ? `<div class="hint">${esc(c.grund)}</div>` : ''}</td><td class="n">${chf(c.betrag)}</td>
+  const zeile = c => `<tr><td><b>${ffNachm(c.anzahl)}</b><div class="hint" style="font-family:ui-monospace,monospace">${esc(c.code)}</div></td><td>${tag(c) === heute ? '' : new Date(c.verkauftAm).toLocaleDateString('de-CH') + ', '}${new Date(c.verkauftAm).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'})}<div class="hint">${esc(angName(ANG_STELLEN, c.stelle))}, ${esc(angName(ANG_ZAHL, c.zahlart))}</div>${c.bemerkung ? `<div class="hint">«${esc(c.bemerkung)}»</div>` : ''}${c.quittung ? `<div style="margin-top:4px"><button class="btn sm" data-act="ffQuittung" data-id="${esc(c.quittung)}">Quittung ansehen</button></div>` : ''}</td><td><span class="tag ${FF_STATUS[c.status][1]}">${FF_STATUS[c.status][0]}</span>${c.grund ? `<div class="hint">${esc(c.grund)}</div>` : ''}</td><td class="n">${chf(c.betrag)}</td>
       <td class="n" style="white-space:nowrap">${c.status === 'verkauft' ? `<button class="btn sm" data-act="ffKarte" data-id="${esc(c.id)}">Zeigen</button>${!src.vorschau && (g.leitung || c.eigen && tag(c) === heute) ? ` <button class="btn sm" data-act="ffStorno" data-id="${esc(c.id)}">Stornieren</button>` : ''}` : ''}</td></tr>`;
   const tab = x => `<div class="tw" style="max-height:none"><table><thead><tr><th>Karte</th><th>Verkauft</th><th>Stand</th><th class="n">CHF</th><th></th></tr></thead><tbody>${x.map(zeile).join('')}</tbody></table></div>`;
   const st = ANG_STELLEN.map(([k, n]) => [n, l.filter(c => c.stelle === k && c.status !== 'storniert')]).filter(x => x[1].length), z = (x, k) => summe(x.filter(c => c.zahlart === k));
@@ -5009,11 +5030,25 @@ function ffOhneDialog(id){
   dialog('Kind ohne Anmeldung', `<div class="form">${ff('name', 'Vorname und Name', '', 'text', 'w2')}${ff('jahrgang', 'Jahrgang', '', 'number')}${ff('handy', 'Handy der Eltern', '', 'tel')}</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" name="bezahlt" style="width:auto"> Nachmittag ist bezahlt</label>`, buKnoepfe('Eintragen'));
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); ffTun('ff_ohne_anmeldung', {tid: id, d: formData()}, 'Eingetragen'); };
 }
+/* Quittung vom Sportshop: Fotos werden verkleinert, PDF bleiben unverändert. Privater Bucket, kein Name im Pfad. */
+async function ffQuittungHoch(datei){
+  const pdf = datei.type === 'application/pdf', b = pdf ? datei : await ptBlob(datei, 1800, false); if (b.size > 5242880) throw new Error('Die Datei ist grösser als 5 MB');
+  const pfad = `${ppIso(new Date()).slice(0, 7)}/${crypto.randomUUID()}.${pdf ? 'pdf' : 'jpg'}`; await sbStorage('POST', `object/ff-quittungen/${pfad}`, b, {'Content-Type': pdf ? 'application/pdf' : 'image/jpeg'}); return pfad;
+}
 function ffVerkaufDialog(n){
   const p = ui.ff.einstellung.pakete.find(x => x.anzahl === +n), lt = ui.ff.leitung; let st = ''; try { st = localStorage.getItem('fcf_ang_stelle') || ''; } catch(e){}
-  dialog('Karte verkaufen', `<p style="margin:0 0 12px;font-size:20px"><b>${ffNachm(p.anzahl)}, CHF ${chf(p.preis)}</b></p><div class="form">${fs('stelle', 'Verkaufsstelle', st || (lt ? 'geschaeftsstelle' : 'beizli'), ANG_STELLEN.filter(x => x[0] !== 'online'))}${fs('zahlart', 'Bezahlt mit', '', [['', 'bitte wählen'], ...ANG_ZAHL.filter(x => x[0] !== 'gratis' || lt)])}</div><p class="hint">Zuerst kassieren, dann die Karte erstellen.</p>`, buKnoepfe('Bezahlt, Karte erstellen'));
-  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(); if (!f.zahlart) { toast('Zahlart wählen'); return; } try { localStorage.setItem('fcf_ang_stelle', f.stelle); } catch(x){}
-    const r = await ffTun('ff_verkaufen', {anzahl: +n, stelle: f.stelle, zahlart: f.zahlart}); if (r) ffKarteDialog(r.id); };
+  dialog('Karte verkaufen', `<p style="margin:0 0 12px;font-size:20px"><b>${ffNachm(p.anzahl)}, <span id="ffPreis">CHF ${chf(p.preis)}</span></b></p><div class="form">${fs('stelle', 'Verkaufsstelle', st || (lt ? 'geschaeftsstelle' : 'beizli'), ANG_STELLEN.filter(x => x[0] !== 'online'))}${fs('zahlart', 'Bezahlt mit', '', [['', 'bitte wählen'], ...ANG_ZAHL.filter(x => x[0] !== 'gratis' || lt)])}
+      <label class="w2" id="ffBem">Kommentar, warum gratis<input name="bemerkung" maxlength="300" placeholder="zum Beispiel Preis am Turnier"></label><label class="w2" id="ffBeleg">Quittung vom Sportshop, Foto oder PDF<input type="file" name="quittung" accept="image/*,application/pdf"></label></div><p class="hint" id="ffHinweis"></p>`, buKnoepfe('Karte erstellen'));
+  const B = $('#dlgBody'), feld = k => B.querySelector(`[name=${k}]`), gratis = () => feld('zahlart').value === 'gratis', beleg = () => feld('stelle').value === 'sportshop' && !gratis();
+  const zeigen = () => { $('#ffBem').style.display = gratis() ? '' : 'none'; $('#ffBeleg').style.display = beleg() ? '' : 'none'; $('#ffPreis').textContent = gratis() ? 'gratis' : `CHF ${chf(p.preis)}`; $('#ffHinweis').textContent = gratis() ? 'Der Kommentar bleibt bei der Karte, Eltern sehen ihn nicht.' : 'Zuerst kassieren, dann die Karte erstellen.'; };
+  feld('stelle').onchange = feld('zahlart').onchange = zeigen; zeigen();
+  let hoch = null; feld('quittung').onchange = () => { hoch = null; };
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const k = e.currentTarget, f = formData(), datei = beleg() ? feld('quittung').files[0] : null; if (!f.zahlart) return toast('Zahlart wählen');
+    if (gratis() && !f.bemerkung.trim()) { feld('bemerkung').focus(); return toast('Bitte einen Kommentar schreiben, warum die Karte gratis ist'); }
+    if (beleg() && !datei) return toast('Bitte die Quittung vom Sportshop hochladen');
+    try { localStorage.setItem('fcf_ang_stelle', f.stelle); } catch(x){}
+    if (datei && !hoch) { k.disabled = true; try { hoch = await ffQuittungHoch(datei); } catch(x){ k.disabled = false; return toast('Quittung nicht hochgeladen: ' + x.message); } }
+    const r = await ffTun('ff_verkaufen', {anzahl: +n, stelle: f.stelle, zahlart: f.zahlart, bemerkung: gratis() ? f.bemerkung.trim() : null, quittung: datei ? hoch : null}); if (r) ffKarteDialog(r.id); };
 }
 /* Text zum Verschicken einer Karte. WhatsApp und Mail-Programm öffnen sich mit dem fertigen Text, den Empfänger wählt man dort. Die App speichert keinen Empfänger. */
 const ffKarteText = c => `Hallo\n\nHier ist deine Karte für «${ui.ff.einstellung.titel}» beim FC Frauenfeld: ${ffNachm(c.anzahl)}, Code ${c.code}\n\nSo geht es: Link öffnen, mit deiner E-Mail anmelden, Karte einlösen und Nachmittage wählen.\n${ffLink(c)}\n\nDer Code gilt einmal, bis ${gsDatum(c.gueltigBis)}.`;
@@ -5047,6 +5082,8 @@ function ffEinstDialog(){
     ffTun('ff_einstellung_speichern', {d: {titel: f.titel, text: f.text, fuer: f.fuer, verkaufText: f.verkaufText, whatsapp: f.whatsapp.trim(), neuanmeldung: f.neuanmeldung.trim(), kontakt: f.kontakt, datenschutz: f.datenschutz, aktiv: f.aktiv, ferien: fe, pakete: [0, 1, 2, 3].filter(i => f['anz' + i]).map(i => ({anzahl: f['anz' + i], preis: f['pr' + i]}))}}, 'Gespeichert'); };
 }
 const FF_ACTS = {
+  ffEinheiten: id => { const [z, n] = id.split('|'), i = document.querySelector(`[data-erf="${z}"][data-f="einheiten"]`); if (!i || i.disabled) return; i.value = n; i.dispatchEvent(new Event('change', {bubbles: true})); render(); toast('Übernommen'); },
+  ffQuittung: pfad => spBelegOeffnen(pfad, 'ff-quittungen'),
   ffTab: id => { ui.ffTab = id; render(); }, ffNeuLaden: () => ffLaden(), ffZeigen: async id => { ui.ffId = id; if (id) ui.ff.kinder = null; render(); window.scrollTo(0, 0); if (id) await ffLaden(); },
   ffSerie: ffSerieDialog, ffTermin: ffTerminDialog, ffAbsage: ffAbsageDialog, ffOhne: ffOhneDialog, ffVerkauf: ffVerkaufDialog, ffKarte: ffKarteDialog, ffStorno: ffStornoDialog, ffEinst: ffEinstDialog,
   ffZusage: id => { const [t, v] = id.split('|'); return ffTun('ff_zusage', {tid: t, dabei: v === '' ? null : v === 'true'}, v === 'true' ? 'Danke, du bist dabei' : 'Gespeichert'); },
@@ -5430,12 +5467,13 @@ const HILFE = [
     'Drei Teile gehören zusammen: Das Widget auf der Webseite zeigt die Nachmittage, auf der eigenen Seite melden Eltern ihre Kinder an, und hier in FCF Staff pflegt der Verein Termine, Trainer und Verkauf.',
     'Trainer: Tippe pro Nachmittag auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze frei. Ein zweiter Tipp setzt zurück auf offen.',
     'Kinderliste am Platz: Bist du dabei, siehst du die Kinder. Am Trainingstag kannst du sie mit «Da?» abhaken und siehst die Handynummer der Eltern für den Notfall. Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein.',
-    'Verkaufen: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Die Karte mit QR-Code drucken oder mit «WhatsApp senden» und «E-Mail senden» verschicken. Der Text ist fertig, den Empfänger wählst du dort. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
+    'Verkaufen: Unter «Verkauf» die Karte wählen, kassieren, Verkaufsstelle und Zahlart angeben. Beim Sportshop gehört ein Foto der Quittung dazu, bei «Gratis» ein Kommentar. Beides steht danach in der Liste der Verkäufe. Die Karte mit QR-Code drucken oder mit «WhatsApp senden» und «E-Mail senden» verschicken. Der Text ist fertig, den Empfänger wählst du dort. Der Shop sieht nur eigene Verkäufe und keine Kinder.',
     'Stornieren geht nur, solange die Karte nicht eingelöst ist. Der Shop kann das am gleichen Tag, danach die Leitung.',
     'Termine (Leitung): «Mehrere Termine anlegen» erstellt zum Beispiel alle Mittwoche von bis und lässt die Schulferien weg. Mit «Ändern» passt du Zeit, Ort, Kinder pro Trainer oder den Hinweis an. Die Leitung kann in der Liste auch andere Trainer eintragen.',
     'Mehrere Orte: Lege pro Ort eine Serie an, zum Beispiel im Winter in der Halle und im Sommer auf der Kleinen Allmend. Webseite, Elternseite und diese Liste gruppieren die Termine nach Ort. Schreibe den Ort darum jedes Mal genau gleich.',
     'Plätze: Anzahl zugesagte Trainer mal Kinder pro Trainer. Sagt ein Trainer wieder ab, bleiben angemeldete Kinder angemeldet, und die Leitung sieht oben einen Hinweis.',
     'Absagen: In der Liste «Nachmittag absagen». Die Webseite zeigt «Abgesagt», alle bekommen den Nachmittag zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. Schreibe es zusätzlich in den WhatsApp-Kanal.',
+    'Budget und Entschädigung: «Fussball für Alle» ist auch ein Team (Kategorie «Offene Angebote») mit Budget, Trainern und Material wie die anderen. Der Ansatz ist CHF 15 pro Nachmittag ohne J+S und Treue. Unter Entschädigung und auf der Team-Seite schlägt die App die Nachmittage vor, an denen ein Trainer dabei war.',
     'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen». Darunter zeigt «Verlauf» jede eingelöste Karte, jede Anmeldung und jede Rückgabe mit Datum und Stand.',
     'Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend, danach verfällt der Nachmittag. Karten gelten bis Ende der folgenden Saison.',
     'Einstellungen (Leitung): Titel, Text, Preise, Schulferien, WhatsApp-Kanal und Datenschutz. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
@@ -6137,7 +6175,7 @@ const buWann = b => b.zeitOffen ? `${ppDatTxt(buTag(b.von))}${buTag(b.von) === b
 const buKosten = b => b.kosten == null ? 'auf Anfrage' : +b.kosten ? 'CHF ' + chf0(b.kosten) : 'gratis';
 /* Gleiche Regel wie bu_tarif() in der Datenbank, hier nur für die Vorschau im Formular */
 function buTarif(tage, tid){ const t = idx.t[tid] || {}, jung = ['Kinderfussball', 'Junioren'].includes(t.kategorie) || /^Juniorinnen/i.test(t.name || ''); return tage > 8 ? null : tage <= 2 || jung ? 0 : tage * 75; }
-const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darfTest; return (alle ? (art === 'bus' ? D.teams.filter(t => t.aktiv !== false) : ppTeams()) : spMeineTeams(S())).filter(t => art === 'bus' || !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie)); };
+const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darfTest; return (alle ? (art === 'bus' ? D.teams.filter(t => t.aktiv !== false) : ppTeams()) : spMeineTeams(S())).filter(t => art === 'bus' || !OHNE_PLATZ.includes(t.kategorie)); };
 const buKann = art => src?.kind === 'sb' && !src.vorschau && buTeams(art).length > 0;
 async function buLaden(){
   if (ui.bu?.laden) return; const alt = ui.bu; ui.bu = {...(alt || {}), laden: true};
@@ -7225,7 +7263,7 @@ V.erfassung = () => {
       return r.e.ok ? `<span class="tag pau">✓ Pauschale ${chf0(pb)} bestätigt</span>${pzDarf && !r.zu ? ` <button class="btn sm" data-act="pzOk" data-id="${r.z.id}" title="Bestätigung zurücknehmen" aria-label="Bestätigung zurücknehmen">↺</button>` : ''}`
         : pzDarf ? `<button class="btn sm pri" data-act="pzOk" data-id="${r.z.id}">✓ Pauschale ${chf0(pb)} bestätigen</button>` : `<span class="muted">Pauschale ${chf0(pb)}, noch nicht bestätigt</span>`; }
     const f = a === 'einheiten' ? 'einheiten' : 'einsaetze', ans = a === 'einheiten' ? ansatzEff(r.z) : ansatzE(r.z), bud = a === 'einheiten' ? num(r.z.einheitenBudget) / 2 : 0;
-    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? 'Einheiten' : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span></span>`;
+    return `<span class="erfz">${inp(r, f, 66)}<span class="hint">${a === 'einheiten' ? 'Einheiten' : 'Einsätze'} × ${chf(ans)}${a === 'einheiten' && ansatzM(r.z) ? ' (m)' : ''}${bud ? ` · Budget ${bud}` : ''}</span></span>${ffVorschlag(s, hj, r.z, darf(r))}`;
   };
   const nKor = sicht.filter(r => isSet(r.e.manuell) || isSet(r.e.korrektur) || r.e.bemerkung).length, kor = ui.erKorr ?? (proArt && nKor > 0);
   const cols = [
@@ -8494,6 +8532,7 @@ function anmRender(){
 function anmFormHTML(){
   const I = anmS.info, v = anmS.vorlage || {}, k = v.kontakt || {}, eltern = v.ausgefuelltVon ? v.ausgefuelltVon === 'eltern' : true;
   const f = (name, label, opt = {}) => `<label class="${opt.cls || ''}" ${opt.show ? `data-show="${opt.show}"` : ''}><span>${esc(label)}${opt.req ? ' <b class="req">*</b>' : ''}${opt.reqJung ? ' <b class="req" data-show="jung">*</b>' : ''}</span><input name="${name}" type="${opt.type || 'text'}" ${opt.ac ? `autocomplete="${opt.ac}"` : ''} ${opt.im ? `inputmode="${opt.im}"` : ''} placeholder="${esc(opt.ph || '')}" value="${esc(opt.val ?? '')}">${opt.hint ? `<small>${esc(opt.hint)}</small>` : ''}</label>`;
+  I.teams = I.teams.filter(t => t.kategorie !== OFFEN_KAT);
   const kats = [...new Set((I.kategorien || []).concat(I.teams.map(t => t.kategorie || 'Weitere')))].filter(x => I.teams.some(t => (t.kategorie || 'Weitere') === x));
   const teamWahl = ANM && I.teams.some(t => t.id === ANM) ? ANM : (v.teamId || '');
   return `<form id="anmForm" class="anm" novalidate onsubmit="return false">
@@ -8929,7 +8968,7 @@ function anmSetup(){
 }
 async function anmQRBild(link, px = 10){ await gsQR(link); const q = window.qrcode(0, 'M'); q.addData(link); q.make(); return {q, url: q.createDataURL(px, 4)}; }
 function anmQR(){
-  const teams = D.teams.filter(t => t.aktiv !== false), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
+  const teams = D.teams.filter(t => t.aktiv !== false && !istOffen(t.id)), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
   dialog('QR-Code & Aushang', `<div class="anmqr"><div><label class="hint">Team vorauswählen (freiwillig)<br><select id="anmQrTeam" style="width:100%;margin-top:4px"><option value="">Kein Team (Eltern wählen selbst)</option>${kats.map(k => `<optgroup label="${esc(k)}">${teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <p class="hint">Eltern scannen den Code mit der Handy-Kamera und kommen direkt aufs Formular, ohne Login. Mit Team-Vorauswahl ist das Team schon eingetragen (z. B. für den Aushang in der Garderobe oder den Elternabend).</p>
     <input id="anmQrLink" readonly style="width:100%;font-size:12px"></div><div id="anmQrBox" class="anmqrbox">⏳</div></div>`,
@@ -9135,14 +9174,14 @@ function personDialog(id){
 function zuEdit(id, preTeam, prePerson, saisonId, zurueck){
   if (budgetGesperrt(saisonId || S().id)) return budgetFrei(() => zuEdit(id, preTeam, prePerson, saisonId, zurueck), saisonId || S().id);
   const s = (saisonId && D.saisons.find(x => x.id === saisonId)) || S();
-  const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: D.einstellungen.ansatzGrund || 10, js: 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
+  const z = id ? s.zuordnungen.find(z => z.id === id) : {id: uid('z'), personId: prePerson || null, teamId: preTeam || D.teams[0]?.id, funktionId: 'TR', rolle: '', trainings: 0, spiele: 0, einheitenBudget: 0, grund: istOffen(preTeam) ? OFFEN_ANSATZ : D.einstellungen.ansatzGrund || 10, js: istOffen(preTeam) ? 0 : 10, treue: 0, faktor: 1, pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz: ''};
   dialog((id ? 'Zuordnung bearbeiten' : 'Neue Zuordnung') + (saisonId ? ' · ' + s.name : ''), `<div class="form" id="zuForm">
     ${fp('personId', 'Person', z.personId || '', 'w2')}${fs('teamId', 'Team', z.teamId, D.teams.map(t => [t.id, t.name]))}
     ${fs('funktionId', 'Funktion', z.funktionId, D.funktionen.map(f => [f.id, `${f.name} (${ART[f.abrechnung]})`]))}${ff('rolle', 'Bezeichnung (z. B. Haupttrainer)', z.rolle)}
     <div class="calc" style="background:none;padding:0;font-weight:600" data-show="einheiten">Pro Einheit</div>
     ${ff('trainings', 'Trainings / Jahr', z.trainings, 'number', 'x-einheiten')}${ff('spiele', 'Spiele / Jahr', z.spiele, 'number', 'x-einheiten')}${ff('einheitenBudget', 'Einheiten Budget', z.einheitenBudget, 'number', 'x-einheiten')}
     ${ff('grund', 'Grundbeitrag', z.grund, 'number', 'x-einheiten')}
-    <label class="x-einheiten"><span id="jsLbl" class="lbl-js ${z.personId ? jsStatus(idx.p[z.personId], s).k : ''}">J+S${jsAuto() ? ' (automatisch)' : ''}</span><input name="js" type="number" step="any" value="${esc(jsAuto() ? (z.personId ? jsWert(z.personId, s) : jsBetrag()) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist><span class="hint" id="jsInfo">${jsInfo(z.personId, s)}</span></label>
+    <label class="x-einheiten"><span id="jsLbl" class="lbl-js ${z.personId ? jsStatus(idx.p[z.personId], s).k : ''}">J+S${jsAuto() ? ' (automatisch)' : ''}</span><input name="js" type="number" step="any" value="${esc(jsAuto() ? jsWertT(z, s) : z.js)}" list="jsl" ${jsAuto() ? 'readonly title="aus «J+S gültig bis» der Person"' : ''}><datalist id="jsl">${D.einstellungen.jsWerte.map(j => `<option value="${j.wert}">${esc(j.label)}</option>`).join('')}</datalist><span class="hint" id="jsInfo">${jsInfo(z.personId, s)}</span></label>
     <label class="x-einheiten">Vereinstreue<input name="treue" type="number" step="any" value="${esc(z.treue)}"><button type="button" class="btn sm" data-act="treueCalc" style="margin-top:3px">aus Eintrittsjahr</button></label>
     ${ff('faktor', 'Faktor', z.faktor, 'number', 'x-einheiten')}
     ${ff('pauschaleH1', 'Pauschale 1. HJ', z.pauschaleH1, 'number', 'x-pauschal')}${ff('pauschaleH2', 'Pauschale 2. HJ', z.pauschaleH2, 'number', 'x-pauschal')}
@@ -9174,7 +9213,9 @@ function zuEdit(id, preTeam, prePerson, saisonId, zurueck){
   const form = $('#zuForm');
   form.addEventListener('input', e => {
     if (e.target.name === 'personId') { $('#jsInfo').innerHTML = jsInfo(e.target.value, s); $('#jsLbl').className = 'lbl-js ' + (e.target.value ? jsStatus(idx.p[e.target.value], s).k : ''); }
-    if (e.target.name === 'personId' && jsAuto()) form.querySelector('[name=js]').value = e.target.value ? jsWert(e.target.value, s) : jsBetrag();
+    const fw = n => form.querySelector(`[name=${n}]`);
+    if (e.target.name === 'teamId' && istOffen(e.target.value)) { fw('grund').value = OFFEN_ANSATZ; fw('treue').value = 0; fw('js').value = 0; }
+    if (['personId', 'teamId'].includes(e.target.name) && jsAuto()) fw('js').value = jsWertT({teamId: fw('teamId').value, personId: fw('personId').value}, s);
     if (e.target.name === 'trainings' || e.target.name === 'spiele') form.querySelector('[name=einheitenBudget]').value = num(form.querySelector('[name=trainings]').value) + num(form.querySelector('[name=spiele]').value);
     if (e.target.name === 'funktionId' && !id) { const f = idx.f[e.target.value]; if (f?.abrechnung === 'pauschal') { form.querySelector('[name=pauschaleH1]').value = f.pauschaleHJ; form.querySelector('[name=pauschaleH2]').value = f.pauschaleHJ; } }
     upd();
@@ -10836,7 +10877,7 @@ function hjRange(s, hj){
 /* Aushilfe: Person hat in der NDS Einheiten in einem Team, in dem sie keine Zuordnung hat.
    Neue Zuordnung im Aushilfe-Team (Kosten dort), Budget 0, Ansatz wie in ihrer bisherigen Trainer-Zuordnung. Ausbezahlt wird mit ihrem Beleg. */
 function ndsAushilfe(s, pid, teamId, notiz = 'Aushilfe aus NDS-Import'){
-  const vor = s.zuordnungen.find(z => z.personId === pid && art(z) === 'einheiten');
+  const vor = s.zuordnungen.find(z => z.personId === pid && art(z) === 'einheiten' && !istOffen(z.teamId));
   const z = {id: uid('z'), personId: pid, teamId, funktionId: vor?.funktionId || 'TR', rolle: 'Aushilfe', trainings: 0, spiele: 0, einheitenBudget: 0,
     grund: vor ? num(vor.grund) : (D.einstellungen.ansatzGrund || 10), js: jsAuto() ? jsWert(pid, s) : (vor ? num(vor.js) : 0), treue: vor ? num(vor.treue) : 0, faktor: vor ? num(vor.faktor) || 1 : 1,
     pauschaleH1: 0, pauschaleH2: 0, ansatzEinsatz: 0, budgetEinsaetze: 0, budgetManuell: null, notiz};
@@ -10847,7 +10888,7 @@ function ndsAushilfe(s, pid, teamId, notiz = 'Aushilfe aus NDS-Import'){
    Trainer dürfen das für ihr eigenes Team (Funktion aushilfe_erfassen, supabase/aushilfe.sql); geprüft wird wie immer vom Sportchef. */
 const ausDarf = () => (!readOnly() || !!src?.vorschau) && (   // in der Vorschau sichtbar wie für die Person, Speichern geht dort nicht
   src?.kind !== 'sb' || ['admin', 'sportchef', 'trainer', 'funktionaer'].includes(rolle()));
-function ausVor(s, pid){ return s.zuordnungen.filter(z => z.personId === pid && art(z) === 'einheiten' && z.rolle !== 'Aushilfe').sort((a, b) => num(b.einheitenBudget) - num(a.einheitenBudget))[0]; }
+function ausVor(s, pid){ return s.zuordnungen.filter(z => z.personId === pid && art(z) === 'einheiten' && z.rolle !== 'Aushilfe' && !istOffen(z.teamId)).sort((a, b) => num(b.einheitenBudget) - num(a.einheitenBudget))[0]; }
 function ausLokal(s, teamId, hj, pid, n, bem){
   const im = s.zuordnungen.filter(z => z.teamId === teamId && z.personId === pid), alt = im.find(z => z.rolle === 'Aushilfe');
   if (!alt && im.length) throw new Error(`${pname(idx.p[pid])} hat schon eine Funktion in diesem Team. Die Einheiten bitte dort erfassen.`);

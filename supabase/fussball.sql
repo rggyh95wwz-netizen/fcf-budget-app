@@ -42,6 +42,10 @@ create table if not exists ff_karten (
   "familieId" text references ff_familien(id) on delete set null, "eingeloestAm" timestamptz,
   grund text, "storniertAm" timestamptz, "storniertVon" text,
   check (rest between 0 and anzahl));
+-- Kommentar (Pflicht bei Gratis) und Foto der Quittung (Pflicht beim Sportshop, Pfad im Bucket ff-quittungen)
+alter table ff_karten add column if not exists bemerkung text;
+alter table ff_karten add column if not exists quittung text;
+create unique index if not exists ff_karten_quittung on ff_karten (quittung);
 create index if not exists ff_karten_familie on ff_karten ("familieId");
 create table if not exists ff_anmeldungen (
   id text primary key default 'fm' || replace(gen_random_uuid()::text, '-', ''),
@@ -258,6 +262,7 @@ declare r text := app_rolle(); lt boolean := ff_leitung(); ich text := app_perso
 begin
   if r is null then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
   return json_build_object('leitung', lt, 'verkauf', lt or shop, 'personId', ich,
+    'dabei', coalesce((select json_agg(t.datum order by t.datum) from ff_zusagen z join ff_termine t on t.id = z."terminId" where z."personId" = ich and z.dabei and t.status = 'offen' and ff_vorbei(t.datum, t.bis) and t.datum >= ff_heute() - 400), '[]'::json),   -- eigene Nachmittage für die Entschädigung
     'einstellung', (select case when lt then to_json(e) else json_build_object('aktiv', e.aktiv, 'titel', e.titel, 'pakete', e.pakete) end from ff_einstellung e where e.id = 1),
     'termine', case when shop then '[]'::json else coalesce((select json_agg(json_build_object('id', t.id, 'datum', t.datum, 'von', to_char(t.von, 'HH24:MI'), 'bis', to_char(t.bis, 'HH24:MI'), 'ort', t.ort, 'proTrainer', t."proTrainer",
         'hinweis', t.hinweis, 'status', t.status, 'grund', t.grund, 'gemeldetAm', t."gemeldetAm", 'plaetze', ff_plaetze(t.id), 'belegt', ff_belegt(t.id), 'vorbei', ff_vorbei(t.datum, t.bis),
@@ -267,7 +272,7 @@ begin
         'liste', (lt or exists (select 1 from ff_zusagen z where z."terminId" = t.id and z."personId" = ich and z.dabei))) order by t.datum, t.von)
       from ff_termine t where t.datum >= ff_heute() - case when lt then 400 else 7 end), '[]'::json) end,
     'karten', case when lt or shop then coalesce((select json_agg(json_build_object('id', c.id, 'code', case when c.status = 'verkauft' then c.code else left(c.code, 8) || '…' end, 'anzahl', c.anzahl, 'rest', c.rest, 'betrag', c.betrag, 'stelle', c.stelle, 'zahlart', c.zahlart,
-        'status', c.status, 'verkauftAm', c."verkauftAm", 'verkauftVon', case when lt then c."verkauftVon" end, 'eigen', c."verkauftVon" = mail, 'gueltigBis', c."gueltigBis", 'grund', c.grund) order by c."verkauftAm" desc)
+        'status', c.status, 'verkauftAm', c."verkauftAm", 'verkauftVon', case when lt then c."verkauftVon" end, 'eigen', c."verkauftVon" = mail, 'gueltigBis', c."gueltigBis", 'grund', c.grund, 'bemerkung', c.bemerkung, 'quittung', c.quittung) order by c."verkauftAm" desc)
       from ff_karten c where lt or (c."verkauftVon" = mail and c."verkauftAm" > now() - interval '30 days')), '[]'::json) else '[]'::json end,
     'familien', case when lt then coalesce((select json_agg(json_build_object('id', f.id, 'name', f.name, 'email', f.email, 'handy', f.handy, 'guthaben', ff_guthaben(f.id), 'push', exists (select 1 from ff_push p where p."familieId" = f.id),
         'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.vorname || ' ' || k.nachname, 'jahrgang', k.jahrgang,
@@ -404,18 +409,26 @@ begin
     where p."familieId" in (select k."familieId" from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" where a."terminId" = tid and a.status = 'abgesagt')), '[]'::json));
 end $$;
 
-create or replace function ff_verkaufen(anzahl int, stelle text, zahlart text) returns json language plpgsql security definer set search_path = public as $$
-declare c ff_karten; preis numeric;
+create or replace function ff_verkaufen(anzahl int, stelle text, zahlart text, bemerkung text, quittung text) returns json language plpgsql security definer set search_path = public as $$
+declare c ff_karten; preis numeric; bem text := nullif(left(trim(ff_verkaufen.bemerkung), 300), ''); beleg text := nullif(trim(ff_verkaufen.quittung), '');
 begin
   perform ff_schreibt('verkauf');
   select (p ->> 'preis')::numeric into preis from ff_einstellung e, jsonb_array_elements(e.pakete) p where (p ->> 'anzahl')::int = ff_verkaufen.anzahl; if preis is null then raise exception 'Diese Karte gibt es nicht'; end if;
   if ff_verkaufen.stelle is null or ff_verkaufen.stelle not in ('sportshop', 'beizli', 'geschaeftsstelle') then raise exception 'Verkaufsstelle wählen'; end if;
   if ff_verkaufen.zahlart is null or ff_verkaufen.zahlart not in ('twint', 'bar', 'karte', 'gratis') then raise exception 'Zahlart wählen'; end if;
   if ff_verkaufen.zahlart = 'gratis' and not ff_leitung() then raise exception 'Gratis-Karten gibt nur die Leitung heraus' using errcode = '42501'; end if;
-  insert into ff_karten (code, anzahl, rest, betrag, stelle, zahlart, "gueltigBis", "verkauftVon")
-  values (ff_code(), ff_verkaufen.anzahl, ff_verkaufen.anzahl, case when ff_verkaufen.zahlart = 'gratis' then 0 else preis end, ff_verkaufen.stelle, ff_verkaufen.zahlart, ff_gueltig_bis(ff_heute()), lower(app_email())) returning * into c;
+  if ff_verkaufen.zahlart = 'gratis' and bem is null then raise exception 'Bei Gratis braucht es einen Kommentar'; end if;
+  if ff_verkaufen.stelle = 'sportshop' and ff_verkaufen.zahlart <> 'gratis' and beleg is null then raise exception 'Beim Sportshop braucht es ein Foto der Quittung'; end if;
+  if beleg is not null and not exists (select 1 from storage.objects o where o.bucket_id = 'ff-quittungen' and o.name = beleg and o.owner_id = auth.uid()::text) then raise exception 'Die Quittung ist nicht angekommen, bitte nochmals hochladen'; end if;
+  if beleg is not null and exists (select 1 from ff_karten k where k.quittung = beleg) then raise exception 'Diese Quittung gehört schon zu einer Karte'; end if;
+  insert into ff_karten (code, anzahl, rest, betrag, stelle, zahlart, "gueltigBis", "verkauftVon", bemerkung, quittung)
+  values (ff_code(), ff_verkaufen.anzahl, ff_verkaufen.anzahl, case when ff_verkaufen.zahlart = 'gratis' then 0 else preis end, ff_verkaufen.stelle, ff_verkaufen.zahlart, ff_gueltig_bis(ff_heute()), lower(app_email()), bem, beleg) returning * into c;
   return json_build_object('id', c.id, 'code', c.code);
 end $$;
+-- Bisheriger Aufruf ohne Kommentar und Quittung: bleibt für offene Fenster mit alter Fassung, mit den gleichen Regeln
+create or replace function ff_verkaufen(anzahl int, stelle text, zahlart text) returns json language sql security definer set search_path = public as $$
+  select ff_verkaufen(ff_verkaufen.anzahl, ff_verkaufen.stelle, ff_verkaufen.zahlart, null::text, null::text)
+$$;
 create or replace function ff_stornieren(cid text, grund text) returns void language plpgsql security definer set search_path = public as $$
 declare c ff_karten;
 begin
@@ -460,5 +473,18 @@ revoke all on ff_einstellung, ff_termine, ff_familien, ff_kinder, ff_karten, ff_
 grant select on ff_einstellung, ff_termine, ff_zusagen, ff_karten to service_role;
 grant select (id, "terminId", "kindId", "karteId", status, anwesend, bezahlt, "erstelltAm", "geaendertAm") on ff_anmeldungen to service_role;
 grant select, delete on ff_push to service_role;
+-- Quittungen des Sportshops: privat. Hochladen, wer verkaufen darf, ansehen die Leitung und wer sie hochgeladen hat. Kein Ändern, kein Löschen.
+create or replace function ff_verkauf_darf() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((ff_leitung() or app_rolle() = 'shop') and lower(app_email()) = lower(auth.jwt() ->> 'email'), false)
+$$;
+revoke all on function ff_verkauf_darf() from public, anon;
+grant execute on function ff_verkauf_darf(), ff_leitung() to authenticated;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('ff-quittungen', 'ff-quittungen', false, 5242880, array['image/jpeg', 'application/pdf']) on conflict (id) do nothing;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'ff_quittungen_lesen') then
+    create policy ff_quittungen_lesen on storage.objects for select to authenticated using (bucket_id = 'ff-quittungen' and ((select public.ff_leitung()) or (owner_id = (select auth.uid())::text and (select public.ff_verkauf_darf())))); end if;
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'ff_quittungen_hochladen') then
+    create policy ff_quittungen_hochladen on storage.objects for insert to authenticated with check (bucket_id = 'ff-quittungen' and (select public.ff_verkauf_darf())); end if;
+end $$;
 -- Kontrolle: sollte 8 zeigen
 select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'ff\_%';
