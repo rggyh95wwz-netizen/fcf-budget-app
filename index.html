@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 136';
+const APP_VERSION = 'PR 137';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -978,9 +978,18 @@ function sbStore(j){
 }
 async function sbToken(){
   if (!sbSess) throw new Error('Nicht angemeldet');
-  if (sbSess.expires_at - 60 < Date.now() / 1000) sbStore(await sbAuth('token?grant_type=refresh_token', {refresh_token: sbSess.refresh_token}));
+  if (sbAlt()) await (sbErneuert ||= sbErneuern().finally(() => { sbErneuert = null; }));
   return sbSess.access_token;
 }
+/* Jeder Erneuerungs-Schlüssel gilt nur einmal. Mehrere Tabs teilen die Sitzung: einer erneuert, die anderen übernehmen das Ergebnis aus dem Speicher.
+   Ohne das sperrt Supabase die ganze Sitzung, und man braucht wieder einen Code. */
+let sbErneuert = null;
+const sbAlt = () => sbSess.expires_at - 60 < Date.now() / 1000;
+const sbErneuern = () => { const los = async () => {
+  if (!sbSess) throw new Error('Nicht angemeldet');
+  try { const s = JSON.parse(localStorage.getItem(SB_SESS_KEY) || 'null'); if (s?.refresh_token && s.email === sbSess.email && s.expires_at >= sbSess.expires_at) sbSess = s; } catch(e){}
+  if (sbAlt()) sbStore(await sbAuth('token?grant_type=refresh_token', {refresh_token: sbSess.refresh_token}));
+}; return navigator.locks ? navigator.locks.request('fcf_sb_sitzung', los) : los(); };
 async function sb(path, opt = {}){
   const c = sbCfg(), t = await sbToken();
   const r = await fetch(`${c.url}/rest/v1/${path}`, {...opt, headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...(opt.headers || {})}});

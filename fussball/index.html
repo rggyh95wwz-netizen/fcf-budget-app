@@ -74,10 +74,12 @@ async function hole(pfad, body, token){
 }
 function merken(j){ sess = {a: j.access_token, r: j.refresh_token, bis: Date.now() + (j.expires_in || 3600) * 1000}; speicher('sess', sess); }
 function vergessen(){ reiter = 'termine'; sess = null; ich = null; sicht = ''; bearb = null; speicher('sess', null); }
+/* Der Schlüssel zum Erneuern gilt nur einmal: Bei mehreren Tabs erneuert einer, die anderen übernehmen das Ergebnis. Sonst wäre man überall abgemeldet. */
+const allein = f => navigator.locks ? navigator.locks.request('ff_sitzung', f) : f();
 let erneuert = null;
 async function token(){
   if (sess && sess.bis - 60000 < Date.now()) {
-    erneuert ||= hole('/auth/v1/token?grant_type=refresh_token', {refresh_token: sess.r}).then(merken).catch(e => { if (e.status >= 400 && e.status < 500 && e.status !== 429) vergessen(); throw e; }).finally(() => { erneuert = null; });
+    erneuert ||= allein(async () => { const s = speicher('sess'); if (s?.r && s.bis >= sess.bis) sess = s; if (sess.bis - 60000 < Date.now()) merken(await hole('/auth/v1/token?grant_type=refresh_token', {refresh_token: sess.r})); }).catch(e => { if (e.status >= 400 && e.status < 500 && e.status !== 429) vergessen(); throw e; }).finally(() => { erneuert = null; });
     await erneuert;
   }
   return sess?.a;
