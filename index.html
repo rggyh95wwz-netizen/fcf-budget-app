@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 137';
+const APP_VERSION = 'PR 138';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -990,6 +990,35 @@ const sbErneuern = () => { const los = async () => {
   try { const s = JSON.parse(localStorage.getItem(SB_SESS_KEY) || 'null'); if (s?.refresh_token && s.email === sbSess.email && s.expires_at >= sbSess.expires_at) sbSess = s; } catch(e){}
   if (sbAlt()) sbStore(await sbAuth('token?grant_type=refresh_token', {refresh_token: sbSess.refresh_token}));
 }; return navigator.locks ? navigator.locks.request('fcf_sb_sitzung', los) : los(); };
+/* Abmelden ohne Nutzung: Admin und Geschäftsstelle nach 24 Stunden, alle anderen nach 30 Tagen. Gilt pro Gerät (localStorage), alle Tabs zählen zusammen.
+   Als Nutzung zählen Tippen, Klicken, Tasten und das Öffnen der App, nicht das automatische Nachladen. */
+const NUTZ_KEY = 'fcf_nutzung_v1', NUTZ_STD = {admin: 24, geschaeftsstelle: 24}, NUTZ_SONST = 30 * 24;
+const nutzLesen = () => { try { return JSON.parse(localStorage.getItem(NUTZ_KEY) || 'null'); } catch(e){ return null; } };
+const nutzMerken = (std = nutzLesen()?.std || NUTZ_SONST) => { try { localStorage.setItem(NUTZ_KEY, JSON.stringify({t: Date.now(), std})); } catch(e){} };
+const nutzAbgelaufen = () => { const n = nutzLesen(); return !!(sbSess && n && Date.now() - n.t > n.std * 36e5); };
+let nutzEnde = null;
+/* Nach dem Laden: Frist der Rolle übernehmen, ohne die Uhr neu zu starten */
+const nutzMerkenRolle = r => { const n = nutzLesen(), std = NUTZ_STD[r] || NUTZ_SONST; try { localStorage.setItem(NUTZ_KEY, JSON.stringify({t: n?.t || Date.now(), std})); } catch(e){} };
+function nutzPruefen(){
+  if (!nutzAbgelaufen()) return false;
+  nutzEnde ||= (async () => {
+    const std = nutzLesen().std;
+    try { if (dirty) await saveAll(true); } catch(e){}
+    try { await sbToken(); await sbAuth('logout?scope=local'); } catch(e){}   // nur dieses Gerät, Mitteilungen bleiben eingeschaltet
+    dirty = false; $('#dlg')?.open && $('#dlg').close(); ui.nutzWeg = std; await sbLogout(true);
+  })().finally(() => { nutzEnde = null; });
+  return true;
+}
+function nutzung(e){
+  if (!sbSess) return;
+  if (nutzPruefen()) { e?.preventDefault?.(); e?.stopPropagation?.(); return; }
+  if (Date.now() - (nutzLesen()?.t || 0) > 60000) nutzMerken();
+}
+['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, nutzung, true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nutzung(); });
+window.addEventListener('focus', () => nutzung()); setInterval(nutzPruefen, 60000);
+/* In einem anderen Tab abgemeldet: hier auch */
+window.addEventListener('storage', e => { if (e.key === SB_SESS_KEY && !e.newValue && sbSess && !nutzEnde) { sbSess = null; dirty = false; sbLogout(true); } });
 async function sb(path, opt = {}){
   const c = sbCfg(), t = await sbToken();
   const r = await fetch(`${c.url}/rest/v1/${path}`, {...opt, headers: {apikey: c.key, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...(opt.headers || {})}});
@@ -1009,6 +1038,7 @@ async function sbLoad(){
   const info = await sbRpc('app_info');
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
   Object.assign(src, {rolle: !info.vorschau && src.modus || info.rolle, echtRolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email, mfaSperre: !!info.mfa});
+  nutzMerkenRolle(info.echtRolle || info.rolle);
   const names = ['einstellungen', 'personen', 'personen_privat', 'teams', 'funktionen', 'budgetpositionen', 'saisons', 'zuordnungen', 'teambudget', 'team_eckdaten', 'erfassung', 'belege', 'ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'];
   const res = {}; await Promise.all(names.map(async n => { res[n] = await sbAll(n).catch(e => { if (['ausgaben', 'spesen_abr', 'material_artikel', 'material_buchungen', 'ausstattung_sets', 'gutscheine'].includes(n)) return []; throw e; }); }));
   src.besetzung = await sbRpc('team_besetzung').catch(() => []);
@@ -1116,7 +1146,7 @@ async function sbSendCode(){
 async function sbVerify(){
   const code = $('#sbForm').code.value.replace(/\s/g, '');
   if (!code) return toast('Bitte den Code aus der E-Mail eingeben');
-  try { const j = await sbAuth('verify', {type: 'email', email: ui.sbEmail, token: code}); sbStore(j); ui.sbEmail = null; otpMerken(null); await sbOpen(); }
+  try { const j = await sbAuth('verify', {type: 'email', email: ui.sbEmail, token: code}); nutzMerken(NUTZ_SONST); ui.nutzWeg = 0; sbStore(j); ui.sbEmail = null; otpMerken(null); await sbOpen(); }
   catch(e){ toast('Anmeldung fehlgeschlagen: ' + e.message); }
 }
 const sbOpen = () => openSource({kind: 'sb'});
@@ -1191,7 +1221,7 @@ async function sbLogout(quiet){
   try { if (src?.vorschau) await sbRpc('ansicht_beenden'); } catch(e){}
   try { if (!quiet && sbSess && pushAktiv()) await pushAus(true); } catch(e){}
   try { if (!quiet && sbSess) await sbAuth('logout'); } catch(e){}
-  sbSess = null; ui.mfa = null; ansAktiv = null; ui.ansFrage = false; try { localStorage.removeItem(SB_SESS_KEY); sessionStorage.removeItem(ANS_SESS); } catch(e){}
+  sbSess = null; ui.mfa = null; ansAktiv = null; ui.ansFrage = false; try { localStorage.removeItem(SB_SESS_KEY); localStorage.removeItem(NUTZ_KEY); sessionStorage.removeItem(ANS_SESS); } catch(e){}
   src = null; D = emptyData(); migrate(); render();
 }
 function sbLoginCard(){
@@ -1199,6 +1229,7 @@ function sbLoginCard(){
   if (!ui.sbEmail && !ui.sbNeu) { const o = otpOffen(); if (o) { ui.sbEmail = o.email; ui.sbT = o.t; } }
   const bis = ui.sbT ? new Date(ui.sbT + OTP_MIN * 60000).toLocaleTimeString('de-CH', {hour: '2-digit', minute: '2-digit'}) : null;
   return `<div class="card" style="max-width:560px;margin:40px auto"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h2 style="text-align:center">FCF Staff – Anmelden</h2>
+    ${ui.nutzWeg ? `<div class="notice" style="text-align:center">Du hast die App ${ui.nutzWeg === 24 ? '24 Stunden' : '30 Tage'} nicht benutzt. Zur Sicherheit haben wir dich abgemeldet.</div>` : ''}
     ${GS_URL ? `<div class="notice" style="text-align:center">🎟 Gutschein <b>${esc(GS_URL)}</b><br>Bitte mit dem Shop-Zugang anmelden. Danach wird der Gutschein direkt geprüft.</div>` : ''}
     <form id="sbForm" class="form" onsubmit="return false">
       ${ui.sbEmail ? `<p class="full">${ui.sbT ? `Wir haben einen Code an <b>${esc(ui.sbEmail)}</b> geschickt. Er ist bis <b>${bis}</b> Uhr gültig. Du kannst die Seite schliessen und später hier weitermachen.` : `Code für <b>${esc(ui.sbEmail)}</b> eingeben.`} Hast du mehrere Codes angefordert, gilt nur der neueste.</p>
@@ -5061,6 +5092,7 @@ const wdKarte = i => { const [t, was, html] = WIDGETS[i];
 const HILFE = [
   ['start', '🚀', 'Erste Schritte', '', 'Anmelden und zurechtfinden', [
     'Öffne die App und gib deine E-Mail ein. Du bekommst einen 6-stelligen Code per Mail, den gibst du ein. Fertig, kein Passwort nötig.',
+    'Danach bleibst du auf diesem Gerät angemeldet. Zur Sicherheit meldet dich die App ab, wenn du sie länger nicht benutzt: Admin und Geschäftsstelle nach 24 Stunden, alle anderen nach 30 Tagen. An einem fremden oder gemeinsamen Computer meldest du dich am Schluss immer selber ab.',
     'Ist für deinen Zugang Zwei-Faktor eingeschaltet, sind IBAN, AHV-Nummern, Adressen und Neuanmeldungen zuerst mit 🔒 gesperrt. «Freischalten» fragt nach dem Code aus deiner Authenticator-App, danach ist alles offen, bis du dich abmeldest. Beim ersten Mal scannst du dafür einen QR-Code.',
     'iPhone mit Face ID statt Abtippen: Beim Einrichten den QR-Code mit der Kamera scannen und «Bestätigungscode einrichten» wählen (oder in der App «Passwörter» beim Eintrag für die App unter «Bestätigungscode einrichten»). Wichtig ist, dass der Eintrag die Webadresse der App hat (rggyh95wwz-netizen.github.io), sonst schlägt iOS den Code nicht vor. Gibt es noch keinen Eintrag, lege in «Passwörter» einen neuen mit dieser Adresse und deiner E-Mail an. Dann braucht es keine zusätzliche Authenticator-App. Beim «Freischalten» tippst du ins Codefeld, die Tastatur schlägt den Code vor, ein Tipp und Face ID genügen. Auch den Mail-Code beim Login schlägt iOS direkt aus der Mail-App vor. Wichtig: Die Apple-ID selbst muss mit Zwei-Faktor geschützt sein.',
     'Links ist das Menü. Oben rechts wählst du die Saison (z. B. 2026/27). Saison und Halbjahr stellen sich beim Anmelden nach dem Datum ein.',
@@ -5401,7 +5433,7 @@ const HILFE = [
     'Mehrere Orte: Lege pro Ort eine Serie an, zum Beispiel im Winter in der Halle und im Sommer auf der Kleinen Allmend. Webseite, Elternseite und diese Liste gruppieren die Termine nach Ort. Schreibe den Ort darum jedes Mal genau gleich.',
     'Plätze: Anzahl zugesagte Trainer mal Kinder pro Trainer. Sagt ein Trainer wieder ab, bleiben angemeldete Kinder angemeldet, und die Leitung sieht oben einen Hinweis.',
     'Absagen: In der Liste «Nachmittag absagen». Die Webseite zeigt «Abgesagt», alle bekommen den Nachmittag zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. Schreibe es zusätzlich in den WhatsApp-Kanal.',
-    'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie.',
+    'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen».',
     'Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend, danach verfällt der Nachmittag. Karten gelten bis Ende der folgenden Saison.',
     'Einstellungen (Leitung): Titel, Text, Preise, Schulferien, WhatsApp-Kanal und Datenschutz. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
   ['angebote', '🎫', 'Kurse mit Startcode', 'angebote', 'Kurse und Anlässe verkaufen, Anmeldung in Sportmember', [
@@ -5573,6 +5605,7 @@ const HILFE = [
 const HILFE_TR = [
   ['start', '👋', 'So startest du', '', 'Einmal lesen, dann kannst du alles', [
     'E-Mail eingeben. Du bekommst einen Code per Mail. Code eingeben. Fertig.',
+    'Du bleibst angemeldet. Erst wenn du die App 30 Tage nicht benutzt, brauchst du einen neuen Code.',
     'Du landest auf «Start». Dort siehst du das Wichtigste: heute Training oder Spiel, was zu tun ist, deine Entschädigung, deine Teams.',
     'Auf dem Handy ist das Menü unten. Am Computer ist es links.',
     'Du siehst nur deine Teams und deine eigenen Beträge. Alles speichert sich von selbst.']],
@@ -11976,7 +12009,7 @@ load(); render();
 // Gespeicherte GitHub-Anmeldung verwenden, sonst zuletzt verbundenen Ordner
 (async () => {
   if (ANM !== null) return anmStart();
-  if (sbCfg()) { if (sbSess) await sbOpen(); else render(); return; }
+  if (sbCfg()) { if (nutzPruefen()) { await nutzEnde; return; } if (sbSess) { nutzMerken(); await sbOpen(); } else render(); return; }
   // Über Cloudflare ausgeliefert (Anmeldung mit E-Mail-Code): der Worker hält den GitHub-Schlüssel.
   if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname)) {
     try { const r = await fetch('/api/me', {cache: 'no-store'}); if (r.ok) { const me = await r.json(); if (me.email) return openSource({kind: 'gh', proxy: true, repo: me.repo, branch: GH_DEFAULT.branch, user: me.email, push: me.push !== false}); } } catch(e){}
