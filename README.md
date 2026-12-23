@@ -10,7 +10,7 @@ Die Regeln setzt die Datenbank durch (Row Level Security), siehe [`supabase/sche
 
 - **Technische Dokumentation für Entwickler** (Architektur, Datenmodell, Zugänge): [`docs/technik.html`](https://rggyh95wwz-netizen.github.io/fcf-budget-app/docs/technik.html), in der App als Admin unter Hilfe auch als PDF
 - Einrichtung: [`supabase/EINRICHTEN.md`](supabase/EINRICHTEN.md)
-- Sicherung: jede Nacht als CSV ins private Repo `fcf-budget`
+- Sicherung: jede Nacht ins private Repo `fcf-budget`, als CSV und verschlüsselt mit allen Tabellen
 
 ## Entwicklung
 

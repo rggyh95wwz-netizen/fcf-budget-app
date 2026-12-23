@@ -50,12 +50,14 @@ Diese beiden Werte sind öffentlich (kein Geheimnis) und kommen fest in die App.
 Nicht weitergeben: den **service_role / secret key**. Der gehört nur in Schritt 5.
 
 ## 5. Nächtliche Sicherung ins Git-Repo
+0. SQL Editor: `sicherung.sql` ausführen, immer als letzte SQL-Datei.
 1. Supabase: **Project Settings → API Keys** → den **service_role / secret key** kopieren.
 2. GitHub, Repo **fcf-budget** → **Settings → Secrets and variables → Actions → New repository secret**:
    - `SUPABASE_URL` = Project URL
    - `SUPABASE_SERVICE_KEY` = service_role / secret key
+   - `SICHERUNG_PASSWORT` = langes Passwort (mindestens 20 Zeichen), zusätzlich im Passwortmanager ablegen
 3. **Actions → Nächtliche Sicherung aus Supabase → Run workflow** zum Testen.
-   Danach läuft sie jede Nacht und schreibt alle Daten als CSV nach `daten/`. Das hält auch das Gratis-Projekt aktiv.
+   Danach läuft sie jede Nacht und schreibt die Kerndaten als CSV nach `daten/` und legt alle Tabellen verschlüsselt ab, sonntags mit allen Dateien. Wiederherstellen: README in fcf-budget. Das hält auch das Gratis-Projekt aktiv.
 
 ## 6. Rollen vergeben
 In der App als Admin: **Einstellungen & Daten → Benutzer & Rollen**. Sportchefs auf "Sportchef" stellen, weitere Zugänge mit "+ Zugang".

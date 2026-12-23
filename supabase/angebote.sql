@@ -179,8 +179,7 @@ do $$ declare f text; begin
   foreach f in array array['angebote_web()', 'startcode_einloesen(text, text, text)'] loop
     execute 'revoke all on function ' || f || ' from public'; execute 'grant execute on function ' || f || ' to anon, authenticated'; end loop;
 end $$;
--- Nächtliche Sicherung (service_role) liest nur diese Spalten, bewusst ohne den Namen des Kindes
-grant select on angebote to service_role;
-grant select (id, "angebotId", code, stelle, zahlart, betrag, status, "verkauftAm", "verkauftVon", "eingeloestAm", grund, "storniertAm", "storniertVon") on startcodes to service_role;
+-- Nächtliche Sicherung (service_role). Der Name des Kindes kommt nur in die verschlüsselte Vollsicherung (30 Tage), nie in die CSV
+grant select on angebote, startcodes to service_role;
 -- Kontrolle: sollte 2 zeigen
 select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('angebote', 'startcodes');
