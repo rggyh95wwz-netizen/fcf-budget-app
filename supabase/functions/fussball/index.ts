@@ -2,8 +2,8 @@
 // verify_jwt = false, die Funktion prüft selbst.
 //   {aktion: 'schluessel'}         öffentlicher Push-Schlüssel, für alle mit Anmeldung (Eltern haben keine Rolle)
 //   {aktion: 'absage', terminId}   Leitung, nach ff_absagen(): meldet genau einmal, ff_absage_holen() setzt den Stempel
-//   {aktion: 'helfer'}             verschickt fällige Mails an die Helfer (Kalendereintrag, Erinnerungen 7 Tage und 24 Stunden vorher). Von pg_cron mit {token} oder mit Anmeldung,
-//                                  welche Mails fällig sind, bestimmt allein ff_helfer_holen(). Secrets wie bei der Funktion mail (SMTP_PASS …).
+//   {aktion: 'helfer'}             verschickt fällige Mails an die Helfer (Kalendereintrag, Erinnerungen 7 Tage und 24 Stunden vorher) und an Eltern (Wartelisten, Entscheid Team). Von pg_cron mit {token} oder mit Anmeldung,
+//                                  welche Mails fällig sind, bestimmen allein ff_helfer_holen() und ff_post_holen(). Secrets wie bei der Funktion mail (SMTP_PASS …).
 // Empfänger und Text kommen immer aus der Datenbank, nie vom Browser. Der Schlüssel ist derselbe wie bei den Vereinsbussen (Vault, push_schluessel).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
@@ -44,6 +44,12 @@ function kalender(h: Helfer, link: string) {
     `SUMMARY:${t(titel)}`, ...(h.ort ? [`LOCATION:${t(h.ort)}`] : []), `DESCRIPTION:${t(`${h.helfer} hilft mit, Kind: ${h.kind}\nTag ändern: ${link}`)}`, ...alarm("-P7D"), ...alarm("-PT24H"), "END:VEVENT", "END:VCALENDAR", ""]
     .flatMap((l) => { const r: string[] = []; let s = ""; for (const c of l) { if (new TextEncoder().encode(s + c).length > 74) { r.push(s); s = " "; } s += c; } return [...r, s]; }).join("\r\n");
 }
+/* Gleicher Aufbau für alle Mails: Anrede, Satz, Angaben, Hinweis, Knopf */
+function brief(titel: string, gruss: string, text: string, zeilen: [string, string | null][], mehr: string, link: string, knopf: string, kontakt: string | null) {
+  const fragen = kontakt ? `Fragen: ${kontakt}` : "";
+  return { subject: titel, text: [gruss, "", text, "", ...zeilen.map(([k, v]) => `${k}: ${v}`), "", mehr, link, "", ...(fragen ? [fragen, ""] : []), "Sportliche Grüsse", "FC Frauenfeld"].join("\n"),
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px"><p>${esc(gruss)}</p><p>${esc(text)}</p><table style="border-collapse:collapse;font-size:15px">${zeilen.map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#555">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v!)}</b></td></tr>`).join("")}</table><p>${esc(mehr)}</p><p><a href="${esc(link)}" style="display:inline-block;background:#c50c0d;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold">${esc(knopf)}</a></p>${fragen ? `<p style="color:#555">${esc(fragen)}</p>` : ""}<p>Sportliche Grüsse<br>FC Frauenfeld</p></div>` };
+}
 function helferMail(h: Helfer) {
   const tag = zeit(h.ab, { weekday: "long", day: "numeric", month: "long" }), link = `${APP}fussball/#kurs=${encodeURIComponent(h.kursId)}`, wann = `${tag}, ${uhr(h.ab)} bis ${uhr(h.bis)} Uhr`;
   const T = {
@@ -55,18 +61,41 @@ function helferMail(h: Helfer) {
     zurueck: [`Zurückgegeben: Einsatz als Helfer am ${tag}`, `Diesen Einsatz macht wieder ${h.wer}. Bitte lösche den Eintrag in deinem Kalender.`, "Im Helferplan auf der Seite siehst du, wer wann mithilft."],
     weg: [`Nicht mehr nötig: dein Einsatz als Helfer am ${tag}`, "Du bist an diesem Tag nicht mehr als Helfer eingetragen. Bitte lösche den Eintrag in deinem Kalender.", "Auf der Seite siehst du, wann du mithilfst."],
   }[h.art];
-  const zeilen = ([["Kurs", h.kurs], ["Wann", wann], ["Wo", h.ort], ["Helfer", h.helfer], ["Kind", h.kind]] as [string, string | null][]).filter(([, v]) => v), gruss = `Hallo ${h.eltern}`, fragen = h.kontakt ? `Fragen: ${h.kontakt}` : "";
-  return { subject: T[0], text: [gruss, "", T[1], "", ...zeilen.map(([k, v]) => `${k}: ${v}`), "", T[2], link, "", ...(fragen ? [fragen, ""] : []), "Sportliche Grüsse", "FC Frauenfeld"].join("\n"),
-    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px"><p>${esc(gruss)}</p><p>${esc(T[1])}</p><table style="border-collapse:collapse;font-size:15px">${zeilen.map(([k, v]) => `<tr><td style="padding:3px 14px 3px 0;color:#555">${esc(k)}</td><td style="padding:3px 0"><b>${esc(v!)}</b></td></tr>`).join("")}</table><p>${esc(T[2])}</p><p><a href="${esc(link)}" style="display:inline-block;background:#c50c0d;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold">Zum Kurs</a></p>${fragen ? `<p style="color:#555">${esc(fragen)}</p>` : ""}<p>Sportliche Grüsse<br>FC Frauenfeld</p></div>`,
+  const zeilen = ([["Kurs", h.kurs], ["Wann", wann], ["Wo", h.ort], ["Helfer", h.helfer], ["Kind", h.kind]] as [string, string | null][]).filter(([, v]) => v);
+  return { ...brief(T[0], `Hallo ${h.eltern}`, T[1], zeilen, T[2], link, "Zum Kurs", h.kontakt),
     attachments: ["kalender", "woche"].includes(h.art) ? [{ filename: "helfer.ics", content: kalender(h, link), contentType: "text/calendar; charset=utf-8; method=PUBLISH" }] : [] };
+}
+type Post = { id: string; art: "flex_platz" | "flex_kein" | "play_platz" | "play_vorbei" | "team_ja" | "team_nein"; erster: boolean; email: string; eltern: string; kind: string; kursId: string | null; kurs: string | null; baelle: number | null; bis: string | null; ort: string | null; ab: string | null; ende: string | null; kontakt: string | null; neuanmeldung: string | null; abos: Abo[] };
+/* Nachricht an Eltern. push nur, wenn sie schnell reagieren sollen. */
+function elternPost(p: Post) {
+  const tag = p.ab ? zeit(p.ab, { weekday: "long", day: "numeric", month: "long" }) : "", bis = p.bis ? `${zeit(p.bis, { weekday: "long", day: "numeric", month: "long" })}, ${uhr(p.bis)} Uhr` : "", seite = `${APP}fussball/`, kurs = p.kursId ? `${seite}#kurs=${encodeURIComponent(p.kursId)}` : seite;
+  const T: Record<Post["art"], { titel: string; text: string; mehr: string; link: string; knopf: string; push?: string }> = {
+    flex_platz: { titel: `Platz frei: ${p.kind} spielt am ${tag} mit`, text: `Gute Nachricht: ${p.kind} ist von der Warteliste nachgerückt und angemeldet.`, mehr: "Kann dein Kind doch nicht kommen, melde es bitte bis 18 Uhr am Vorabend ab. Dann bekommst du den Ball zurück, und ein anderes Kind kann mitspielen.", link: seite, knopf: "Zur Anmeldung", push: `${p.kind} ist am ${tag} dabei. Passt es nicht, bitte bis 18 Uhr am Vorabend abmelden.` },
+    flex_kein: { titel: `Kein Platz frei am ${tag}`, text: `Leider ist für ${p.kind} kein Platz frei geworden. Der Ball ist wieder auf deinem Guthaben.`, mehr: "Vielleicht passt ein anderer Nachmittag.", link: seite, knopf: "Nachmittage ansehen", push: `Für ${p.kind} ist am ${tag} leider kein Platz frei geworden. Der Ball ist zurück.` },
+    play_platz: { titel: `Platz frei für ${p.kind}: ${p.kurs}`, text: `Gute Nachricht: Für ${p.kind} ist ein Platz reserviert bis ${bis}.`, mehr: `Buche den Kurs auf der Seite${p.baelle ? `, er kostet ${p.baelle} ${p.baelle === 1 ? "Ball" : "Bälle"}` : ""}. Danach geht der Platz an das nächste Kind auf der Warteliste.`, link: kurs, knopf: "Platz buchen", push: `Ein Platz für ${p.kind} ist reserviert bis ${bis}. Jetzt buchen.` },
+    play_vorbei: { titel: `Reservation abgelaufen: ${p.kurs}`, text: `Die Reservation für ${p.kind} ist abgelaufen, der Platz ist wieder für andere Kinder offen.`, mehr: "Möchtest du weiterhin einen Platz, setze dein Kind auf der Seite nochmals auf die Warteliste.", link: kurs, knopf: "Zum Kurs" },
+    team_ja: { titel: `${p.kind} hat einen Platz im FCF Team`, text: `Wir haben evaluiert: ${p.kind} bekommt einen Platz im Team. Herzliche Gratulation!`, mehr: "Bitte melde dein Kind jetzt mit dem Formular an. Halte Pass oder Identitätskarte, ein Porträtfoto und die AHV-Nummer bereit. Der Platz gilt ein halbes Jahr, dann evaluieren wir alle Kinder neu.", link: p.neuanmeldung || `${APP}?anmeldung`, knopf: "Zum Anmeldeformular" },
+    team_nein: { titel: `Evaluation: ${p.kind} spielt bei FCF Play weiter`, text: `Wir haben evaluiert. Diesmal hat es für ${p.kind} nicht für einen Platz im Team gereicht. Wir haben mehr Kinder als Plätze.`, mehr: "Dein Kind gehört weiterhin dazu und spielt bei FCF Play weiter. Für die nächste Evaluation in einem halben Jahr kannst du es wieder melden.", link: seite, knopf: "Zur Seite" },
+  }, m = T[p.art];
+  const wann = p.ab && p.ende ? `${tag}, ${uhr(p.ab)} bis ${uhr(p.ende)} Uhr` : null, zeilen = ([["Kind", p.kind], ["Kurs", p.kurs], ["Wann", wann], ["Wo", p.ort]] as [string, string | null][]).filter(([, v]) => v);
+  return { push: m.push, mail: brief(m.titel, `Hallo ${p.eltern}`, m.text, zeilen, m.mehr, m.link, m.knopf, p.kontakt) };
 }
 async function helferMails(db: SupabaseClient) {
   const pass = Deno.env.get("SMTP_PASS"); if (!pass) { console.error("SMTP_PASS fehlt"); return 0; }
-  const { data, error } = await db.rpc("ff_helfer_holen"); if (error) throw new Fehler(500, "Lesen fehlgeschlagen"); const l = (data || []) as Helfer[]; if (!l.length) return 0;
+  const [a, b] = await Promise.all([db.rpc("ff_helfer_holen"), db.rpc("ff_post_holen")]); if (a.error && b.error) throw new Fehler(500, "Lesen fehlgeschlagen");
+  if (a.error || b.error) console.error("Mails lesen", (a.error || b.error)!.message);                                   // die andere Liste geht trotzdem raus
+  const l = (a.data || []) as Helfer[], post = (b.data || []) as Post[]; if (!l.length && !post.length) return 0;
   const user = Deno.env.get("SMTP_USER") || "appfcfrauenfeld@gmail.com", port = +(Deno.env.get("SMTP_PORT") || 465), tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port, secure: port === 465, auth: { user, pass } });
+  const schicken = (an: string, kontakt: string | null, m: object) => tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || "FC Frauenfeld"}" <${user}>`, to: an, replyTo: /[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(kontakt || "")?.[0], ...m });
   let n = 0;
+  const eilig = post.filter((p) => p.abos.length && elternPost(p).push);                                                 // Mitteilung nur beim ersten Versuch (abos ist danach leer)
+  if (eilig.length) { const k = await schluessel(db).catch(() => null); if (k) await Promise.all(eilig.flatMap((p) => p.abos.map((x) => senden(db, k, x, JSON.stringify({ titel: p.kurs || "Fussball für Alle", text: elternPost(p).push, ref: `ff-${p.id}` }))))); }
+  for (const p of post) {
+    try { await schicken(p.email, p.kontakt, elternPost(p).mail); } catch (e) { console.error("Eltern-Mail", p.art, (e as Error).message); continue; }
+    const { error: x } = await db.rpc("ff_post_ok", { pid: p.id }); if (x) console.error("Eltern-Mail merken", x.message); n++;
+  }
   for (const h of l) {
-    try { await tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || "FC Frauenfeld"}" <${user}>`, to: h.email, replyTo: /[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(h.kontakt || "")?.[0], ...helferMail(h) }); }
+    try { await schicken(h.email, h.kontakt, helferMail(h)); }
     catch (e) { console.error("Helfer-Mail", h.art, (e as Error).message); continue; }                                   // bleibt offen, der Zeitplan versucht es nochmals
     const { error: x } = await db.rpc("ff_helfer_ok", { karte: h.karte, termin: h.termin, was: h.art }); if (x) console.error("Helfer-Mail merken", x.message); n++;
   }

@@ -49,7 +49,7 @@
   function ganz(k, alle) {
     var l = alle.filter(function (x) { return x.kursId === k.id && x.status !== 'abgesagt'; }), a = l[0], b = l[l.length - 1], gleich = a && l.every(function (x) { return uhr(x) === uhr(a) && tag(x.datum) === tag(a.datum); });
     var zeile = [jg(k), a ? l.length + (l.length === 1 ? ' Termin' : ' Termine') + ', ' + dat(a.datum) + (a === b ? '' : ' bis ' + dat(b.datum)) + (gleich ? ', ' + tag(a.datum) + ' ' + uhr(a) : '') + (a.ort ? ', ' + a.ort : '') : ''].filter(Boolean).join('\n');
-    return '<div class="fcf-ff-g"><div><h4>' + esc(k.name) + '</h4><p>' + esc(zeile) + (k.helfer ? '\nEltern helfen an einem Tag mit' : '') + (k.text ? '\n' + esc(k.text) : '') + (k.whatsapp ? '\n' + kanal(k) : '') + '</p></div><b>CHF ' + esc(k.preis) + '</b><b class="' + (k.frei ? 'frei' : 'voll') + '">' + (k.frei ? k.frei + (k.frei === 1 ? ' Platz' : ' Plätze') + ' frei' : 'ausgebucht') + '</b>' + link(SEITE + '#kurs=' + k.id, 'fcf-ff-a', 'Zum Kurs') + '</div>';
+    return '<div class="fcf-ff-g"><div><h4>' + esc(k.name) + '</h4><p>' + esc(zeile) + (k.helfer ? '\nEltern helfen an einem Tag mit' : '') + (k.text ? '\n' + esc(k.text) : '') + (k.whatsapp ? '\n' + kanal(k) : '') + '</p></div><b>CHF ' + esc(k.preis) + '</b><b class="' + (k.frei ? 'frei' : 'voll') + '">' + (k.frei ? k.frei + (k.frei === 1 ? ' Platz' : ' Plätze') + ' frei' : 'ausgebucht') + '</b>' + link(SEITE + '#kurs=' + k.id, 'fcf-ff-a', k.frei ? 'Zum Kurs' : 'Zur Warteliste') + '</div>';
   }
   /* Die Zeit der meisten Termine steht oben, abweichende Zeiten einzeln unter den Kacheln. wahl = gewählter Kurs, wenn es mehrere gibt. */
   function bau(w, wahl) {
@@ -67,7 +67,7 @@
       (kurs && (kurs.text || kurs.whatsapp) ? '<p class="fcf-ff-t">' + [esc(kurs.text), kanal(kurs)].filter(Boolean).join('\n') + '</p>' : '') + (t.length ? g.map(function (x) {
         var a = x.termine[0].datum, b = x.termine[x.termine.length - 1].datum;
         return (g.length > 1 ? '<h4>' + (esc(x.ort) || 'Weitere Termine') + '<span>' + dat(a) + (a === b ? '' : ' bis ' + dat(b)) + '</span></h4>' : '') + '<ul class="fcf-ff-l" style="--n:' + (gross > 12 ? 10 : Math.max(8, gross)) + '">' + x.termine.map(function (y) { return kachel(y, anders); }).join('') + '</ul>';
-      }).join('') + notiz : ganze.length ? '' : '<p>Im Moment sind keine Nachmittage geplant.</p>') + (ganze.length ? '<h4 class="fcf-ff-m' + (einzeln.length ? ' zwei' : '') + '">FCF Play<span>Dein fixer Platz zum Spielen (ehemals «Rookies»)</span></h4>' : '') + ganze.map(function (k) { return ganz(k, alle); }).join('') + '</div>';
+      }).join('') + (t.some(function (x) { return x.status !== 'abgesagt' && x.frei < 1 && new Date(x.frist) > new Date(); }) ? '<p>Kein Platz frei? ' + link(SEITE, '', 'Setze dein Kind auf die Warteliste.') + '</p>' : '') + notiz : ganze.length ? '' : '<p>Im Moment sind keine Nachmittage geplant. Im Winter macht FCF Flex Pause.</p>') + (ganze.length ? '<h4 class="fcf-ff-m' + (einzeln.length ? ' zwei' : '') + '">FCF Play<span>Dein fixer Platz zum Spielen (ehemals «Rookies»)</span></h4>' : '') + ganze.map(function (k) { return ganz(k, alle); }).join('') + '</div>';
   }
   function start() {
     var daten = null, l = document.querySelectorAll('.fcf-fussball:not([data-an])'); if (!l.length) return;
