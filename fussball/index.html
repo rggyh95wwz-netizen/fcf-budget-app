@@ -41,7 +41,7 @@ input[name=code]{letter-spacing:3px;font-weight:700}input[name=karte]{text-trans
 form{display:grid;gap:12px}.f{color:#a81a17;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}h3{font:800 17px/1.3 FCF,Arial,sans-serif;margin:6px 0 0}h3 span,.ort summary span{display:block;font-weight:600;font-size:14px;color:#4a5058}.ort{display:grid;gap:12px}.ort summary{font-weight:800;font-size:18px;line-height:1.3;padding:8px 34px 8px 0;position:relative;list-style:none}.ort summary::-webkit-details-marker{display:none}.ort summary:after{content:'';position:absolute;right:8px;top:18px;width:9px;height:9px;border:solid #c50c0d;border-width:0 3px 3px 0;transform:rotate(45deg)}.ort[open] summary:after{transform:rotate(225deg);top:22px}.ort .k{margin-top:12px}
 .liste{display:grid}.liste .r{padding:9px 0;border-top:1px solid #e8ebef}.liste .r:first-child{border-top:0}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dfe2e6;padding:4px 8px env(safe-area-inset-bottom);z-index:2}nav>div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{border:0;background:none;color:#4a5058;font-size:13px;padding:8px 2px 10px;min-height:60px}nav button[aria-current]{color:#c50c0d}nav svg{display:block;margin:0 auto 3px}nav button:focus-visible{outline-offset:-4px}
-dialog{border:0;border-radius:18px;padding:22px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c1f23}dialog::backdrop{background:#1c1f2399}dialog h2{margin:0 0 8px}dialog form{margin-top:16px}
+dialog{border:0;border-radius:18px;padding:22px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c1f23}dialog::backdrop{background:#1c1f2399}dialog h2{margin:0 0 8px}.kam{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:1}.kam video{width:100%;height:100%;object-fit:cover;display:block}.kam:after{content:'';position:absolute;inset:16%;border:3px solid #fff;border-radius:16px}dialog form{margin-top:16px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:480px;background:#1c1f23;color:#fff;border-radius:12px;padding:13px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}#toast.an{opacity:1}.leiste #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 a{color:#a81a17}footer{font-size:14px;color:#4a5058}
 </style>
@@ -126,7 +126,7 @@ const leiste = () => '<div>' + [['termine', 'Termine'], ['guthaben', 'Guthaben']
 const preise = () => web.pakete.map(p => `<div class="r"><span>${nachm(p.anzahl)}</span><b>${chf(p.preis)}</b></div>`).join('');
 const kontakt = () => web.kontakt ? `<p class="m">Fragen: ${esc(web.kontakt).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/, '<a href="mailto:$&">$&</a>')}</p>` : '';
 const wa = () => web.whatsapp ? `<a class="btn w" href="${esc(web.whatsapp)}" target="_blank" rel="noopener">WhatsApp-Kanal für Neuigkeiten</a>` : '';
-const einlFeld = () => `<form data-f="karte"><label>Code auf der Karte<input name="karte" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="FFA-XXXX-XXXX" value="${esc(speicher('karte') || '')}" required></label><div class="f" role="alert"></div><button>Karte einlösen</button></form>`;
+const einlFeld = () => `<form data-f="karte"><label>Code auf der Karte<input name="karte" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="FFA-XXXX-XXXX" value="${esc(speicher('karte') || '')}" required></label><div class="f" role="alert"></div><button>Karte einlösen</button>${navigator.mediaDevices?.getUserMedia ? '<button type="button" class="w" data-a="scan">QR-Code scannen</button>' : ''}</form>`;
 const fuss = () => `<footer>${kontakt()}${web.datenschutz ? `<details><summary>Datenschutz</summary><p class="pre">${esc(web.datenschutz)}</p></details>` : ''}</footer>`;
 function gast(){
   const code = speicher('karte');
@@ -194,9 +194,36 @@ function frage(titel, text, ja, nein = 'Abbrechen'){
   return new Promise(ok => { const d = $('#dlg'); d.innerHTML = `<h2>${esc(titel)}</h2><p>${esc(text)}</p><form method="dialog"><button value="ja">${esc(ja)}</button><button class="w" value="">${esc(nein)}</button></form>`; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ja'); d.showModal(); });
 }
 
+/* ---------- QR-Code der Karte scannen ----------
+   Die Bilder bleiben auf dem Gerät. Nötig, weil die Kamera-App den Link auf dem iPhone in Safari öffnet und nicht in der App vom Home-Bildschirm. */
+let qrLib = null;
+const qrLaden = () => qrLib ||= new Promise((ok, nein) => { const s = document.createElement('script'); s.src = 'jsqr.js'; s.onload = ok; s.onerror = () => { qrLib = null; s.remove(); nein(new Netz('Keine Verbindung. Bitte prüfe dein Internet.')); }; document.head.append(s); });
+const karteAusText = t => { const m = /[#&]code=([^&]+)/.exec(t); try { t = m ? decodeURIComponent(m[1]) : t; } catch (e) {} t = t.trim().toUpperCase(); return /^FFA-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(t) ? t : ''; };
+async function scannen(){
+  let strom;
+  try { [strom] = await Promise.all([navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}).then(s => strom = s), qrLaden()]); }
+  catch (e) { strom?.getTracks().forEach(t => t.stop()); throw e instanceof Netz ? e : new Netz(e.name === 'NotAllowedError' ? 'Die Kamera ist nicht erlaubt. Tippe den Code von Hand ein.' : 'Die Kamera geht gerade nicht. Tippe den Code von Hand ein.'); }
+  const d = $('#dlg'); let zeit, code = '';
+  try {
+    d.innerHTML = '<h2>QR-Code scannen</h2><p id="qrt" role="status">Halte den QR-Code der Karte ins Feld.</p><div class="kam"><video playsinline muted autoplay></video></div><form method="dialog"><button class="w">Abbrechen</button></form>';
+    const zu = new Promise(ok => { d.onclose = ok; }), v = d.querySelector('video'), c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}); d.showModal(); v.srcObject = strom; v.play().catch(() => {});
+    const blick = () => {
+      if (v.videoWidth) {
+        const z = Math.min(1, 640 / Math.min(v.videoWidth, v.videoHeight)); c.width = v.videoWidth * z; c.height = v.videoHeight * z; x.drawImage(v, 0, 0, c.width, c.height);
+        const q = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts: 'dontInvert'});
+        if (q?.data) { code = karteAusText(q.data); if (code) return d.close(); $('#qrt').textContent = 'Das ist keine Karte von «Fussball für Alle».'; }
+      }
+      zeit = setTimeout(blick, 150);
+    };
+    blick(); await zu;
+  } finally { clearTimeout(zeit); strom.getTracks().forEach(t => t.stop()); }
+  return code;
+}
+
 /* ---------- Aktionen ---------- */
 const TUN = {
   neu: laden, reiter: el => { const unten = !!el.closest('nav'); reiter = el.dataset.id; zeigen(); window.scrollTo(0, 0); if (unten) $('nav [aria-current]')?.focus({preventScroll: true}); else if (reiter === 'guthaben') $('[name=karte]')?.focus({preventScroll: true}); },
+  scan: async () => { const c = await scannen(); if (!c) return; const f = $('[data-f=karte]'); if (!f) return; f.karte.value = c; f.querySelector('.f').textContent = ''; f.querySelector('button').focus(); toast('Code erkannt. Jetzt «Karte einlösen» antippen.'); },
   zurueck: () => { bearb = null; gehe(''); }, nochmal: () => gehe(''),
   kind: el => { bearb = ich.kinder.find(k => k.id === el.dataset.id) || null; gehe('kind'); }, kontakt: () => gehe('kontakt'),
   an: async el => {
