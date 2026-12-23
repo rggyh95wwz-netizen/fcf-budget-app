@@ -1,9 +1,9 @@
-/* FCF App-Widget für die Vereins-Webseite (Holdsport): Werbung für FCF Staff (Trainer, Funktionäre), Sportmember (Spieler, Eltern) und NDS/J+S (Trainer) mit Vorschau auf Mac und iPhone.
+/* FCF App-Widget für die Vereins-Webseite (Holdsport): Werbung für FCF Staff (Trainer, Funktionäre), Sportmember (Spieler, Eltern), NDS/J+S (Trainer) und die Eltern-App «Fussball für Alle» mit Vorschau auf Mac und iPhone.
    Einbinden:
    <div class="fcf-app"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/app-widget.js"></script>
-   Einzelne Widgets mit dem gleichen Script: ohne Zusatz FCF Staff, sonst <div class="fcf-app" data-app="sportmember"></div> oder data-app="nds".
-   Texte und Links stehen unten in BLOECKE. Bilder in app-werbung/: FCF Staff sind echte Ansichten mit erfundenen Beispieldaten, Sportmember und NDS sind eigene, vereinfachte Darstellungen. Nie Bilder mit echten Personen oder Beträgen einsetzen, sie sind öffentlich. */
+   Einzelne Widgets mit dem gleichen Script: ohne Zusatz FCF Staff, sonst <div class="fcf-app" data-app="sportmember"></div> data-app="nds" oder data-app="fussball".
+   Texte und Links stehen unten in BLOECKE. Bilder in app-werbung/: FCF Staff und Fussball für Alle sind echte Ansichten mit erfundenen Beispieldaten, Sportmember und NDS sind eigene, vereinfachte Darstellungen. Nie Bilder mit echten Personen oder Beträgen einsetzen, sie sind öffentlich. */
 (function () {
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
   var APP = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
@@ -16,13 +16,16 @@
       knoepfe: [['Für iPhone', 'https://apps.apple.com/app/id1105341798'], ['Für Android', 'https://play.google.com/store/apps/details?id=com.sportmember']], klein: 'Kostenlos laden. Den Zugang bekommst du von deinem Team. Bilder vereinfacht dargestellt.'},
     nds: {name: 'NDS und J+S', titel: 'Training vorbei?<br>Anwesenheit rein.', mac: 'nds-mac.webp', iphone: 'nds-iphone.webp',
       text: 'In der Nationalen Datenbank Sport (NDS) erfassen unsere Trainerinnen und Trainer, wer im Training und am Spiel war. So unterstützt Jugend+Sport unseren Nachwuchs.',
-      knoepfe: [['NDS öffnen', 'https://www.nds.baspo.admin.ch/'], ['Handy-App', 'https://www.jugendundsport.ch/de/app-mobile-nds']], klein: 'Für Leiterinnen und Leiter mit J+S-Anerkennung. Bilder vereinfacht dargestellt.'}};
+      knoepfe: [['NDS öffnen', 'https://www.nds.baspo.admin.ch/'], ['Handy-App', 'https://www.jugendundsport.ch/de/app-mobile-nds']], klein: 'Für Leiterinnen und Leiter mit J+S-Anerkennung. Bilder vereinfacht dargestellt.'},
+    fussball: {name: 'Fussball für Alle', titel: 'Tschutte im FCF.<br>Einfach buchen.', mac: 'fussball-mac.webp', iphone: 'fussball-iphone.webp',
+      text: 'Freie Plätze sehen, dein Kind anmelden und den Überblick behalten: In unserer Eltern-App buchst du FCF Flex und FCF Play, am Handy und am Computer.',
+      knoepfe: [['App öffnen', APP + 'fussball/'], ['So geht es', APP + 'fussball/#hilfe']], klein: 'Die App ist kostenlos und braucht keinen App Store. Du meldest dich mit deiner E-Mail-Adresse an, ohne Passwort. Die Plätze sind begrenzt.'}};
   /* Grössen in cqw (Prozent der Widget-Breite), damit das Widget in jede Spalte passt */
   if (!document.getElementById('fcf-app-css')) {
     var st = document.createElement('style'); st.id = 'fcf-app-css';
     st.textContent = '.fcf-app{container-type:inline-size;font-family:Lato,Arial,sans-serif;max-width:1100px;margin-bottom:24px;line-height:1.5}.fcf-app *{box-sizing:border-box}' +
       '.fcf-app-k{display:grid;grid-template-columns:minmax(0,1fr) 60%;align-items:center;gap:3.5cqw;background:var(--h);color:var(--t);border-radius:16px;padding:4.5cqw 0 4.5cqw 4.5cqw;overflow:hidden}' +
-      '.fcf-app-k{--h:#c5221f;--t:#fff;--kh:#fff;--kt:#a81a17;--ko:#ffe9e8}.fcf-app-k.sportmember{--h:#eceef1;--t:#1c1f23;--kh:#c5221f;--kt:#fff;--ko:#a81a17}.fcf-app-k.nds{--h:#262b33;--t:#fff;--kh:#fff;--kt:#262b33;--ko:#dfe3e8}.nds .fcf-app-m{box-shadow:0 0 0 1px #6b727c}' +
+      '.fcf-app-k{--h:#c5221f;--t:#fff;--kh:#fff;--kt:#a81a17;--ko:#ffe9e8}.fcf-app-k.sportmember{--h:#eceef1;--t:#1c1f23;--kh:#c5221f;--kt:#fff;--ko:#a81a17}.fcf-app-k.nds{--h:#262b33;--t:#fff;--kh:#fff;--kt:#262b33;--ko:#dfe3e8}.fcf-app-k.fussball{--h:#7a1012;--t:#fff;--kh:#fff;--kt:#7a1012;--ko:#ffe9e8}.nds .fcf-app-m{box-shadow:0 0 0 1px #6b727c}' +
       '.fcf-app-n{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:17px}.fcf-app-n img{width:40px;height:40px;border-radius:9px;display:block;margin:0}' +
       '.fcf-app-t{font-size:clamp(28px,3.9cqw,42px);line-height:1.1;font-weight:900;margin:18px 0 12px;color:inherit}.fcf-app-x{font-size:16px;margin:0 0 22px;color:inherit}.fcf-app-l{display:flex;flex-wrap:wrap;gap:12px}' +
       '.fcf-app a.fcf-app-b{display:inline-block;background:var(--kh);color:var(--kt);font-weight:bold;font-size:17px;line-height:1.2;text-decoration:none;border-radius:8px;padding:14px 26px}.fcf-app a.fcf-app-b:hover{background:var(--ko)}.fcf-app a:focus-visible{outline:3px solid var(--t);outline-offset:3px}' +
@@ -36,7 +39,7 @@
   }
   function block(id) {
     var b = BLOECKE[id], ziel = '" target="_blank" rel="noopener"';
-    return '<div class="fcf-app-k ' + id + '"><div class="fcf-app-w"><div class="fcf-app-n">' + (id === 'staff' ? '<img src="' + BASIS + 'app-192.png" alt="" width="40" height="40">' : '') + b.name + '</div>' +
+    return '<div class="fcf-app-k ' + id + '"><div class="fcf-app-w"><div class="fcf-app-n">' + (id === 'staff' || id === 'fussball' ? '<img src="' + BASIS + 'app-192.png" alt="" width="40" height="40">' : '') + b.name + '</div>' +
       '<div class="fcf-app-t" role="heading" aria-level="2">' + b.titel + '</div><p class="fcf-app-x">' + b.text + '</p>' +
       '<div class="fcf-app-l">' + b.knoepfe.map(function (k) { return '<a class="fcf-app-b" href="' + k[1] + ziel + ' aria-label="' + b.name + ': ' + k[0] + '">' + k[0] + '</a>'; }).join('') + '</div><p class="fcf-app-s">' + b.klein + '</p></div>' +
       (id === 'staff' ? '<a class="fcf-app-g" href="' + APP + ziel + ' tabindex="-1" aria-hidden="true">' : '<div class="fcf-app-g" aria-hidden="true">') + '<div class="fcf-app-m"><img src="' + BASIS + 'app-werbung/' + b.mac + '" alt="" width="1440" height="900"></div><div class="fcf-app-f"></div>' +
