@@ -664,7 +664,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 147';
+const APP_VERSION = 'PR 148';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4914,7 +4914,7 @@ function angStornoDialog(cid){
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const g = formData().grund.trim(); if (!g) { toast('Bitte einen Grund angeben'); return; } angTun('ang_stornieren', {cid, grund: g}, 'Storniert, der Platz ist wieder frei'); };
 }
 
-/* Fussball für Alle (supabase/fussball.sql, Seite der Eltern: fussball/): Nachmittage für Kinder, die noch nicht im Verein sind.
+/* Fussball für Alle (supabase/fussball.sql, Seite der Eltern: fussball/): FCF Flex (pro Nachmittag) und FCF Play (ganzer Kurs), Teil des FCF wie die Mannschaften, nur mit weniger Verbindlichkeit.
    Leitung pflegt Termine und Einstellungen, Trainer sagen zu und haken am Platz ab, Rolle «shop» verkauft Karten. Rechte und Grenzen prüft die Datenbank (ff_*). */
 const ffDarf = () => src?.kind === 'sb' && !!rolle();
 const ffTag = d => new Date(d + 'T12:00').toLocaleDateString('de-CH', {weekday: 'short', day: 'numeric', month: 'long'}).replace('.,', ',');
@@ -5002,7 +5002,7 @@ const ffZusage = t => `<div class="seg etabs">${[[true, 'Dabei'], [false, 'Nicht
 function ffTrainerHTML(){
   const alle = ui.ff.termine.filter(t => !t.vorbei || t.liste && t.datum === ppIso(new Date())), ku = ffKurse().filter(k => alle.some(t => t.kursId === k.id)), wahl = ku.find(k => k.id === ui.ffFilter), l = wahl ? alle.filter(t => t.kursId === wahl.id) : alle;
   const chat = (wahl ? [wahl] : ku).filter(k => k.whatsapp).map(k => `<a class="btn sm" href="${esc(k.whatsapp)}" target="_blank" rel="noopener">WhatsApp-Kanal ${esc(k.name)}</a>`).join('');
-  return `<p class="hint" style="margin-top:0">Für Kinder, die noch nicht im Verein sind. Bei welchen Terminen hilfst du mit? Jede Zusage gibt Plätze frei.</p>
+  return `<p class="hint" style="margin-top:0">FCF Flex und FCF Play sind die Angebote des FCF ohne feste Mannschaft. Bei welchen Terminen hilfst du mit? Jede Zusage gibt Plätze frei.</p>
     ${ku.length > 1 ? `<div class="toolbar" style="margin-bottom:12px"><select data-ffwahl aria-label="Kurs wählen" style="width:100%"><option value="">Alle Kurse</option>${ku.map(k => `<option value="${esc(k.id)}" ${wahl === k ? 'selected' : ''}>${esc(k.name)}, ${ffJg(k)}</option>`).join('')}</select></div>` : ''}${wahl?.text ? `<div class="card" style="white-space:pre-line">${esc(wahl.text)}</div>` : ''}${chat ? `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap">${chat}</div>` : ''}` + (ffNachOrt(l, x => x.map(t => `<div class="card"><h2>${esc(ffTag(t.datum))} <small>${ffUhr(t.von)} bis ${ffUhr(t.bis)}${t.ort ? ', ' + esc(t.ort) : ''}</small><span>${t.status === 'abgesagt' ? ffStand(t) : ''}</span></h2>
     ${ku.length > 1 ? `<p style="margin:0 0 6px"><b>${esc(ffKurs(t.kursId)?.name)}</b>, ${ffJg(ffKurs(t.kursId) || {})}</p>` : ''}${t.hinweis ? `<p class="hint" style="margin-top:0">${esc(t.hinweis)}</p>` : ''}${t.status === 'abgesagt' ? `<p class="hint" style="margin:0">${esc(t.grund || 'Dieser Termin fällt aus.')}</p>` : `<p style="margin:0 0 10px">${t.belegt} ${t.belegt === 1 ? 'Kind' : 'Kinder'} angemeldet${ffGanz(t) ? '' : `, ${t.plaetze} Plätze`}${t.trainer.length ? '. Dabei: ' + esc(t.trainer.map(x => x.name).join(', ')) : ''}${t.helfer?.length ? `<br>Helfer: ${esc(t.helfer.map(h => h.name).join(', '))}` : ''}</p>
     <div class="toolbar" style="flex-wrap:wrap">${ui.ff.personId && !t.vorbei ? ffZusage(t) : ''}${t.liste ? `<button class="btn pri" data-act="ffZeigen" data-id="${esc(t.id)}">Kinderliste</button>` : ''}</div>`}</div>`).join('')) || '<div class="card empty">Im Moment sind keine Termine geplant.</div>');
@@ -5562,7 +5562,7 @@ const HILFE = [
     '«⚙ Formular»: Formular öffnen/schliessen, Hinweis und Datenschutz-Text.',
     'Sponsoring: Firmen fragen über das Sponsoring-Formular auf der Vereinswebseite an (auch über «Patronat übernehmen» auf einer freien Spielerkarte). Die Anfrage erscheint hier mit Rolle «Sponsoring»: gewünschte Pakete mit Preis, Firma, Kontaktperson und Logo. Info-Mail an Admins, Geschäftsstelle und das Team «Sponsoring».',
     'Bei einem Spieler-Patronat überträgt «🤝 Als Patronat übernehmen» Logo, Name und Webseite auf die Spielerkarte; das ist sofort auf der Webseite sichtbar. Checkliste Sponsoring: Kontakt, Vereinbarung, Rechnung, bezahlt, Logo auf der Webseite, Dankesmail («✉ Danke»).']],
-  ['fussball', '🎫', 'Fussball für Alle', 'fussball', 'Offene Nachmittage für Kinder ausserhalb des Vereins', [
+  ['fussball', '🎫', 'Fussball für Alle', 'fussball', 'FCF Flex und FCF Play, die Angebote ohne feste Mannschaft', [
     'Drei Teile gehören zusammen: Das Widget auf der Webseite zeigt die Nachmittage, auf der eigenen Seite melden Eltern ihre Kinder an, und hier in FCF Staff pflegt der Verein Termine, Trainer und Verkauf.',
     'Trainer: Tippe pro Nachmittag auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze frei. Ein zweiter Tipp setzt zurück auf offen.',
     'Kinderliste am Platz: Bist du dabei, siehst du die Kinder. Am Trainingstag kannst du sie mit «Da?» abhaken und siehst die Handynummer der Eltern für den Notfall. Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein.',
@@ -5943,7 +5943,7 @@ const HILFE_TR = [
     'Auf deinem Beleg siehst du die Aufteilung. ' + LG_HINWEIS,
     'img:hilfe/lohngutschein_2_beleg.png|Beleg mit Ausrüstungsgutschein (Beispiel)']],
   ['fussball', '⚽', 'Fussball für Alle', 'fussball', 'An offenen Nachmittagen mithelfen', [
-    'Die Nachmittage sind für Kinder, die noch nicht im Verein sind. Du findest sie im Menü unter «Fussball für Alle».',
+    'FCF Flex und FCF Play gehören zum FCF wie die Mannschaften, nur mit weniger Verbindlichkeit. Du findest sie im Menü unter «Fussball für Alle».',
     'Gibt es mehrere Kurse, wählst du oben deinen aus. Tippe pro Termin auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze für Kinder frei. Ein zweiter Tipp setzt zurück auf offen.',
     'Bist du dabei, öffnet «Kinderliste» die Namen. Am Trainingstag hakst du die Kinder mit «Da?» ab und siehst die Handynummer der Eltern für den Notfall.',
     'Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein, mit Handynummer der Eltern. Das Häkchen zeigt der Leitung, ob der Nachmittag bezahlt ist.']],
@@ -5955,7 +5955,7 @@ const HILFE_TR = [
 ];
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
 const HILFE_ZWECK = {
-"fussball": "Kinder, die noch nicht im Verein sind, kommen für einzelne Nachmittage zum Fussball. Eltern melden selber an, die Plätze richten sich nach den Trainern, die mithelfen.",
+"fussball": "Kinder kommen für einzelne Nachmittage (FCF Flex) oder einen ganzen Kurs (FCF Play) zum FCF. Eltern melden selber an, die Plätze richten sich nach den Trainern, die mithelfen.",
 "angebote": "Kurse und Anlässe werden zuerst bezahlt und dann angemeldet. Codes gibt es im Sportshop und im Beizli, die Anmeldung bleibt in Sportmember.",
 "buchungen": "Alle sehen, wann der Kunstrasen und die Busse frei sind. Anfragen, bestätigen und löschen läuft an einem Ort statt über Mails und Listen.",
 "hallen": "Im Winter weichen viele Teams in Hallen aus. Hier steht an einem Ort, welches Team wann in welcher Halle ist und wen man vor Ort anruft.",
