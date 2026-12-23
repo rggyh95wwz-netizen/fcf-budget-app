@@ -111,12 +111,39 @@ alter table ff_helfer_mails add constraint ff_helfer_mails_art_check check (art 
 create table if not exists ff_zusagen (
   "terminId" text not null references ff_termine(id) on delete cascade, "personId" text not null,
   dabei boolean not null, am timestamptz not null default now(), von text, primary key ("terminId", "personId"));
+-- ---------- Wartelisten und Wechsel ins Team ----------
+-- Flex: Die Anmeldung selber wartet (status «wartet»), der Ball ist reserviert. Kommt ein Trainer dazu oder wird ein Platz frei, rückt nach, wer sich zuerst gemeldet hat.
+alter table ff_anmeldungen drop constraint if exists ff_anmeldungen_status_check;
+alter table ff_anmeldungen add constraint ff_anmeldungen_status_check check (status in ('angemeldet', 'abgemeldet', 'verfallen', 'abgesagt', 'wartet', 'keinplatz'));   -- keinplatz: bis zur Frist kein Platz frei geworden, Ball ist zurück
+create unique index if not exists ff_anmeldung_warten on ff_anmeldungen ("terminId", "kindId") where status in ('angemeldet', 'wartet');
+-- Play: Ein frei gewordener Platz ist für das nächste Kind drei Tage reserviert (angebotBis), weil die Eltern Bälle und Helfertag noch brauchen
+create table if not exists ff_warteliste (
+  id text primary key default 'fw' || replace(gen_random_uuid()::text, '-', ''),
+  "kursId" text not null references ff_kurse(id) on delete cascade, "kindId" text not null references ff_kinder(id) on delete cascade,
+  am timestamptz not null default now(), "angebotBis" timestamptz, unique ("kursId", "kindId"));
+-- War das Kind schon in einem Team, hat es bei Play Vorrang. Die App erkennt es an der Spielerliste (gleicher Name, gleicher Jahrgang), die Leitung kann es auch von Hand setzen.
+alter table ff_kinder add column if not exists "warImTeam" boolean not null default false;
+-- Team: Kinder aus Play melden sich für die Evaluation, die Leitung entscheidet pro Halbjahr
+create table if not exists ff_team (
+  id text primary key default 'fx' || replace(gen_random_uuid()::text, '-', ''),
+  "kindId" text not null references ff_kinder(id) on delete cascade, am timestamptz not null default now(),
+  status text not null default 'gemeldet' check (status in ('gemeldet', 'team', 'play', 'zurueck')), "entschiedenAm" timestamptz, von text);
+create unique index if not exists ff_team_einmal on ff_team ("kindId") where status = 'gemeldet';
+create index if not exists ff_team_kind on ff_team ("kindId");
+-- Nachrichten an Eltern (Mail und Mitteilung), ohne Namen und Adressen. Verschickt von der Edge Function.
+create table if not exists ff_post (
+  id text primary key default 'fp' || replace(gen_random_uuid()::text, '-', ''),
+  "kindId" text not null references ff_kinder(id) on delete cascade, "terminId" text references ff_termine(id) on delete cascade, "kursId" text references ff_kurse(id) on delete cascade,
+  art text not null check (art in ('flex_platz', 'flex_kein', 'play_platz', 'play_vorbei', 'team_ja', 'team_nein')), bis timestamptz,
+  am timestamptz not null default now(), ok boolean not null default false, versuche int not null default 0, "zuletztAm" timestamptz);
+create index if not exists ff_post_offen on ff_post (am) where not ok;
+
 create table if not exists ff_push (
   endpoint text primary key, "familieId" text not null references ff_familien(id) on delete cascade,
   p256dh text not null, auth text not null, "erstelltAm" timestamptz not null default now());
 
 do $$ declare t text; begin
-  foreach t in array array['ff_einstellung', 'ff_kurse', 'ff_termine', 'ff_familien', 'ff_kinder', 'ff_karten', 'ff_anmeldungen', 'ff_helfer', 'ff_helfer_mails', 'ff_zusagen', 'ff_push'] loop
+  foreach t in array array['ff_einstellung', 'ff_kurse', 'ff_termine', 'ff_familien', 'ff_kinder', 'ff_karten', 'ff_anmeldungen', 'ff_helfer', 'ff_helfer_mails', 'ff_zusagen', 'ff_push', 'ff_warteliste', 'ff_team', 'ff_post'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
   end loop;
@@ -263,7 +290,8 @@ create or replace function ff_helfer_ok(karte text, termin text, was text) retur
 -- pg_cron alle 10 Minuten: ruft die Edge Function nur, wenn etwas fällig ist. Schlüssel wie bei den Bus-Erinnerungen (aufraeumen_ok)
 create or replace function ff_helfer_tick() returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not exists (select 1 from ff_helfer_faellig()) then return; end if;
+  perform ff_warten_ende();
+  if not exists (select 1 from ff_helfer_faellig()) and not exists (select 1 from ff_post_faellig()) then return; end if;
   perform net.http_post(url := 'https://sudpqpimuisvokekmdoz.supabase.co/functions/v1/fussball', headers := '{"Content-Type": "application/json"}'::jsonb,
     body := jsonb_build_object('aktion', 'helfer', 'token', (select decrypted_secret from vault.decrypted_secrets where name = 'aufraeumen_token')), timeout_milliseconds := 30000);
 end $$;
@@ -286,16 +314,97 @@ begin
   update ff_karten set rest = least(rest + 1, anzahl), "gueltigBis" = case when "gueltigBis" < ff_heute() then ff_heute() + 180 else "gueltigBis" end where id = z;
 end $$;
 
+-- ---------- Wartelisten ----------
+create or replace function ff_warten_anzahl(tid text) returns int language sql stable security definer set search_path = public as $$ select count(*)::int from ff_anmeldungen where "terminId" = tid and status = 'wartet' $$;
+-- Flex: freie Plätze der Reihe nach vergeben. Nur bis zur Frist, danach könnten die Eltern nicht mehr gratis absagen.
+create or replace function ff_nachruecken(tid text) returns void language plpgsql security definer set search_path = public as $$
+declare t ff_termine; a record;
+begin
+  if not exists (select 1 from ff_anmeldungen where "terminId" = tid and status = 'wartet') then return; end if;
+  select * into t from ff_termine where id = tid for update;
+  if t.status <> 'offen' or now() > ff_frist(t.datum) or ff_ganz(t."kursId") then return; end if;
+  for a in select id, "kindId" from ff_anmeldungen where "terminId" = tid and status = 'wartet' order by "erstelltAm", id limit greatest(ff_plaetze(tid) - ff_belegt(tid), 0) loop
+    update ff_anmeldungen set status = 'angemeldet', "geaendertAm" = now() where id = a.id;
+    insert into ff_post ("kindId", "terminId", "kursId", art) values (a."kindId", tid, t."kursId", 'flex_platz');
+  end loop;
+end $$;
+-- Play: Vorrang für Kinder, die schon in einem Team waren
+create or replace function ff_vorrang(kid text) returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select k."warImTeam" or exists (select 1 from spieler s where s."teamId" <> 'FFA' and lower(trim(s.vorname)) = lower(k.vorname) and lower(trim(s.nachname)) = lower(k.nachname) and left(s.geb, 4) = k.jahrgang::text) from ff_kinder k where k.id = kid), false)
+$$;
+-- Plätze, die gerade für Kinder der Warteliste reserviert sind
+create or replace function ff_kurs_reserviert(kurs text, ohne text default null) returns int language sql stable security definer set search_path = public as $$
+  select count(*)::int from ff_warteliste where "kursId" = kurs and "angebotBis" > now() and "kindId" is distinct from ohne
+$$;
+create or replace function ff_kurs_frei(kurs text, fuer text default null) returns int language sql stable security definer set search_path = public as $$
+  select greatest(k.plaetze - ff_kurs_belegt(k.id) - ff_kurs_reserviert(k.id, fuer), 0) from ff_kurse k where k.id = kurs
+$$;
+create or replace function ff_kurs_nachruecken(kurs text) returns void language plpgsql security definer set search_path = public as $$
+declare w record; e timestamptz;
+begin
+  if not exists (select 1 from ff_warteliste where "kursId" = kurs) then return; end if;
+  perform 1 from ff_kurse where id = kurs for update;
+  select max((datum + von) at time zone 'Europe/Zurich') into e from ff_termine where "kursId" = kurs and status = 'offen';
+  if e is null or e <= now() then delete from ff_warteliste where "kursId" = kurs; return; end if;                                                                          -- Kurs vorbei
+  for w in delete from ff_warteliste where "kursId" = kurs and "angebotBis" <= now() returning "kindId" loop insert into ff_post ("kindId", "kursId", art) values (w."kindId", kurs, 'play_vorbei'); end loop;
+  for w in select id, "kindId" from ff_warteliste where "kursId" = kurs and "angebotBis" is null order by ff_vorrang("kindId") desc, am, id limit ff_kurs_frei(kurs) loop
+    update ff_warteliste set "angebotBis" = least(now() + interval '3 days', e) where id = w.id;
+    insert into ff_post ("kindId", "kursId", art, bis) values (w."kindId", kurs, 'play_platz', least(now() + interval '3 days', e));
+  end loop;
+end $$;
+-- Rang eines Kindes auf der Warteliste, 1 = als Nächstes dran
+create or replace function ff_kurs_rang(wid text) returns int language sql stable security definer set search_path = public as $$
+  select r::int from (select x.id, row_number() over (order by ff_vorrang(x."kindId") desc, x.am, x.id) r from ff_warteliste x where x."angebotBis" is null and x."kursId" = (select "kursId" from ff_warteliste where id = wid)) y where y.id = wid
+$$;
+-- Jede Änderung, die einen Platz frei macht, lässt sofort nachrücken: neue Zusage, mehr Kinder pro Trainer, Abmeldung, mehr Plätze im Kurs, ausgetragenes Kind
+create or replace function ff_nachruecken_trg() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_table_name = 'ff_termine' then perform ff_nachruecken(new.id); elsif tg_table_name = 'ff_kurse' then perform ff_kurs_nachruecken(new.id); elsif tg_table_name = 'ff_karten' then perform ff_kurs_nachruecken(new."kursId"); else perform ff_nachruecken(new."terminId"); end if;
+  return null;
+end $$;
+create or replace trigger ff_rueck_zusage after insert or update on ff_zusagen for each row when (new.dabei) execute function ff_nachruecken_trg();
+create or replace trigger ff_rueck_termin after update of "proTrainer" on ff_termine for each row when (new."proTrainer" > old."proTrainer") execute function ff_nachruecken_trg();
+create or replace trigger ff_rueck_anmeldung after update of status on ff_anmeldungen for each row when (old.status = 'angemeldet' and new.status <> 'angemeldet') execute function ff_nachruecken_trg();
+create or replace trigger ff_rueck_kurs after update of plaetze on ff_kurse for each row when (new.plaetze > old.plaetze) execute function ff_nachruecken_trg();
+create or replace trigger ff_rueck_karte after update of "kindId" on ff_karten for each row when (old."kindId" is not null and new."kindId" is null and new."kursId" is not null) execute function ff_nachruecken_trg();
+-- Alle 10 Minuten: Ist die Frist da und kein Platz frei geworden, kommt der Ball zurück. Nicht genutzte Angebote bei Play gehen ans nächste Kind.
+create or replace function ff_warten_ende() returns void language plpgsql security definer set search_path = public as $$
+declare a record; x text;
+begin
+  for x in select distinct t.id from ff_anmeldungen w join ff_termine t on t.id = w."terminId" where w.status = 'wartet' and (now() > ff_frist(t.datum) or t.status <> 'offen') order by t.id loop
+    perform 1 from ff_termine where id = x for update;
+    for a in update ff_anmeldungen set status = 'keinplatz', "geaendertAm" = now() where "terminId" = x and status = 'wartet' returning "kindId", "karteId" loop
+      if a."karteId" is not null then perform ff_zurueck(a."karteId"); end if;
+      if a."kindId" is not null then insert into ff_post ("kindId", "terminId", "kursId", art) select a."kindId", x, "kursId", 'flex_kein' from ff_termine where id = x; end if;
+    end loop;
+  end loop;
+  for x in select distinct "kursId" from ff_warteliste where "angebotBis" <= now() order by 1 loop perform ff_kurs_nachruecken(x); end loop;
+end $$;
+-- Nur für die Edge Function: offene Nachrichten reservieren. Was sich inzwischen erledigt hat, fällt weg.
+create or replace function ff_post_faellig() returns setof ff_post language sql stable security definer set search_path = public as $$
+  select p.* from ff_post p where not p.ok and p.versuche < 3 and (p."zuletztAm" is null or p."zuletztAm" < now() - interval '9 minutes') and p.am > now() - interval '2 days'
+    and (p.art <> 'flex_platz' or exists (select 1 from ff_anmeldungen a where a."terminId" = p."terminId" and a."kindId" = p."kindId" and a.status = 'angemeldet'))
+    and (p.art <> 'play_platz' or exists (select 1 from ff_warteliste w where w."kursId" = p."kursId" and w."kindId" = p."kindId" and w."angebotBis" > now()))
+$$;
+create or replace function ff_post_holen() returns json language sql security definer set search_path = public as $$
+  with r as (update ff_post set versuche = versuche + 1, "zuletztAm" = now() where id in (select id from ff_post_faellig() order by am limit 20) and not ok and ("zuletztAm" is null or "zuletztAm" < now() - interval '9 minutes') returning *)
+  select coalesce(json_agg(json_build_object('id', r.id, 'art', r.art, 'erster', r.versuche = 1, 'email', f.email, 'eltern', f.name, 'kind', n.vorname, 'kursId', r."kursId", 'kurs', k.name, 'baelle', case when r.art = 'play_platz' then ff_kurs_baelle(r."kursId") end, 'bis', r.bis, 'ort', t.ort,
+      'ab', (t.datum + t.von) at time zone 'Europe/Zurich', 'ende', (t.datum + t.bis) at time zone 'Europe/Zurich', 'kontakt', e.kontakt, 'neuanmeldung', e.neuanmeldung,
+      'abos', case when r.versuche = 1 then coalesce((select json_agg(json_build_object('endpoint', p.endpoint, 'p256dh', p.p256dh, 'auth', p.auth)) from ff_push p where p."familieId" = f.id), '[]'::json) else '[]'::json end)), '[]'::json)
+    from r join ff_kinder n on n.id = r."kindId" join ff_familien f on f.id = n."familieId" join ff_einstellung e on e.id = 1 left join ff_kurse k on k.id = r."kursId" left join ff_termine t on t.id = r."terminId"
+$$;
+create or replace function ff_post_ok(pid text) returns void language sql security definer set search_path = public as $$ update ff_post set ok = true where id = pid $$;
+
 -- ---------- Öffentlich: Seite und Widget ----------
 create or replace function ff_web() returns json language sql stable security definer set search_path = public as $$
   select case when not e.aktiv then json_build_object('aktiv', false, 'titel', e.titel, 'termine', '[]'::json) else json_build_object('aktiv', true, 'titel', e.titel, 'text', e.text, 'fuer', e.fuer, 'pakete', e.pakete, 'whatsapp', e.whatsapp,
     'neuanmeldung', e.neuanmeldung, 'kontakt', e.kontakt, 'verkaufText', e."verkaufText", 'datenschutz', e.datenschutz,
     'kurse', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.name, 'art', k.art, 'jgVon', k."jgVon", 'jgBis', k."jgBis", 'text', k.text, 'whatsapp', k.whatsapp, 'baelle', case when k.art = 'ganz' then ff_kurs_baelle(k.id) end, 'preis', case when k.art = 'ganz' then ff_kurs_preis(k.id) end, 'plaetze', k.plaetze, 'helfer', k."helferProTag", 'helferMehr', k."helferProTag" is not null and ff_helfer_offen(k.id) > ff_helfer_fehlt(k.id),
-        'frei', case when k.art = 'ganz' then greatest(k.plaetze - ff_kurs_belegt(k.id), 0) end, 'anzahl', (select count(*) from ff_termine t where t."kursId" = k.id and t.status = 'offen')) order by (select min(t.datum) from ff_termine t where t."kursId" = k.id and not ff_vorbei(t.datum, t.bis)), k."jgVon" desc nulls last, k.name)
+        'frei', case when k.art = 'ganz' then ff_kurs_frei(k.id) end, 'warten', case when k.art = 'ganz' then (select count(*) from ff_warteliste w where w."kursId" = k.id and w."angebotBis" is null) end, 'anzahl', (select count(*) from ff_termine t where t."kursId" = k.id and t.status = 'offen')) order by (select min(t.datum) from ff_termine t where t."kursId" = k.id and not ff_vorbei(t.datum, t.bis)), k."jgVon" desc nulls last, k.name)
       from ff_kurse k where k.sichtbar and exists (select 1 from ff_termine t where t."kursId" = k.id and not ff_vorbei(t.datum, t.bis))), '[]'::json),
     'termine', coalesce((select json_agg(json_build_object('id', t.id, 'kursId', t."kursId", 'datum', t.datum, 'von', to_char(t.von, 'HH24:MI'), 'bis', to_char(t.bis, 'HH24:MI'), 'ort', t.ort, 'hinweis', t.hinweis, 'helferFrei', ff_helfer_frei(t.id),
         'ersatz', (select min(x.datum) from ff_termine x where x."ersatzFuer" = t.id and x.status = 'offen'),
-        'status', t.status, 'grund', t.grund, 'plaetze', ff_plaetze(t.id), 'frei', greatest(ff_plaetze(t.id) - ff_belegt(t.id), 0), 'frist', ff_frist(t.datum)) order by t.datum, t.von)
+        'status', t.status, 'grund', t.grund, 'plaetze', ff_plaetze(t.id), 'frei', greatest(ff_plaetze(t.id) - ff_belegt(t.id), 0), 'warten', ff_warten_anzahl(t.id), 'frist', ff_frist(t.datum)) order by t.datum, t.von)
       from ff_termine t join ff_kurse k on k.id = t."kursId" where k.sichtbar and not ff_vorbei(t.datum, t.bis)), '[]'::json)) end
   from ff_einstellung e where e.id = 1
 $$;
@@ -325,7 +434,9 @@ begin
     'helferplan', coalesce((select json_agg(json_build_object('id', h.id, 'terminId', h."terminId", 'name', ff_kurzname(h.name), 'eigen', coalesce(coalesce(nu."familieId", n."familieId") = f.id, false), 'vergeben', h."uebernommenVon" is not null) order by h.am)
       from ff_helfer h join ff_termine t on t.id = h."terminId" join ff_karten c on c.id = h."karteId" join ff_kinder n on n.id = c."kindId" left join ff_karten cu on cu.id = h."uebernommenVon" left join ff_kinder nu on nu.id = cu."kindId"
       where t.status = 'offen' and not ff_vorbei(t.datum, t.bis) and t."kursId" in (select x."kursId" from ff_karten x join ff_kinder y on y.id = x."kindId" where y."familieId" = f.id and x.status = 'eingeloest')), '[]'::json),
-    'anmeldungen', coalesce((select json_agg(json_build_object('id', a.id, 'terminId', a."terminId", 'kindId', a."kindId", 'status', a.status) order by a."erstelltAm")
+    'warteliste', coalesce((select json_agg(json_build_object('kursId', w."kursId", 'kindId', w."kindId", 'rang', ff_kurs_rang(w.id), 'bis', case when w."angebotBis" > now() then w."angebotBis" end) order by w.am) from ff_warteliste w join ff_kinder k on k.id = w."kindId" where k."familieId" = f.id and (w."angebotBis" is null or w."angebotBis" > now())), '[]'::json),
+    'team', coalesce((select json_agg(json_build_object('kindId', y."kindId", 'status', y.status, 'am', coalesce(y."entschiedenAm", y.am))) from (select distinct on (x."kindId") x.* from ff_team x join ff_kinder k on k.id = x."kindId" where k."familieId" = f.id order by x."kindId", x.am desc) y where y.status <> 'zurueck'), '[]'::json),
+    'anmeldungen', coalesce((select json_agg(json_build_object('id', a.id, 'terminId', a."terminId", 'kindId', a."kindId", 'status', a.status, 'rang', case when a.status = 'wartet' then (select count(*) from ff_anmeldungen x where x."terminId" = a."terminId" and x.status = 'wartet' and (x."erstelltAm", x.id) <= (a."erstelltAm", a.id)) end) order by a."erstelltAm")
       from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" join ff_termine t on t.id = a."terminId" where k."familieId" = f.id and t.datum >= ff_heute()), '[]'::json));
 end $$;
 -- Verlauf fürs Guthaben, nur die eigene Familie: eingelöste Karten (+), ganze Kurse (-Bälle), Anmeldungen (-1), Rückgaben (+1), zu spät abgemeldet (0), abgelaufene Karten (-Rest). Die Summe von «n» ist das Guthaben.
@@ -339,8 +450,8 @@ begin
       select 'karte' art, c."eingeloestAm" am, c.anzahl n, c.betrag, null::date datum, null::text kind, 1 r from ff_karten c where c."familieId" = f and c.status = 'eingeloest' and c."kursId" is null
       union all select 'kurs', c."eingeloestAm", -c.anzahl, null, null, x.name || coalesce(' für ' || k.vorname, ''), 1 from ff_karten c join ff_kurse x on x.id = c."kursId" left join ff_kinder k on k.id = c."kindId" where c."familieId" = f and c.status = 'eingeloest'
       union all select 'abgesagt', x."geaendertAm", 1, null, t.datum, k.vorname, 3 from ff_anmeldungen x join ff_karten c on c.id = x."karteId" join ff_termine t on t.id = x."terminId" left join ff_kinder k on k.id = x."kindId" where c."familieId" = f and c."kursId" is not null and x.zurueck
-      union all select 'anmeldung', "erstelltAm", -1, null, datum, vorname, 2 from a
-      union all select status, coalesce("geaendertAm", "erstelltAm"), case status when 'verfallen' then 0 else 1 end, null, datum, vorname, 3 from a where status <> 'angemeldet'
+      union all select case status when 'wartet' then 'wartet' else 'anmeldung' end, "erstelltAm", -1, null, datum, vorname, 2 from a
+      union all select status, coalesce("geaendertAm", "erstelltAm"), case status when 'verfallen' then 0 else 1 end, null, datum, vorname, 3 from a where status not in ('angemeldet', 'wartet')
       union all select 'abgelaufen', (c."gueltigBis" + 1)::timestamp at time zone 'Europe/Zurich', -c.rest, null, c."gueltigBis", null, 4 from ff_karten c where c."familieId" = f and c.status = 'eingeloest' and c.rest > 0 and c."gueltigBis" < ff_heute()
     ) select json_agg(json_build_object('art', art, 'am', am, 'n', n, 'betrag', betrag, 'datum', datum, 'kind', kind) order by am, r) from v), '[]'::json);
 end $$;
@@ -367,8 +478,8 @@ begin
   insert into ff_kinder ("familieId", vorname, nachname, jahrgang) values (f, v, n, j) returning id into r; return r;
 end $$;
 -- Reihenfolge der Sperren überall gleich: zuerst der Termin, dann die Karten
-create or replace function ff_anmelden(kid text, tid text) returns json language plpgsql security definer set search_path = public as $$
-declare f text := ff_familie(); t ff_termine; k ff_kurse; c text; a text;
+create or replace function ff_eintragen(kid text, tid text, warten boolean) returns json language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); t ff_termine; k ff_kurse; c text; a text; voll boolean;
 begin
   if not exists (select 1 from ff_kinder where id = kid and "familieId" = f) then raise exception 'Kind nicht gefunden'; end if;
   select * into t from ff_termine where id = tid for update;
@@ -377,6 +488,7 @@ begin
   if t.status <> 'offen' then raise exception 'Dieser Nachmittag ist abgesagt'; end if;
   if ff_vorbei(t.datum, t.bis) then raise exception 'Dieser Nachmittag ist vorbei'; end if;
   if exists (select 1 from ff_anmeldungen where "terminId" = tid and "kindId" = kid and status = 'angemeldet') then raise exception 'Das Kind ist schon angemeldet'; end if;
+  if exists (select 1 from ff_anmeldungen where "terminId" = tid and "kindId" = kid and status = 'wartet') then raise exception 'Das Kind ist schon auf der Warteliste'; end if;
   if k.art = 'ganz' then   -- Platz im Kurs ist schon bezahlt: das Kind kommt nach einer Abmeldung doch
     select id into c from ff_karten where "kursId" = k.id and "kindId" = kid and status = 'eingeloest'; if c is null then raise exception 'Diesen Kurs gibt es nur als Ganzes'; end if;
     select id into a from ff_anmeldungen where "terminId" = tid and "kindId" = kid and "karteId" = c order by "erstelltAm" desc limit 1;
@@ -384,34 +496,69 @@ begin
     return json_build_object('guthaben', ff_guthaben(f), 'ganz', true);
   end if;
   if not ff_passt(kid, k.id) then raise exception '%', ff_jahrgang_fehler(k.id); end if;
-  if exists (select 1 from ff_anmeldungen x join ff_termine y on y.id = x."terminId" where x."kindId" = kid and x.status = 'angemeldet' and y.datum = t.datum and y.von < t.bis and y.bis > t.von) then raise exception 'Das Kind ist zu dieser Zeit schon in einem anderen Kurs angemeldet'; end if;
-  if ff_belegt(tid) >= ff_plaetze(tid) then raise exception 'Dieser Nachmittag ist ausgebucht'; end if;
+  if exists (select 1 from ff_anmeldungen x join ff_termine y on y.id = x."terminId" where x."kindId" = kid and x.status in ('angemeldet', 'wartet') and y.datum = t.datum and y.von < t.bis and y.bis > t.von) then raise exception 'Das Kind ist zu dieser Zeit schon in einem anderen Kurs angemeldet'; end if;
+  voll := ff_belegt(tid) >= ff_plaetze(tid);
+  if voll and not warten then raise exception 'Dieser Nachmittag ist ausgebucht'; end if;
+  if voll and now() > ff_frist(t.datum) then raise exception 'Die Warteliste ist seit 18 Uhr am Vorabend geschlossen'; end if;
   select id into c from ff_karten where "familieId" = f and status = 'eingeloest' and rest > 0 and "gueltigBis" >= t.datum order by "gueltigBis", "eingeloestAm" limit 1 for update;
   if c is null then raise exception 'Dein Guthaben reicht nicht. Bitte zuerst eine Karte einlösen.'; end if;
   update ff_karten set rest = rest - 1 where id = c and rest > 0; if not found then raise exception 'Dein Guthaben reicht nicht. Bitte zuerst eine Karte einlösen.'; end if;
-  insert into ff_anmeldungen ("terminId", "kindId", "karteId") values (tid, kid, c);
-  return json_build_object('guthaben', ff_guthaben(f), 'frei', greatest(ff_plaetze(tid) - ff_belegt(tid), 0));
+  insert into ff_anmeldungen ("terminId", "kindId", "karteId", status) values (tid, kid, c, case when voll then 'wartet' else 'angemeldet' end);
+  return json_build_object('guthaben', ff_guthaben(f), 'frei', greatest(ff_plaetze(tid) - ff_belegt(tid), 0), 'wartet', voll);
 end $$;
+create or replace function ff_anmelden(kid text, tid text) returns json language sql security definer set search_path = public as $$ select ff_eintragen(kid, tid, false) $$;
+-- Warteliste Flex: gleiche Regeln wie beim Anmelden, der Ball ist ab jetzt reserviert. Ist doch ein Platz frei, gilt es gleich als Anmeldung.
+create or replace function ff_warten(kid text, tid text) returns json language sql security definer set search_path = public as $$ select ff_eintragen(kid, tid, true) $$;
+-- Warteliste Play, ohne Bälle. ja = false trägt das Kind wieder aus.
+create or replace function ff_kurs_warten(kid text, kurs text, ja boolean) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from ff_kinder where id = kid and "familieId" = ff_familie()) then raise exception 'Kind nicht gefunden'; end if;
+  perform 1 from ff_kurse where id = kurs and art = 'ganz' and sichtbar for update; if not found then raise exception 'Kurs nicht gefunden'; end if;
+  if not ja then delete from ff_warteliste where "kursId" = kurs and "kindId" = kid; perform ff_kurs_nachruecken(kurs); return; end if;
+  if exists (select 1 from ff_karten where "kursId" = kurs and "kindId" = kid) then raise exception 'Das Kind ist schon in diesem Kurs'; end if;
+  if not ff_passt(kid, kurs) then raise exception '%', ff_jahrgang_fehler(kurs); end if;
+  if ff_kurs_baelle(kurs) = 0 then raise exception 'Dieser Kurs ist vorbei.'; end if;
+  if ff_kurs_frei(kurs) > 0 then raise exception 'Im Kurs ist ein Platz frei, du kannst direkt buchen.'; end if;
+  insert into ff_warteliste ("kursId", "kindId") values (kurs, kid) on conflict do nothing;
+end $$;
+-- Ins Team: melden können sich Kinder mit einem Platz bei Play. Damit erscheinen sie in der Spielerbewertung beim Team «Fussball für Alle» (FFA), zurückziehen geht bis zum Entscheid.
+create or replace function ff_team_melden(kid text, ja boolean) returns void language plpgsql security definer set search_path = public as $$
+declare k ff_kinder;
+begin
+  select * into k from ff_kinder where id = kid and "familieId" = ff_familie() for update; if k.id is null then raise exception 'Kind nicht gefunden'; end if;
+  if not ja then update ff_team set status = 'zurueck', "entschiedenAm" = now() where "kindId" = kid and status = 'gemeldet'; update spieler set aktiv = false, geaendert = now() where id = kid; return; end if;
+  if not exists (select 1 from ff_karten c join ff_kurse x on x.id = c."kursId" where c."kindId" = kid and c.status = 'eingeloest' and x.art = 'ganz') then raise exception 'Melden können sich Kinder, die bei FCF Play dabei sind'; end if;
+  insert into ff_team ("kindId") values (kid) on conflict do nothing;
+  insert into spieler (id, vorname, nachname, geb, "teamId", aktiv) values (kid, k.vorname, k.nachname, k.jahrgang::text, 'FFA', true)
+    on conflict (id) do update set vorname = excluded.vorname, nachname = excluded.nachname, geb = excluded.geb, "teamId" = 'FFA', aktiv = true, geaendert = now();
+end $$;
+-- Name oder Jahrgang geändert, Kind gelöscht: die Zeile in der Spielerbewertung geht mit (samt Bewertungen)
+create or replace function ff_kind_spieler() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then delete from spieler where id = old.id; else update spieler set vorname = new.vorname, nachname = new.nachname, geb = new.jahrgang::text, geaendert = now() where id = new.id; end if; return null;
+end $$;
+create or replace trigger ff_kind_spieler_trg after delete or update of vorname, nachname, jahrgang on ff_kinder for each row execute function ff_kind_spieler();
 create or replace function ff_abmelden(aid text) returns json language plpgsql security definer set search_path = public as $$
-declare f text := ff_familie(); a ff_anmeldungen; t ff_termine; zurueck boolean;
+declare f text := ff_familie(); a ff_anmeldungen; t ff_termine; gibt boolean;
 begin
   select * into t from ff_termine where id = (select x."terminId" from ff_anmeldungen x join ff_kinder k on k.id = x."kindId" where x.id = aid and k."familieId" = f) for update;
   if t.id is null then raise exception 'Anmeldung nicht gefunden'; end if;
   select * into a from ff_anmeldungen where id = aid for update;
+  if a.status = 'wartet' then update ff_anmeldungen set status = 'abgemeldet', "geaendertAm" = now() where id = aid; perform ff_zurueck(a."karteId"); return json_build_object('zurueck', true, 'guthaben', ff_guthaben(f)); end if;   -- von der Warteliste: Ball immer zurück
   if a.status <> 'angemeldet' then raise exception 'Das Kind ist nicht mehr angemeldet'; end if;
   if a.anwesend or ff_vorbei(t.datum, t.bis) then raise exception 'Dieser Nachmittag ist schon vorbei'; end if;
   if ff_ganz(t."kursId") then update ff_anmeldungen set status = 'abgemeldet', "geaendertAm" = now() where id = aid; return json_build_object('zurueck', false, 'ganz', true, 'guthaben', ff_guthaben(f)); end if;
-  zurueck := now() <= ff_frist(t.datum);
-  update ff_anmeldungen set status = case when zurueck then 'abgemeldet' else 'verfallen' end, "geaendertAm" = now() where id = aid;
-  if zurueck then perform ff_zurueck(a."karteId"); end if;
-  return json_build_object('zurueck', zurueck, 'guthaben', ff_guthaben(f));
+  gibt := now() <= ff_frist(t.datum);
+  update ff_anmeldungen set status = case when gibt then 'abgemeldet' else 'verfallen' end, "geaendertAm" = now() where id = aid;
+  if gibt then perform ff_zurueck(a."karteId"); end if;
+  return json_build_object('zurueck', gibt, 'guthaben', ff_guthaben(f));
 end $$;
 -- Kind entfernen: offene Anmeldungen werden vorher abgemeldet (mit Rückgabe bis zur Frist)
 create or replace function ff_kind_loeschen(kid text) returns void language plpgsql security definer set search_path = public as $$
 declare f text := ff_familie(); a text;
 begin
   if not exists (select 1 from ff_kinder where id = kid and "familieId" = f) then raise exception 'Kind nicht gefunden'; end if;
-  for a in select x.id from ff_anmeldungen x join ff_termine t on t.id = x."terminId" where x."kindId" = kid and x.status = 'angemeldet' and not x.anwesend and not ff_vorbei(t.datum, t.bis) order by t.datum, t.id loop perform ff_abmelden(a); end loop;
+  for a in select x.id from ff_anmeldungen x join ff_termine t on t.id = x."terminId" where x."kindId" = kid and x.status in ('angemeldet', 'wartet') and not x.anwesend and not ff_vorbei(t.datum, t.bis) order by t.datum, t.id loop perform ff_abmelden(a); end loop;
   delete from ff_kinder where id = kid;
 end $$;
 -- Falsche Codes zählen: nach 10 Fehlversuchen in einer Stunde ist Pause. Darum kommt hier eine Antwort statt einer Ausnahme zurück (sonst ginge der Zähler verloren).
@@ -446,7 +593,7 @@ begin
   if exists (select 1 from ff_karten where "kursId" = kurs and "kindId" = kid) then raise exception 'Das Kind ist schon in diesem Kurs'; end if;
   if not ff_passt(kid, kurs) then raise exception '%', ff_jahrgang_fehler(kurs); end if;
   n := ff_kurs_baelle(kurs); if n = 0 then raise exception 'Dieser Kurs ist vorbei.'; end if;
-  if ff_kurs_belegt(kurs) >= k.plaetze then raise exception 'Dieser Kurs ist ausgebucht.'; end if;
+  if ff_kurs_frei(kurs, kid) = 0 then raise exception 'Dieser Kurs ist ausgebucht.'; end if;
   if ff_kurs_buchen.baelle is distinct from n then raise exception 'Der Kurs hat sich geändert, er kostet jetzt % Bälle. Bitte prüfe ihn nochmals.', n; end if;
   offen := n;
   for c in select id, rest from ff_karten where "familieId" = f and "kursId" is null and status = 'eingeloest' and rest > 0 and "gueltigBis" >= ff_heute() order by "gueltigBis", "eingeloestAm" for update loop
@@ -455,6 +602,7 @@ begin
   if offen > 0 then raise exception 'Dein Guthaben reicht nicht. Der Kurs braucht % Bälle, es fehlen noch %.', n, offen; end if;
   insert into ff_karten (code, anzahl, rest, "kursId", "kindId", "familieId", betrag, stelle, zahlart, status, "gueltigBis", "eingeloestAm", bemerkung)
     values (ff_code(), n, 0, kurs, kid, f, 0, 'online', 'gratis', 'eingeloest', (select max(datum) from ff_termine where "kursId" = kurs and status = 'offen'), now(), 'Mit Bällen gebucht') returning id into platz;
+  delete from ff_warteliste where "kursId" = kurs and "kindId" = kid;
   perform ff_helfer_setzen(platz, helfer, true);
   perform ff_einschreiben(kurs);
   return json_build_object('ok', true, 'guthaben', ff_guthaben(f));
@@ -517,7 +665,7 @@ create or replace function ff_familie_weg(fid text) returns void language plpgsq
 declare m text;
 begin
   perform 1 from ff_termine where id in (select a."terminId" from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" where k."familieId" = fid) order by id for update;
-  update ff_anmeldungen set status = 'abgemeldet', "geaendertAm" = now() where status = 'angemeldet' and not anwesend and "kindId" in (select id from ff_kinder where "familieId" = fid)
+  update ff_anmeldungen set status = 'abgemeldet', "geaendertAm" = now() where status in ('angemeldet', 'wartet') and not anwesend and "kindId" in (select id from ff_kinder where "familieId" = fid)
     and "terminId" in (select id from ff_termine where not ff_vorbei(datum, bis));
   update ff_karten set rest = 0 where "familieId" = fid;
   delete from ff_familien where id = fid returning email into m;
@@ -535,12 +683,15 @@ begin
     'dabei', coalesce((select json_agg(t.datum order by t.datum) from ff_zusagen z join ff_termine t on t.id = z."terminId" where z."personId" = ich and z.dabei and t.status = 'offen' and ff_vorbei(t.datum, t.bis) and t.datum >= ff_heute() - 400), '[]'::json),   -- eigene Nachmittage für die Entschädigung
     'einstellung', (select case when lt then to_json(e) else json_build_object('aktiv', e.aktiv, 'titel', e.titel, 'pakete', e.pakete) end from ff_einstellung e where e.id = 1),
     'kurse', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.name, 'art', k.art, 'jgVon', k."jgVon", 'jgBis', k."jgBis", 'baelle', case when k.art = 'ganz' then ff_kurs_baelle(k.id) end, 'preis', case when k.art = 'ganz' then ff_kurs_preis(k.id) end, 'plaetze', k.plaetze, 'helferProTag', k."helferProTag", 'text', k.text, 'whatsapp', k.whatsapp, 'sichtbar', k.sichtbar, 'belegt', ff_kurs_belegt(k.id),
+        'warten', case when k.art = 'ganz' then (select count(*) from ff_warteliste w where w."kursId" = k.id) end,
+        'warteliste', case when lt and k.art = 'ganz' then coalesce((select json_agg(json_build_object('name', n.vorname || ' ' || n.nachname, 'jahrgang', n.jahrgang, 'eltern', f.name, 'handy', f.handy, 'am', w.am, 'vorrang', ff_vorrang(n.id), 'bis', case when w."angebotBis" > now() then w."angebotBis" end) order by w."angebotBis" nulls last, ff_vorrang(n.id) desc, w.am)
+          from ff_warteliste w join ff_kinder n on n.id = w."kindId" join ff_familien f on f.id = n."familieId" where w."kursId" = k.id), '[]'::json) else '[]'::json end,
         'laeuft', exists (select 1 from ff_termine t where t."kursId" = k.id and t.status = 'offen' and not ff_vorbei(t.datum, t.bis)),
         'kinder', case when lt and k.art = 'ganz' then coalesce((select json_agg(json_build_object('karteId', c.id, 'name', n.vorname || ' ' || n.nachname, 'jahrgang', n.jahrgang, 'eltern', f.name, 'handy', f.handy, 'helfer', coalesce((select json_agg(json_build_object('terminId', h."terminId", 'datum', t.datum, 'gilt', t.status = 'offen', 'uebernommen', h."uebernommenVon" is not null, 'name', h.name, 'handy', h.handy, 'wissen', h.wissen) order by t.datum, t.von)
             from ff_helfer h join ff_termine t on t.id = h."terminId" where h."karteId" = c.id), '[]'::json), 'war', (select count(*) from ff_anmeldungen a where a."karteId" = c.id and a.anwesend)) order by n.vorname, n.nachname)
           from ff_karten c join ff_kinder n on n.id = c."kindId" join ff_familien f on f.id = n."familieId" where c."kursId" = k.id and c.status = 'eingeloest'), '[]'::json) else '[]'::json end) order by (select min(t.datum) from ff_termine t where t."kursId" = k.id and not ff_vorbei(t.datum, t.bis)), k."jgVon" desc nulls last, k.name) from ff_kurse k), '[]'::json),
     'termine', case when shop then '[]'::json else coalesce((select json_agg(json_build_object('id', t.id, 'kursId', t."kursId", 'ersatzFuer', t."ersatzFuer", 'datum', t.datum, 'von', to_char(t.von, 'HH24:MI'), 'bis', to_char(t.bis, 'HH24:MI'), 'ort', t.ort, 'proTrainer', t."proTrainer",
-        'hinweis', t.hinweis, 'status', t.status, 'grund', t.grund, 'gemeldetAm', t."gemeldetAm", 'plaetze', ff_plaetze(t.id), 'belegt', ff_belegt(t.id), 'vorbei', ff_vorbei(t.datum, t.bis),
+        'hinweis', t.hinweis, 'status', t.status, 'grund', t.grund, 'gemeldetAm', t."gemeldetAm", 'plaetze', ff_plaetze(t.id), 'belegt', ff_belegt(t.id), 'warten', ff_warten_anzahl(t.id), 'vorbei', ff_vorbei(t.datum, t.bis),
         'ich', (select z.dabei from ff_zusagen z where z."terminId" = t.id and z."personId" = ich),
         'trainer', coalesce((select json_agg(json_build_object('personId', z."personId", 'name', trim(coalesce(p.vorname, '') || ' ' || coalesce(p.nachname, '')), 'dabei', z.dabei) order by p.vorname, p.nachname)
           from ff_zusagen z join personen p on p.id = z."personId" where z."terminId" = t.id and (lt or z.dabei)), '[]'::json),
@@ -552,9 +703,15 @@ begin
         'status', c.status, 'verkauftAm', c."verkauftAm", 'verkauftVon', case when lt then c."verkauftVon" end, 'eigen', c."verkauftVon" = mail, 'gueltigBis', c."gueltigBis", 'grund', c.grund, 'bemerkung', c.bemerkung, 'quittung', c.quittung) order by c."verkauftAm" desc)
       from ff_karten c where c."kursId" is null and (lt or (c."verkauftVon" = mail and c."verkauftAm" > now() - interval '30 days'))), '[]'::json) else '[]'::json end,
     'familien', case when lt then coalesce((select json_agg(json_build_object('id', f.id, 'name', f.name, 'email', f.email, 'handy', f.handy, 'guthaben', ff_guthaben(f.id), 'push', exists (select 1 from ff_push p where p."familieId" = f.id),
-        'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.vorname || ' ' || k.nachname, 'jahrgang', k.jahrgang, 'ausnahmen', k.ausnahmen,
+        'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.vorname || ' ' || k.nachname, 'jahrgang', k.jahrgang, 'ausnahmen', k.ausnahmen, 'warImTeam', k."warImTeam", 'vorrang', ff_vorrang(k.id),
             'besucht', (select count(*) from ff_anmeldungen a where a."kindId" = k.id and a.anwesend)) order by k.jahrgang) from ff_kinder k where k."familieId" = f.id), '[]'::json)) order by f.name)
       from ff_familien f), '[]'::json) else '[]'::json end,
+    'team', case when lt then coalesce((select json_agg(json_build_object('id', x.id, 'kindId', x."kindId", 'status', x.status, 'am', x.am, 'entschiedenAm', x."entschiedenAm", 'name', n.vorname || ' ' || n.nachname, 'jahrgang', n.jahrgang, 'eltern', f.name, 'handy', f.handy,
+        'kurs', (select string_agg(ku.name, ', ') from ff_karten c join ff_kurse ku on ku.id = c."kursId" where c."kindId" = n.id and c.status = 'eingeloest'),
+        'note', case when ist_leitung() then b.note end, 'n', case when ist_leitung() then b.n end, 'per', b.per) order by x.status = 'gemeldet' desc, n.jahrgang desc, case when ist_leitung() then b.note end desc nulls last, x.am)
+      from ff_team x join ff_kinder n on n.id = x."kindId" join ff_familien f on f.id = n."familieId"
+        left join lateral (select round(avg(z.note), 1) note, count(*) n, z."saisonId" || '|' || z.halbjahr per from bewertungen z where z."spielerId" = x."kindId" and z.note is not null group by z."saisonId", z.halbjahr order by z."saisonId" desc, z.halbjahr desc limit 1) b on true
+      where x.status = 'gemeldet' or x.status <> 'zurueck' and x."entschiedenAm" > now() - interval '200 days'), '[]'::json) else '[]'::json end,
     'jahrgaenge', case when lt then coalesce((select json_agg(json_build_object('jahrgang', x.jg, 'anmeldungen', x.n, 'kinder', x.kinder) order by x.jg) from (   -- gleiche Zeitspanne wie die Termine oben
         select coalesce(k.jahrgang, a."ohneJahrgang") jg, count(*) n, count(distinct coalesce(a."kindId", a.id)) kinder from ff_anmeldungen a join ff_termine t on t.id = a."terminId" left join ff_kinder k on k.id = a."kindId"
         where a.status = 'angemeldet' and t.status = 'offen' and t.datum >= ff_heute() - 400 group by 1) x), '[]'::json) else '[]'::json end);
@@ -566,8 +723,8 @@ begin
   if not lt and not exists (select 1 from ff_zusagen where "terminId" = tid and "personId" = app_person() and dabei) then raise exception 'Die Liste sehen nur Trainer, die an diesem Nachmittag dabei sind' using errcode = '42501'; end if;
   tel := lt or t.datum = ff_heute();
   return coalesce((select json_agg(json_build_object('id', a.id, 'vorname', coalesce(k.vorname, a."ohneName", 'Gelöscht'), 'nachname', k.nachname, 'jahrgang', coalesce(k.jahrgang, a."ohneJahrgang"), 'anwesend', a.anwesend,
-      'eltern', case when tel then f.name end, 'handy', case when tel then coalesce(f.handy, a."ohneHandy") end, 'ohne', a."ohneName" is not null, 'bezahlt', a.bezahlt, 'fehlt', a.status = 'abgemeldet') order by lower(coalesce(k.vorname, a."ohneName", 'Gelöscht')), k.nachname)
-    from ff_anmeldungen a left join ff_kinder k on k.id = a."kindId" left join ff_familien f on f.id = k."familieId" where a."terminId" = tid and (a.status = 'angemeldet' or (a.status = 'abgemeldet' and ff_ganz(t."kursId") and exists (select 1 from ff_karten c where c.id = a."karteId" and c."kindId" = a."kindId")))), '[]'::json);
+      'eltern', case when tel then f.name end, 'handy', case when tel then coalesce(f.handy, a."ohneHandy") end, 'ohne', a."ohneName" is not null, 'bezahlt', a.bezahlt, 'fehlt', a.status = 'abgemeldet', 'wartet', a.status = 'wartet') order by a.status = 'wartet', case when a.status = 'wartet' then a."erstelltAm" end, lower(coalesce(k.vorname, a."ohneName", 'Gelöscht')), k.nachname)
+    from ff_anmeldungen a left join ff_kinder k on k.id = a."kindId" left join ff_familien f on f.id = k."familieId" where a."terminId" = tid and (a.status in ('angemeldet', 'wartet') or (a.status = 'abgemeldet' and ff_ganz(t."kursId") and exists (select 1 from ff_karten c where c.id = a."karteId" and c."kindId" = a."kindId")))), '[]'::json);
 end $$;
 -- Trainer für sich, Leitung auch für andere. dabei = null setzt zurück auf «Offen»
 create or replace function ff_zusage(tid text, dabei boolean, pid text default null) returns void language plpgsql security definer set search_path = public as $$
@@ -660,7 +817,7 @@ begin
     if jsonb_array_length(dt) = 0 then raise exception 'Ein Kurs braucht mindestens einen Termin'; end if;
     insert into ff_kurse (name, art, "jgVon", "jgBis", preis, plaetze, "helferProTag", text, whatsapp, sichtbar, "erstelltVon") values (n, a, jv, jb, case a when 'ganz' then 0 end, pl, hp, left(nullif(trim(d ->> 'text'), ''), 2000), nullif(trim(d ->> 'whatsapp'), ''), coalesce((d ->> 'sichtbar')::boolean, true), lower(app_email())) returning * into k;
   else
-    if not coalesce((d ->> 'sichtbar')::boolean, true) and (ff_kurs_belegt(k.id) > 0 or exists (select 1 from ff_anmeldungen y join ff_termine t on t.id = y."terminId" where t."kursId" = k.id and y.status = 'angemeldet' and not ff_vorbei(t.datum, t.bis))) then raise exception 'Es sind schon Kinder angemeldet, der Kurs muss sichtbar bleiben'; end if;
+    if not coalesce((d ->> 'sichtbar')::boolean, true) and (ff_kurs_belegt(k.id) > 0 or exists (select 1 from ff_anmeldungen y join ff_termine t on t.id = y."terminId" where t."kursId" = k.id and y.status in ('angemeldet', 'wartet') and not ff_vorbei(t.datum, t.bis)) or exists (select 1 from ff_warteliste where "kursId" = k.id)) then raise exception 'Es sind schon Kinder angemeldet, der Kurs muss sichtbar bleiben'; end if;
     update ff_kurse set name = n, "jgVon" = jv, "jgBis" = jb, plaetze = pl, "helferProTag" = hp, text = left(nullif(trim(d ->> 'text'), ''), 2000), whatsapp = nullif(trim(d ->> 'whatsapp'), ''), sichtbar = coalesce((d ->> 'sichtbar')::boolean, true) where id = k.id;
   end if;
   if jsonb_array_length(dt) > 0 then
@@ -690,6 +847,18 @@ begin
   update ff_anmeldungen a set status = 'abgemeldet', "geaendertAm" = now() from ff_termine t where t.id = a."terminId" and a."karteId" = cid and a.status = 'angemeldet' and not a.anwesend and not ff_vorbei(t.datum, t.bis);
   update ff_karten set "kindId" = null where id = cid;
 end $$;
+-- Entscheid nach der Evaluation. Die Eltern bekommen eine Mail. Wer ins Team kommt, meldet sich mit dem normalen Formular an.
+create or replace function ff_team_entscheid(mid text, team boolean) returns void language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  perform ff_schreibt('leitung'); if not ist_leitung() then raise exception 'Keine Berechtigung: Das entscheidet die Sportleitung'; end if;
+  update ff_team set status = case when team then 'team' else 'play' end, "entschiedenAm" = now(), von = lower(app_email()) where id = mid and status = 'gemeldet' returning "kindId" into k; if k is null then raise exception 'Diese Meldung ist schon entschieden'; end if;
+  if team then update ff_kinder set "warImTeam" = true where id = k; end if;
+  update spieler set aktiv = false, geaendert = now() where id = k;
+  insert into ff_post ("kindId", art) values (k, case when team then 'team_ja' else 'team_nein' end);
+end $$;
+create or replace function ff_war_im_team(kid text, ja boolean) returns void language plpgsql security definer set search_path = public as $$
+begin perform ff_schreibt('leitung'); update ff_kinder set "warImTeam" = ja where id = kid; if not found then raise exception 'Kind nicht gefunden'; end if; end $$;
 -- Kind mit anderem Jahrgang für bestimmte Kurse freigeben
 create or replace function ff_ausnahme(kid text, kurse text[]) returns void language plpgsql security definer set search_path = public as $$
 begin perform ff_schreibt('leitung'); update ff_kinder set ausnahmen = coalesce((select array_agg(id) from ff_kurse where id = any(ff_ausnahme.kurse)), '{}') where id = kid; if not found then raise exception 'Kind nicht gefunden'; end if; end $$;
@@ -705,7 +874,7 @@ begin
     insert into ff_termine ("kursId", datum, von, bis, ort, "proTrainer", hinweis, "erstelltVon") values (k, dt, v, b, left(nullif(trim(d ->> 'ort'), ''), 120), (d ->> 'proTrainer')::int, left(nullif(trim(d ->> 'hinweis'), ''), 300), lower(app_email())) returning id into r; perform ff_einschreiben(k); return r;
   end if;
   select * into t from ff_termine where id = d ->> 'id' for update; if t.id is null then raise exception 'Termin nicht gefunden'; end if;
-  if dt <> t.datum and ff_belegt(t.id) > 0 then raise exception 'Es sind schon Kinder angemeldet. Bitte absagen und einen neuen Termin anlegen, damit alle davon erfahren.'; end if;
+  if dt <> t.datum and ff_belegt(t.id) + ff_warten_anzahl(t.id) > 0 then raise exception 'Es sind schon Kinder angemeldet. Bitte absagen und einen neuen Termin anlegen, damit alle davon erfahren.'; end if;
   update ff_termine set datum = dt, von = v, bis = b, ort = left(nullif(trim(d ->> 'ort'), ''), 120), "proTrainer" = (d ->> 'proTrainer')::int, hinweis = left(nullif(trim(d ->> 'hinweis'), ''), 300) where id = t.id;
   return t.id;
 end $$;
@@ -730,7 +899,7 @@ begin
   end if;
   update ff_termine set status = 'abgesagt', grund = left(nullif(trim(ff_absagen.grund), ''), 200), "abgesagtAm" = now(), "gemeldetAm" = null where id = tid;
   -- Einzelne Nachmittage: Ball immer zurück. Ganzer Kurs: nur ohne Ersatz, dafür auch für Kinder, die sich für diesen Tag abgemeldet haben.
-  for a in select y.id, y."karteId" from ff_anmeldungen y where y."terminId" = tid and (y.status = 'angemeldet' or (ganz and y.status = 'abgemeldet' and exists (select 1 from ff_karten c where c.id = y."karteId" and c."kindId" = y."kindId"))) order by y."karteId" loop
+  for a in select y.id, y."karteId" from ff_anmeldungen y where y."terminId" = tid and (y.status in ('angemeldet', 'wartet') or (ganz and y.status = 'abgemeldet' and exists (select 1 from ff_karten c where c.id = y."karteId" and c."kindId" = y."kindId"))) order by y."karteId" loop
     gibt := a."karteId" is not null and not (ganz and ersatz is not null);
     update ff_anmeldungen set status = 'abgesagt', anwesend = false, "geaendertAm" = now(), zurueck = ganz and gibt where id = a.id; if gibt then perform ff_zurueck(a."karteId"); end if; n := n + 1;
   end loop;
@@ -794,6 +963,7 @@ begin
     perform ff_familie_weg(f); n := n + 1; end loop;
   update ff_anmeldungen a set "ohneHandy" = null from ff_termine t where t.id = a."terminId" and a."ohneHandy" is not null and t.datum < ff_heute() - 30;
   update ff_anmeldungen a set "ohneName" = 'Gelöscht', "ohneJahrgang" = null from ff_termine t where t.id = a."terminId" and a."ohneName" is not null and a."ohneName" <> 'Gelöscht' and t.datum < ff_heute() - interval '12 months';
+  delete from ff_post where am < now() - interval '60 days';
   return n;
 end $$;
 do $$ begin
@@ -805,15 +975,15 @@ end $$;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ff\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
-    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_abmelden', 'ff_einloesen', 'ff_kurs_buchen', 'ff_helfer_speichern', 'ff_helfer_uebernehmen', 'ff_helfer_zurueck', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
+    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_warten', 'ff_kurs_warten', 'ff_team_melden', 'ff_team_entscheid', 'ff_war_im_team', 'ff_abmelden', 'ff_einloesen', 'ff_kurs_buchen', 'ff_helfer_speichern', 'ff_helfer_uebernehmen', 'ff_helfer_zurueck', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
         'ff_liste', 'ff_kinderliste', 'ff_zusage', 'ff_anwesend', 'ff_ohne_anmeldung', 'ff_ohne_weg', 'ff_einstellung_speichern', 'ff_kurs_speichern', 'ff_kurs_loeschen', 'ff_kurs_austragen', 'ff_helfer_leitung', 'ff_kurs_zusage', 'ff_ausnahme', 'ff_termin_speichern', 'ff_termin_loeschen', 'ff_absagen', 'ff_verkaufen', 'ff_stornieren', 'ff_web')
       then execute format('grant execute on function %s to authenticated', f); end if;
   end loop;
 end $$;
 grant execute on function ff_web() to anon;
-grant execute on function ff_absage_holen(text), ff_helfer_holen(), ff_helfer_ok(text, text, text) to service_role;
+grant execute on function ff_absage_holen(text), ff_helfer_holen(), ff_helfer_ok(text, text, text), ff_post_holen(), ff_post_ok(text) to service_role;
 -- Nächtliche Sicherung und Edge Function (service_role): keine Namen, Mailadressen oder Telefonnummern von Familien
-revoke all on ff_einstellung, ff_kurse, ff_termine, ff_familien, ff_kinder, ff_karten, ff_anmeldungen, ff_helfer, ff_helfer_mails, ff_zusagen, ff_push from service_role;
+revoke all on ff_einstellung, ff_kurse, ff_termine, ff_familien, ff_kinder, ff_karten, ff_anmeldungen, ff_helfer, ff_helfer_mails, ff_zusagen, ff_push, ff_warteliste, ff_team, ff_post from service_role;
 grant select on ff_einstellung, ff_kurse, ff_termine, ff_zusagen, ff_karten to service_role;
 grant select (id, "terminId", "kindId", "karteId", status, anwesend, bezahlt, zurueck, "erstelltAm", "geaendertAm") on ff_anmeldungen to service_role;
 grant select, delete on ff_push to service_role;
@@ -830,5 +1000,5 @@ do $$ begin
   if not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'ff_quittungen_hochladen') then
     create policy ff_quittungen_hochladen on storage.objects for insert to authenticated with check (bucket_id = 'ff-quittungen' and (select public.ff_verkauf_darf())); end if;
 end $$;
--- Kontrolle: sollte 11 zeigen
+-- Kontrolle: sollte 14 zeigen
 select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'ff\_%';
