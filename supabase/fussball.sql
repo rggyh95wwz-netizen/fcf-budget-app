@@ -277,7 +277,10 @@ begin
     'familien', case when lt then coalesce((select json_agg(json_build_object('id', f.id, 'name', f.name, 'email', f.email, 'handy', f.handy, 'guthaben', ff_guthaben(f.id), 'push', exists (select 1 from ff_push p where p."familieId" = f.id),
         'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.vorname || ' ' || k.nachname, 'jahrgang', k.jahrgang,
             'besucht', (select count(*) from ff_anmeldungen a where a."kindId" = k.id and a.anwesend)) order by k.jahrgang) from ff_kinder k where k."familieId" = f.id), '[]'::json)) order by f.name)
-      from ff_familien f), '[]'::json) else '[]'::json end);
+      from ff_familien f), '[]'::json) else '[]'::json end,
+    'jahrgaenge', case when lt then coalesce((select json_agg(json_build_object('jahrgang', x.jg, 'anmeldungen', x.n, 'kinder', x.kinder) order by x.jg) from (   -- gleiche Zeitspanne wie die Termine oben
+        select coalesce(k.jahrgang, a."ohneJahrgang") jg, count(*) n, count(distinct coalesce(a."kindId", a.id)) kinder from ff_anmeldungen a join ff_termine t on t.id = a."terminId" left join ff_kinder k on k.id = a."kindId"
+        where a.status = 'angemeldet' and t.status = 'offen' and t.datum >= ff_heute() - 400 group by 1) x), '[]'::json) else '[]'::json end);
 end $$;
 create or replace function ff_kinderliste(tid text) returns json language plpgsql stable security definer set search_path = public as $$
 declare t ff_termine; lt boolean := ff_leitung(); tel boolean;
