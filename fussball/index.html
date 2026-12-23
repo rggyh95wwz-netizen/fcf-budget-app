@@ -4,48 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#c8102e">
+<meta name="theme-color" content="#c40a0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fussball">
 <title>Fussball für Alle, FC Frauenfeld</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../favicon.png">
 <link rel="apple-touch-icon" href="../app-192.png">
-<!-- Eigene Seite für Eltern (Datenbank: supabase/fussball.sql). Anmeldung mit Einmalcode per E-Mail, ohne Rolle in FCF Staff. Der QR-Code auf der Karte öffnet …/fussball/#code=<Code>. -->
+<!-- Eigene Seite für Eltern (Datenbank: supabase/fussball.sql). Anmeldung mit Einmalcode per E-Mail, ohne Rolle in FCF Staff. Der QR-Code auf der Karte öffnet …/fussball/#code=<Code>.
+     Aussehen wie das Widget: rotes Band mit dem Jungen aus dem Logo (junge.webp). Nach dem Anmelden drei Reiter unten: Termine, Guthaben (Ballkarte: ein Ball = ein Nachmittag für ein Kind), Familie. -->
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f6f8;color:#1c2230;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
-header{background:#fff;border-bottom:4px solid #c8102e;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}header>div{max-width:620px;margin:0 auto;display:flex;align-items:center;gap:12px}header img{height:46px}header b{display:block;font-size:20px;line-height:1.2}header small{color:#5b6475;font-size:14px}
-main{max-width:620px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom));display:grid;gap:14px}
-h2{font-size:20px;margin:10px 0 -4px;line-height:1.25}h2:focus{outline:0}p{margin:0}.m{color:#5b6475;font-size:15px}.pre{white-space:pre-line}
-.k{background:#fff;border:1px solid #e1e4e9;border-radius:14px;padding:14px 16px;display:grid;gap:10px;min-width:0}
-.r{display:flex;justify-content:space-between;align-items:center;gap:12px}.r>*{min-width:0}
-.ok{color:#17693a;font-weight:700;white-space:nowrap}.no{color:#8f0b20;font-weight:700;white-space:nowrap}
-.gut{background:#fbe9ec;border-color:#fbe9ec;color:#8f0b20}.gut b{font-size:30px;line-height:1}
-button,.btn{font:inherit;font-weight:700;min-height:48px;padding:11px 18px;border-radius:11px;border:1px solid #c8102e;background:#c8102e;color:#fff;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
-button.w,.btn.w{background:#fff;color:#1c2230;border-color:#c9ced7}button.t{background:none;border:0;color:#8f0b20;width:auto;padding:8px 0;min-height:44px;text-align:left}
-button:disabled{opacity:.5;cursor:default}button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid #1c2230;outline-offset:2px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{width:auto;border-radius:99px;min-height:44px;padding:8px 18px;background:#fff;color:#1c2230;border-color:#c9ced7}.chips button.an{background:#1f7a45;border-color:#1f7a45;color:#fff}
-.kl{width:auto!important;flex:none;min-height:44px;padding:8px 16px}
-label{display:block;font-size:15px;color:#454e60}input:not([type=checkbox]){display:block;width:100%;font:inherit;font-size:17px;margin-top:4px;padding:12px;border:1px solid #b9c0cb;border-radius:10px;background:#fff;color:#1c2230}
-input[name=code]{letter-spacing:3px;font-weight:700}input[name=karte]{text-transform:uppercase;letter-spacing:1px}label.h{display:flex;gap:10px;align-items:flex-start;color:#1c2230}label.h input{width:22px;height:22px;flex:none;margin:1px 0 0}
-form{display:grid;gap:12px}.f{color:#8f0b20;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}
+@font-face{font-family:FCF;font-weight:400 600;font-display:swap;src:url(../fonts/montserrat-latin-600-normal.woff2) format("woff2")}@font-face{font-family:FCF;font-weight:700;font-display:swap;src:url(../fonts/montserrat-latin-700-normal.woff2) format("woff2")}@font-face{font-family:FCF;font-weight:800;font-display:swap;src:url(../fonts/montserrat-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f3f4f5;color:#1c1f23;font:600 16px/1.45 FCF,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.rot{background:linear-gradient(90deg,rgba(196,10,14,.72),rgba(196,10,14,.25)),#d30d0e url(../heimspiele/hintergrund.jpg) 50% 42%/cover;color:#fff}
+header>div{max-width:620px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px 0;position:relative}.top{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700}.top img{height:36px}.top button{margin-left:auto}
+header small{display:block;margin-top:20px;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}h1{font:800 32px/1.12 FCF,Arial,sans-serif;margin:4px 0 8px;overflow-wrap:break-word}header p{white-space:pre-line}.junge{display:block;width:min(290px,76vw);height:auto;margin:12px auto 0;padding-bottom:14px}.klein{padding-bottom:22px!important}.klein h1{font-size:28px;margin-bottom:12px}.klein .junge{position:absolute;right:16px;bottom:8px;width:128px;margin:0;padding:0}.klein.mit h1{font-size:25px}.klein.mit .cs,.klein.mit p{padding-right:140px}.klein.mit h1+p{min-height:76px}
+.cs{display:flex;flex-wrap:wrap;gap:8px}.cs b{background:#fff;color:#c50c0d;border-radius:8px;padding:7px 12px;font-weight:800}.cs b+b{color:#111;font-size:14px;font-weight:700;padding-top:9px}.cs+p{margin-top:12px;font-weight:700}
+main{max-width:620px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.leiste main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+h2{font:800 21px/1.25 FCF,Arial,sans-serif;margin:10px 0 0}h2:first-child{margin-top:0}h2:focus{outline:0}p{margin:0}.m{color:#4a5058;font-size:14px}.pre{white-space:pre-line}
+.k{background:#fff;border:1px solid #e1e4e8;border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}.k>b{font-weight:700;font-size:17px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px}.r>*{min-width:0}b{font-weight:700}
+.ok{color:#17693a;font-weight:700}.no{color:#a81a17;font-weight:700}
+.gut{background:#fdeaea;border-color:#f6cfcf;color:#7d1210}
+button,.btn{font:inherit;font-weight:700;font-size:17px;min-height:50px;padding:12px 18px;border-radius:12px;border:1.5px solid #111;background:#111;color:#fff;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
+button.w,.btn.w{background:#fff;color:#1c1f23;border-color:#c4c9cf}button.t{background:none;border:0;color:#a81a17;width:auto;padding:8px 0;min-height:44px;text-align:left;font-size:16px}
+button:disabled{opacity:.5;cursor:default}button:focus-visible,.btn:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #1c1f23;outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.top .rest{width:auto;min-height:44px;padding:8px 14px;border:0;border-radius:22px;background:rgba(0,0,0,.3);font-size:14px}
+.d{flex:none;width:60px;border:1.5px solid #dfe2e6;border-radius:12px;text-align:center;font-size:12px;font-weight:700;line-height:1.35;color:#4a5058;padding:7px 0;background:#fff}.d b{display:block;font-weight:800;font-size:23px;line-height:1.05;color:#c50c0d}.d.zu{background:#f3f4f5}.d.zu b{color:#4a5058}.d.ab b{text-decoration:line-through}.d em{display:block;font-style:normal;margin-top:3px}
+.t1{display:flex;align-items:center;gap:14px}.t1>div:last-child{min-width:0}.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.kacheln .d{width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{width:auto;border-radius:24px;min-height:46px;padding:9px 18px;background:#fff;color:#1c1f23;border-color:#8d949d;font-size:16px;overflow-wrap:anywhere}.chips button.an{background:#17693a;border-color:#17693a;color:#fff}
+.karte{border-radius:20px;padding:20px;display:grid;gap:14px}.karte .r img{width:118px;height:auto}.karte strong{display:block;font-weight:800;font-size:24px;line-height:1.2}.karte small{font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}.karte p{font-size:14px}.baelle{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;justify-items:center}.baelle svg{width:100%;max-width:54px;height:auto;aspect-ratio:1;display:block}.baelle i{width:88%;max-width:47px;aspect-ratio:1;margin:auto;border:2px dashed rgba(255,255,255,.8);border-radius:50%}
+.kl{width:auto!important;flex:none;min-height:46px;padding:9px 16px;font-size:15px}
+label{display:block;font-size:15px;color:#4a5058}input:not([type=checkbox]){display:block;width:100%;font:inherit;font-size:17px;margin-top:5px;padding:13px;border:1.5px solid #8d949d;border-radius:12px;background:#fff;color:#1c1f23}
+input[name=code]{letter-spacing:3px;font-weight:700}input[name=karte]{text-transform:uppercase;letter-spacing:1px}label.h{display:flex;gap:10px;align-items:flex-start;color:#1c1f23}label.h input{width:22px;height:22px;flex:none;margin:1px 0 0}
+form{display:grid;gap:12px}.f{color:#a81a17;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .liste{display:grid}.liste .r{padding:9px 0;border-top:1px solid #e8ebef}.liste .r:first-child{border-top:0}
-dialog{border:0;border-radius:16px;padding:20px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c2230}dialog::backdrop{background:#1c223099}dialog h2{margin:0 0 8px}dialog form{margin-top:16px}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:480px;background:#1c2230;color:#fff;border-radius:12px;padding:13px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}#toast.an{opacity:1}
-a{color:#a80d26}footer{font-size:14px;color:#5b6475}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dfe2e6;padding:4px 8px env(safe-area-inset-bottom);z-index:2}nav>div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{border:0;background:none;color:#4a5058;font-size:13px;padding:8px 2px 10px;min-height:60px}nav button[aria-current]{color:#c50c0d}nav svg{display:block;margin:0 auto 3px}nav button:focus-visible{outline-offset:-4px}
+dialog{border:0;border-radius:18px;padding:22px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c1f23}dialog::backdrop{background:#1c1f2399}dialog h2{margin:0 0 8px}dialog form{margin-top:16px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:480px;background:#1c1f23;color:#fff;border-radius:12px;padding:13px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}#toast.an{opacity:1}.leiste #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+a{color:#a81a17}footer{font-size:14px;color:#4a5058}
 </style>
 </head>
 <body>
-<header><div><img src="../logo.png" alt=""><div><b id="titel">Fussball für Alle</b><small>FC Frauenfeld</small></div></div></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#111" stroke-width="1.3"/><path fill="#111" d="m12 7.5 4.3 3.1-1.6 5H9.300l-1.6-5z"/><path fill="none" stroke="#111" stroke-width="1.3" d="M12 2v5.500M22 9.300l-5.7 1.300M18.3 20.300l-3.6-4.700M5.7 20.300l3.6-4.700M2 9.300l5.7 1.3"/></symbol></svg>
+<header id="kopf" class="rot"><div class="klein"><div class="top"><img src="../logo.png" alt="">FC Frauenfeld</div><h1 style="margin-top:20px">Fussball für Alle</h1></div></header>
 <main id="app" aria-live="off"><p class="m">Lade …</p></main>
+<nav id="nav" aria-label="Bereiche" hidden></nav>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div>
 <script>
 'use strict';
 const SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const speicher = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('ff_' + k) || 'null'); v === null ? localStorage.removeItem('ff_' + k) : localStorage.setItem('ff_' + k, JSON.stringify(v)); } catch (e) {} return null; };
-let sess = speicher('sess'), web = null, ich = null, sicht = '', mail = '', bearb = null;   // sicht: '' | 'code' | 'kind' | 'kontakt'
+let sess = speicher('sess'), web = null, ich = null, sicht = '', mail = '', bearb = null, reiter = speicher('karte') ? 'guthaben' : 'termine';   // sicht: '' | 'code' | 'kind' | 'kontakt'; reiter: 'termine' | 'guthaben' | 'familie'
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], TAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const dat = s => { const [y, m, d] = s.split('-').map(Number); return `${TAG[new Date(y, m - 1, d).getDay()]}, ${d}. ${MON[m - 1]}`; }, uhr = s => s.replace(':', '.');
 const nachm = n => `${n} ${n === 1 ? 'Nachmittag' : 'Nachmittage'}`, chf = n => 'CHF ' + (n % 1 ? (+n).toFixed(2) : n);
@@ -61,7 +73,7 @@ async function hole(pfad, body, token){
   return j;
 }
 function merken(j){ sess = {a: j.access_token, r: j.refresh_token, bis: Date.now() + (j.expires_in || 3600) * 1000}; speicher('sess', sess); }
-function vergessen(){ sess = null; ich = null; sicht = ''; bearb = null; speicher('sess', null); }
+function vergessen(){ reiter = 'termine'; sess = null; ich = null; sicht = ''; bearb = null; speicher('sess', null); }
 let erneuert = null;
 async function token(){
   if (sess && sess.bis - 60000 < Date.now()) {
@@ -79,19 +91,40 @@ async function laden(){
 
 /* ---------- Ansicht ---------- */
 const stand = t => t.status === 'abgesagt' ? '<span class="no">Abgesagt</span>' : !t.plaetze ? '<span class="m">Noch keine Plätze</span>' : t.frei < 1 ? '<span class="no">Ausgebucht</span>' : `<span class="ok">${t.frei} frei</span>`;
-const kopf = t => `<div class="r"><b>${dat(t.datum)}</b>${stand(t)}</div><p class="m">${uhr(t.von)} bis ${uhr(t.bis)} Uhr${t.ort ? ', ' + esc(t.ort) : ''}${t.hinweis ? '<br>' + esc(t.hinweis) : ''}${t.status === 'abgesagt' && t.grund ? '<br>' + esc(t.grund) : ''}</p>`;
+const wochentag = s => { const [y, m, d] = s.split('-').map(Number); return ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][new Date(y, m - 1, d).getDay()]; }, lang = s => `${wochentag(s)}, ${+s.slice(8)}. ${MON[s.slice(5, 7) - 1]}`;
+const kurz = s => { const m = MON[s.slice(5, 7) - 1]; return m.length > 5 ? m.slice(0, m === 'September' ? 4 : 3) + '.' : m; };
+const kachel = (t, em = '') => `<div class="d${t.status === 'abgesagt' ? ' zu ab' : t.frei < 1 ? ' zu' : ''}"><span>${wochentag(t.datum).slice(0, 2)}</span><b>${+t.datum.slice(8)}.</b><span>${kurz(t.datum)}</span>${em}</div>`;
+const angaben = t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr${t.ort ? '<br>' + esc(t.ort) : ''}${t.hinweis ? '<br>' + esc(t.hinweis) : ''}${t.status === 'abgesagt' && t.grund ? '<br>' + esc(t.grund) : ''}`;
+const kopf = t => `<div class="t1">${kachel(t)}<div>${stand(t)}<p class="m">${angaben(t)}</p></div></div>`;
+const gleich = f => web.termine.length && web.termine.every(t => f(t) === f(web.termine[0])) ? f(web.termine[0]) : '';
+/* Rotes Band oben. gross = mit grossem Jungen, sonst klein; auf «Guthaben» und «Familie» nur Logo und Name. */
+const JUNGE = '<img class="junge" src="junge.webp" width="1000" height="705" alt="">', MARKE = r => `<div class="top"><img src="../logo.png" alt="">FC Frauenfeld${r || ''}</div>`;
+function band(){
+  if (!web.aktiv || !sess || !ich) {
+    const zeit = [gleich(t => wochentag(t.datum)), gleich(t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr`)].filter(Boolean).join(', '), gross = sicht !== 'code';
+    return `<div${gross ? '' : ' class="klein"'}>${MARKE()}${zeit ? `<small>${zeit}</small>` : ''}<h1${zeit ? '' : ' style="margin-top:20px"'}>${esc(web.titel)}</h1>${gross ? `<p>${esc([web.text || 'Einfach mitspielen, auch ohne Verein.', web.fuer, gleich(t => t.ort)].filter(Boolean).join('\n'))}</p>${JUNGE}` : ''}</div>`;
+  }
+  if (!leisteDa() || reiter !== 'termine') return `<div style="padding-bottom:14px">${MARKE()}</div>`;
+  const rest = `<button class="rest" data-a="reiter" data-id="guthaben" aria-label="Guthaben: ${nachm(ich.guthaben)}">${ich.guthaben} ${ich.guthaben === 1 ? 'Ball' : 'Bälle'}</button>`;
+  const t = web.termine.find(t => t.status !== 'abgesagt' && ich.kinder.some(k => an(t, k)));
+  if (!t) return `<div class="klein mit">${MARKE(rest)}<small>${esc(web.titel)}</small><h1>Wann spielt ihr mit?</h1><p>Wähle unten einen Nachmittag aus.</p>${JUNGE}</div>`;
+  const wer = ich.kinder.filter(k => an(t, k)).map(k => k.vorname);
+  return `<div class="klein mit">${MARKE(rest)}<small>Euer nächster Nachmittag</small><h1>${lang(t.datum)}</h1><div class="cs"><b>${uhr(t.von)}</b>${t.ort ? `<b>${esc(t.ort.split(/[,(]/)[0].trim())}</b>` : ''}</div><p>✓ ${esc(wer.length > 1 ? wer.slice(0, -1).join(', ') + ' und ' + wer.at(-1) : wer[0])} ${wer.length > 1 ? 'spielen' : 'spielt'} mit</p>${JUNGE}</div>`;
+}
+const leisteDa = () => !!(web.aktiv && sess && ich && !ich.neu && ich.kinder.length && !sicht);
+const ZEICHEN = {termine: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/>', guthaben: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>', familie: '<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="10" r="2.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M17 15c3 0 4.5 2 4.5 4"/>'};
+const leiste = () => '<div>' + [['termine', 'Termine'], ['guthaben', 'Guthaben'], ['familie', 'Familie']].map(([id, n]) => `<button data-a="reiter" data-id="${id}"${reiter === id ? ' aria-current="page"' : ''}><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ZEICHEN[id]}</svg>${n}</button>`).join('') + '</div>';
 const preise = () => web.pakete.map(p => `<div class="r"><span>${nachm(p.anzahl)}</span><b>${chf(p.preis)}</b></div>`).join('');
-const kontakt = () => !web.kontakt ? '' : /@/.test(web.kontakt) ? `<p class="m">Fragen: <a href="mailto:${esc(web.kontakt)}">${esc(web.kontakt)}</a></p>` : `<p class="m">Fragen: ${esc(web.kontakt)}</p>`;
+const kontakt = () => web.kontakt ? `<p class="m">Fragen: ${esc(web.kontakt).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/, '<a href="mailto:$&">$&</a>')}</p>` : '';
 const wa = () => web.whatsapp ? `<a class="btn w" href="${esc(web.whatsapp)}" target="_blank" rel="noopener">WhatsApp-Kanal für Neuigkeiten</a>` : '';
 const einlFeld = () => `<form data-f="karte"><label>Code auf der Karte<input name="karte" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="FFA-XXXX-XXXX" value="${esc(speicher('karte') || '')}" required></label><div class="f" role="alert"></div><button>Karte einlösen</button></form>`;
 const fuss = () => `<footer>${kontakt()}${web.datenschutz ? `<details><summary>Datenschutz</summary><p class="pre">${esc(web.datenschutz)}</p></details>` : ''}</footer>`;
 function gast(){
   const code = speicher('karte');
-  return `${code ? `<div class="k gut"><p><b style="font-size:18px">Deine Karte ${esc(code)}</b><br>Melde dich an, danach kannst du sie einlösen.</p></div>` : ''}
-    ${web.text ? `<p class="pre">${esc(web.text)}</p>` : ''}${web.fuer ? `<p class="m">${esc(web.fuer)}</p>` : ''}
+  return `${code ? `<div class="k gut"><p><b>Deine Karte ${esc(code)}</b><br>Melde dich an, danach kannst du sie einlösen.</p></div>` : ''}
     <div class="k">${sicht === 'code' ? `<form data-f="code"><p>Wir haben dir einen Code an <b>${esc(mail)}</b> geschickt.</p><label>Code aus der E-Mail<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label><div class="f" role="alert"></div><button>Anmelden</button><button type="button" class="w" data-a="nochmal">Andere Adresse oder neuer Code</button><p class="m">Nichts bekommen? Schau auch im Spam-Ordner nach.</p></form>`
-      : `<form data-f="mail"><label>E-Mail der Eltern<input name="mail" type="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(mail)}" required></label><div class="f" role="alert"></div><button>Code schicken</button><p class="m">Du bekommst einen Code per E-Mail. Ein Passwort brauchst du nicht.</p></form>`}</div>
-    <h2>Nächste Nachmittage</h2>${web.termine.map(t => `<div class="k">${kopf(t)}</div>`).join('') || '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'}
+      : `<form data-f="mail"><b>Anmelden</b><label>E-Mail der Eltern<input name="mail" type="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(mail)}" required></label><div class="f" role="alert"></div><button>Code schicken</button><p class="m">Du bekommst einen Code per E-Mail. Ein Passwort brauchst du nicht.</p></form>`}</div>
+    <h2>Nächste Nachmittage</h2>${!web.termine.length ? '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>' : gleich(t => t.von + t.bis + t.ort) && !web.termine.some(t => t.hinweis || t.status === 'abgesagt') ? `<div class="kacheln">${web.termine.map(t => kachel(t, `<em${t.frei > 0 ? ' class="ok"' : ''}>${!t.plaetze ? 'folgt' : t.frei < 1 ? 'voll' : t.frei + ' frei'}</em>`)).join('')}</div>` : web.termine.map(t => `<div class="k">${kopf(t)}</div>`).join('')}
     <h2>Preise</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}.</p></div>${wa()}${fuss()}`;
 }
 const kontaktForm = neu => `<div class="k"><form data-f="kontakt"><label>Dein Vorname und Nachname<input name="name" autocomplete="name" maxlength="80" value="${esc(ich.name)}" required></label><label>Deine Handynummer, für den Notfall<input name="handy" type="tel" autocomplete="tel" maxlength="30" value="${esc(ich.handy)}" required></label>
@@ -100,7 +133,7 @@ const kindForm = k => `<div class="k"><form data-f="kind"><label>Vorname<input n
 const an = (t, k) => ich.anmeldungen.find(a => a.terminId === t.id && a.kindId === k.id && a.status === 'angemeldet');
 function terminKarte(t){
   const zurueck = ich.kinder.filter(k => ich.anmeldungen.some(a => a.terminId === t.id && a.kindId === k.id && a.status === 'abgesagt'));
-  return `<div class="k">${kopf(t)}${t.status === 'abgesagt' ? zurueck.length ? `<p class="m">Der Nachmittag für ${esc(zurueck.map(k => k.vorname).join(' und '))} ist wieder auf dem Guthaben.</p>` : '' : `<div class="chips">${ich.kinder.map(k => { const a = an(t, k); return a ? `<button class="an" data-a="ab" data-id="${esc(a.id)}" aria-label="${esc(k.vorname)} ist angemeldet, antippen zum Abmelden">✓ ${esc(k.vorname)}</button>` : `<button data-a="an" data-id="${esc(t.id)}" data-k="${esc(k.id)}" ${t.frei < 1 ? 'disabled' : ''}>${esc(k.vorname)} anmelden</button>`; }).join('')}</div>`}</div>`;
+  return `<div class="k">${kopf(t)}${t.status === 'abgesagt' ? zurueck.length ? `<p class="m">Der Nachmittag für ${esc(zurueck.map(k => k.vorname).join(' und '))} ist wieder auf dem Guthaben.</p>` : '' : `<div class="chips">${ich.kinder.map(k => { const a = an(t, k); return a ? `<button class="an" data-a="ab" data-id="${esc(a.id)}" aria-label="${esc(k.vorname)} ist am ${dat(t.datum)} angemeldet, antippen zum Abmelden">✓ ${esc(k.vorname)}</button>` : `<button data-a="an" data-id="${esc(t.id)}" data-k="${esc(k.id)}" ${t.frei < 1 ? 'disabled' : ''} aria-label="${esc(k.vorname)} für ${dat(t.datum)} anmelden">+ ${esc(k.vorname)}</button>`; }).join('')}</div>`}</div>`;
 }
 const pushGeht = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const pushAktiv = () => pushGeht() && Notification.permission === 'granted' && speicher('push') === ich.email;
@@ -111,29 +144,35 @@ function pushKarte(){
   if (Notification.permission === 'denied') return t('Mitteilungen sind auf diesem Gerät für diese Seite gesperrt. Du kannst sie in den Einstellungen erlauben.');
   return t('Mitteilung auf dieses Gerät, wenn ein Nachmittag ausfällt.', '<button class="kl" data-a="pushAn">Einschalten</button>');
 }
-function konto(){
-  const bis = ich.karten.filter(c => c.rest > 0).map(c => c.gueltigBis).sort()[0], karte = speicher('karte');
-  return `<div class="k gut"><div class="r"><span>Guthaben</span><span><b>${ich.guthaben}</b> ${ich.guthaben === 1 ? 'Nachmittag' : 'Nachmittage'}</span></div>${bis ? `<p style="font-size:14px">Gültig bis ${bis.split('-').reverse().map(Number).join('.')}</p>` : ''}</div>
-    ${karte ? `<h2>Deine Karte</h2><div class="k">${einlFeld()}</div>` : ''}
-    <h2 id="termine">Nachmittage</h2>${ich.guthaben ? '' : '<p class="m">Zum Anmelden brauchst du Guthaben. Löse zuerst eine Karte ein.</p>'}
-    ${web.termine.map(terminKarte).join('') || '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'}
-    <p class="m">Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend. Fällt ein Nachmittag aus, kommt er von selbst zurück aufs Guthaben.</p>
-    <h2 id="karte">Guthaben kaufen</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}. Eine Karte gilt für alle deine Kinder.</p>${karte ? '' : einlFeld()}</div>
-    ${pushKarte()}
-    <h2>Kinder</h2><div class="k"><div class="liste">${ich.kinder.map(k => `<div class="r"><span><b>${esc(k.vorname)} ${esc(k.nachname)}</b><br><span class="m">Jahrgang ${k.jahrgang}</span></span><button class="w kl" data-a="kind" data-id="${esc(k.id)}">Ändern</button></div>`).join('')}</div><button class="w" data-a="kind" data-id="">+ Weiteres Kind</button></div>
-    ${web.neuanmeldung ? `<div class="k"><b>Gefällt es deinem Kind?</b><p class="m">Im Verein trainiert es regelmässig in einem Team.</p><a class="btn w" href="${esc(web.neuanmeldung)}" target="_blank" rel="noopener">Mitglied werden</a></div>` : ''}${wa()}
-    <h2>Konto</h2><div class="k"><p>${esc(ich.name)}<br><span class="m">${esc(ich.handy)}<br>${esc(ich.email)}</span></p><button class="w" data-a="kontakt">Kontakt ändern</button><button class="w" data-a="logout">Von diesem Gerät abmelden</button><button class="t" data-a="weg">Konto löschen</button></div>${fuss()}`;
+/* Ballkarte: volle Bälle = Guthaben, leere = schon gebraucht von den Karten, auf denen noch etwas ist. Über 20 nur die Zahl. */
+function ballkarte(){
+  const da = ich.karten.filter(c => c.rest > 0), n = ich.guthaben, alle = Math.max(n, da.reduce((s, c) => s + c.anzahl, 0)), bis = da.map(c => c.gueltigBis).sort()[0];
+  const bild = alle > 20 ? '' : '<div class="baelle" aria-hidden="true">' + (n ? '<svg><use href="#ball"/></svg>'.repeat(n) + '<i></i>'.repeat(alle - n) : '<i></i>'.repeat(5)) + '</div>';
+  return `<div class="karte rot"><div class="r"><div><small>Deine Ballkarte</small><strong id="rest">${n ? `Noch ${n} ${n === 1 ? 'Ball' : 'Bälle'}` : 'Keine Bälle'}</strong></div><img src="junge.webp" width="1000" height="705" alt=""></div>${bild}<p>1 Ball = 1 Nachmittag für 1 Kind${bis ? `<br>Gültig bis ${bis.split('-').reverse().map(Number).join('.')}` : ''}</p></div>`;
 }
+const REITER = {
+  termine: () => `<h2 id="termine">Alle Nachmittage</h2>${ich.guthaben ? '<p class="m">Tippe auf einen Namen, um dein Kind anzumelden oder abzumelden.</p>' : '<div class="k gut"><p>Zum Anmelden brauchst du Guthaben. Löse zuerst eine Karte ein.</p><button data-a="reiter" data-id="guthaben">Karte einlösen</button></div>'}
+    ${web.termine.map(terminKarte).join('') || '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'}
+    <p class="m">Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend. Fällt ein Nachmittag aus, kommt er von selbst zurück aufs Guthaben.</p>${!pushAktiv() && (pushGeht() ? Notification.permission !== 'denied' : iphone) ? pushKarte() : ''}`,
+  guthaben: () => `${ballkarte()}${ich.guthaben && web.termine.length ? '<button data-a="reiter" data-id="termine">Nachmittage auswählen</button>' : ''}
+    <h2 id="karte">Karte einlösen</h2><div class="k">${einlFeld()}</div>
+    <h2>Karte kaufen</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}. Eine Karte gilt für alle deine Kinder.</p></div>`,
+  familie: () => `<h2>Kinder</h2><div class="k"><div class="liste">${ich.kinder.map(k => `<div class="r"><span><b>${esc(k.vorname)} ${esc(k.nachname)}</b><br><span class="m">Jahrgang ${k.jahrgang}</span></span><button class="w kl" data-a="kind" data-id="${esc(k.id)}">Ändern</button></div>`).join('')}</div><button class="w" data-a="kind" data-id="">+ Weiteres Kind</button></div>
+    ${pushKarte()}${wa()}
+    ${web.neuanmeldung ? `<div class="k"><b>Gefällt es deinem Kind?</b><p class="m">Im Verein trainiert es regelmässig in einem Team.</p><a class="btn w" href="${esc(web.neuanmeldung)}" target="_blank" rel="noopener">Mitglied werden</a></div>` : ''}
+    <h2>Konto</h2><div class="k"><p>${esc(ich.name)}<br><span class="m">${esc(ich.handy)}<br>${esc(ich.email)}</span></p><button class="w" data-a="kontakt">Kontakt ändern</button><button class="w" data-a="logout">Von diesem Gerät abmelden</button><button class="t" data-a="weg">Konto löschen</button></div>${fuss()}`
+};
 function zeigen(){
-  $('#titel').textContent = web.titel; document.title = web.titel + ', FC Frauenfeld';
+  document.title = web.titel + ', FC Frauenfeld';
   let h;
   if (!web.aktiv) h = '<div class="k"><p>Bald geht es los. Hier siehst du dann alle Nachmittage und kannst deine Kinder anmelden.</p></div>';
   else if (!sess || !ich) h = gast();
   else if (ich.neu) h = '<h2>Willkommen</h2><p class="m">Zuerst brauchen wir deinen Namen und eine Handynummer.</p>' + kontaktForm(true);
   else if (sicht === 'kontakt') h = '<h2>Kontakt ändern</h2>' + kontaktForm(false);
   else if (!ich.kinder.length || sicht === 'kind') h = `<h2>${bearb ? 'Kind ändern' : 'Kind erfassen'}</h2>` + kindForm(bearb);
-  else h = konto();
-  $('#app').innerHTML = h;
+  else h = REITER[reiter]();
+  $('#kopf').innerHTML = band(); $('#app').innerHTML = h;
+  const l = leisteDa(); document.body.classList.toggle('leiste', l); $('#nav').hidden = !l; $('#nav').innerHTML = l ? leiste() : '';
 }
 const gehe = s => { sicht = s; zeigen(); window.scrollTo(0, 0); const i = $('#app form input'); if (s && i) i.focus(); };
 function frage(titel, text, ja, nein = 'Abbrechen'){
@@ -142,11 +181,12 @@ function frage(titel, text, ja, nein = 'Abbrechen'){
 
 /* ---------- Aktionen ---------- */
 const TUN = {
-  neu: laden, zurueck: () => { bearb = null; gehe(''); }, nochmal: () => gehe(''),
+  neu: laden, reiter: el => { const unten = !!el.closest('nav'); reiter = el.dataset.id; zeigen(); window.scrollTo(0, 0); if (unten) $('nav [aria-current]')?.focus({preventScroll: true}); else if (reiter === 'guthaben') $('[name=karte]')?.focus({preventScroll: true}); },
+  zurueck: () => { bearb = null; gehe(''); }, nochmal: () => gehe(''),
   kind: el => { bearb = ich.kinder.find(k => k.id === el.dataset.id) || null; gehe('kind'); }, kontakt: () => gehe('kontakt'),
   an: async el => {
     const t = web.termine.find(x => x.id === el.dataset.id), k = ich.kinder.find(x => x.id === el.dataset.k);
-    if (!ich.guthaben) { toast('Zum Anmelden brauchst du Guthaben'); $('[name=karte]')?.focus(); return; }
+    if (!ich.guthaben) { reiter = 'guthaben'; zeigen(); window.scrollTo(0, 0); toast('Zum Anmelden brauchst du Guthaben'); return; }
     if (new Date(t.frist) < new Date() && !await frage(`${k.vorname} anmelden?`, `${dat(t.datum)}: Die Frist zum Abmelden ist schon vorbei. Der Nachmittag kommt bei einer Abmeldung nicht mehr zurück aufs Guthaben.`, 'Anmelden')) return;
     await rpc('ff_anmelden', {kid: k.id, tid: t.id}); await laden(); toast(`${k.vorname} ist angemeldet. Guthaben: ${ich.guthaben}`);
   },
@@ -179,7 +219,7 @@ const SENDEN = {
     speicher('mail', {mail, t: Date.now()}); gehe('code'); },
   code: async f => {
     try { merken(await hole('/auth/v1/verify', {type: 'email', email: mail, token: f.code.value.replace(/\D/g, '')})); } catch (e) { throw e instanceof Netz ? e : new Error('Der Code stimmt nicht oder ist abgelaufen.'); }
-    speicher('mail', null); sicht = ''; await laden(); window.scrollTo(0, 0); },
+    speicher('mail', null); sicht = ''; reiter = speicher('karte') ? 'guthaben' : 'termine'; await laden(); window.scrollTo(0, 0); },
   kontakt: async f => { const neu = ich.neu; await rpc('ff_familie_speichern', {d: {name: f.name.value, handy: f.handy.value, datenschutz: !!f.datenschutz?.checked}}); sicht = ''; await laden(); window.scrollTo(0, 0); if (!neu) toast('Gespeichert'); },
   kind: async f => { await rpc('ff_kind_speichern', {d: {id: bearb?.id || '', vorname: f.vorname.value, nachname: f.nachname.value, jahrgang: f.jahrgang.value}}); sicht = ''; bearb = null; await laden(); window.scrollTo(0, 0); toast('Gespeichert'); },
   karte: async f => { const r = await rpc('ff_einloesen', {code: f.karte.value}); if (!r.ok) throw new Error(r.fehler); speicher('karte', null); await laden(); window.scrollTo(0, 0); toast(`${nachm(r.anzahl)} gutgeschrieben`); }
@@ -197,7 +237,7 @@ document.addEventListener('submit', async e => {
 /* Beim Zurückkommen frische Plätze zeigen, aber nie beim Ausfüllen stören */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !laeuft && web && !sicht && !$('#dlg').open && !/INPUT/.test(document.activeElement?.tagName) && sess && ich && !ich.neu && ich.kinder.length) laden(); });
 
-function karteAusLink(){ const m = /[#&]code=([^&]+)/.exec(location.hash); if (!m) return; try { speicher('karte', decodeURIComponent(m[1]).toUpperCase().slice(0, 20)); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
+function karteAusLink(){ const m = /[#&]code=([^&]+)/.exec(location.hash); if (!m) return; try { speicher('karte', decodeURIComponent(m[1]).toUpperCase().slice(0, 20)); } catch (e) {} reiter = 'guthaben'; history.replaceState(null, '', location.pathname + location.search); }
 karteAusLink(); window.addEventListener('hashchange', () => { karteAusLink(); if (web) zeigen(); });
 /* Wer die Mail-App öffnet und zurückkommt, soll den Code noch eingeben können */
 const o = speicher('mail'); if (o && Date.now() - o.t < 36e5 && !sess) { mail = o.mail; sicht = 'code'; }

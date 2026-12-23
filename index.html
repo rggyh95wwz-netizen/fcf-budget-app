@@ -661,7 +661,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 134';
+const APP_VERSION = 'PR 135';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5024,7 +5024,7 @@ const WIDGETS = [
   ['Werbung Sportmember', 'Gleiche Art, für Spieler und Eltern.', '<div class="fcf-app" data-app="sportmember"></div>', 'app-widget.js'],
   ['Werbung NDS und J+S', 'Gleiche Art, für Trainer.', '<div class="fcf-app" data-app="nds"></div>', 'app-widget.js'],
   ['Unsere Angebote', 'Kurse und Anlässe mit Preis und freien Plätzen, Anmeldung mit Startcode. Aus Verein › Angebote. Ersetzt den Event-Block von Sportmember.', '<div class="fcf-angebote"></div>', 'angebote-widget.js'],
-  ['Fussball für Alle', 'Nächste Nachmittage mit freien Plätzen, Abgesagt oder Ausgebucht. Die Anmeldung öffnet die eigene Seite für Eltern. Aus Verein › Angebote.', '<div class="fcf-fussball"></div>', 'fussball-widget.js'],
+  ['Fussball für Alle', 'Rotes Band wie bei den Teams, darunter jeder Nachmittag mit freien Plätzen, voll oder abgesagt. «folgt» heisst, dass noch kein Trainer zugesagt hat. Die Anmeldung öffnet die eigene Seite für Eltern im gleichen Aussehen. Aus Verein › Angebote.', '<div class="fcf-fussball"></div>', 'fussball-widget.js'],
   ['Belegung Kunstrasen', 'Kalender mit freien und belegten Zeiten, ohne Personen.', '<div class="fcf-belegung" data-ansicht="kunstrasen"></div>', 'belegung-widget.js'],
   ['Belegung Vereinsbusse', 'Kalender mit frei, teilweise belegt oder belegt.', '<div class="fcf-belegung" data-ansicht="busse"></div>', 'belegung-widget.js'],
   ['Sportanlage Kleine Allmend', 'Info zur Anlage mit Platzplan und Belegung des Kunstrasens.', '<div class="fcf-sportanlage"></div>', 'sportanlage-widget.js'],

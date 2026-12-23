@@ -2,37 +2,57 @@
    Einbinden:
    <div class="fcf-fussball"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/fussball-widget.js"></script>
-   Zeigt nur an. Anmelden, Karte einlösen und Mitteilungen laufen auf der eigenen Seite (fussball/). Bei neuer Adresse nur SEITE anpassen. */
+   Zeigt nur an. Anmelden, Karte einlösen und Mitteilungen laufen auf der eigenen Seite (fussball/). Bei neuer Adresse nur SEITE anpassen.
+   Aussehen wie das Team-Widget: rotes Band, der Junge aus dem Logo (fussball/junge.webp) spielt über den Rand hinaus, darunter eine Kachel pro Nachmittag. */
 (function () {
-  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', SEITE = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/fussball/', RED = '#d0312d';
-  var MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], TAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', SEITE = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/fussball/', MAX = 10;   // mehr Termine erst beim Antippen
+  var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
+  var MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], KURZ = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'], TAG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function dat(s) { var p = s.split('-'); return TAG[new Date(+p[0], p[1] - 1, +p[2]).getDay()] + ', ' + +p[2] + '. ' + MON[p[1] - 1]; }
+  function tag(s) { var p = s.split('-'); return TAG[new Date(+p[0], p[1] - 1, +p[2]).getDay()]; }
+  function dat(s) { return +s.slice(8) + '. ' + MON[s.slice(5, 7) - 1]; }
   function uhr(t) { return t.von.replace(':', '.') + ' bis ' + t.bis.replace(':', '.') + ' Uhr'; }
-  function stand(t) { return t.status === 'abgesagt' ? '<b class="no">Abgesagt</b>' : !t.plaetze ? '<small>Noch keine Plätze</small>' : t.frei < 1 ? '<b class="no">Ausgebucht</b>' : '<b class="ok">' + t.frei + ' frei</b>'; }
+  function link(u, k, t) { return '<a class="' + k + '" href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>'; }
   if (!document.getElementById('fcf-ff-css')) {
     var st = document.createElement('style'); st.id = 'fcf-ff-css';
-    st.textContent = '.fcf-fussball{font-family:Lato,Arial,sans-serif;color:#222;max-width:1100px;font-size:16px;line-height:1.5}.fcf-fussball *{box-sizing:border-box}' +
-      '.fcf-ff-k{background:#fff;border-radius:8px;border-top:4px solid ' + RED + ';box-shadow:0 2px 8px rgba(0,0,0,.12);padding:18px}.fcf-ff-k h3{margin:0 0 6px;font-size:22px;line-height:1.25;color:#222}.fcf-ff-k p{margin:0 0 12px;white-space:pre-line;max-width:70ch}' +
-      '.fcf-ff-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:0 0 16px;padding:0;list-style:none}.fcf-ff-l li{margin:0;padding:12px 14px;border:1px solid #ddd;border-radius:8px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.fcf-ff-l li:before{content:none}.fcf-ff-l small{display:block;color:#555;font-size:14px}.fcf-ff-l b{white-space:nowrap}.fcf-ff-k .ok{color:#17693a}.fcf-ff-k .no{color:#8e1e1b}' +
-      '.fcf-ff-b{display:flex;flex-wrap:wrap;gap:10px}.fcf-fussball a.fcf-ff-a{font-weight:bold;background:' + RED + ';color:#fff;border:2px solid ' + RED + ';border-radius:6px;padding:11px 22px;min-height:46px;text-decoration:none}.fcf-fussball a.fcf-ff-a.leer{background:#fff;color:' + RED + '}.fcf-ff-a:focus-visible{outline:3px solid #222;outline-offset:2px}';
+    st.textContent = [600, 700, 800].map(function (w) { return '@font-face{font-family:"FCF Alle";font-weight:' + w + ';font-display:swap;src:url(' + BASIS + 'fonts/montserrat-latin-' + w + '-normal.woff2) format("woff2")}'; }).join('') +
+      '.fcf-fussball{container-type:inline-size;font:600 16px/1.4 "FCF Alle",Lato,Arial,sans-serif;color:#1c1f23;max-width:1140px;margin:0 auto}.fcf-fussball *{box-sizing:border-box}.fcf-fussball [hidden]{display:none!important}.fcf-fussball a{text-decoration:none}.fcf-fussball a:focus-visible,.fcf-fussball button:focus-visible{outline:3px solid #1c1f23;outline-offset:2px;box-shadow:0 0 0 2px #fff}' +
+      '.fcf-ff-r{position:relative;margin-top:36px;min-height:300px;padding:34px 38px;border-radius:16px 16px 0 0;color:#fff;background:linear-gradient(90deg,rgba(196,10,14,.72),rgba(196,10,14,.25)),#d30d0e url(' + BASIS + 'heimspiele/hintergrund.jpg) 50% 42%/cover;display:flex;align-items:center}.fcf-ff-x{width:calc(52cqw - 38px);max-width:540px;min-width:0}' +
+      '.fcf-ff-x small{display:block;font-size:14px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}.fcf-fussball h3{font:800 46px/1.12 "FCF Alle",Lato,Arial,sans-serif;font-size:min(46px,4.6cqw);color:#fff;margin:6px 0 14px;padding:0;overflow-wrap:break-word;text-transform:none}.fcf-ff-x p{margin:0 0 20px;font-size:18px;color:#fff;white-space:pre-line}.fcf-fussball .fcf-ff-j{position:absolute;right:40px;bottom:-20px;width:min(496px,43cqw);max-width:none;height:auto;margin:0;pointer-events:none}' +
+      '.fcf-ff-b{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;font-size:17px;font-weight:700}.fcf-fussball a.fcf-ff-a{display:inline-block;background:#111;color:#fff;border:2px solid #111;border-radius:10px;padding:12px 24px;font-weight:700;font-size:17px;line-height:1.4}.fcf-fussball a.fcf-ff-a:hover{background:#333;border-color:#333}.fcf-fussball a.fcf-ff-a.leer{background:none;border-color:#fff}.fcf-fussball a.fcf-ff-a.leer:hover{background:#fff;color:#b00d10}' +
+      '.fcf-ff-z{background:#fff;border:1px solid #e1e4e8;border-top:0;border-radius:0 0 16px 16px;padding:28px 28px 24px}.fcf-ff-z p{margin:12px 0 0;color:#4a5058;font-size:15px}.fcf-ff-z p:first-child{margin:0}.fcf-ff-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:0;padding:0;list-style:none}.fcf-ff-l li{margin:0;padding:0;display:grid}.fcf-ff-l li:before{content:none}' +
+      '.fcf-ff-l li>*{display:block;border:1.5px solid #dfe2e6;border-radius:12px;padding:9px 2px;text-align:center;color:#4a5058;background:#f3f4f5;font-size:12px;font-weight:700}.fcf-fussball .fcf-ff-l a{background:#fff;color:#4a5058}.fcf-ff-l a:hover{border-color:#c50c0d}.fcf-ff-l b{display:block;font-size:25px;line-height:1.1;font-weight:800}.fcf-ff-l a b{color:#c50c0d}.fcf-ff-l .ab b{text-decoration:line-through}.fcf-ff-l em{display:block;margin-top:5px;font-style:normal;font-size:13px}.fcf-ff-l a em{color:#17693a}.fcf-ff-l .ab em{color:#a81a17}' +
+      '.fcf-fussball .fcf-ff-m{border:0;background:none;color:#b00d10;font:700 15px "FCF Alle",Lato,Arial,sans-serif;padding:14px 0 0;cursor:pointer}.fcf-fussball .fcf-ff-m:hover{text-decoration:underline}.fcf-ff-f{border-radius:16px}' +
+      '@container (max-width:680px){.fcf-ff-r{display:block;margin-top:0;padding:24px 20px 0}.fcf-ff-x{width:auto;max-width:none}.fcf-fussball h3{font-size:min(34px,9.4cqw)}.fcf-ff-x p{font-size:16px}.fcf-fussball .fcf-ff-j{position:relative;display:block;right:auto;bottom:-12px;width:min(330px,88%);margin:16px auto 0}.fcf-ff-r.fcf-ff-f{padding-bottom:24px}.fcf-ff-z{padding:26px 16px 18px}.fcf-ff-l{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}.fcf-ff-l b{font-size:21px}.fcf-ff-l em{font-size:12px}}';
     document.head.appendChild(st);
   }
-  /* Zeit und Ort nur dann bei jedem Termin wiederholen, wenn sie nicht überall gleich sind */
+  /* «folgt» = noch keine Zusage eines Trainers, darum noch keine Plätze */
+  function kachel(t, i, uhrzeit) {
+    var ab = t.status === 'abgesagt', frei = !ab && t.frei > 0, stand = ab ? 'abgesagt' : !t.plaetze ? 'folgt' : frei ? t.frei + ' frei' : 'voll';
+    var h = '<span>' + tag(t.datum).slice(0, 2) + '</span><b>' + +t.datum.slice(8) + '.</b><span>' + KURZ[t.datum.slice(5, 7) - 1] + '</span>' + (uhrzeit ? '<span><br>' + t.von.replace(':', '.') + '</span>' : '') + '<em>' + stand + '</em>';
+    return '<li' + (i >= MAX ? ' hidden' : '') + '>' + (frei ? '<a href="' + SEITE + '" target="_blank" rel="noopener" aria-label="' + esc(tag(t.datum) + ', ' + dat(t.datum) + ', ' + stand + ', anmelden') + '">' + h + '</a>' : '<div' + (ab ? ' class="ab"' : '') + '>' + h + '</div>') + '</li>';
+  }
+  /* Zeit und Ort der meisten Termine stehen oben, abweichende Termine einzeln unter den Kacheln */
   function bau(w) {
-    var t = w.termine, gleich = t.length && t.every(function (x) { return x.von === t[0].von && x.bis === t[0].bis && x.ort === t[0].ort; });
-    return '<div class="fcf-ff-k"><h3>' + esc(w.titel) + '</h3>' + (w.text ? '<p>' + esc(w.text) + '</p>' : '') + (w.fuer ? '<p>' + esc(w.fuer) + '</p>' : '') + (gleich ? '<p>' + uhr(t[0]) + (t[0].ort ? ', ' + esc(t[0].ort) : '') + '</p>' : '') +
-      (t.length ? '<ul class="fcf-ff-l">' + t.map(function (x) {
-        var z = [gleich ? '' : uhr(x) + (x.ort ? ', ' + esc(x.ort) : ''), esc(x.hinweis), x.status === 'abgesagt' ? esc(x.grund) : ''].filter(Boolean).join('<br>');
-        return '<li><span><b>' + dat(x.datum) + '</b>' + (z ? '<small>' + z + '</small>' : '') + '</span>' + stand(x) + '</li>'; }).join('') + '</ul>' : '<p>Im Moment sind keine Nachmittage geplant.</p>') +
-      '<div class="fcf-ff-b"><a class="fcf-ff-a" href="' + SEITE + '" target="_blank" rel="noopener">Anmelden</a>' + (w.whatsapp ? '<a class="fcf-ff-a leer" href="' + esc(w.whatsapp) + '" target="_blank" rel="noopener">WhatsApp-Kanal</a>' : '') + '</div></div>';
+    var t = w.termine || [], wt = t.length && t.every(function (x) { return tag(x.datum) === tag(t[0].datum); });
+    function meist(f) { var n = {}, l = t.map(f); l.forEach(function (v) { n[v] = (n[v] || 0) + 1; }); return l.sort(function (x, y) { return n[y] - n[x]; })[0]; }
+    var zeit = meist(uhr), ort = meist(function (x) { return x.ort || ''; }), anders = t.some(function (x) { return uhr(x) !== zeit; });
+    var einzel = (w.pakete || []).filter(function (p) { return p.anzahl === 1; })[0], oben = [wt ? tag(t[0].datum) : '', zeit].filter(Boolean).join(', ');
+    var info = [w.text || 'Einfach mitspielen, auch ohne Verein.', w.fuer, ort].filter(Boolean).map(esc).join('\n');
+    var notiz = t.map(function (x) { var l = [uhr(x) === zeit ? '' : uhr(x), (x.ort || '') === ort ? '' : x.ort, x.status === 'abgesagt' ? 'abgesagt' + (x.grund ? ', ' + x.grund : '') : x.hinweis].filter(Boolean); return l.length ? '<p><b>' + dat(x.datum) + ':</b> ' + esc(l.join(', ')) + '</p>' : ''; }).join('');
+    return '<div class="fcf-ff-r"><div class="fcf-ff-x">' + (oben ? '<small>' + oben + '</small>' : '') + '<h3>' + esc(w.titel) + '</h3><p>' + info + '</p><div class="fcf-ff-b">' + link(SEITE, 'fcf-ff-a', 'Jetzt anmelden') +
+      (w.whatsapp ? link(w.whatsapp, 'fcf-ff-a leer', 'WhatsApp-Kanal') : '') + (einzel ? '<span>CHF ' + esc(einzel.preis) + ' pro Nachmittag</span>' : '') + '</div></div><img class="fcf-ff-j" src="' + BASIS + 'fussball/junge.webp" width="1000" height="705" alt=""></div>' +
+      '<div class="fcf-ff-z">' + (t.length ? '<ul class="fcf-ff-l">' + t.map(function (x, i) { return kachel(x, i, anders); }).join('') + '</ul>' + (t.length > MAX ? '<button type="button" class="fcf-ff-m">Alle ' + t.length + ' Termine zeigen</button>' : '') + notiz : '<p>Im Moment sind keine Nachmittage geplant.</p>') + '</div>';
   }
   function start() {
     var l = document.querySelectorAll('.fcf-fussball:not([data-an])'); if (!l.length) return;
     [].forEach.call(l, function (el) { el.setAttribute('data-an', ''); });
     fetch(SB + '/rest/v1/rpc/ff_web', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: '{}'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (w) { return w.aktiv ? bau(w) : ''; }).catch(function () { return '<div class="fcf-ff-k"><p>Die Termine sind im Moment nicht erreichbar.</p><a class="fcf-ff-a" href="' + SEITE + '" target="_blank" rel="noopener">Zur Anmeldung</a></div>'; })
-      .then(function (h) { [].forEach.call(l, function (el) { el.innerHTML = h; }); });
+      .then(function (w) { return w.aktiv ? bau(w) : ''; }).catch(function () { return '<div class="fcf-ff-r fcf-ff-f"><div class="fcf-ff-x"><h3>Fussball für Alle</h3><p>Die Termine sind im Moment nicht erreichbar.</p><div class="fcf-ff-b">' + link(SEITE, 'fcf-ff-a', 'Zur Anmeldung') + '</div></div></div>'; })
+      .then(function (h) { [].forEach.call(l, function (el) {
+        el.innerHTML = h; var m = el.querySelector('.fcf-ff-m');
+        if (m) m.onclick = function () { [].forEach.call(el.querySelectorAll('li[hidden]'), function (x) { x.hidden = false; }); m.remove(); };
+      }); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
