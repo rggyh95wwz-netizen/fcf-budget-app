@@ -420,6 +420,9 @@ nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-
   #main table.rt td[colspan]{justify-content:center}
   #main table.rt td[colspan]::before{display:none}
   #main table.rt td>select,#main table.rt td>input:not([type=checkbox]){max-width:60%}
+  #main table.twrang tr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;margin:0 0 6px}
+  #main table.twrang td::before{display:none}#main table.twrang td:nth-child(2){justify-content:flex-start;text-align:left}#main table.twrang td:nth-child(3){grid-column:2;grid-row:2;justify-content:flex-start}#main table.twrang td:nth-child(4){grid-column:3;grid-row:1}#main table.twrang td:nth-child(5){grid-column:2/-1;flex-wrap:wrap;justify-content:flex-end;gap:6px}#main table.twrang td:nth-child(5):has(span:only-child){grid-column:3;grid-row:2;font-size:13px}
+  #main table.twrang td[colspan]{grid-column:1/-1;justify-content:flex-start;font-size:14px}#main table.twrang tr.twgrenze{background:#c50c0d;border-color:#c50c0d}
   #main .tw:has(>table.rt){overflow:visible;max-height:none;border:0;border-radius:0}
   #main table.entpt .entpchev{display:none}#main table.entpt tr.entp.auf{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}#main table.entpt tr.entpfn{margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding:0 8px 8px}#main table.entpt tr.entpfn>td{display:block;padding:0}#main .entpbox{padding:6px 0 0;background:transparent}#main .entpbox table.rt tr{background:var(--panel2)}#main table.entpt td[data-l='']{text-align:left;justify-content:flex-start}#main table.entpt tr.tgrp td{flex-wrap:wrap;gap:2px 8px}#main table.entpt .vglt{flex-basis:100%}
   #main table.rt tr.grp{background:var(--panel2)}
@@ -664,7 +667,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 154';
+const APP_VERSION = 'PR 155';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5082,12 +5085,12 @@ function ffVerkaufHTML(){
     ${g.leitung && st.length ? `<div class="card"><h2>Abrechnung pro Verkaufsstelle</h2><div class="tw" style="max-height:none"><table><thead><tr><th>Verkaufsstelle</th><th class="n">Karten</th><th class="n">Twint</th><th class="n">Bar</th><th class="n">Karte</th><th class="n">Total CHF</th></tr></thead><tbody>${st.map(([n, x]) => `<tr><td>${n}</td><td class="n">${x.length}</td>${['twint', 'bar', 'karte'].map(k => `<td class="n">${chf(z(x, k))}</td>`).join('')}<td class="n"><b>${chf(summe(x))}</b></td></tr>`).join('')}</tbody></table></div></div>` : ''}
     ${rest.length ? `<div class="card"><h2>${g.leitung ? 'Frühere Verkäufe' : 'Meine Verkäufe, letzte 30 Tage'}</h2>${tab(rest)}</div>` : ''}`;
 }
-/* Kinder aus FCF Play, die ins Team möchten. Bewertet werden sie in der Spielerbewertung beim Team «Fussball für Alle», entscheiden tut die Sportleitung. */
+/* Kinder aus FCF Play, die ins Team möchten. Bewertet werden sie in der Spielerbewertung bei der «Team-Warteliste», entscheiden tut die Sportleitung. */
 function ffTeamTabHTML(){
   const l = ui.ff.team || [], offen = l.filter(x => x.status === 'gemeldet'), alt = l.filter(x => x.status !== 'gemeldet'), lt = spLeitung(), jgs = [...new Set(offen.map(x => x.jahrgang))];
   const per = x => x.per ? bwPerLabel(x.per, true) : '', zeile = x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap"><div style="min-width:180px;flex:1"><b>${esc(x.name)}</b>${lt ? ` <span class="tag ${x.note ? 'pau' : ''}">${x.note ? `Note ${(+x.note).toFixed(1)}` : 'noch nicht bewertet'}</span>` : ''}<div class="hint">${x.note ? `${esc(per(x))}, ${x.n} ${x.n === 1 ? 'Wertung' : 'Wertungen'}<br>` : ''}${x.kurs ? esc(x.kurs) + '<br>' : ''}${esc(x.eltern)}, <a href="tel:${esc(x.handy.replace(/[^\d+]/g, ''))}">${esc(x.handy)}</a><br>gemeldet am ${new Date(x.am).toLocaleDateString('de-CH')}</div></div>
     ${lt && !src.vorschau && x.status === 'gemeldet' ? `<div class="toolbar" style="flex:none"><button class="btn pri sm" data-act="ffTeamJa" data-id="${esc(x.id)}">Ins Team</button><button class="btn sm" data-act="ffTeamNein" data-id="${esc(x.id)}">Bleibt bei Play</button></div>` : x.status === 'gemeldet' ? '' : `<span class="tag ${x.status === 'team' ? 'pau' : ''}">${x.status === 'team' ? 'Ins Team' : 'Bleibt bei Play'}, ${new Date(x.entschiedenAm).toLocaleDateString('de-CH')}</span>`}</div>`;
-  return `<div class="card"><h2>Möchten ins Team <small>${ffKinder(offen.length)}</small></h2><p class="hint" style="margin-top:0">Eltern melden ihr Kind im Kurs von FCF Play. Die Trainer des Kurses bewerten es in der Spielerbewertung beim Team «Fussball für Alle». Danach entscheidet die Sportleitung, jedes halbe Jahr neu.</p>${lt ? '<div class="toolbar" style="margin-bottom:12px"><button class="btn" data-act="ffBewerten">Zur Spielerbewertung</button></div>' : ''}
+  return `<div class="card"><h2>Möchten ins Team <small>${ffKinder(offen.length)}</small></h2><p class="hint" style="margin-top:0">Eltern melden ihr Kind im Kurs von FCF Play. Die Trainer des Kurses bewerten es in der Spielerbewertung bei der «Team-Warteliste». Danach entscheidet die Sportleitung, jedes halbe Jahr neu.</p>${lt ? '<div class="toolbar" style="margin-bottom:12px"><button class="btn" data-act="ffBewerten">Zur Team-Warteliste</button></div>' : ''}
     ${jgs.map(j => `<h3 style="margin:18px 0 8px;font-size:16px">Jahrgang ${j}</h3>${offen.filter(x => x.jahrgang === j).map(zeile).join('')}`).join('') || '<p class="muted">Im Moment ist kein Kind gemeldet.</p>'}</div>${alt.length ? `<details class="card"><summary>Entschieden (${alt.length})</summary>${alt.map(zeile).join('')}</details>` : ''}`;
 }
 function ffTeamDialog(id, ja){
@@ -5222,7 +5225,7 @@ const FF_ACTS = {
   ffKursTrainer: async id => { const p = $('#ffKPerson').value; if (!p) return toast('Bitte zuerst einen Trainer wählen'); const n = await ffTun('ff_kurs_zusage', {kurs: id, pid: p}); if (n) toast(`Bei ${n} ${n === 1 ? 'Termin' : 'Terminen'} eingetragen`); }, ffAusnahme: ffAusnahmeDialog, ffAustragen: ffAustragenDialog, ffHelfer: ffHelferDialog,
   ffTermin: ffTerminDialog, ffAbsage: ffAbsageDialog, ffOhne: ffOhneDialog, ffVerkauf: ffVerkaufDialog, ffKarte: ffKarteDialog, ffStorno: ffStornoDialog, ffEinst: ffEinstDialog,
   ffZusage: id => { const [t, v] = id.split('|'); return ffTun('ff_zusage', {tid: t, dabei: v === '' ? null : v === 'true'}, v === 'true' ? 'Danke, du bist dabei' : 'Gespeichert').then(r => { if (r && v === 'true') ffMail().catch(() => {}); }); },
-  ffTeamJa: id => ffTeamDialog(id, true), ffTeamNein: id => ffTeamDialog(id, false), ffVorrang: id => { const [kid, ja] = id.split('|'); return ffTun('ff_war_im_team', {kid, ja: !!ja}, 'Gespeichert'); }, ffBewerten: () => { ui.bwTeam = 'FFA'; ui.view = 'bewertung'; render(); window.scrollTo(0, 0); },
+  ffTeamJa: id => ffTeamDialog(id, true), ffTeamNein: id => ffTeamDialog(id, false), ffVorrang: id => { const [kid, ja] = id.split('|'); return ffTun('ff_war_im_team', {kid, ja: !!ja}, 'Gespeichert'); }, ffBewerten: () => { ui.bwTab = 'warteliste'; ui.view = 'bewertung'; render(); window.scrollTo(0, 0); },
   ffDa: id => { const [a, ja] = id.split('|'); return ffTun('ff_anwesend', {aid: a, ja: !!ja}); },
   ffOhneWeg: id => ffTun('ff_ohne_weg', {aid: id}, 'Entfernt'),
   ffTrainerNeu: id => { const p = $('#ffPerson').value; return p ? ffTun('ff_zusage', {tid: id, dabei: true, pid: p}, 'Eingetragen') : toast('Bitte zuerst einen Trainer wählen'); },
@@ -5324,6 +5327,13 @@ const HILFE = [
     'img:hilfe/bewertung_4_erfassen.webp|Bewertungsfenster am Handy: oben das Netz, darunter pro Kriterium 1 bis 5 (Beispieldaten)',
     'Auf eine Person tippen öffnet das Profil: Netz gegen Team und Jahrgang, die letzten Halbjahre, jede einzelne Trainer-Wertung mit Datum, alle Kommentare und die Entwicklung. «Selbst bewerten» öffnet das Bewertungsfenster.',
     'Unten «Teams und Trainer vergleichen»: die Team-Schnitte im Netz (nur Kriterien, die alle Teams haben), Spanne und Stand pro Team. «Massstab der Trainer» zeigt, ob jemand strenger oder grosszügiger bewertet als der Vereins-Schnitt. Aussagekräftig ist vor allem die Abweichung zu Co-Trainern, die dieselben Spieler bewertet haben.',
+    'Team-Warteliste (nur Sportleitung): Der Reiter «Warteliste» zeigt alle Jungs der Junioren G bis D, die ins Team möchten. Sie kommen aus dem Anmeldeformular oder aus FCF Play. «Bewerten» öffnet das gleiche Fenster wie bei den Teams, «Eltern» zeigt den Kontakt.',
+    'img:hilfe/bewertung_5_warteliste.webp|Die Team-Warteliste (Beispieldaten)',
+    'Evaluationstraining in Sportmember: Lege dort einmal ein Team mit dem Namen «Warteliste» an. «⇩ Datei für Sportmember» enthält die Kinder für «Mitglieder importieren» bei diesem Team. Nach «Mit Sportmember vergleichen» stehen nur noch die Fehlenden drin. Zum Training lädst du die Kinder in Sportmember mit einem Anlass ein. Der Geburtstag fehlt bei Kindern aus FCF Play, weil Eltern dort nur den Jahrgang angeben.',
+    'Rangliste (nur Sportleitung): pro Jahrgang alle Kinder aus Teams und Warteliste nach Note. Die Zahl der Plätze ist auf 22 vorgegeben, Admins können sie ändern. Eine rote Zeile zeigt, wo die Plätze enden. Das ist ein Vorschlag, du entscheidest bei jedem Kind einzeln.',
+    'img:hilfe/bewertung_6_rangliste.webp|Rangliste eines Jahrgangs mit der Grenze der Plätze (Beispieldaten)',
+    '«Ins Team»: Die Eltern bekommen eine E-Mail mit dem Link zum ganzen Formular. «Bleibt auf der Liste»: Die Eltern erfahren, dass es diesmal nicht gereicht hat, mit dem Hinweis auf FCF Flex und Play. Das Kind ist bei der nächsten Evaluation wieder dabei. Kinder aus FCF Play melden die Eltern für die nächste Evaluation neu.',
+    'Datenschutz: Nach einem Jahr fragt die App die Eltern per E-Mail, ob das Kind auf der Liste bleiben soll. Kommt innert 30 Tagen keine Antwort, löscht sie Angaben und Bewertungen. Eltern können ihr Kind jederzeit über den Link in der E-Mail austragen.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und bestätigen', [
     'Team und Halbjahr wählen. Trainer erfassen die Spesen mit Foto der Quittung. Arten: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Bei der Wäsche trägt man die Anzahl Spiele ein, der Betrag rechnet sich aus dem Ansatz der Spielform. Hat das Team eine Wäsche-Pauschale, läuft die Wäsche über den Lohn und zählt in den Teamspesen nicht.',
@@ -5583,7 +5593,8 @@ const HILFE = [
     '«📄 PDF» zeigt die Vereinbarung mit Status, Zeichnung und im Anhang den Funktionsbeschrieb in der Version, die beim Erstellen galt.']],
   ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (Admin und Geschäftsstelle)', [
     'Neue Spieler, Trainer und Funktionäre melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern und Funktionären die IBAN.',
-    '«📱 QR-Code & Aushang»: QR-Code für Eltern, auf Wunsch mit vorgewähltem Team. Als PDF-Aushang (A4) oder Bild für WhatsApp und Elternbrief.',
+    'Jungs mit Jahrgang der Junioren G bis D kommen zuerst auf die Team-Warteliste. Für sie ist das Formular kurz, ohne Ausweis, AHV und Beitrag, und sie erscheinen nicht hier, sondern unter Spielerbewertung › Warteliste. Bekommt ein Kind dort einen Platz, schickt die App den Eltern den Link zum ganzen Formular.',
+    '«📱 QR-Code & Aushang»: Für Kinder, die schon einen Platz haben, setzt du dort den Haken, dann öffnet der Code das ganze Formular. QR-Code für Eltern, auf Wunsch mit vorgewähltem Team. Als PDF-Aushang (A4) oder Bild für WhatsApp und Elternbrief.',
     'Jede neue Anmeldung kommt per Mail an die Admins. In der Liste öffnest du sie: Angaben in der Reihenfolge von Club Corner mit 📋 zum Kopieren, Ausweis und Foto, Checkliste.',
     'Checkliste: geprüft, in Club Corner erfasst (Mitgliedsnummer eintragen), Spielerpass, bei Spielerinnen und Spielern unter 18 «In NDS-Kurs aufgenommen» (J+S), Trainer informiert, Beitrag, bei Trainern und Funktionären «Als Person übernehmen», Begrüssungsmail, Ausweis gelöscht. Sind alle Haken gesetzt, ist die Anmeldung erledigt.',
     'Sportmember (Spielerinnen und Spieler in Teams mit Sportmember): Unter der Checkliste steht die «Mitgliedsnummer in Sportmember». Bis die Person in Club Corner ist, ist das eine vorläufige Nummer wie N-4K2P9Q, danach die PersonID. «⇩ Sportmember-Datei» macht eine Zeile in der Sportmember-Vorlage (Name, E-Mail, Adresse, Handy, Geburtstag, Mitgliedsnummer). In Sportmember beim Team unter «Mitglieder importieren» hochladen, dann kann sie sofort mittrainieren, und «In Sportmember im Team» abhaken.',
@@ -5616,7 +5627,7 @@ const HILFE = [
     'Plätze: Anzahl zugesagte Trainer mal Kinder pro Trainer. Ein ganzer Kurs hat eine feste Zahl Plätze. Sagt ein Trainer wieder ab, bleiben angemeldete Kinder angemeldet, und die Leitung sieht oben einen Hinweis.',
     'Warteliste FCF Flex: Eltern setzen ihr Kind auf die Warteliste, wenn ein Nachmittag voll ist oder noch kein Trainer zugesagt hat. Ein Ball ist dann reserviert. Sagt ein Trainer zu oder meldet sich ein Kind ab, rückt das nächste nach, der Reihe nach, und die Eltern bekommen eine E-Mail. Das geht bis 18 Uhr am Vorabend. Wer dann noch wartet, bekommt den Ball zurück. Trainer sehen unter «Trainer gesucht», wo Kinder warten.',
     'Warteliste FCF Play: Wird ein Platz frei, ist er 3 Tage für das nächste Kind reserviert. Die Eltern bekommen eine E-Mail und buchen den Kurs. Buchen sie nicht, kommt das nächste Kind dran. Kinder, die schon in einem Team waren, haben Vorrang. Die App erkennt sie an Name und Jahrgang in der Spielerliste, sonst setzt du unter «Familien» den Knopf «War im Team?». Die Liste steht im Kurs.',
-    'Von Play ins Team: Eltern melden ihr Kind auf der Kursseite. Es erscheint in der Spielerbewertung beim Team «Fussball für Alle», wo die Trainer des Kurses es bewerten. Unter «Ins Team» sieht die Sportleitung alle Meldungen mit Note und entscheidet jedes halbe Jahr: «Ins Team» oder «Bleibt bei Play». Die Eltern bekommen den Entscheid per E-Mail, bei einem Platz mit dem Link zum Anmeldeformular.',
+    'Von Play ins Team: Eltern melden ihr Kind auf der Kursseite. Es erscheint in der Spielerbewertung bei der «Team-Warteliste», wo die Trainer des Kurses es bewerten, zusammen mit den Kindern aus dem Anmeldeformular. Unter «Ins Team» sieht die Sportleitung alle Meldungen mit Note und entscheidet jedes halbe Jahr: «Ins Team» oder «Bleibt bei Play». Die Eltern bekommen den Entscheid per E-Mail, bei einem Platz mit dem Link zum Anmeldeformular.',
     'Sommer und Winter: FCF Flex und FCF Play laufen in der Sommersaison, solange die Rasenplätze offen sind. Im Winter gibt es nur Kunstrasen und Hallen, darum ist dann grundsätzlich Pause. Ausnahmen sind möglich, zum Beispiel ein Kurs in der Halle. Die Teams trainieren durch.',
     'Hilfe für Eltern: Die Elternseite erklärt unter «Hilfe» alle Funktionen mit Bildern, vergleicht die Angebote und zeigt den Weg ins Team. Direkt verlinken kannst du sie mit einem Zusatz am Ende der Adresse der Elternseite: #hilfe, #hilfe=mithilfe, #angebote oder #verein.',
     'Elternhilfe: Bei einem ganzen Kurs legst du mit «Kurs ändern» fest, wie viele Eltern pro Termin mithelfen. Eltern wählen bei der Anmeldung pro Kind einen Helfertag und geben Name, Handynummer und Fussballerfahrung an. Trainer sehen die Helfer ihres Termins, die Leitung passt sie im Kurs mit «Helfer» an. Die Eltern bekommen per E-Mail einen Kalendereintrag und zwei Erinnerungen, 7 Tage und 24 Stunden vorher. Fällt ein Helfertag aus, bekommen sie eine Mail und wählen einen neuen. Im Helferplan kann eine Familie den Einsatz einer anderen übernehmen, wenn sie sich abgesprochen haben. Die andere bekommt eine Mail und kann ihn zurückholen.',
@@ -5994,7 +6005,7 @@ const HILFE_TR = [
     'FCF Flex und FCF Play gehören zum FCF wie die Mannschaften, nur mit weniger Verbindlichkeit. Du findest sie im Menü unter «Fussball für Alle».',
     'Gibt es mehrere Kurse, wählst du oben deinen aus. Tippe pro Termin auf «Dabei» oder «Nicht dabei». Jede Zusage gibt Plätze für Kinder frei. Ein zweiter Tipp setzt zurück auf offen.',
     'Oben steht «Trainer gesucht» mit den Nachmittagen, an denen Kinder warten oder noch niemand zugesagt hat. Tippst du auf «Ich helfe», rücken die Kinder von der Warteliste sofort nach, und die Eltern bekommen eine E-Mail. Trainer dieses Angebots sehen es auch auf der Startseite.',
-    'Kinder aus FCF Play, die ins Team möchten, bewertest du in der Spielerbewertung beim Team «Fussball für Alle».',
+    'Kinder aus FCF Play, die ins Team möchten, bewertest du in der Spielerbewertung bei der «Team-Warteliste».',
     'FCF Flex und FCF Play laufen in der Sommersaison. Im Winter ist grundsätzlich Pause, mit Ausnahmen in der Halle. Die Teams trainieren durch.',
     'Bist du dabei, öffnet «Kinderliste» die Namen. Am Trainingstag hakst du die Kinder mit «Da?» ab und siehst die Handynummer der Eltern für den Notfall.',
     'Kommt ein Kind spontan, trägst du es mit «Kind ohne Anmeldung» ein, mit Handynummer der Eltern. Das Häkchen zeigt der Leitung, ob der Nachmittag bezahlt ist.']],
@@ -8656,7 +8667,7 @@ const ANM_DS = [
   'Wie lange: Ausweis und Foto löschen wir nach der Prüfung, spätestens nach 90 Tagen, das Anmeldeformular 90 Tage nach Abschluss. Mitgliederdaten behalten wir, solange du Mitglied bist. IBAN und AHV-Nummer löschen wir 6 Monate nach dem Austritt. Buchhaltungsbelege bewahren wir 10 Jahre auf, wie es das Gesetz verlangt.',
   'Deine Rechte: Du kannst jederzeit Auskunft verlangen und deine Daten berichtigen oder löschen lassen: mitglieder@fcf.ch',
   'Kinder: Bei Kindern unter 16 Jahren füllt ein Elternteil oder eine erziehungsberechtigte Person das Formular aus.'].join('\n');
-const anmLink = team => `${location.origin}${location.pathname}?anmeldung${team ? '=' + encodeURIComponent(team) : ''}`;
+const anmLink = (team, platz) => `${location.origin}${location.pathname}?anmeldung${team ? '=' + encodeURIComponent(team) : ''}${platz ? '&platz=1' : ''}`;
 const anmAhvOk = s => { const d = String(s).replace(/\D/g, ''); if (!/^756\d{10}$/.test(d)) return false; const sum = [...d.slice(0, 12)].reduce((a, c, i) => a + +c * (i % 2 ? 3 : 1), 0); return (10 - sum % 10) % 10 === +d[12]; };
 const anmAhvFmt = s => { const d = String(s).replace(/\D/g, ''); return d.length === 13 ? `${d.slice(0, 3)}.${d.slice(3, 7)}.${d.slice(7, 11)}.${d.slice(11)}` : s; };
 const anmIbanOk = s => { const i = String(s).replace(/\s/g, '').toUpperCase(); if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(i)) return false; let m = 0; for (const c of (i.slice(4) + i.slice(0, 4)).replace(/[A-Z]/g, c => c.charCodeAt(0) - 55)) m = (m * 10 + +c) % 97; return m === 1; };
@@ -8665,6 +8676,12 @@ const anmAlter = geb => { const m = String(geb).match(/^(\d{4})-(\d{2})-(\d{2})$
 const anmDatum = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : String(d || ''); };
 
 /* --- öffentliches Formular --- */
+/* Jungs der Junioren G bis D kommen mit einem kurzen Formular auf die Team-Warteliste. Wer schon einen Platz hat, bekommt den Link mit «platz=1» zum ganzen Formular. */
+const ANM_PLATZ = new URLSearchParams(location.search).has('platz'), ANM_LISTE = new URLSearchParams(location.search).get('liste');
+const TW_DS = ['Wer: FC Frauenfeld. Fragen an mitglieder@fcf.ch', 'Was: Name und Geburtstag des Kindes, der frühere Verein und dein Kontakt.', 'Wofür: Wir laden dein Kind zu Trainings ein und bewerten es für die Vergabe der Plätze, nach den gleichen Kriterien wie alle anderen Kinder.',
+  'Wer sieht es: die Sportleitung und die Geschäftsstelle. Die Trainer, die dein Kind beurteilen, sehen Name, Geburtsmonat und Bewertung. Für Einladungen erfassen wir euch in Sportmember, der Team-App des Vereins.', 'Wo: auf Servern in der Schweiz (Zürich). E-Mails versenden wir über Google (Gmail).',
+  'Wie lange: bis dein Kind einen Platz hat oder du es von der Liste nimmst. Nach einem Jahr fragen wir nach. Hören wir nichts, löschen wir die Angaben.'].join('\n');
+const anmDsHTML = t => `<p class="anmds">${esc(t).replace(/^([^:\n]{2,24}):/gm, '<b>$1:</b>').replace(/\n+/g, '</p><p class="anmds" style="margin-top:-4px">')}</p>`;
 const anmS = {info: null, fehler: '', fertig: null, t0: Date.now(), files: {}, vorlage: null};
 async function anmFetch(body){
   const c = sbCfg(); if (!c) throw new Error('Formular ist nicht eingerichtet');
@@ -8676,6 +8693,7 @@ async function anmFetch(body){
 async function anmStart(){
   document.documentElement.classList.add('public'); document.title = 'Anmeldung FC Frauenfeld';
   anmRender();
+  if (ANM_LISTE) return anmListeLink();
   try { anmS.info = await anmFetch({aktion: 'info'}); } catch(e){ anmS.fehler = e.message; }
   anmRender();
 }
@@ -8686,6 +8704,15 @@ function anmRender(){
   if (!anmS.info.offen) { m.innerHTML = `<div class="anm"><div class="anmkopf"><img src="logo.png" alt=""><div><h1>Anmeldung</h1><p>${esc(anmS.info.verein)}</p></div></div><div class="card"><p>Die Online-Anmeldung ist zurzeit geschlossen. Bitte melde dich direkt beim Trainer oder beim Verein.</p></div></div>`; return; }
   m.innerHTML = anmFormHTML(); anmS.t0 = Date.now(); anmS.files = {}; anmUpdate();
 }
+/* Link aus der E-Mail: auf der Warteliste bleiben oder austragen */
+async function anmListeLink(was){
+  const m = $('#main'), rahmen = h => `<div class="anm"><div class="anmkopf"><img src="logo.png" alt=""><div><h1>Warteliste</h1><p>FC Frauenfeld</p></div></div><div class="card">${h}</div></div>`;
+  let r; try { r = await anmFetch({aktion: 'warteliste_link', schluessel: ANM_LISTE, was: was || ''}); } catch(e){ m.innerHTML = rahmen(`<p class="neg">${esc(e.message)}</p>`); return; }
+  if (!r?.da) { m.innerHTML = rahmen('<p>Dieser Link gilt nicht mehr. Dein Kind ist nicht oder nicht mehr auf der Warteliste.</p><p class="hint">Fragen? mitglieder@fcf.ch</p>'); return; }
+  const v = esc(r.vorname);
+  if (was) { m.innerHTML = rahmen(was === 'weg' ? `<h2>${v} ist nicht mehr auf der Warteliste</h2><p>Wir haben die Angaben gelöscht. Du kannst dein Kind jederzeit wieder melden.</p>` : `<h2>${v} bleibt auf der Warteliste</h2><p>Danke für die Antwort. Wir melden uns, wenn ihr zu einem Training eingeladen seid.</p>`); return; }
+  m.innerHTML = rahmen(`<h2>${v} ist auf der Warteliste für ein Team</h2><p>Dabei seit ${esc(new Date(r.seit).toLocaleDateString('de-CH'))}.</p><button type="button" class="btn pri anmsenden" data-wl="bleiben">Auf der Liste bleiben</button><button type="button" class="btn" style="width:100%;margin-top:10px" data-wl="weg">Von der Liste nehmen</button>`);
+}
 function anmFormHTML(){
   const I = anmS.info, v = anmS.vorlage || {}, k = v.kontakt || {}, eltern = v.ausgefuelltVon ? v.ausgefuelltVon === 'eltern' : true;
   const f = (name, label, opt = {}) => `<label class="${opt.cls || ''}" ${opt.show ? `data-show="${opt.show}"` : ''}><span>${esc(label)}${opt.req ? ' <b class="req">*</b>' : ''}${opt.reqJung ? ' <b class="req" data-show="jung">*</b>' : ''}</span><input name="${name}" type="${opt.type || 'text'}" ${opt.ac ? `autocomplete="${opt.ac}"` : ''} ${opt.im ? `inputmode="${opt.im}"` : ''} placeholder="${esc(opt.ph || '')}" value="${esc(opt.val ?? '')}">${opt.hint ? `<small>${esc(opt.hint)}</small>` : ''}</label>`;
@@ -8694,6 +8721,7 @@ function anmFormHTML(){
   const teamWahl = ANM && I.teams.some(t => t.id === ANM) ? ANM : (v.teamId || '');
   return `<form id="anmForm" class="anm" novalidate onsubmit="return false">
     <div class="anmkopf"><img src="logo.png" alt=""><div><h1>Anmeldung</h1><p>${esc(I.verein)}</p></div></div>
+    ${ANM_PLATZ ? '<div class="card anmhinweis">Dieses Formular ist für Kinder, die einen Platz in einem Team haben.</div>' : ''}
     ${I.hinweis ? `<div class="card anmhinweis">${esc(I.hinweis).replace(/\n/g, '<br>')}</div>` : ''}
     <section class="card"><h2>Wer füllt das Formular aus?</h2>
       <div class="anmwahl"><label><input type="radio" name="ausgefuelltVon" value="eltern" ${eltern ? 'checked' : ''}><span>Ich melde <b>mein Kind</b> an</span></label><label><input type="radio" name="ausgefuelltVon" value="selbst" ${eltern ? '' : 'checked'}><span>Ich melde <b>mich selbst</b> an</span></label></div></section>
@@ -8702,8 +8730,20 @@ function anmFormHTML(){
     <section class="card"><h2><span data-show="eltern">Angaben zum Kind</span><span data-show="selbst">Persönliche Informationen</span></h2><div class="anmgrid">
       ${f('vorname', 'Vorname', {req: true, ac: 'given-name', ph: 'Vorname(n)', val: ''})}${f('nachname', 'Nachname', {req: true, ac: 'family-name', val: v.nachname})}
       ${f('geburtsdatum', 'Geburtstag', {req: true, type: 'date', ac: 'bday'})}
-      <label><span>Team</span><select name="teamId"><option value="">Weiss ich nicht / Probetraining</option>${kats.map(kt => `<optgroup label="${esc(kt)}">${I.teams.filter(t => (t.kategorie || 'Weitere') === kt).map(t => `<option value="${esc(t.id)}" ${t.id === teamWahl ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
-    </div></section>
+      <label data-show="voll"><span>Team</span><select name="teamId"><option value="">Weiss ich nicht / Probetraining</option>${kats.map(kt => `<optgroup label="${esc(kt)}">${I.teams.filter(t => (t.kategorie || 'Weitere') === kt).map(t => `<option value="${esc(t.id)}" ${t.id === teamWahl ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+    </div>
+      <div class="anmwahl" data-show="fragtG" data-feld="geschlecht" style="margin-top:12px" role="radiogroup" aria-label="Junge oder Mädchen"><label><input type="radio" name="geschlecht" value="m"><span>Junge</span></label><label><input type="radio" name="geschlecht" value="w"><span>Mädchen</span></label></div>
+      <p class="hint" data-show="wartetG" style="margin-bottom:0">Danach geht es weiter.</p></section>
+    <div data-show="wl">
+      <section class="card" style="border:2px solid var(--accent)"><h2>Warteliste für ein Team</h2><p class="anmds" style="font-size:15px">Pro Jahrgang haben wir rund 22 Plätze. Dein Kind kommt zuerst auf die Warteliste. Jedes halbe Jahr schauen wir uns alle Kinder an und entscheiden neu.</p><p class="anmds" style="font-size:15px;margin-bottom:0">Nicht jedes Kind bekommt einen Platz. Bis dahin kann es bei <a href="fussball/#angebote" target="_blank" rel="noopener">FCF Flex oder FCF Play</a> mitspielen.</p></section>
+      <section class="card"><h2>Kontakt der Eltern</h2><div class="anmgrid">${f('w_eltern', 'Vorname und Name', {req: true, ac: 'name', cls: 'full', val: k.name})}${f('w_email', 'E-Mail', {req: true, type: 'email', ac: 'email', val: k.email || v.email})}${f('w_handy', 'Handynummer', {req: true, type: 'tel', ac: 'tel', val: k.handy || v.handy})}</div></section>
+      <section class="card" data-feld="w_transfer"><h2>Früherer Verein</h2><div class="anmwahl"><label><input type="radio" name="w_transfer" value="nein"><span><b>Nein</b>, noch nie in einem Verein</span></label><label><input type="radio" name="w_transfer" value="ja"><span><b>Ja</b>, Wechsel von einem anderen Verein</span></label></div>
+        <div class="anmgrid" data-show="wTransferJa" style="margin-top:12px">${f('w_vorVerein', 'Letzter Verein', {req: true, cls: 'full', ph: 'z. B. FC Weinfelden'})}</div></section>
+      <section class="card"><details><summary style="cursor:pointer;margin-bottom:10px">Datenschutz lesen</summary>${anmDsHTML(TW_DS)}</details>
+        <label class="anmcheck" data-feld="w_zustimmung"><input type="checkbox" name="w_zustimmung"> Ich habe den Datenschutz gelesen und bin einverstanden. <b class="req">*</b></label>
+        <p class="neg" id="wlFehler" role="alert"></p><button class="btn pri anmsenden" id="anmWl" type="button">Auf die Warteliste setzen</button>
+        <p class="hint" style="text-align:center">Kostet nichts. Ausweis, AHV-Nummer und Beitrag brauchen wir erst, wenn dein Kind einen Platz hat.</p></section></div>
+    <div data-show="voll">
     <section class="card"><h2>Kontaktdaten</h2><p class="hint" data-show="eltern">Hat dein Kind keine eigene E-Mail oder kein Handy, trage deine ein.</p><div class="anmgrid">
       ${f('email', 'E-Mail', {req: true, type: 'email', ac: 'email', cls: 'full', val: v.email})}${f('email2', 'Zusätzliche E-Mail-Adresse', {type: 'email', cls: 'full', val: v.email2})}
       ${f('telefon', 'Telefonnummer', {type: 'tel', ac: 'tel', val: v.telefon})}${f('handy', 'Handynummer', {req: true, type: 'tel', ac: 'tel', val: v.handy})}
@@ -8741,18 +8781,18 @@ function anmFormHTML(){
       <div data-show="spieler" style="margin-top:12px"><p class="anmds"><b>Mitarbeit im Verein:</b> Jedes Mitglied des FCF ist bereit, mindestens 4 Stunden pro Jahr aktiv im Verein mitzuhelfen. Bei Kindern hilft die Familie mit.</p>
       <label class="anmcheck" data-feld="mitarbeit"><input type="checkbox" name="mitarbeit"> Ich bin bereit, aktiv im Verein mitzuhelfen. <b class="req">*</b></label></div></section>
     <section class="card"><h2>Bemerkungen</h2><label class="anmfull"><textarea name="bemerkung" rows="3" maxlength="1500" placeholder="z. B. früherer Verein, Geschwister im Verein, Fragen"></textarea></label></section>
-    <section class="card"><h2>Datenschutz</h2><p class="anmds">${esc(I.datenschutz || ANM_DS).replace(/^([^:\n]{2,24}):/gm, '<b>$1:</b>').replace(/\n+/g, '</p><p class="anmds" style="margin-top:-4px">')}</p>
+    <section class="card"><h2>Datenschutz</h2>${anmDsHTML(I.datenschutz || ANM_DS)}
       <label class="anmcheck" data-feld="zustimmung"><input type="checkbox" name="zustimmung"> Ich habe das gelesen und bin einverstanden. <b class="req">*</b></label>
       <label class="anmhp" aria-hidden="true">Firma<input name="firma" tabindex="-1" autocomplete="off"></label>
       <p class="neg" id="anmFehler" role="alert"></p>
       <button class="btn pri anmsenden" id="anmSenden" type="button">Anmeldung absenden</button>
-      <p class="hint" style="text-align:center">Mit <b class="req">*</b> markierte Felder sind Pflicht.</p></section>
+      <p class="hint" style="text-align:center">Mit <b class="req">*</b> markierte Felder sind Pflicht.</p></section></div>
   </form>`;
 }
 function anmWerte(){
   const F = $('#anmForm'), g = n => (F.querySelector(`[name=${n}]`)?.value || '').trim(), r = n => F.querySelector(`[name=${n}]:checked`)?.value || '';
   const von = r('ausgefuelltVon') || 'eltern';
-  return {ausgefuelltVon: von, rolle: von === 'eltern' ? 'mitglied' : r('rolle') || 'mitglied', vorname: g('vorname'), nachname: g('nachname'), geburtsdatum: g('geburtsdatum'), teamId: g('teamId'),
+  return {ausgefuelltVon: von, rolle: von === 'eltern' ? 'mitglied' : r('rolle') || 'mitglied', vorname: g('vorname'), nachname: g('nachname'), geburtsdatum: g('geburtsdatum'), geschlecht: r('geschlecht'), teamId: g('teamId'),
     email: g('email'), email2: g('email2'), telefon: g('telefon'), handy: g('handy'), adresse: g('adresse'), plz: g('plz'), ort: g('ort'),
     kontakt: {name: g('k_name'), email: g('k_email'), email2: g('k_email2'), telefon: g('k_telefon'), handy: g('k_handy'), adresse: g('k_adresse'), plz: g('k_plz'), ort: g('k_ort')},
     jsNr: g('jsNr'), ahvNr: g('ahvNr'), iban: g('iban'), bemerkung: g('bemerkung'), zustimmung: !!F.querySelector('[name=zustimmung]')?.checked,
@@ -8763,6 +8803,9 @@ function anmUpdate(){
   const F = $('#anmForm'); if (!F) return;
   const d = anmWerte(), a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18);
   const an = {eltern: d.ausgefuelltVon === 'eltern', selbst: d.ausgefuelltVon !== 'eltern', staff: ANM_STAFF.includes(d.rolle), spieler: d.rolle === 'mitglied', transferJa: d.transfer === 'ja', transferNein: d.transfer === 'nein', jung, alt: !jung};
+  // Weiche: Jungs mit Jahrgang G bis D auf die Warteliste, alle anderen und Kinder mit Platz ins ganze Formular
+  const ab = !ANM_PLATZ && d.rolle === 'mitglied' ? anmS.info?.wartelisteAb : 0, gut = a >= 3 && a <= 99, inG = !!ab && gut && +d.geburtsdatum.slice(0, 4) >= ab;
+  an.fragtG = inG; an.wl = inG && d.geschlecht === 'm'; an.wartetG = !!ab && (gut ? inG && !d.geschlecht : d.ausgefuelltVon === 'eltern'); an.voll = !an.wl && !an.wartetG; an.wTransferJa = F.querySelector('[name=w_transfer]:checked')?.value === 'ja';
   F.querySelectorAll('[data-show]').forEach(el => { el.hidden = !an[el.dataset.show]; });
   const b = $('#anmBeitrag'); if (b) b.innerHTML = anmBeitragText(d.teamId);
 }
@@ -8774,12 +8817,12 @@ function anmBeitragText(teamId){
   return 'Der Jahresbeitrag richtet sich nach dem Team:<br>' + ANM_BEITRAG_TXT;
 }
 function anmFehler(msg, feld){
-  $('#anmFehler').textContent = msg || '';
+  const wl = !$('#wlFehler').closest('[data-show]').hidden, fe = $(wl ? '#wlFehler' : '#anmFehler'); fe.textContent = msg || '';
   $('#anmForm').querySelectorAll('.anmerr').forEach(el => el.classList.remove('anmerr'));
   if (!feld) return;
   const el = $('#anmForm').querySelector(`[name=${feld}]`)?.closest('label') || $('#anmForm').querySelector(`[data-feld=${feld}]`);
   if (el) { el.classList.add('anmerr'); el.scrollIntoView({behavior: 'smooth', block: 'center'}); setTimeout(() => el.querySelector('input,select,textarea')?.focus({preventScroll: true}), 400); }
-  if (!el || !['zustimmung', 'kodex', 'mitarbeit', 'keinVerein', 'transfer', 'beitragOk'].includes(feld)) setTimeout(() => { if (el) return; $('#anmFehler').scrollIntoView({block: 'center'}); }, 0);
+  if (!el || !['zustimmung', 'kodex', 'mitarbeit', 'keinVerein', 'transfer', 'beitragOk'].includes(feld)) setTimeout(() => { if (el) return; fe.scrollIntoView({block: 'center'}); }, 0);
 }
 function anmPruefen(d){
   const a = anmAlter(d.geburtsdatum), jung = d.ausgefuelltVon === 'eltern' || (a >= 0 && a < 18), mail = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(s);
@@ -8829,6 +8872,19 @@ async function anmDatei(inp){
     if ($('#anmFehler').textContent.includes(ANM_DATEI[typ][0])) anmFehler('');
   } catch(e){ delete anmS.files[typ]; vor.innerHTML = '⚠️'; box.classList.add('anmerr'); box.querySelector('small').textContent = e.message; inp.value = ''; }
 }
+/* Kurzes Formular: Junge auf die Team-Warteliste */
+async function anmWlSenden(){
+  const F = $('#anmForm'), g = n => (F.querySelector(`[name=${n}]`)?.value || '').trim(), b = $('#anmWl'), w = anmWerte();
+  const d = {vorname: w.vorname, nachname: w.nachname, geburtsdatum: w.geburtsdatum, eltern: g('w_eltern'), email: g('w_email'), handy: g('w_handy'), transfer: F.querySelector('[name=w_transfer]:checked')?.value || '', vorVerein: g('w_vorVerein'), zustimmung: F.querySelector('[name=w_zustimmung]').checked};
+  const fe = !d.vorname ? ['Bitte den Vornamen angeben', 'vorname'] : !d.nachname ? ['Bitte den Nachnamen angeben', 'nachname'] : !d.eltern ? ['Bitte Vor- und Nachname eines Elternteils angeben', 'w_eltern'] : !/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(d.email) ? ['Bitte eine gültige E-Mail angeben', 'w_email'] : !d.handy ? ['Bitte die Handynummer angeben', 'w_handy']
+    : !d.transfer ? ['Bitte angeben, ob dein Kind schon in einem Verein gespielt hat', 'w_transfer'] : d.transfer === 'ja' && !d.vorVerein ? ['Bitte den letzten Verein angeben', 'w_vorVerein'] : !d.zustimmung ? ['Bitte den Datenschutz-Hinweis bestätigen', 'w_zustimmung'] : null;
+  if (fe) return anmFehler(...fe);
+  anmFehler(''); b.disabled = true; b.textContent = 'Wird gesendet …';
+  try {
+    await anmFetch({aktion: 'warteliste', daten: d, hp: F.querySelector('[name=firma]').value, ms: Date.now() - anmS.t0});
+    anmS.fertig = {...d, warteliste: true}; anmS.vorlage = {ausgefuelltVon: 'eltern', nachname: d.nachname, kontakt: {name: d.eltern, email: d.email, handy: d.handy}}; anmRender();
+  } catch(e){ b.disabled = false; b.textContent = 'Auf die Warteliste setzen'; anmFehler(e.message, e.feld); }
+}
 async function anmSenden(){
   const d = anmWerte(), b = $('#anmSenden'), fe = anmPruefen(d);
   if (fe) return anmFehler(...fe);
@@ -8841,6 +8897,9 @@ async function anmSenden(){
 }
 function anmDankeHTML(){
   const d = anmS.fertig;
+  if (d.warteliste) return `<div class="anm"><div class="anmkopf"><img src="logo.png" alt=""><div><h1>Danke!</h1><p>${esc(anmS.info?.verein || 'FC Frauenfeld')}</p></div></div>
+    <div class="card anmdanke"><div style="font-size:44px">✅</div><h2>${esc(d.vorname)} ist auf der Warteliste.</h2><p>Du bekommst gleich eine Bestätigung an <b>${esc(d.email)}</b>. Wir melden uns, wenn ihr zu einem Training eingeladen seid.</p>
+    <a class="btn pri" href="fussball/" style="text-decoration:none">Bis dahin mitspielen: FCF Flex und Play</a><button class="btn" id="anmNochmal" type="button" style="margin-top:10px">Weiteres Kind melden</button></div></div>`;
   return `<div class="anm"><div class="anmkopf"><img src="logo.png" alt=""><div><h1>Danke!</h1><p>${esc(anmS.info?.verein || 'FC Frauenfeld')}</p></div></div>
     <div class="card anmdanke"><div style="font-size:44px">✅</div><h2>Die Anmeldung von ${esc(d.vorname)} ${esc(d.nachname)} ist eingegangen.</h2>
     <p>Du bekommst gleich eine Bestätigung an <b>${esc(d.email)}</b>. Wir prüfen die Angaben und melden uns, falls etwas fehlt.</p>
@@ -8854,12 +8913,14 @@ document.addEventListener('change', e => {
   if (t.id === 'anmGleich' && t.checked) { const F = $('#anmForm'); ['adresse', 'plz', 'ort'].forEach(n => { F.querySelector(`[name=k_${n}]`).value = F.querySelector(`[name=${n}]`).value; }); }
   if (t.name === 'ahvNr' && t.value) t.value = anmAhvFmt(t.value);
   if (t.name === 'iban' && t.value) t.value = anmIbanFmt(t.value);
-  const err = t.closest('.anmerr'); if (err) { err.classList.remove('anmerr'); $('#anmFehler').textContent = ''; }
+  const err = t.closest('.anmerr'); if (err) { err.classList.remove('anmerr'); $('#anmFehler').textContent = $('#wlFehler').textContent = ''; }
   anmUpdate();
 });
 document.addEventListener('click', e => {
   if (ANM === null) return;
   if (e.target.closest('#anmSenden')) anmSenden();
+  if (e.target.closest('#anmWl')) anmWlSenden();
+  const wl = e.target.closest('[data-wl]'); if (wl) { wl.disabled = true; anmListeLink(wl.dataset.wl); }
   if (e.target.closest('#anmNochmal')) { anmS.fertig = null; anmRender(); window.scrollTo(0, 0); }
 });
 
@@ -8929,7 +8990,7 @@ function anmDetail(id){
     <p class="hint" style="margin:0 0 10px"><span class="tag ${st[1]}">${esc(st[0])}</span> Eingang ${esc(new Date(a.erstellt).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}${d.ausgefuelltVon === 'eltern' ? ' · von den Eltern ausgefüllt' : ''}${a.quelle?.startsWith('qr-') ? ' · über QR-Code ' + esc(tname(a.quelle.slice(3))) : ''}</p>
     <div class="anmcols"><div><h3>Angaben <small class="hint">in der Reihenfolge von Club Corner, 📋 kopiert</small></h3><table class="anmtab"><tbody>
       ${block('Rolle', [zeile('Rolle im Verein', ANM_ROLLEN_ALLE[a.rolle] || a.rolle), zeile('Team', a.teamId ? tname(a.teamId) : 'Weiss nicht / Probetraining')])}
-      ${block('Persönliche Informationen', [zeile('Vorname', d.vorname), zeile('Nachname', d.nachname), zeile('Geburtstag', anmDatum(d.geburtsdatum) + (d.alter !== undefined ? ` (${anmAlter(d.geburtsdatum)} J.)` : ''))])}
+      ${block('Persönliche Informationen', [zeile('Vorname', d.vorname), zeile('Nachname', d.nachname), zeile('Geburtstag', anmDatum(d.geburtsdatum) + (d.alter !== undefined ? ` (${anmAlter(d.geburtsdatum)} J.)` : '')), zeile('Geschlecht', {m: 'männlich', w: 'weiblich'}[d.geschlecht])])}
       ${block('Kontaktdaten', [zeile('E-Mail', d.email), zeile('Zusätzliche E-Mail', d.email2), zeile('Telefonnummer', d.telefon), zeile('Handynummer', d.handy), zeile('Adresszeile 1', d.adresse), zeile('Postleitzahl', d.plz), zeile('Stadt', d.ort)])}
       ${block('Zusätzliche Kontaktperson', [zeile('Name', k.name), zeile('E-Mail', k.email), zeile('Zusätzliche E-Mail', k.email2), zeile('Telefonnummer', k.telefon), zeile('Handynummer', k.handy), zeile('Adresszeile 1', k.adresse), zeile('Postleitzahl', k.plz), zeile('Stadt', k.ort)])}
       ${block('Informationen zum Verein', [zeile('J+S-Nummer', d.jsNr), zeile('AHV-Nummer', d.ahvNr), zeile('IBAN', d.iban ? anmIbanFmt(d.iban) : '')])}
@@ -9128,13 +9189,14 @@ function anmQR(){
   const teams = D.teams.filter(t => t.aktiv !== false && !istOffen(t.id)), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
   dialog('QR-Code & Aushang', `<div class="anmqr"><div><label class="hint">Team vorauswählen (freiwillig)<br><select id="anmQrTeam" style="width:100%;margin-top:4px"><option value="">Kein Team (Eltern wählen selbst)</option>${kats.map(k => `<optgroup label="${esc(k)}">${teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <p class="hint">Eltern scannen den Code mit der Handy-Kamera und kommen direkt aufs Formular, ohne Login. Mit Team-Vorauswahl ist das Team schon eingetragen (z. B. für den Aushang in der Garderobe oder den Elternabend).</p>
+    <label class="anmcheck"><input type="checkbox" id="anmQrPlatz"> Für Kinder, die schon einen Platz im Team haben</label><p class="hint">Ohne Haken kommen Jungs der Junioren G bis D auf die Team-Warteliste.</p>
     <input id="anmQrLink" readonly style="width:100%;font-size:12px"></div><div id="anmQrBox" class="anmqrbox">⏳</div></div>`,
     `<button type="button" class="btn" data-ab="kopie">🔗 Link kopieren</button><button type="button" class="btn" data-ab="bild">⬇ QR als Bild</button><button type="button" class="btn pri" data-ab="pdf">📄 Aushang als PDF</button><button class="btn" value="cancel">Schliessen</button>`);
-  const zeigen = async () => { const l = anmLink($('#anmQrTeam').value); $('#anmQrLink').value = l; try { $('#anmQrBox').innerHTML = await gsQR(l); } catch(e){ $('#anmQrBox').textContent = e.message; } };
-  $('#anmQrTeam').onchange = zeigen; zeigen();
+  const zeigen = async () => { const l = anmLink($('#anmQrTeam').value, $('#anmQrPlatz').checked); $('#anmQrLink').value = l; try { $('#anmQrBox').innerHTML = await gsQR(l); } catch(e){ $('#anmQrBox').textContent = e.message; } };
+  $('#anmQrTeam').onchange = $('#anmQrPlatz').onchange = zeigen; zeigen();
   $('#dlgFoot').onclick = async e => {
     const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
-    const tid = $('#anmQrTeam').value, l = anmLink(tid), nm = 'Anmeldung_QR' + (tid ? '_' + tname(tid) : '');
+    const tid = $('#anmQrTeam').value, l = anmLink(tid, $('#anmQrPlatz').checked), nm = 'Anmeldung_QR' + (tid ? '_' + tname(tid) : '');
     if (ab === 'kopie') return navigator.clipboard?.writeText(l).then(() => toast('Link kopiert'), () => toast('Kopieren nicht möglich'));
     if (ab === 'bild') { const {q} = await anmQRBild(l); const n = q.getModuleCount(), s = 12, r = 4 * s, c = document.createElement('canvas'); c.width = c.height = n * s + 2 * r; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(r + x * s, r + y * s, s, s);
@@ -9461,7 +9523,7 @@ V.bewertung = () => {
 async function bwLaden(neu){
   if (!$('#bwBox')) return;
   if (!ui.bw || neu) {
-    try { const [sp, bew] = await Promise.all([sbAll('spieler'), sbAll('bewertungen')]); ui.bw = {sp, bew}; foLaden().then(() => { if (ui.view === 'bewertung') bwRender(); }); if (!ui.bwSyncOk && spLeitung()) { ui.bwSyncOk = true; bwSync(); } }
+    try { const [sp, bew, tw] = await Promise.all([sbAll('spieler'), sbAll('bewertungen'), spLeitung() ? sbRpc('tw_liste').catch(e => ({fehler: e.message})) : null]); ui.bw = {sp, bew, tw: Array.isArray(tw) ? tw : null, twFehler: tw?.fehler || ''}; foLaden().then(() => { if (ui.view === 'bewertung') bwRender(); }); if (!ui.bwSyncOk && spLeitung()) { ui.bwSyncOk = true; bwSync(); } }
     catch(e){ $('#bwBox').innerHTML = `<div class="card"><p class="neg">Konnte nicht geladen werden: ${esc(e.message)}</p>${/spieler|bewertungen|schema cache|does not exist/i.test(e.message) ? '<p class="hint">Die Tabellen für die Spielerbewertung sind in der Datenbank noch nicht eingerichtet (supabase/schema.sql, Abschnitt Spielerbewertung).</p>' : ''}</div>`; return; }
   }
   bwRender();
@@ -9469,25 +9531,98 @@ async function bwLaden(neu){
 function bwRender(){
   const box = $('#bwBox'); if (!box || !ui.bw) return;
   const lt = spLeitung(), teams = bwMeineTeams(), per = bwPer();
+  if (['warteliste', 'rangliste'].includes(ui.einTab)) { ui.bwTab = ui.einTab; ui.einTab = ''; }
+  const tab = lt && ui.bwTab || 'bewerten', reiter = lt ? `<div class="tabs" style="margin-bottom:14px">${[['bewerten', 'Bewerten'], ['warteliste', `Warteliste${ui.bw.tw ? ` (${twOffen().length})` : ''}`], ['rangliste', 'Rangliste']].map(([k, l]) => `<a data-bw="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>` : '';
   if (!ui.bwTeam || (ui.bwTeam !== 'alle' && !teams.some(t => t.id === ui.bwTeam))) ui.bwTeam = lt ? 'alle' : teams[0]?.id;
   const jetzt = `${S().id}|${ui.hj || 'H1'}`, pers = [...new Set(D.saisons.flatMap(s => [`${s.id}|H1`, `${s.id}|H2`]).filter(p => p <= jetzt).concat([per]))].sort().reverse();
   const bar = `<div class="toolbar bwbar"><select data-bw="per" aria-label="Halbjahr">${pers.map(p => `<option value="${esc(p)}" ${p === per ? 'selected' : ''}>${esc(bwPerLabel(p))}</option>`).join('')}</select>
-    <select data-bw="team" aria-label="Team">${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams (Übersicht)</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+    <select data-bw="team" aria-label="Team">${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams (Übersicht)</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
     <span class="sp" style="flex:1"></span>${istAdmin() ? '<button class="btn" data-bw="setup">⚙ Teams</button>' : ''}</div>`;
-  box.innerHTML = bar + (ui.bwTeam === 'alle' ? bwUebersicht(per) : bwTeamListe(ui.bwTeam, per));
+  if (tab !== 'bewerten') { box.innerHTML = reiter + (tab === 'warteliste' ? twListeHTML() : twRangHTML(per, pers)); return; }
+  box.innerHTML = reiter + bar + (ui.bwTeam === 'alle' ? bwUebersicht(per) : bwTeamListe(ui.bwTeam, per));
 }
 function bwTeamListe(tid, per){
   const t = idx.t[tid]; if (!t) return '<div class="card empty">Kein Team gewählt.</div>';
   const lt = spLeitung(), sp = bwTeamSpieler(tid), erledigt = p => lt ? !!bwBew(p.id, per) : !!bwMeine(p.id, per), fertig = sp.filter(erledigt).length, alter = sp.map(p => bwAlter(p.geb)).filter(a => a != null);
   const avg = alter.length ? alter.reduce((a, b) => a + b, 0) / alter.length : null;
-  if (!sp.length && tid === 'FFA') return '<div class="card empty">Im Moment ist kein Kind für die Evaluation gemeldet. Eltern melden es auf der Kursseite von FCF Play.</div>';
+  if (!sp.length && tid === 'FFA') return '<div class="card empty">Im Moment ist kein Kind auf der Team-Warteliste. Eltern melden es mit dem Anmeldeformular oder auf der Kursseite von FCF Play.</div>';
   if (!sp.length) return `<div class="card empty">Für ${esc(t.name)} sind noch keine Spielerinnen und Spieler erfasst.${spLeitung() ? ' Mit «⇪ Spieler aus Club Corner» übernimmst du sie aus dem Mitgliederverzeichnis.' : ' Die Sportleitung übernimmt sie aus Club Corner.'}</div>`;
   const tsn = bwTeamSchnitt(tid, per).note; foUrls(sp.map(p => p.id));
-  return `<div class="card"><h2>${esc(t.name)} <small>${esc(bwPerLabel(per))} · ${tid === 'FFA' ? 'Gewichte nach Jahrgang' : esc(BW_ART[bwArt(tid)]) + ` · Alter Ø ${bwA(avg)} J`}${tsn != null ? ` · Note Ø ${tsn.toFixed(1)}` : ''}</small></h2>
+  return `<div class="card"><h2>${esc(bwTn(tid))} <small>${esc(bwPerLabel(per))} · ${tid === 'FFA' ? 'Gewichte nach Jahrgang' : esc(BW_ART[bwArt(tid)]) + ` · Alter Ø ${bwA(avg)} J`}${tsn != null ? ` · Note Ø ${tsn.toFixed(1)}` : ''}</small></h2>
       <div class="bwprog"><i style="width:${fertig / sp.length * 100}%"></i></div><p class="hint" style="margin:4px 0 0">${fertig} von ${sp.length} ${lt ? 'bewertet' : 'von dir bewertet'}${fertig < sp.length ? '. Tippe auf einen Namen, um zu bewerten.' : '. Alle bewertet ✓'}${lt ? '' : ' Bewerten mehrere Trainer, zählt der Schnitt.'}</p></div>
     <div class="card bwliste">${sp.map(p => { const b = bwBew(p.id, per), v = bwVorher(p.id, per), a = bwAlter(p.geb);
       return `<a class="bwrow" data-bw="open" data-id="${esc(p.id)}">${bwAv(p)}<span class="bwpn"><b>${esc(bwName(p))}</b><small>${bwA(a)} J · Jg. ${esc(String(p.geb || '').slice(0, 4) || '–')}${a != null && avg != null ? ` · ${a < avg - 0.25 ? 'jünger als Ø' : a > avg + 0.25 ? 'älter als Ø' : 'etwa Ø'}` : ''}</small></span>
         ${erledigt(p) && b ? `<span class="bwsc">${b.note.toFixed(1)}<small>${b.n > 1 ? `${b.n} Wertungen` : v ? bwPfeil(b.note, v.note) : 'neu'}</small></span>` : `<span class="tag eins">offen</span>${b ? `<small class="muted" style="display:block;font-size:11px;text-align:right">${b.n} von anderen</small>` : ''}`}</a>`; }).join('')}</div>`;
+}
+/* Team-Warteliste (tw_liste: Formular und FCF Play) und Rangliste pro Jahrgang, nur für die Sportleitung. Die Kinder stehen in spieler beim Team FFA. */
+const bwTn = tid => tid === 'FFA' ? 'Team-Warteliste' : tname(tid);
+const twOffen = () => (ui.bw?.tw || []).filter(x => x.status === 'gemeldet'), twNr = x => 'W-' + String(x.spielerId).slice(-6).toUpperCase(), twDat = d => new Date(d).toLocaleDateString('de-CH');
+const twTag = x => x.quelle === 'play' ? 'Bleibt bei Play' : 'Bleibt auf der Liste', twNeulich = x => x.entschiedenAm && Date.now() - new Date(x.entschiedenAm) < 60 * 864e5;
+/* Wer ist im Sportmember-Team «Warteliste»? null = Sportmember nicht geladen, sonst Set der Kinder */
+function twInSm(){
+  const d = ui.sm?.data; if (!d?.teams) return null;
+  const t = new Set(d.teams.filter(x => twSmTeam(x.name)).map(x => String(x.smTeamId))), ids = new Set(d.mitgliedschaften.filter(m => t.has(String(m.smTeamId))).map(m => m.smId)), ps = d.personen.filter(p => ids.has(p.smId)), n = (a, b) => ccNorm(a) + '|' + ccNorm(b), da = new Set();
+  twOffen().forEach(x => { if (ps.some(p => p.mitgliedNr === twNr(x) || n(p.nachname, p.vorname) === n(x.nachname, x.vorname) && (!p.geburtstag || !x.geburtsdatum || smDat(p.geburtstag) === x.geburtsdatum))) da.add(x.id); });
+  da.team = t.size > 0; return da;
+}
+const twFehlt = () => `<div class="card empty">Die Warteliste konnte nicht geladen werden${ui.bw.twFehler ? `: ${esc(ui.bw.twFehler)}` : ''}. Ist supabase/teamwarteliste.sql eingespielt?</div>`;
+function twListeHTML(){
+  if (!ui.bw.tw) return twFehlt();
+  const alle = twOffen(), platz = ui.bw.tw.filter(x => x.status === 'team'), jgs = [...new Set(alle.map(x => x.jahrgang))].sort((a, b) => b - a), q = ui.twQ || '', per = bwPer(), sm = twInSm(), fehlt = sm ? alle.filter(x => !sm.has(x.id)) : alle;
+  if (ui.twJg && !jgs.includes(+ui.twJg)) ui.twJg = '';
+  const l = alle.filter(x => (!ui.twJg || x.jahrgang === +ui.twJg) && (!q || x.quelle === q)), doppelt = x => alle.some(y => y !== x && y.jahrgang === x.jahrgang && ccNorm(y.vorname + y.nachname) === ccNorm(x.vorname + x.nachname));
+  const hinweis = x => [x.warImTeam ? 'war im Team' : '', x.vorVerein ? `Transfer, ${x.vorVerein}` : '', doppelt(x) ? '<span class="neg">doppelt gemeldet?</span>' : '', x.entschiedenAm ? `kein Platz am ${twDat(x.entschiedenAm)}` : '', x.gefragtAm ? 'Eltern gefragt, ob es bleibt' : ''].filter(Boolean).map(h => h.startsWith('<') ? h : esc(h)).join(', ');
+  const darf = !src.vorschau, smDarf = istAdmin() && darf;
+  return `<div class="card"><h2>Möchten ins Team <small>${alle.length === 1 ? '1 Kind' : alle.length + ' Kinder'}, Jungs Junioren G bis D</small></h2>
+    <div class="toolbar" style="flex-wrap:wrap"><select data-bw="twJg" aria-label="Jahrgang"><option value="">Alle Jahrgänge</option>${jgs.map(j => `<option value="${j}" ${+ui.twJg === j ? 'selected' : ''}>Jahrgang ${j}</option>`).join('')}</select>
+      <select data-bw="twQ" aria-label="Herkunft">${[['', 'Formular und FCF Play'], ['formular', 'Nur Formular'], ['play', 'Nur FCF Play']].map(([k, n]) => `<option value="${k}" ${q === k ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="sp" style="flex:1"></span>
+      ${!sm && smDarf ? `<button class="btn" data-bw="smLaden" ${ui.sm?.laden ? 'disabled' : ''}>${ui.sm?.laden ? 'Lädt …' : 'Mit Sportmember vergleichen'}</button>` : ''}${fehlt.length ? `<button class="btn pri" data-bw="twDatei">⇩ Datei für Sportmember (${fehlt.length}${sm ? ' neu' : ''})</button>` : ''}</div>
+    ${ui.sm?.fehler && smDarf ? `<p class="neg">Sportmember: ${esc(ui.sm.fehler)}</p>` : ''}
+    ${l.length ? `<div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Kind</th><th class="ns">Jahrgang</th><th class="ns">Kommt von</th><th class="ns">Seit</th><th class="ns">In Sportmember</th><th class="ns n">Note</th><th></th></tr></thead><tbody>
+      ${l.map(x => { const b = bwBew(x.spielerId, per), h = hinweis(x); return `<tr><td><b>${esc(x.nachname)}</b> ${esc(x.vorname)}${h ? `<div class="hint">${h}</div>` : ''}</td><td>${x.jahrgang}</td><td>${x.quelle === 'play' ? 'FCF Play' : 'Formular'}</td><td>${twDat(x.am)}</td><td>${!sm ? '<span class="muted">–</span>' : sm.has(x.id) ? '<span class="tag pau">Warteliste</span>' : '<span class="tag red">fehlt</span>'}</td>
+        <td class="n">${b ? `<b>${b.note.toFixed(1)}</b><div class="hint">${b.n} ${b.n === 1 ? 'Wertung' : 'Wertungen'}</div>` : '<span class="tag eins">offen</span>'}</td><td class="n" style="white-space:nowrap"><button class="btn sm" data-bw="open" data-id="${esc(x.spielerId)}">Bewerten</button> <button class="btn sm" data-bw="twKontakt" data-id="${esc(x.id)}">Eltern</button></td></tr>`; }).join('')}</tbody></table></div>` : `<p class="muted">${alle.length ? 'Kein Kind in dieser Auswahl.' : 'Im Moment ist kein Kind auf der Warteliste.'}</p>`}
+    <p class="hint">${sm ? sm.team ? 'Rot heisst: noch nicht im Sportmember-Team «Warteliste». Die Datei enthält nur diese Kinder.' : '<b>In Sportmember gibt es noch kein Team mit dem Namen «Warteliste».</b> Lege es dort an, dann lade die Datei bei diesem Team hoch.' : 'Die Datei lädst du in Sportmember beim Team «Warteliste» unter «Mitglieder importieren» hoch.'} Zum Evaluationstraining lädst du die Kinder dort mit einem Anlass ein.</p></div>
+    ${platz.length ? `<details class="card"><summary>Haben einen Platz bekommen (${platz.length})</summary>${platz.map(x => `<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(x.vorname)} ${esc(x.nachname)}</b> <span class="muted">${x.jahrgang}</span><div class="hint">Entschieden am ${twDat(x.entschiedenAm)}. Die Eltern haben den Link zum ganzen Formular bekommen.</div></div>`).join('')}</details>` : ''}`;
+}
+function twRangHTML(per, pers){
+  if (!ui.bw.tw) return twFehlt();
+  const start = parseInt(S().id), teams = new Set(bwTeams().filter(t => t.id !== 'FFA' && !/^FF\d|juniorinnen/i.test(t.id + ' ' + t.name)).map(t => t.id));
+  const rows = (ui.bw.sp || []).filter(p => p.aktiv !== false && teams.has(p.teamId)).map(p => ({p, jg: +String(p.geb || '').slice(0, 4)})).concat(twOffen().map(x => ({p: {id: x.spielerId, vorname: x.vorname, nachname: x.nachname}, jg: x.jahrgang, x}))).filter(r => r.jg >= start - 13);
+  const jgs = [...new Set(rows.map(r => r.jg))].sort((a, b) => b - a), warte = j => rows.filter(r => r.jg === j && r.x).length;
+  if (!jgs.length) return '<div class="card empty">Noch keine Kinder erfasst.</div>';
+  if (!jgs.includes(+ui.twRJg)) ui.twRJg = [...jgs].sort((a, b) => warte(b) - warte(a) || b - a)[0];
+  const jg = +ui.twRJg, plaetze = +(ui.twPl?.[jg] ?? bwCfg().plaetze?.[jg] ?? 22), l = rows.filter(r => r.jg === jg).map(r => ({...r, b: bwBew(r.p.id, per), v: bwVorher(r.p.id, per)}));
+  l.sort((a, b) => (b.b?.note ?? -1) - (a.b?.note ?? -1) || (b.b ? genau(b.b) - genau(a.b) : 0) || bwName(a.p).localeCompare(bwName(b.p), 'de'));
+  const n = l.filter(r => r.b).length, vorn = l.slice(0, plaetze).findIndex(r => r.x || !r.b), oben = vorn < 0 ? Math.min(l.length, plaetze) : vorn, zu = oben > 5 && !ui.twAuf ? oben : 0, darf = !src.vorschau;
+  const knoepfe = (r, i) => !r.x ? !r.b ? '' : i < plaetze ? '<span class="muted">Platz behalten</span>' : `<button class="btn sm" data-bw="profil" data-id="${esc(r.p.id)}">Platz besprechen</button>` : !darf ? '' : `<button class="btn sm ${r.b && i < plaetze ? 'pri' : ''}" data-bw="twJa" data-id="${esc(r.x.id)}">Ins Team</button> ${twNeulich(r.x) ? `<span class="tag">kein Platz am ${twDat(r.x.entschiedenAm)}</span>` : `<button class="btn sm" data-bw="twNein" data-id="${esc(r.x.id)}">${twTag(r.x)}</button>`}`;
+  return `<div class="card"><h2>Rangliste Jahrgang ${jg} <small>${esc(bwPerLabel(per))}</small></h2>
+    <div class="toolbar" style="flex-wrap:wrap"><select data-bw="twRJg" aria-label="Jahrgang">${jgs.map(j => `<option value="${j}" ${j === jg ? 'selected' : ''}>Jahrgang ${j}${warte(j) ? ` (${warte(j)} auf der Warteliste)` : ''}</option>`).join('')}</select><select data-bw="per" aria-label="Halbjahr">${pers.map(p => `<option value="${esc(p)}" ${p === per ? 'selected' : ''}>${esc(bwPerLabel(p))}</option>`).join('')}</select>
+      <label style="flex-direction:row;align-items:center;gap:8px">Plätze <input type="number" min="1" max="99" data-bw="twPl" value="${plaetze}" style="width:76px"></label><span class="sp" style="flex:1"></span><span class="tag ${n === l.length ? 'pau' : 'eins'}">${n} von ${l.length} bewertet</span></div>
+    <div class="tw" style="max-height:none"><table class="twrang"><thead><tr><th class="ns n">Rang</th><th class="ns">Kind</th><th class="ns">Heute</th><th class="ns n">Note</th><th></th></tr></thead><tbody>
+      ${zu ? `<tr><td colspan="5"><button class="btn sm" data-bw="twAuf">Ränge 1 bis ${zu} zeigen</button> <span class="muted">alle schon in einem Team</span></td></tr>` : ''}
+      ${l.map((r, i) => i < zu ? '' : `${i === plaetze ? `<tr class="twgrenze"><td colspan="5" style="background:#c50c0d;color:#fff;font-weight:700">Hier enden die ${plaetze} Plätze</td></tr>` : ''}<tr><td class="n">${r.b ? i + 1 : '–'}</td><td><a data-bw="profil" data-id="${esc(r.p.id)}" style="cursor:pointer;color:inherit"><b>${esc(r.p.nachname)}</b> ${esc(r.p.vorname)}</a></td><td>${r.x ? '<span class="tag eins">Warteliste</span>' : esc(tname(r.p.teamId))}</td>
+        <td class="n">${r.b ? `<b>${r.b.note.toFixed(1)}</b> ${r.v ? bwPfeil(r.b.note, r.v.note) : ''}` : '<span class="tag eins">offen</span>'}</td><td class="n" style="white-space:nowrap">${knoepfe(r, i)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">Die Liste ist ein Vorschlag nach Note. Entscheiden tut die Sportleitung, jedes Kind einzeln. Eltern sehen weder Rang noch Note. Spielt ein Mädchen in einem dieser Teams, steht es auch hier.</p></div>`;
+}
+/* Bei gleicher gerundeter Note entscheidet der genaue Schnitt */
+const genau = b => bwMw(b.rows.map(r => +r.note)) || 0;
+function twDialog(id, ja){
+  const x = ui.bw.tw.find(y => y.id === id); if (!x) return; const play = x.quelle === 'play';
+  dialog(ja ? 'Platz im Team geben' : twTag(x), `<p style="margin-top:0"><b>${esc(x.vorname)} ${esc(x.nachname)}</b>, Jahrgang ${x.jahrgang}</p><p class="hint">${ja ? 'Die Eltern bekommen eine E-Mail mit dem Link zum ganzen Anmeldeformular. Das Team wählst du danach bei der Neuanmeldung.' : play ? 'Die Eltern bekommen eine E-Mail, dass es diesmal nicht gereicht hat. Sie können das Kind für die nächste Evaluation wieder melden.' : 'Die Eltern bekommen eine E-Mail, dass es diesmal nicht gereicht hat, mit dem Hinweis auf FCF Flex und Play. Das Kind bleibt auf der Warteliste.'} Der Entscheid lässt sich nicht zurücknehmen.</p>`, buKnoepfe(ja ? 'Ins Team' : twTag(x)));
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); e.target.disabled = true;
+    try { await sbRpc(play ? 'ff_team_entscheid' : 'tw_entscheid', play ? {mid: id, team: ja} : {tid: id, team: ja}); $('#dlg').close('cancel'); toast('Entschieden, die Eltern bekommen eine E-Mail'); (play ? ffMail() : twMail()).catch(() => {}); if (ui.ff && play) ffLaden(); bwLaden(true); }
+    catch(er){ e.target.disabled = false; toast(er.message); } };
+}
+const twMail = async () => { const c = sbCfg(); await fetch(`${c.url}/functions/v1/anmeldung`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${await sbToken()}`, 'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'warteliste_mails'})}); };
+function twKontakt(id){
+  const x = ui.bw.tw.find(y => y.id === id); if (!x) return; const form = x.quelle === 'formular' && !src.vorschau;
+  dialog(`${x.vorname} ${x.nachname}`, `<p style="margin-top:0">${x.geburtsdatum ? `Geboren am ${esc(anmDatum(x.geburtsdatum))}` : `Jahrgang ${x.jahrgang}`}${x.vorVerein ? `<br>Bisher bei ${esc(x.vorVerein)}` : ''}</p><p><b>${esc(x.eltern)}</b><br><a href="tel:${esc(String(x.handy).replace(/[^\d+]/g, ''))}">${esc(x.handy)}</a><br><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></p><p class="hint">Nummer in Sportmember: ${esc(twNr(x))}</p>`,
+    `${form ? '<button type="button" class="btn danger" id="twWeg">Von der Liste nehmen</button>' : ''}<button class="btn" value="cancel">Schliessen</button>`);
+  if (form) $('#twWeg').onclick = async () => { if (!await frage(`${x.vorname} ${x.nachname} von der Warteliste nehmen? Angaben und Bewertungen werden gelöscht, die Eltern bekommen keine E-Mail.`, 'Löschen', true)) return; try { await sbRpc('tw_weg', {tid: id}); toast('Gelöscht'); if ($('#dlg').open) $('#dlg').close('cancel'); bwLaden(true); } catch(e){ toast(e.message); } };
+}
+function twDatei(){
+  const sm = twInSm(), l = twOffen().filter(x => !sm || !sm.has(x.id));
+  return smXlsx(l.map(x => [x.vorname, x.nachname, '', '', x.email, '', '', '', x.handy, '', smGeb(x.geburtsdatum), twNr(x)]), 'Warteliste');
 }
 function bwUebersicht(per){
   const teams = bwTeams(), ids = new Set(teams.map(t => t.id)), sp = (ui.bw.sp || []).filter(p => p.aktiv !== false && ids.has(p.teamId));
@@ -9501,13 +9636,13 @@ function bwUebersicht(per){
   const K5 = BW_K.filter(k => k[3] > 0);
   const zelle = v => v ? `<span class="bwhm bwhm${Math.round(v)}">${bwZahl(v)}</span>` : '<span class="muted">–</span>';
   const tab = rows.length ? `<div class="tw"><table class="bwtab"><thead><tr><th class="ns">Spieler/in</th><th class="ns">Team</th><th class="ns n">Alter</th><th class="ns" title="Geburtsquartal: Q1 = Januar bis März … Q4 = Oktober bis Dezember">Quartal</th><th class="ns n">Note</th><th class="ns n">Vorher</th>${K5.map(k => `<th class="ns" title="${esc(k[1])}">${BW_KURZ[k[0]]}</th>`).join('')}<th class="ns">Bewertet von</th></tr></thead><tbody>
-    ${rows.map(({p, b, v, a, n}) => `<tr data-bw="profil" data-id="${esc(p.id)}" style="cursor:pointer"><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(tname(p.teamId))}</td><td class="n">${bwA(a)}</td><td><span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span></td>
+    ${rows.map(({p, b, v, a, n}) => `<tr data-bw="profil" data-id="${esc(p.id)}" style="cursor:pointer"><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(bwTn(p.teamId))}</td><td class="n">${bwA(a)}</td><td><span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span></td>
       <td class="n"><b>${n != null ? n.toFixed(1) : '<span class="tag eins">offen</span>'}</b></td><td class="n muted">${v ? v.note.toFixed(1) + ' ' + bwPfeil(n, v.note) : '–'}</td>${K5.map(k => `<td>${zelle(b?.werte?.[k[0]])}</td>`).join('')}<td class="muted">${b ? esc(bwWer(b.rows)) + (b.n > 1 ? ` <span class="tag">${b.n}</span>` : '') : ''}</td></tr>`).join('')}
     </tbody></table></div>` : '<p class="muted">Keine Spielerinnen und Spieler in dieser Auswahl.</p>';
   const punkte = rows.filter(r => r.n != null && r.a != null);
   return `<div class="card"><h2>Übersicht <small>${esc(bwPerLabel(per))} · alle Teams G bis D</small></h2><p class="hint" style="margin-top:-6px">Stand pro Team: ${stand || '–'}</p>
       <div class="toolbar"><select data-bw="jg" aria-label="Jahrgang"><option value="">Alle Jahrgänge</option>${jgs.map(j => `<option ${ui.bwJg === j ? 'selected' : ''}>${j}</option>`).join('')}</select>
-        <select data-bw="tf" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTf === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+        <select data-bw="tf" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTf === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
         <select data-bw="sort" aria-label="Sortierung">${[['note', 'Nach Note'], ['alter', 'Nach Alter'], ['team', 'Nach Team'], ['name', 'Nach Name']].map(([k, l]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <input type="search" id="bwQ" placeholder="Name" value="${esc(ui.bwQ || '')}" style="width:160px"></div>
       ${tab}</div>
@@ -9562,7 +9697,7 @@ function bwOeffnen(sid){
   const wert = k => b?.werte?.[k] ?? v?.werte?.[k] ?? 3;
   const verlauf = bwVerlauf(sid).filter(x => bwPerKey(x) !== per), ts = bwTeamSchnitt(tid, per, sid);
   const vk = k => v?.werte?.[k.key] ?? null, hatC = k => !!b?.kommentare?.[k.key];
-  const body = `<p class="hint" style="margin:-4px 0 10px">${esc(tname(tid))} · ${esc(bwPerLabel(per))} · ${esc(BW_ART[art])}${bwCc(p)}${b ? ` · deine Bewertung vom ${esc(new Date(b.geaendert).toLocaleDateString('de-CH'))}` : ''}${andere.length ? ` · ${andere.length === 1 ? 'eine weitere Wertung' : andere.length + ' weitere Wertungen'} (${esc(bwWer(andere))}), die Note ist der Schnitt` : ''}</p>
+  const body = `<p class="hint" style="margin:-4px 0 10px">${esc(bwTn(tid))} · ${esc(bwPerLabel(per))} · ${esc(BW_ART[art])}${bwCc(p)}${b ? ` · deine Bewertung vom ${esc(new Date(b.geaendert).toLocaleDateString('de-CH'))}` : ''}${andere.length ? ` · ${andere.length === 1 ? 'eine weitere Wertung' : andere.length + ' weitere Wertungen'} (${esc(bwWer(andere))}), die Note ist der Schnitt` : ''}</p>
     <div class="bwbox"><div id="bwNetz"></div></div>
     <div class="bwbox"><div class="bwhd"><b>Bewertung</b><span class="muted">1 schwach · 5 sehr stark</span></div>
     ${kr.map(k => `<div class="bwz"><div class="bwzl"><b>${esc(k.label)}</b><small>${k.w}×${ts[k.key] != null ? ` · Team ${ts[k.key].toFixed(1)} <span data-bwd="${k.key}"></span>` : ''}${vk(k) ? ` · zuletzt ${vk(k)}` : ''}</small></div>
@@ -9621,7 +9756,7 @@ function bwProfil(sid){
   const ts = bwTeamSchnitt(tid, per, sid), jg = String(p.geb || '').slice(0, 4);
   const jgSp = (ui.bw.sp || []).filter(x => x.id !== sid && String(x.geb || '').startsWith(jg) && jg), js = bwSchnitt(jgSp.map(x => bwBew(x.id, per)).filter(Boolean));
   const netz = b ? bwRadar(keys, [js.n ? {v: js, farbe: '#1f8a4c', fuell: 0, strich: true} : null, ts.n ? {v: ts, farbe: '#3b6fd8'} : null, {v: b.werte, farbe: '#c8102e', fuell: 0.18}].filter(Boolean),
-    [[`${p.vorname} ${b.note.toFixed(1)}`, '#c8102e'], ...(ts.n ? [[`Team ${tname(tid)} ${ts.note.toFixed(1)}`, '#3b6fd8']] : []), ...(js.n ? [[`Jahrgang ${jg}: ${js.note.toFixed(1)} (${js.n})`, '#1f8a4c', true]] : [])]) : `<p class="muted">Im ${esc(bwPerLabel(per))} noch nicht bewertet.</p>`;
+    [[`${p.vorname} ${b.note.toFixed(1)}`, '#c8102e'], ...(ts.n ? [[`Team ${bwTn(tid)} ${ts.note.toFixed(1)}`, '#3b6fd8']] : []), ...(js.n ? [[`Jahrgang ${jg}: ${js.note.toFixed(1)} (${js.n})`, '#1f8a4c', true]] : [])]) : `<p class="muted">Im ${esc(bwPerLabel(per))} noch nicht bewertet.</p>`;
   const spalten = verlauf.slice(-4).reverse();
   const tab = spalten.length ? `<div class="tw"><table class="bwprof"><thead><tr><th class="ns">Kriterium</th>${spalten.map(x => `<th class="ns n">${esc(bwPerLabel(bwPerKey(x), true))}</th>`).join('')}</tr></thead><tbody>
     ${kr.map(k => `<tr><td>${esc(BW_NETZ[k.key])} <span class="hint">${k.w}×</span></td>${spalten.map((x, i) => `<td class="n">${i ? '' : '<b>'}${bwZahl(x.werte[k.key])}${i ? '' : '</b>'}</td>`).join('')}</tr>`).join('')}
@@ -9633,7 +9768,7 @@ function bwProfil(sid){
   const komm = (ui.bw.bew || []).filter(r => r.spielerId === sid && Object.keys(r.kommentare || {}).length).sort((x, y) => bwPerKey(y).localeCompare(bwPerKey(x)))
     .flatMap(r => Object.entries(r.kommentare).map(([k, t]) => `<div class="bwkomm"><b>${esc(bwVonName(r.von))} · ${esc(bwPerLabel(bwPerKey(r), true))} · ${esc(BW_NETZ[k] || k)}</b>${esc(t)}</div>`));
   const a = bwAlter(p.geb);
-  dialog(bwName(p), bwKopf(p) + `<div class="bwprofil"><p class="hint" style="margin:-4px 0 10px">${esc(tname(p.teamId))} · ${bwA(a)} J · Jg. ${esc(jg || '–')} <span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span>${bwCc(p)}</p>
+  dialog(bwName(p), bwKopf(p) + `<div class="bwprofil"><p class="hint" style="margin:-4px 0 10px">${esc(bwTn(p.teamId))} · ${bwA(a)} J · Jg. ${esc(jg || '–')} <span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span>${bwCc(p)}</p>
     <div class="anmcols" style="gap:14px"><div><div class="bwbox">${netz}</div><div style="margin-top:10px">${bwStreifen(p, p.teamId)}</div></div><div>${tab}${verlauf.length > 1 ? `<div class="bwbox" style="margin-top:10px"><div class="bwhd"><b>Entwicklung</b><span class="muted">Note pro Halbjahr</span></div>${bwLinie(verlauf)}</div>` : ''}</div></div>
     ${einzel}${komm.length ? `<h3 style="margin:14px 0 6px;font-size:14px">Kommentare der Trainer</h3>${komm.join('')}` : ''}</div>`,
     `<button class="btn" value="cancel">Schliessen</button><button class="btn pri" value="ok">${bwMeine(sid, per) ? 'Meine Bewertung ändern' : 'Selbst bewerten'}</button>`, rv => { if (rv === 'ok') setTimeout(() => bwOeffnen(sid), 50); });
@@ -9693,10 +9828,15 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
   const a = el.dataset.bw;
   if (a === 'open') bwOeffnen(el.dataset.id); else if (a === 'profil') bwProfil(el.dataset.id); else if (a === 'setup') bwSetup();
+  else if (a === 'tab') { ui.bwTab = el.dataset.id; bwRender(); } else if (a === 'twJa' || a === 'twNein') twDialog(el.dataset.id, a === 'twJa'); else if (a === 'twKontakt') twKontakt(el.dataset.id); else if (a === 'twDatei') twDatei(); else if (a === 'twAuf') { ui.twAuf = true; bwRender(); } else if (a === 'smLaden') smLaden();
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('select[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
-  const k = {per: 'bwPer', team: 'bwTeam', jg: 'bwJg', tf: 'bwTf', sort: 'bwSort'}[el.dataset.bw]; if (k) { ui[k] = el.value; bwRender(); }
+  const k = {twJg: 'twJg', twQ: 'twQ', twRJg: 'twRJg', per: 'bwPer', team: 'bwTeam', jg: 'bwJg', tf: 'bwTf', sort: 'bwSort'}[el.dataset.bw]; if (k) { ui[k] = el.value; bwRender(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset?.bw !== 'twPl') return; const n = Math.max(1, Math.min(99, parseInt(e.target.value) || 22)); (ui.twPl ||= {})[ui.twRJg] = n;
+  if (istAdmin() && !src.vorschau) { D.einstellungen.bewertung = {...bwCfg(), plaetze: {...bwCfg().plaetze, [ui.twRJg]: n}}; persist(); } bwRender();
 });
 document.addEventListener('input', e => { if (e.target.id === 'maSuche') { (ui.ma ||= {}).q = e.target.value; const p = e.target.selectionStart; render(); const i = $('#maSuche'); if (i) { i.focus(); i.setSelectionRange(p, p); } } });
 document.addEventListener('input', e => { if (e.target.id === 'smSuche') { ui.smSuche = e.target.value; const p = e.target.selectionStart; render(); const i = $('#smSuche'); if (i) { i.focus(); i.setSelectionRange(p, p); } } });
@@ -10035,8 +10175,10 @@ function tmTeam(sys, key, sid){
   const v = tmWert(sys, key, sid);
   if (v === TM_AUS) return '';
   if (v && idx.t[v]) return v;
-  return tmRaten(sys, key, sid);
+  return sys === 'sm' && twSmTeam(tmS(sid).smNamen?.[key] || ui.sm?.data?.teams?.find(t => String(t.smTeamId) === String(key))?.name) ? '' : tmRaten(sys, key, sid);
 }
+/* Das Sportmember-Team «Warteliste» gehört zu keinem App-Team. Abgeglichen wird es in der Spielerbewertung, Reiter «Warteliste». */
+const twSmTeam = name => /warteliste/i.test(name || '');
 const tmLabel = cc => { const t = maAppTeam(cc); return t ? idx.t[t].name : cc; };
 const tmSmLabel = id => { const t = tmTeam('sm', String(id)); return t ? idx.t[t].name : ''; };
 /* Namen merken, den ein Import bringt (erscheint dann unter «Noch nicht zugeordnet») */
@@ -10082,7 +10224,7 @@ V.teamzuordnung = () => {
   const relevant = t => t.aktiv !== false && (!/funktion|schiri|schiedsrichter/i.test(t.kategorie || '') || TM_SYS.some(([k]) => namen[k].some(x => tmTeam(k, x.key, sid) === t.id)));
   const teams = D.teams.filter(relevant), kats = [...new Set(teams.map(t => t.kategorie || 'Ohne Kategorie'))];
   const zeilen = kats.map(k => `<tr class="tmkat"><td colspan="5">${esc(k)}</td></tr>` + teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<tr><td><b>${esc(t.name)}</b><br><span class="muted">${esc(t.id)}</span></td><td class="c"><input type="checkbox" data-tmsm="${esc(t.id)}" ${teamSys(t.id, 'sm') !== false ? 'checked' : ''} title="Arbeitet das Team mit Mitgliedern in Sportmember? Nur dann wird voll abgeglichen."></td>${TM_SYS.map(([k]) => `<td class="tmzelle">${zelle(k, t.id)}</td>`).join('')}</tr>`).join('')).join('');
-  const offen = TM_SYS.flatMap(([k, l]) => namen[k].filter(x => { const v = tmWert(k, x.key, sid); return !v || !(v === TM_AUS || idx.t[v]); }).map(x => ({sys: k, l, ...x, vorschlag: tmRaten(k, x.key, sid)})));
+  const offen = TM_SYS.flatMap(([k, l]) => namen[k].filter(x => { const v = tmWert(k, x.key, sid); return (!v || !(v === TM_AUS || idx.t[v])) && !(k === 'sm' && twSmTeam(x.name)); }).map(x => ({sys: k, l, ...x, vorschlag: tmRaten(k, x.key, sid)})));
   const opts = (v) => `<option value="">– offen –</option><option value="${TM_AUS}" ${v === TM_AUS ? 'selected' : ''}>✕ nicht nötig</option>` + D.teams.filter(t => t.aktiv !== false).map(t => `<option value="${esc(t.id)}" ${v === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   const konf = (m.konflikte || []).filter(x => idx.t[x.mitglieder] && idx.t[x.bewertung]);
   return top + `${sid !== lauf ? `<div class="notice warn">Die App nutzt im Moment die Zuordnung der laufenden Saison ${esc(D.saisons.find(x => x.id === lauf)?.name || lauf)}. Diese hier gilt, sobald ${esc(s.name)} auf «laufend» steht (Stammdaten › Saisons).</div>` : ''}

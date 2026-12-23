@@ -6,8 +6,11 @@
 //                                                  danach Erinnerung an die Admins, wenn ein Club Corner Pflicht-Export fehlt oder älter als 7 Tage ist.
 // POST {aktion: 'sponsoring_info'}               → Sponsoring-Pakete, freie Spieler-Patronate, Teams (für sponsoring-formular.js)
 // POST {aktion: 'sponsoring', daten, dateien:{logo}, hp, ms} → Sponsoring-Anfrage als Neuanmeldung mit Rolle «sponsoring», Logo Pflicht
+// POST {aktion: 'warteliste', daten, hp, ms}      → kurzes Formular für die Team-Warteliste (Jungs Junioren G bis D, supabase/teamwarteliste.sql)
+// POST {aktion: 'warteliste_link', schluessel, was} → Link aus der E-Mail: ansehen, 'bleiben' oder 'weg' (austragen)
+// POST {aktion: 'warteliste_mails'}               → verschickt offene E-Mails zur Warteliste, nur für die angemeldete Sportleitung. Der tägliche Lauf holt Liegengebliebenes nach.
 // Schutz: Honeypot-Feld, Mindest-Ausfüllzeit, max. 5 Anmeldungen pro Stunde und Anschluss, 60 pro Stunde gesamt, Grössen- und Typprüfung.
-// Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt nie Daten zurück.
+// Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt keine Anmeldungen zurück (warteliste_link: nur den Vornamen).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import nodemailer from "npm:nodemailer@6.9.16";
 
@@ -95,6 +98,7 @@ function pruefen(d: Record<string, any>, teamIds: Set<string>) {
   if (d.kodex !== true) throw new Fehler(400, "Bitte den Ehrenkodex akzeptieren", "kodex");
   if (o.rolle === "mitglied" && d.mitarbeit !== true) throw new Fehler(400, "Bitte die Mitarbeit im Verein bestätigen", "mitarbeit");
   if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
+  o.geschlecht = ["m", "w"].includes(d.geschlecht) ? d.geschlecht : "";
   o.kodex = new Date().toISOString(); o.mitarbeit = o.rolle === "mitglied" ? o.kodex : "";
   o.zustimmung = new Date().toISOString(); o.alter = a;
   return o;
@@ -162,6 +166,54 @@ async function mails(db: SupabaseClient, ein: Record<string, any>, d: Record<str
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p><b>${esc(name)}</b>, Jahrgang ${esc(d.geburtsdatum.slice(0, 4))}<br>${esc(ROLLEN[d.rolle])}${team ? " · " + esc(team) : ""}</p><p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">In FCF Staff öffnen</a></p><p style="font-size:12px;color:#666">Ausweis, AHV und IBAN stehen nur in der App.</p></div>` });
     await log("anmeldung_info", admins.join(", "), b2, true);
   } catch (e) { await log("anmeldung_info", admins.join(", "), b2, false, String((e as Error).message).slice(0, 300)); }
+}
+
+// ---------- Team-Warteliste ----------
+type Warteliste = { id: string; art: "neu" | "team_ja" | "team_nein" | "frage"; vorname: string; nachname: string; jahrgang: number; eltern: string; email: string; schluessel: string; neuanmeldung: string | null };
+export function wartelisteMail(w: Warteliste, basis: string) {
+  const liste = `${basis}?anmeldung&liste=${encodeURIComponent(w.schluessel)}`, angebote = `${basis}fussball/#angebote`, voll = (w.neuanmeldung || "").includes("?anmeldung") ? w.neuanmeldung! : `${basis}?anmeldung`, k = w.vorname;
+  const bis = "Bis dahin kann dein Kind bei FCF Flex (einzelne Nachmittage) oder FCF Play (ganzer Kurs) mitspielen, solange es Platz hat.";
+  const T: Record<Warteliste["art"], { titel: string; text: string[]; link: string; knopf: string; weg?: boolean }> = {
+    neu: { titel: `${k} ist auf der Warteliste für ein Team`, text: [`${k} steht jetzt auf unserer Warteliste.`, "Jedes halbe Jahr schauen wir uns alle Kinder an und vergeben die Plätze neu. Pro Jahrgang haben wir rund 22 Plätze, darum bekommt nicht jedes Kind einen. Wir melden uns, wenn ihr zu einem Training eingeladen seid.", bis], link: angebote, knopf: "Flex und Play ansehen", weg: true },
+    team_ja: { titel: `${k} hat einen Platz im FCF Team`, text: [`Wir haben evaluiert: ${k} bekommt einen Platz im Team. Herzliche Gratulation!`, "Bitte melde dein Kind jetzt mit dem Formular an. Halte Pass oder Identitätskarte, ein Porträtfoto und die AHV-Nummer bereit.", "Der Platz gilt ein halbes Jahr, dann evaluieren wir alle Kinder neu."], link: voll + (/[?&]platz=/.test(voll) ? "" : "&platz=1"), knopf: "Zum Anmeldeformular" },
+    team_nein: { titel: `Evaluation: diesmal kein Platz für ${k}`, text: [`Wir haben evaluiert. Diesmal hat es für ${k} nicht für einen Platz im Team gereicht. Wir haben mehr Kinder als Plätze.`, `${k} bleibt auf der Warteliste und ist bei der nächsten Evaluation in einem halben Jahr wieder dabei. Du musst nichts tun.`, bis], link: angebote, knopf: "Flex und Play ansehen", weg: true },
+    frage: { titel: `Soll ${k} auf der Warteliste bleiben?`, text: [`${k} ist seit einem Jahr auf unserer Warteliste für ein Team. Möchtet ihr weiterhin einen Platz?`, "Bitte antworte innert 30 Tagen über den Knopf. Hören wir nichts, nehmen wir dein Kind von der Liste und löschen die Angaben."], link: liste, knopf: "Jetzt antworten" },
+  };
+  const m = T[w.art], gruss = `Hallo ${w.eltern}`, weg = m.weg ? "Kein Interesse mehr? Hier nimmst du dein Kind von der Liste:" : "";
+  return { subject: m.titel, text: [gruss, "", ...m.text.flatMap((x) => [x, ""]), `${m.knopf}: ${m.link}`, "", ...(weg ? [`${weg} ${liste}`, ""] : []), "Sportliche Grüsse", "FC Frauenfeld"].join("\n"),
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px"><p>${esc(gruss)}</p>${m.text.map((x) => `<p>${esc(x)}</p>`).join("")}<p><a href="${esc(m.link)}" style="display:inline-block;background:#c50c0d;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold">${esc(m.knopf)}</a></p>${weg ? `<p style="color:#555;font-size:13px">${esc(weg)} <a href="${esc(liste)}" style="color:#555">von der Warteliste nehmen</a></p>` : ""}<p>Sportliche Grüsse<br>FC Frauenfeld</p></div>` };
+}
+async function wartelisteMails(db: SupabaseClient, basis: string) {
+  const pass = Deno.env.get("SMTP_PASS"); if (!pass) return 0;
+  const { data, error } = await db.rpc("tw_post_holen"); if (error) { console.error("Warteliste lesen", error.message); return 0; }
+  const l = (data || []) as Warteliste[]; if (!l.length) return 0;
+  const user = Deno.env.get("SMTP_USER") || "appfcfrauenfeld@gmail.com", ein = await einstellungen(db), port = Deno.env.get("SMTP_PORT") || "465";
+  const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +port, secure: port === "465", auth: { user, pass } }), from = `"${Deno.env.get("SMTP_NAME") || "FC Frauenfeld"}" <${user}>`;
+  let n = 0;
+  for (const w of l) {
+    try { await tr.sendMail({ from, to: w.email, replyTo: ein.verein?.email || undefined, ...wartelisteMail(w, basis) }); } catch (e) { console.error("Warteliste-Mail", w.art, (e as Error).message); continue; }
+    const { error: x } = await db.rpc("tw_post_ok", { tid: w.id, was: w.art }); if (x) console.error("Warteliste-Mail merken", x.message); n++;
+  }
+  const neu = l.filter((w) => w.art === "neu"); if (!neu.length) return n;
+  const { data: ad } = await db.from("benutzer").select("email").in("rolle", ["admin", "geschaeftsstelle", "sportchef"]).eq("aktiv", true), an = [...new Set((ad || []).map((b: any) => String(b.email).toLowerCase()))]; if (!an.length) return n;
+  const link = `${basis}?v=bewertung&tab=warteliste`, wer = neu.map((w) => `${w.vorname} ${w.nachname}, Jahrgang ${w.jahrgang}`);
+  await tr.sendMail({ from, to: an.join(", "), subject: neu.length === 1 ? `Neu auf der Team-Warteliste: ${neu[0].vorname} ${neu[0].nachname}` : `Neu auf der Team-Warteliste: ${neu.length} Kinder`, text: [...wer, "", `Zur Warteliste: ${link}`].join("\n"),
+    html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p>${wer.map(esc).join("<br>")}</p><p style="margin:18px 0"><a href="${esc(link)}" style="background:#c50c0d;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Zur Warteliste</a></p></div>` }).catch((e: Error) => console.error("Warteliste-Info", e.message));
+  return n;
+}
+async function warteliste(db: SupabaseClient, body: Record<string, any>, ip: string, basis: string) {
+  const ein = await einstellungen(db); if (ein.einstellungen?.anmeldung?.offen === false) throw new Fehler(403, "Die Online-Anmeldung ist zurzeit geschlossen.");
+  const d = body.daten || {}, o = { vorname: txt(d.vorname, 60), nachname: txt(d.nachname, 60), geburtsdatum: txt(d.geburtsdatum, 10), eltern: txt(d.eltern), email: txt(d.email).toLowerCase(), handy: txt(d.handy, 30), vorVerein: d.transfer === "ja" ? txt(d.vorVerein) : "" };
+  for (const [k, l, f] of [["vorname", "den Vornamen", "vorname"], ["nachname", "den Nachnamen", "nachname"], ["eltern", "Vor- und Nachname der erziehungsberechtigten Person", "w_eltern"], ["handy", "die Handynummer", "w_handy"]] as const) if (!o[k]) throw new Fehler(400, `Bitte ${l} angeben`, f);
+  if (!mailOk(o.email)) throw new Fehler(400, "Bitte eine gültige E-Mail angeben", "w_email");
+  if (alter(o.geburtsdatum) < 3) throw new Fehler(400, "Bitte den Geburtstag prüfen", "geburtsdatum");
+  if (!["ja", "nein"].includes(d.transfer)) throw new Fehler(400, "Bitte angeben, ob dein Kind schon in einem Verein gespielt hat", "w_transfer");
+  if (d.transfer === "ja" && !o.vorVerein) throw new Fehler(400, "Bitte den letzten Verein angeben", "w_vorVerein");
+  if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "w_zustimmung");
+  const { error } = await db.rpc("tw_aufnehmen", { d: o, vonip: ip });
+  if (error) { if (error.code === "54000") throw new Fehler(429, error.message); if (error.code === "P0001") throw new Fehler(400, error.message, "geburtsdatum"); console.error("Warteliste", error.message); throw new Fehler(500, "Speichern fehlgeschlagen, bitte nochmals versuchen"); }
+  await wartelisteMails(db, basis).catch((e) => console.error("Warteliste-Mail", (e as Error).message));
+  return { ok: true };
 }
 
 // ---------- Sponsoring- und Patronats-Anfragen (Formular-Widget sponsoring-formular.js auf der Vereinswebseite) ----------
@@ -315,8 +367,9 @@ async function aufraeumen(db: SupabaseClient, token: string) {
     n++;
   }
   const { data: db2 } = await db.rpc("datenschutz_aufraeumen").then((r) => r, () => ({ data: null }));
+  const warteliste = await wartelisteMails(db, Deno.env.get("APP_URL") || "https://rggyh95wwz-netizen.github.io/fcf-budget-app/").catch((e) => "Fehler: " + (e as Error).message);
   const erinnerung = await importErinnerung(db).catch((e) => "Fehler: " + (e as Error).message);
-  return { ok: true, dateienGeloescht: n, erinnerung, ...(db2 || {}) };
+  return { ok: true, dateienGeloescht: n, erinnerung, warteliste, ...(db2 || {}) };
 }
 
 // Stammdaten aus Club Corner: Die App speichert pro Export den Stand in einstellungen.data.einstellungen.ccDateien (mv, tr, fk, sr).
@@ -367,16 +420,26 @@ Deno.serve(async (req) => {
     if (+(req.headers.get("content-length") || 0) > 26_000_000) throw new Fehler(413, "Dateien sind zu gross");
     const body = await req.json().catch(() => ({}));
     if (body.aktion === "info") {
-      const [ein, ts] = await Promise.all([einstellungen(db), teams(db)]), anm = ein.einstellungen?.anmeldung || {};
-      return antwort(200, { verein: ein.verein?.name || "FC Frauenfeld", offen: anm.offen !== false, datenschutz: String(anm.datenschutz || ""), hinweis: String(anm.hinweis || ""), teams: ts.map((t) => ({ ...t, beitrag: beitrag(t) })), kategorien: ein.einstellungen?.kategorien || [] });
+      const [ein, ts, { data: ab }] = await Promise.all([einstellungen(db), teams(db), db.rpc("tw_ab_jahrgang")]), anm = ein.einstellungen?.anmeldung || {};
+      return antwort(200, { verein: ein.verein?.name || "FC Frauenfeld", offen: anm.offen !== false, datenschutz: String(anm.datenschutz || ""), hinweis: String(anm.hinweis || ""), teams: ts.map((t) => ({ ...t, beitrag: beitrag(t) })), kategorien: ein.einstellungen?.kategorien || [], wartelisteAb: typeof ab === "number" ? ab : null });
     }
     if (body.aktion === "aufraeumen") return antwort(200, await aufraeumen(db, body.token));
     if (body.aktion === "sponsoring_info") return antwort(200, await sponsoringInfo(db));
-    if (body.aktion !== "senden" && body.aktion !== "sponsoring") throw new Fehler(400, "Unbekannte Aktion");
+    if (body.aktion === "warteliste_link") {
+      const { data, error } = await db.rpc("tw_link", { s: String(body.schluessel || ""), was: ["bleiben", "weg"].includes(body.was) ? body.was : "" }); if (error) throw new Fehler(500, "Das hat nicht geklappt, bitte später nochmals versuchen");
+      return antwort(200, data);
+    }
+    if (body.aktion === "warteliste_mails") {
+      const nutzer = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } }), { data: info } = await nutzer.rpc("app_info");
+      if (!info?.echt || info.vorschau || !["admin", "sportchef", "geschaeftsstelle"].includes(info.rolle)) throw new Fehler(403, "Keine Berechtigung");
+      return antwort(200, { ok: true, mails: await wartelisteMails(db, appBasis(req)) });
+    }
+    if (!["senden", "sponsoring", "warteliste"].includes(body.aktion)) throw new Fehler(400, "Unbekannte Aktion");
     if (body.hp || +body.ms < 3000) return antwort(200, { ok: true });   // Bot: still verwerfen
     const roh = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
     const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(roh + "|" + Deno.env.get("SUPABASE_URL")));
     const ip = [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (body.aktion === "warteliste") return antwort(200, await warteliste(db, body, ip, appBasis(req)));
     return antwort(200, body.aktion === "sponsoring" ? await sponsoringSenden(db, body, ip, appBasis(req)) : await senden(db, body, ip, appBasis(req)));
   } catch (err) {
     const f = err instanceof Fehler ? err : new Fehler(500, "Unerwarteter Fehler, bitte später nochmals versuchen");
