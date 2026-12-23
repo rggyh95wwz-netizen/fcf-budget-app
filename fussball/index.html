@@ -39,7 +39,7 @@ button:disabled{opacity:.5;cursor:default}button:focus-visible,.btn:focus-visibl
 label{display:block;font-size:15px;color:#4a5058}input:not([type=checkbox]){display:block;width:100%;font:inherit;font-size:17px;margin-top:5px;padding:13px;border:1.5px solid #8d949d;border-radius:12px;background:#fff;color:#1c1f23}
 input[name=code]{letter-spacing:3px;font-weight:700}input[name=karte]{text-transform:uppercase;letter-spacing:1px}label.h{display:flex;gap:10px;align-items:flex-start;color:#1c1f23}label.h input{width:22px;height:22px;flex:none;margin:1px 0 0}
 form{display:grid;gap:12px}.f{color:#a81a17;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}h3{font:800 17px/1.3 FCF,Arial,sans-serif;margin:6px 0 0}h3 span,.ort summary span{display:block;font-weight:600;font-size:14px;color:#4a5058}.ort{display:grid;gap:12px}.ort summary{font-weight:800;font-size:18px;line-height:1.3;padding:8px 34px 8px 0;position:relative;list-style:none}.ort summary::-webkit-details-marker{display:none}.ort summary:after{content:'';position:absolute;right:8px;top:18px;width:9px;height:9px;border:solid #c50c0d;border-width:0 3px 3px 0;transform:rotate(45deg)}.ort[open] summary:after{transform:rotate(225deg);top:22px}.ort .k{margin-top:12px}
-.liste{display:grid}.liste .r{padding:9px 0;border-top:1px solid #e8ebef}.liste .r:first-child{border-top:0}
+.liste{display:grid}.liste .r{padding:9px 0;border-top:1px solid #e8ebef}.liste .r:first-child{border-top:0}.liste .sum{border-top:2px solid #1c1f23!important}.st{text-align:right;flex:none}.mehr{border-top:1px solid #e8ebef;padding-top:6px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dfe2e6;padding:4px 8px env(safe-area-inset-bottom);z-index:2}nav>div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{border:0;background:none;color:#4a5058;font-size:13px;padding:8px 2px 10px;min-height:60px}nav button[aria-current]{color:#c50c0d}nav svg{display:block;margin:0 auto 3px}nav button:focus-visible{outline-offset:-4px}
 dialog{border:0;border-radius:18px;padding:22px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c1f23}dialog::backdrop{background:#1c1f2399}dialog h2{margin:0 0 8px}.kam{position:relative;margin-top:14px;border-radius:14px;overflow:hidden;background:#111;aspect-ratio:1}.kam video{width:100%;height:100%;object-fit:cover;display:block}.kam:after{content:'';position:absolute;inset:16%;border:3px solid #fff;border-radius:16px}dialog form{margin-top:16px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:480px;background:#1c1f23;color:#fff;border-radius:12px;padding:13px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3}#toast.an{opacity:1}.leiste #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -57,7 +57,7 @@ a{color:#a81a17}footer{font-size:14px;color:#4a5058}
 const SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const speicher = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('ff_' + k) || 'null'); v === null ? localStorage.removeItem('ff_' + k) : localStorage.setItem('ff_' + k, JSON.stringify(v)); } catch (e) {} return null; };
-let sess = speicher('sess'), web = null, ich = null, sicht = '', mail = '', bearb = null, reiter = speicher('karte') ? 'guthaben' : 'termine';   // sicht: '' | 'code' | 'kind' | 'kontakt'; reiter: 'termine' | 'guthaben' | 'familie'
+let sess = speicher('sess'), web = null, ich = null, verlauf = null, sicht = '', mail = '', bearb = null, reiter = speicher('karte') ? 'guthaben' : 'termine';   // sicht: '' | 'code' | 'kind' | 'kontakt'; reiter: 'termine' | 'guthaben' | 'familie'
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], TAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const dat = s => { const [y, m, d] = s.split('-').map(Number); return `${TAG[new Date(y, m - 1, d).getDay()]}, ${d}. ${MON[m - 1]}`; }, uhr = s => s.replace(':', '.');
 const nachm = n => `${n} ${n === 1 ? 'Nachmittag' : 'Nachmittage'}`, chf = n => 'CHF ' + (n % 1 ? (+n).toFixed(2) : n);
@@ -73,7 +73,7 @@ async function hole(pfad, body, token){
   return j;
 }
 function merken(j){ sess = {a: j.access_token, r: j.refresh_token, bis: Date.now() + (j.expires_in || 3600) * 1000}; speicher('sess', sess); }
-function vergessen(){ reiter = 'termine'; sess = null; ich = null; sicht = ''; bearb = null; speicher('sess', null); }
+function vergessen(){ reiter = 'termine'; sess = null; ich = null; verlauf = null; sicht = ''; bearb = null; speicher('sess', null); }
 /* Der Schlüssel zum Erneuern gilt nur einmal: Bei mehreren Tabs erneuert einer, die anderen übernehmen das Ergebnis. Sonst wäre man überall abgemeldet. */
 const allein = f => navigator.locks ? navigator.locks.request('ff_sitzung', f) : f();
 let erneuert = null;
@@ -86,7 +86,7 @@ async function token(){
 }
 const rpc = async (fn, args) => hole('/rest/v1/rpc/' + fn, args, await token());
 async function laden(){
-  try { web = await hole('/rest/v1/rpc/ff_web'); if (sess) ich = await rpc('ff_ich'); }
+  try { web = await hole('/rest/v1/rpc/ff_web'); if (sess) { ich = await rpc('ff_ich'); verlauf = ich.neu ? null : await rpc('ff_verlauf').catch(() => null); } }
   catch (e) { if (e.status === 401) vergessen(); if (!web) { $('#app').innerHTML = `<div class="k"><p>${esc(e instanceof Netz ? e.message : 'Die Seite ist im Moment nicht erreichbar.')}</p><button data-a="neu">Nochmals versuchen</button></div>`; return; } if (e.status !== 401) toast(e.message); }
   zeigen();
 }
@@ -165,13 +165,24 @@ function ballkarte(){
   const bild = alle > 20 ? '' : '<div class="baelle" aria-hidden="true">' + (n ? '<svg><use href="#ball"/></svg>'.repeat(n) + '<i></i>'.repeat(alle - n) : '<i></i>'.repeat(5)) + '</div>';
   return `<div class="karte rot"><div class="r"><div><small>Deine Ballkarte</small><strong id="rest">${n ? `Noch ${n} ${n === 1 ? 'Ball' : 'Bälle'}` : 'Keine Bälle'}</strong></div><img src="junge.webp" width="1000" height="705" alt=""></div>${bild}<p>1 Ball = 1 Nachmittag für 1 Kind${bis ? `<br>Gültig bis ${bis.split('-').reverse().map(Number).join('.')}` : ''}</p></div>`;
 }
+/* Verlauf: jede Karte und jede Buchung mit dem Stand danach, das Neuste zuerst. Oben die Zusammenfassung, sie geht immer auf: Karten − Anmeldungen + Rückgaben = Guthaben. */
+const VERLAUF = {karte: v => [`Karte mit ${nachm(v.n).replace('Nachmittage', 'Nachmittagen')} eingelöst`, +v.betrag ? chf(+v.betrag) : 'Gratis'], anmeldung: v => [`${v.kind || 'Kind'} angemeldet`, `für ${dat(v.datum)}`], abgemeldet: v => [`${v.kind || 'Kind'} abgemeldet`, `für ${dat(v.datum)}, Ball zurück`],
+  verfallen: v => [`${v.kind || 'Kind'} zu spät abgemeldet`, `für ${dat(v.datum)}, kein Ball zurück`], abgesagt: v => ['Nachmittag abgesagt', `${dat(v.datum)}, Ball für ${v.kind || 'Kind'} zurück`], abgelaufen: v => ['Karte abgelaufen', `gültig bis ${v.datum.split('-').reverse().map(Number).join('.')}`]};
+function verlaufHTML(){
+  if (!verlauf?.length) return '';
+  const sum = (...a) => verlauf.filter(v => a.includes(v.art)), k = sum('karte'), an = sum('anmeldung').length, zur = sum('abgemeldet', 'abgesagt').length, weg = -sum('abgelaufen').reduce((s, v) => s + v.n, 0), geld = k.reduce((s, v) => s + +v.betrag, 0);
+  let st = 0; const z = verlauf.map(v => { st += v.n; const [t, u] = VERLAUF[v.art](v); return `<div class="r"><span><b>${esc(t)}</b><br><span class="m">${esc(u)}<br>${new Date(v.am).toLocaleDateString('de-CH', {day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Europe/Zurich'})}</span></span><span class="st"><b class="${v.n > 0 ? 'ok' : ''}">${v.n > 0 ? '+' + v.n : v.n < 0 ? '−' + -v.n : '0'}</b><br><span class="m">Stand ${st}</span></span></div>`; }).reverse();
+  const zeile = (t, n) => `<div class="r"><span>${t}</span><b>${n}</b></div>`;
+  return `<h2 id="verlauf">Verlauf</h2><div class="k"><div class="liste">${zeile(`${k.length} ${k.length === 1 ? 'Karte' : 'Karten'} eingelöst${geld ? ', ' + chf(geld) : ''}`, '+' + k.reduce((s, v) => s + v.n, 0))}${zeile(`${an} ${an === 1 ? 'Anmeldung' : 'Anmeldungen'}`, an ? '−' + an : 0)}${zur ? zeile(`${zur} ${zur === 1 ? 'Ball' : 'Bälle'} zurückbekommen`, '+' + zur) : ''}${weg ? zeile('Abgelaufen', '−' + weg) : ''}<div class="r sum"><b>Guthaben</b><b>${st}</b></div></div></div>
+    <div class="k"><div class="liste">${z.slice(0, 5).join('')}</div>${z.length > 5 ? `<details class="mehr"${auf.verlauf ? ' open' : ''} data-ort="verlauf"><summary>Ältere Buchungen (${z.length - 5})</summary><div class="liste">${z.slice(5).join('')}</div></details>` : ''}</div>`;
+}
 const REITER = {
   termine: () => `<h2 id="termine">Alle Nachmittage</h2>${ich.guthaben ? '<p class="m">Tippe auf einen Namen, um dein Kind anzumelden oder abzumelden.</p>' : '<div class="k gut"><p>Zum Anmelden brauchst du Guthaben. Löse zuerst eine Karte ein.</p><button data-a="reiter" data-id="guthaben">Karte einlösen</button></div>'}
     ${nachOrt()}
     <p class="m">Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend. Fällt ein Nachmittag aus, kommt er von selbst zurück aufs Guthaben.</p>${!pushAktiv() && (pushGeht() ? Notification.permission !== 'denied' : iphone) ? pushKarte() : ''}`,
   guthaben: () => `${ballkarte()}${ich.guthaben && web.termine.length ? '<button data-a="reiter" data-id="termine">Nachmittage auswählen</button>' : ''}
     <h2 id="karte">Karte einlösen</h2><div class="k">${einlFeld()}</div>
-    <h2>Karte kaufen</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}. Eine Karte gilt für alle deine Kinder.</p></div>`,
+    <h2>Karte kaufen</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}. Eine Karte gilt für alle deine Kinder.</p></div>${verlaufHTML()}`,
   familie: () => `<h2>Kinder</h2><div class="k"><div class="liste">${ich.kinder.map(k => `<div class="r"><span><b>${esc(k.vorname)} ${esc(k.nachname)}</b><br><span class="m">Jahrgang ${k.jahrgang}</span></span><button class="w kl" data-a="kind" data-id="${esc(k.id)}">Ändern</button></div>`).join('')}</div><button class="w" data-a="kind" data-id="">+ Weiteres Kind</button></div>
     ${pushKarte()}${wa()}
     ${web.neuanmeldung ? `<div class="k"><b>Gefällt es deinem Kind?</b><p class="m">Im Verein trainiert es regelmässig in einem Team.</p><a class="btn w" href="${esc(web.neuanmeldung)}" target="_blank" rel="noopener">Mitglied werden</a></div>` : ''}
