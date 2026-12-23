@@ -38,7 +38,7 @@ button:disabled{opacity:.5;cursor:default}button:focus-visible,.btn:focus-visibl
 .kl{width:auto!important;flex:none;min-height:46px;padding:9px 16px;font-size:15px}
 label{display:block;font-size:15px;color:#4a5058}input:not([type=checkbox]){display:block;width:100%;font:inherit;font-size:17px;margin-top:5px;padding:13px;border:1.5px solid #8d949d;border-radius:12px;background:#fff;color:#1c1f23}
 input[name=code]{letter-spacing:3px;font-weight:700}input[name=karte]{text-transform:uppercase;letter-spacing:1px}label.h{display:flex;gap:10px;align-items:flex-start;color:#1c1f23}label.h input{width:22px;height:22px;flex:none;margin:1px 0 0}
-form{display:grid;gap:12px}.f{color:#a81a17;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}
+form{display:grid;gap:12px}.f{color:#a81a17;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}h3{font:800 17px/1.3 FCF,Arial,sans-serif;margin:6px 0 0}h3 span,.ort summary span{display:block;font-weight:600;font-size:14px;color:#4a5058}.ort{display:grid;gap:12px}.ort summary{font-weight:800;font-size:18px;line-height:1.3;padding:8px 34px 8px 0;position:relative;list-style:none}.ort summary::-webkit-details-marker{display:none}.ort summary:after{content:'';position:absolute;right:8px;top:18px;width:9px;height:9px;border:solid #c50c0d;border-width:0 3px 3px 0;transform:rotate(45deg)}.ort[open] summary:after{transform:rotate(225deg);top:22px}.ort .k{margin-top:12px}
 .liste{display:grid}.liste .r{padding:9px 0;border-top:1px solid #e8ebef}.liste .r:first-child{border-top:0}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dfe2e6;padding:4px 8px env(safe-area-inset-bottom);z-index:2}nav>div{max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{border:0;background:none;color:#4a5058;font-size:13px;padding:8px 2px 10px;min-height:60px}nav button[aria-current]{color:#c50c0d}nav svg{display:block;margin:0 auto 3px}nav button:focus-visible{outline-offset:-4px}
 dialog{border:0;border-radius:18px;padding:22px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c1f23}dialog::backdrop{background:#1c1f2399}dialog h2{margin:0 0 8px}dialog form{margin-top:16px}
@@ -97,12 +97,19 @@ const kachel = (t, em = '') => `<div class="d${t.status === 'abgesagt' ? ' zu ab
 const angaben = t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr${t.ort ? '<br>' + esc(t.ort) : ''}${t.hinweis ? '<br>' + esc(t.hinweis) : ''}${t.status === 'abgesagt' && t.grund ? '<br>' + esc(t.grund) : ''}`;
 const kopf = t => `<div class="t1">${kachel(t)}<div>${stand(t)}<p class="m">${angaben(t)}</p></div></div>`;
 const gleich = f => web.termine.length && web.termine.every(t => f(t) === f(web.termine[0])) ? f(web.termine[0]) : '';
+/* Orte in der Reihenfolge der Termine, zum Beispiel zuerst Halle, dann Kleine Allmend */
+const gruppen = () => [...web.termine.reduce((m, t) => m.set(t.ort || '', [...(m.get(t.ort || '') || []), t]), new Map())].map(([ort, termine]) => ({ort, termine}));
+const spanne = l => { const d = s => `${+s.slice(8)}. ${MON[s.slice(5, 7) - 1]}`, a = d(l[0].datum), b = d(l.at(-1).datum); return a === b ? a : `${a} bis ${b}`; };
+function orte(){
+  const g = gruppen().map(x => x.ort); if (g.length === 1) return g[0]; if (g.length !== 2 || !g[0] || !g[1]) return '';
+  const e = g.map(o => /,\s*([^,]+)$/.exec(o)?.[1] || ''); return g.map(o => o.split(/[,(]/)[0].trim()).join(' und ') + (e[0] && e[0] === e[1] ? ', ' + e[0] : '');
+}
 /* Rotes Band oben. gross = mit grossem Jungen, sonst klein; auf «Guthaben» und «Familie» nur Logo und Name. */
 const JUNGE = '<img class="junge" src="junge.webp" width="1000" height="705" alt="">', MARKE = r => `<div class="top"><img src="../logo.png" alt="">FC Frauenfeld${r || ''}</div>`;
 function band(){
   if (!web.aktiv || !sess || !ich) {
     const zeit = [gleich(t => wochentag(t.datum)), gleich(t => `${uhr(t.von)} bis ${uhr(t.bis)} Uhr`)].filter(Boolean).join(', '), gross = sicht !== 'code';
-    return `<div${gross ? '' : ' class="klein"'}>${MARKE()}${zeit ? `<small>${zeit}</small>` : ''}<h1${zeit ? '' : ' style="margin-top:20px"'}>${esc(web.titel)}</h1>${gross ? `<p>${esc([web.text || 'Einfach mitspielen, auch ohne Verein.', web.fuer, gleich(t => t.ort)].filter(Boolean).join('\n'))}</p>${JUNGE}` : ''}</div>`;
+    return `<div${gross ? '' : ' class="klein"'}>${MARKE()}${zeit ? `<small>${zeit}</small>` : ''}<h1${zeit ? '' : ' style="margin-top:20px"'}>${esc(web.titel)}</h1>${gross ? `<p>${esc([web.text || 'Einfach mitspielen, auch ohne Verein.', web.fuer, orte()].filter(Boolean).join('\n'))}</p>${JUNGE}` : ''}</div>`;
   }
   if (!leisteDa() || reiter !== 'termine') return `<div style="padding-bottom:14px">${MARKE()}</div>`;
   const rest = `<button class="rest" data-a="reiter" data-id="guthaben" aria-label="Guthaben: ${nachm(ich.guthaben)}">${ich.guthaben} ${ich.guthaben === 1 ? 'Ball' : 'Bälle'}</button>`;
@@ -124,7 +131,7 @@ function gast(){
   return `${code ? `<div class="k gut"><p><b>Deine Karte ${esc(code)}</b><br>Melde dich an, danach kannst du sie einlösen.</p></div>` : ''}
     <div class="k">${sicht === 'code' ? `<form data-f="code"><p>Wir haben dir einen Code an <b>${esc(mail)}</b> geschickt.</p><label>Code aus der E-Mail<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label><div class="f" role="alert"></div><button>Anmelden</button><button type="button" class="w" data-a="nochmal">Andere Adresse oder neuer Code</button><p class="m">Nichts bekommen? Schau auch im Spam-Ordner nach.</p></form>`
       : `<form data-f="mail"><b>Anmelden</b><label>E-Mail der Eltern<input name="mail" type="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(mail)}" required></label><div class="f" role="alert"></div><button>Code schicken</button><p class="m">Du bekommst einen Code per E-Mail. Ein Passwort brauchst du nicht.</p></form>`}</div>
-    <h2>Nächste Nachmittage</h2>${!web.termine.length ? '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>' : gleich(t => t.von + t.bis + t.ort) && !web.termine.some(t => t.hinweis || t.status === 'abgesagt') ? `<div class="kacheln">${web.termine.map(t => kachel(t, `<em${t.frei > 0 ? ' class="ok"' : ''}>${!t.plaetze ? 'folgt' : t.frei < 1 ? 'voll' : t.frei + ' frei'}</em>`)).join('')}</div>` : web.termine.map(t => `<div class="k">${kopf(t)}</div>`).join('')}
+    <h2>Nächste Nachmittage</h2>${!web.termine.length ? '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>' : gleich(t => t.von + t.bis) && !web.termine.some(t => t.hinweis || t.status === 'abgesagt') ? gruppen().map((g, i, l) => `${l.length > 1 ? `<h3>${esc(g.ort) || 'Weitere Termine'}<span>${spanne(g.termine)}</span></h3>` : ''}<div class="kacheln">${g.termine.map(t => kachel(t, `<em${t.frei > 0 ? ' class="ok"' : ''}>${!t.plaetze ? 'folgt' : t.frei < 1 ? 'voll' : t.frei + ' frei'}</em>`)).join('')}</div>`).join('') : web.termine.map(t => `<div class="k">${kopf(t)}</div>`).join('')}
     <h2>Preise</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}.</p></div>${wa()}${fuss()}`;
 }
 const kontaktForm = neu => `<div class="k"><form data-f="kontakt"><label>Dein Vorname und Nachname<input name="name" autocomplete="name" maxlength="80" value="${esc(ich.name)}" required></label><label>Deine Handynummer, für den Notfall<input name="handy" type="tel" autocomplete="tel" maxlength="30" value="${esc(ich.handy)}" required></label>
@@ -134,6 +141,12 @@ const an = (t, k) => ich.anmeldungen.find(a => a.terminId === t.id && a.kindId =
 function terminKarte(t){
   const zurueck = ich.kinder.filter(k => ich.anmeldungen.some(a => a.terminId === t.id && a.kindId === k.id && a.status === 'abgesagt'));
   return `<div class="k">${kopf(t)}${t.status === 'abgesagt' ? zurueck.length ? `<p class="m">Der Nachmittag für ${esc(zurueck.map(k => k.vorname).join(' und '))} ist wieder auf dem Guthaben.</p>` : '' : `<div class="chips">${ich.kinder.map(k => { const a = an(t, k); return a ? `<button class="an" data-a="ab" data-id="${esc(a.id)}" aria-label="${esc(k.vorname)} ist am ${dat(t.datum)} angemeldet, antippen zum Abmelden">✓ ${esc(k.vorname)}</button>` : `<button data-a="an" data-id="${esc(t.id)}" data-k="${esc(k.id)}" ${t.frei < 1 ? 'disabled' : ''} aria-label="${esc(k.vorname)} für ${dat(t.datum)} anmelden">+ ${esc(k.vorname)}</button>`; }).join('')}</div>`}</div>`;
+}
+/* Mehrere Orte: pro Ort zum Aufklappen, der erste ist offen. auf merkt sich, was jemand auf- oder zugeklappt hat. */
+const auf = {};
+function nachOrt(){
+  const g = gruppen(); if (!g.length) return '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'; if (g.length === 1) return g[0].termine.map(terminKarte).join('');
+  return g.map((x, i) => `<details class="ort" data-ort="${esc(x.ort)}"${auf[x.ort] ?? !i ? ' open' : ''}><summary>${esc(x.ort) || 'Weitere Termine'}<span>${spanne(x.termine)}, ${nachm(x.termine.length)}</span></summary>${x.termine.map(terminKarte).join('')}</details>`).join('');
 }
 const pushGeht = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const pushAktiv = () => pushGeht() && Notification.permission === 'granted' && speicher('push') === ich.email;
@@ -152,7 +165,7 @@ function ballkarte(){
 }
 const REITER = {
   termine: () => `<h2 id="termine">Alle Nachmittage</h2>${ich.guthaben ? '<p class="m">Tippe auf einen Namen, um dein Kind anzumelden oder abzumelden.</p>' : '<div class="k gut"><p>Zum Anmelden brauchst du Guthaben. Löse zuerst eine Karte ein.</p><button data-a="reiter" data-id="guthaben">Karte einlösen</button></div>'}
-    ${web.termine.map(terminKarte).join('') || '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'}
+    ${nachOrt()}
     <p class="m">Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend. Fällt ein Nachmittag aus, kommt er von selbst zurück aufs Guthaben.</p>${!pushAktiv() && (pushGeht() ? Notification.permission !== 'denied' : iphone) ? pushKarte() : ''}`,
   guthaben: () => `${ballkarte()}${ich.guthaben && web.termine.length ? '<button data-a="reiter" data-id="termine">Nachmittage auswählen</button>' : ''}
     <h2 id="karte">Karte einlösen</h2><div class="k">${einlFeld()}</div>
@@ -234,6 +247,7 @@ document.addEventListener('submit', async e => {
   const k = f.querySelector('button'), fehler = f.querySelector('.f'); fehler.textContent = ''; k.disabled = true;
   try { await SENDEN[was](f); } catch (x) { if (f.isConnected) fehler.textContent = x.message; else toast(x.message); if (!sess && !['mail', 'code'].includes(was)) zeigen(); } finally { laeuft = false; k.disabled = false; }
 });
+document.addEventListener('toggle', e => { if (e.target.dataset?.ort !== undefined) auf[e.target.dataset.ort] = e.target.open; }, true);
 /* Beim Zurückkommen frische Plätze zeigen, aber nie beim Ausfüllen stören */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !laeuft && web && !sicht && !$('#dlg').open && !/INPUT/.test(document.activeElement?.tagName) && sess && ich && !ich.neu && ich.kinder.length) laden(); });
 
