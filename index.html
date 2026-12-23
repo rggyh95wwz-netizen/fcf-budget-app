@@ -664,7 +664,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 152';
+const APP_VERSION = 'PR 153';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4928,7 +4928,21 @@ const FF_DS = `Verantwortlich: FC Frauenfeld, Neuhofstrasse 19, 8500 Frauenfeld
 Welche Angaben: Name, E-Mail und Handynummer der Eltern, Name und Jahrgang der Kinder, Anmeldungen und Guthaben.
 Wofür: Für die Anmeldung zu den Nachmittagen, die Liste der Trainer und den Notfall. Wir verkaufen keine Daten und machen keine Werbung damit.
 Wer sie sieht: Die Leitung des Vereins. Trainer sehen die Kinder der Nachmittage, an denen sie dabei sind, und die Handynummer nur am gleichen Tag.
-Wie lange: Du kannst dein Konto jederzeit selber löschen. Sonst löschen wir die Angaben 12 Monate nach der letzten Teilnahme, sofern kein Guthaben mehr da ist.`;
+Wie lange: Du kannst dein Konto jederzeit selber löschen. Sonst löschen wir die Angaben 12 Monate nach der letzten Teilnahme, sofern kein Guthaben mehr da ist.
+Online-Kauf: Die Zahlung läuft über Stripe. Stripe bekommt dafür deine E-Mail-Adresse und den Betrag. Angaben zu Karte oder Twint sehen wir nicht.`;
+// Vorschläge für den Online-Kauf, die Leitung prüft und passt sie in den Einstellungen an
+const FF_IMPR = `FC Frauenfeld
+Verein nach Schweizer Recht (Art. 60 ff. ZGB)
+Neuhofstrasse 19, 8500 Frauenfeld
+E-Mail: geschaeftsstelle@fcf.ch`;
+const FF_AGB = `Verkäufer: FC Frauenfeld, Verein, Neuhofstrasse 19, 8500 Frauenfeld, geschaeftsstelle@fcf.ch
+Angebot: Du kaufst Bälle. Mit 1 Ball spielt 1 Kind bei 1 Training mit, bei FCF Flex oder FCF Play. Die Bälle gelten für alle Kinder in deinem Konto.
+Preis und Zahlung: Alle Preise sind in Schweizer Franken und enthalten alle Kosten. Du bezahlst mit Twint, Apple Pay oder Karte über unseren Zahlungsanbieter Stripe. Die Bälle sind gleich nach dem Bezahlen in deinem Konto.
+Gültigkeit: Bälle gelten bis zum Ende der folgenden Saison (30. Juni). Das Datum steht in deinem Konto.
+Plätze: Ein Ball reserviert noch keinen Platz. Die Plätze sind begrenzt, es zählt die Anmeldung.
+Abmelden: Bei FCF Flex bekommst du den Ball zurück, wenn du dein Kind bis 48 Stunden vorher abmeldest. Bei FCF Play gibt es für verpasste Tage keinen Ball zurück. Sagen wir ein Training ab, bekommst du den Ball zurück oder es gibt einen Ersatztermin.
+Rückgabe: Innert 14 Tagen nach dem Kauf erstatten wir den ganzen Betrag, wenn noch alle gekauften Bälle da sind. Schreib uns dafür eine E-Mail.
+Recht: Es gilt Schweizer Recht.`;
 async function ffLaden(){
   if (ui.ff?.laden) return; ui.ff = {...(ui.ff || {}), laden: true};
   try { const d = await sbRpc('ff_liste'), t = ui.ffId && d.termine.find(x => x.id === ui.ffId && x.liste); ui.ff = {...d, ok: true, kinder: t ? await sbRpc('ff_kinderliste', {tid: t.id}) : null}; }
@@ -5191,12 +5205,13 @@ function ffEinstDialog(){
   dialog('Einstellungen «Fussball für Alle»', `<div class="form">${ff('titel', 'Titel', e.titel, 'text', 'w2')}${ta('text', 'Text für Eltern', e.text, 3)}${ff('fuer', 'Für wen, zum Beispiel «Jahrgang 2014 bis 2021»', e.fuer, 'text', 'w2')}
       ${[0, 1, 2, 3].map(i => ff('anz' + i, `Karte ${i + 1}: Bälle`, e.pakete[i]?.anzahl, 'number') + ff('pr' + i, 'Preis CHF', e.pakete[i]?.preis, 'number')).join('')}
       ${ta('ferien', 'Schulferien, pro Zeile: 01.02.2027 bis 07.02.2027 Sportferien', e.ferien.map(f => `${d(f.von)} bis ${d(f.bis)} ${f.name}`).join('\n'), 3)}
-      ${ff('verkaufText', 'Karten gibt es …', e.verkaufText, 'text', 'w2')}${ff('whatsapp', 'Link zum WhatsApp-Kanal', e.whatsapp, 'url', 'w2')}${ff('neuanmeldung', 'Link «Mitglied werden»', e.neuanmeldung || WEB_BASIS + '?anmeldung', 'url', 'w2')}${ff('kontakt', 'Kontakt für Fragen', e.kontakt || D.verein.email || '', 'text', 'w2')}${ta('datenschutz', 'Datenschutz, sehen Eltern bei der Anmeldung (Vorschlag, bitte prüfen)', e.datenschutz || FF_DS, 8)}</div>
+      ${ff('verkaufText', 'Karten gibt es …', e.verkaufText, 'text', 'w2')}${ff('whatsapp', 'Link zum WhatsApp-Kanal', e.whatsapp, 'url', 'w2')}${ff('neuanmeldung', 'Link «Mitglied werden»', e.neuanmeldung || WEB_BASIS + '?anmeldung', 'url', 'w2')}${ff('kontakt', 'Kontakt für Fragen', e.kontakt || D.verein.email || '', 'text', 'w2')}${ta('datenschutz', 'Datenschutz, sehen Eltern bei der Anmeldung (Vorschlag, bitte prüfen)', e.datenschutz || FF_DS, 8)}
+      ${fs('onlineKauf', 'Bälle online verkaufen (Twint, Apple Pay, Karte)', e.onlineKauf || 'aus', [['aus', 'Aus'], ['test', 'Test, nur für die Leitung und ohne Geld'], ['an', 'An, für alle Eltern']], 'w2')}${ta('impressum', 'Impressum, steht unten auf der Elternseite (Vorschlag, bitte prüfen)', e.impressum || FF_IMPR, 4)}${ta('agb', 'Verkaufsbedingungen (Vorschlag, bitte prüfen)', e.agb || FF_AGB, 8)}</div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="aktiv" ${e.aktiv ? 'checked' : ''} style="width:auto"> Auf der Webseite zeigen und Anmeldungen erlauben</label>
     <div class="toolbar" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn" data-act="ffKopie" data-id="seite">Link für Eltern kopieren</button><button type="button" class="btn" data-act="ffKopie" data-id="widget">Code für die Webseite kopieren</button></div>`, buKnoepfe('Speichern'));
   $('#dlgFoot .pri').onclick = x => { x.preventDefault(); const f = formData(), fe = [], iso = s => { const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s); return m && `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; };
     for (const z of f.ferien.split('\n').map(s => s.trim()).filter(Boolean)) { const m = /^(\S+)\s+bis\s+(\S+)\s*(.*)$/.exec(z), von = m && iso(m[1]), bis = m && iso(m[2]); if (!von || !bis) return toast(`Schulferien nicht lesbar: ${z}`); fe.push({von, bis, name: m[3]}); }
-    ffTun('ff_einstellung_speichern', {d: {titel: f.titel, text: f.text, fuer: f.fuer, verkaufText: f.verkaufText, whatsapp: f.whatsapp.trim(), neuanmeldung: f.neuanmeldung.trim(), kontakt: f.kontakt, datenschutz: f.datenschutz, aktiv: f.aktiv, ferien: fe, pakete: [0, 1, 2, 3].filter(i => f['anz' + i]).map(i => ({anzahl: f['anz' + i], preis: f['pr' + i]}))}}, 'Gespeichert'); };
+    ffTun('ff_einstellung_speichern', {d: {titel: f.titel, text: f.text, fuer: f.fuer, verkaufText: f.verkaufText, whatsapp: f.whatsapp.trim(), neuanmeldung: f.neuanmeldung.trim(), kontakt: f.kontakt, datenschutz: f.datenschutz, onlineKauf: f.onlineKauf, impressum: f.impressum, agb: f.agb, aktiv: f.aktiv, ferien: fe, pakete: [0, 1, 2, 3].filter(i => f['anz' + i]).map(i => ({anzahl: f['anz' + i], preis: f['pr' + i]}))}}, 'Gespeichert'); };
 }
 const FF_ACTS = {
   ffEinheiten: id => { const [z, n] = id.split('|'), i = document.querySelector(`[data-erf="${z}"][data-f="einheiten"]`); if (!i || i.disabled) return; i.value = n; i.dispatchEvent(new Event('change', {bubbles: true})); render(); toast('Übernommen'); },
@@ -5608,6 +5623,7 @@ const HILFE = [
     'Absagen: In der Liste «Nachmittag absagen», wenn du willst gleich mit Ersatztermin. Die Webseite zeigt «Abgesagt», das Guthaben kommt zurück, und Eltern mit eingeschalteten Mitteilungen werden informiert. In einem ganzen Kurs sind alle Kinder am Ersatztermin schon eingetragen. Schreibe es zusätzlich in den WhatsApp-Kanal.',
     'Budget und Entschädigung: «Fussball für Alle» ist auch ein Team (Kategorie «Offene Angebote») mit Budget, Trainern und Material wie die anderen. Der Ansatz ist CHF 15 pro Nachmittag ohne J+S und Treue. Unter Entschädigung und auf der Team-Seite zählt die App die Nachmittage, an denen ein Trainer dabei war, als Einsätze. Der Knopf «Einsätze Fussball für Alle» übernimmt sie für alle Trainer, einen NDS-Import braucht es dafür nicht.','Anmeldungen pro Jahrgang: Unter «Kurse» steht unten eine Grafik über alle Nachmittage, in der Liste eines Nachmittags nur dessen Kinder.',
     'Eltern melden sich mit einem Code per E-Mail an, wie die Trainer. Sie sehen nur die eigene Familie und haben keinen Zugang zu FCF Staff. Eine Karte gilt für alle Kinder der Familie. Den Code auf der Karte tippen sie unter «Guthaben» ein oder scannen ihn mit «QR-Code scannen». Darunter zeigt «Verlauf» jede eingelöste Karte, jede Anmeldung und jede Rückgabe mit Datum und Stand.',
+    'Online-Verkauf: Unter «Einstellungen» schaltest du ein, dass Eltern Bälle mit Twint, Apple Pay oder Karte kaufen. Mit «Test» sieht nur die Leitung den Kauf, und es fliesst kein Geld. Die Bälle sind gleich im Konto der Eltern, im Tab «Verkauf» steht der Kauf unter «Online». Geld zurück gibst du im Konto bei Stripe: Sind noch alle Bälle da, nimmt die App sie von selber weg.',
     'Bälle verschenken: Eltern machen unter «Guthaben» aus eigenen Bällen einen Gutschein mit Code und geben ihn weiter. Die Bälle gehen von ihrem Guthaben weg und kommen beim Einlösen auf das andere Konto. Solange der Code offen ist, können sie ihn zurücknehmen. Gutscheine zählen nicht als Verkauf und stehen darum nicht in der Kartenliste.',
     'Abmelden geht bis zum Beginn. Bei FCF Flex kommt der Ball bis 48 Stunden vorher zurück, danach verfällt er. Kinder, die von der Warteliste nachgerückt sind, haben bis 18 Uhr am Vorabend Zeit. Karten gelten bis Ende der folgenden Saison.',
     'Einstellungen (Leitung): Titel, Text, Preise, Schulferien, WhatsApp-Kanal und Datenschutz. Erst mit dem Häkchen unten sehen Eltern die Termine. Dort kopierst du auch den Link für Eltern und den Code für die Webseite.']],
