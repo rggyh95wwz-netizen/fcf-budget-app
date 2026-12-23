@@ -32,7 +32,7 @@ async function senden(db: SupabaseClient, k: { oeffentlich: string; privat: stri
   } catch (e) { console.error("Push", (e as Error).message); return false; }
 }
 
-type Helfer = { karte: string; termin: string; art: "kalender" | "woche" | "tag" | "abgesagt" | "weg"; email: string; eltern: string; kind: string; helfer: string | null; kursId: string; kurs: string; ort: string | null; grund: string | null; ab: string; bis: string; kontakt: string | null };
+type Helfer = { karte: string; termin: string; art: "kalender" | "woche" | "tag" | "abgesagt" | "weg" | "uebernommen" | "zurueck"; email: string; eltern: string; kind: string; helfer: string | null; wer: string | null; kursId: string; kurs: string; ort: string | null; grund: string | null; ab: string; bis: string; kontakt: string | null };
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const zeit = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d).toLocaleString("de-CH", { timeZone: "Europe/Zurich", ...o });
 const uhr = (d: string) => zeit(d, { hour: "2-digit", minute: "2-digit" }).replace(/^0/, "").replace(":", ".");
@@ -51,6 +51,8 @@ function helferMail(h: Helfer) {
     woche: [`In einer Woche: dein Einsatz als Helfer am ${tag}`, "Kleine Erinnerung: In einer Woche hilfst du mit.", "Geht es doch nicht? Auf der Seite kannst du bis 18 Uhr am Vorabend einen anderen Tag wählen oder eine andere Person eintragen."],
     tag: [`Morgen: dein Einsatz als Helfer im ${h.kurs}`, "Kleine Erinnerung: Morgen hilfst du mit. Danke dafür!", "Kannst du kurzfristig nicht kommen, schick bitte eine andere Person oder melde dich bei uns."],
     abgesagt: [`Fällt aus: dein Einsatz als Helfer am ${tag}`, `Dieser Termin fällt aus${h.grund ? ` (${h.grund})` : ""}. Bitte lösche den Eintrag in deinem Kalender.`, "Bitte wähle auf der Seite einen neuen Tag, an dem du mithilfst, sofern noch einer frei ist."],
+    uebernommen: [`Übernommen: dein Einsatz als Helfer am ${tag}`, `${h.wer} hat deinen Einsatz übernommen. Für dich ist er damit erledigt. Bitte lösche den Eintrag in deinem Kalender.`, "Habt ihr euch nicht abgesprochen? Auf der Seite kannst du den Einsatz zurückholen."],
+    zurueck: [`Zurückgegeben: Einsatz als Helfer am ${tag}`, `Diesen Einsatz macht wieder ${h.wer}. Bitte lösche den Eintrag in deinem Kalender.`, "Im Helferplan auf der Seite siehst du, wer wann mithilft."],
     weg: [`Nicht mehr nötig: dein Einsatz als Helfer am ${tag}`, "Du bist an diesem Tag nicht mehr als Helfer eingetragen. Bitte lösche den Eintrag in deinem Kalender.", "Auf der Seite siehst du, wann du mithilfst."],
   }[h.art];
   const zeilen = ([["Kurs", h.kurs], ["Wann", wann], ["Wo", h.ort], ["Helfer", h.helfer], ["Kind", h.kind]] as [string, string | null][]).filter(([, v]) => v), gruss = `Hallo ${h.eltern}`, fragen = h.kontakt ? `Fragen: ${h.kontakt}` : "";

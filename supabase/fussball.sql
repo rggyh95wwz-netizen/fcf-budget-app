@@ -93,11 +93,18 @@ create table if not exists ff_helfer (
   name text not null, handy text not null, wissen text not null check (wissen in ('kein', 'gespielt', 'trainer')),
   am timestamptz not null default now(), unique ("karteId", "terminId"));
 create index if not exists ff_helfer_termin on ff_helfer ("terminId");
--- Mails an die Helfer, ohne Namen und Adressen: kalender (Eintrag nach der Zusage), woche und tag (Erinnerungen), abgesagt (Termin fällt aus), weg (Tag gewechselt)
+-- Eine andere Familie im Kurs übernimmt den Einsatz: Der Eintrag bleibt bei der Kurskarte, ihre Pflicht ist erfüllt. vorher = Angaben des ursprünglichen Helfers, falls der Einsatz zurückgeht.
+alter table ff_helfer add column if not exists "uebernommenVon" text references ff_karten(id) on delete set null;
+alter table ff_helfer add column if not exists vorher jsonb;
+-- Mails an die Helfer, ohne Namen und Adressen: kalender (Eintrag nach der Zusage), woche und tag (Erinnerungen), abgesagt (Termin fällt aus), weg (Tag gewechselt),
+-- uebernommen (an die bisherige Familie), zurueck (an die Familie, die übernommen hatte). an = Kurskarte der Familie, die die Mail bekommt.
 create table if not exists ff_helfer_mails (
   "karteId" text not null references ff_karten(id) on delete cascade, "terminId" text not null references ff_termine(id) on delete cascade,
   art text not null check (art in ('kalender', 'woche', 'tag', 'abgesagt', 'weg')), ok boolean not null default false, versuche int not null default 1, anzahl int not null default 1, "zuletztAm" timestamptz default now(),
   primary key ("karteId", "terminId", art));
+alter table ff_helfer_mails add column if not exists "an" text references ff_karten(id) on delete cascade;
+alter table ff_helfer_mails drop constraint if exists ff_helfer_mails_art_check;
+alter table ff_helfer_mails add constraint ff_helfer_mails_art_check check (art in ('kalender', 'woche', 'tag', 'abgesagt', 'weg', 'uebernommen', 'zurueck'));
 create table if not exists ff_zusagen (
   "terminId" text not null references ff_termine(id) on delete cascade, "personId" text not null,
   dabei boolean not null, am timestamptz not null default now(), von text, primary key ("terminId", "personId"));
@@ -176,7 +183,7 @@ begin
   if (select "helferProTag" from ff_kurse where id = c."kursId") is null then return; end if;
   if jsonb_typeof(coalesce(d -> 'termine', '[]')) <> 'array' or jsonb_array_length(coalesce(d -> 'termine', '[]')) > 50 then raise exception 'Bitte die Helfertage prüfen'; end if;
   vorher := array(select "terminId" from ff_helfer where "karteId" = cid);
-  delete from ff_helfer h using ff_termine y where y.id = h."terminId" and h."karteId" = cid and (y.status <> 'offen' or not ff_vorbei(y.datum, y.bis) and (not streng or ff_frist(y.datum) > now()));
+  delete from ff_helfer h using ff_termine y where y.id = h."terminId" and h."karteId" = cid and (h."uebernommenVon" is null or not streng and not coalesce(d -> 'termine', '[]') ? h."terminId") and (y.status <> 'offen' or not ff_vorbei(y.datum, y.bis) and (not streng or ff_frist(y.datum) > now()));
   for x in select distinct jsonb_array_elements_text(coalesce(d -> 'termine', '[]')) loop
     continue when exists (select 1 from ff_helfer where "karteId" = cid and "terminId" = x);
     select * into t from ff_termine where id = x and "kursId" = c."kursId"; if t.id is null or t.status <> 'offen' or ff_vorbei(t.datum, t.bis) then raise exception 'An diesem Tag geht es nicht mehr, bitte wähle einen anderen Helfertag'; end if;
@@ -185,7 +192,7 @@ begin
     if length(regexp_replace(hh, '\D', '', 'g')) not between 9 and 15 then raise exception 'Bitte eine gültige Handynummer des Helfers angeben'; end if;
     if w not in ('kein', 'gespielt', 'trainer') then raise exception 'Bitte angeben, wie gut der Helfer Fussball kennt'; end if;
     insert into ff_helfer ("karteId", "terminId", name, handy, wissen) values (cid, x, hn, hh, w);
-    if x <> all(vorher) then n := n + 1; update ff_helfer_mails set ok = false, versuche = 0, "zuletztAm" = null where "karteId" = cid and "terminId" = x; end if;
+    if x <> all(vorher) then n := n + 1; update ff_helfer_mails set ok = false, versuche = 0, "zuletztAm" = null where "karteId" = cid and "terminId" = x and art not in ('uebernommen', 'zurueck'); end if;
   end loop;
   if not streng then return; end if;
   frei := ff_helfer_offen(c."kursId");
@@ -193,28 +200,53 @@ begin
     if frei > 0 then raise exception 'Bitte wähle mindestens einen Tag, an dem du mithilfst'; end if;                     -- sind alle Tage besetzt, geht die Anmeldung auch ohne
   elsif n > 0 and frei < ff_helfer_fehlt(c."kursId") and (select count(*) from ff_helfer h join ff_termine y on y.id = h."terminId" where h."karteId" = cid and y.status = 'offen') > 1 then raise exception 'Bitte wähle nur einen Tag, damit alle Familien einen Einsatz übernehmen können'; end if;
 end $$;
+-- Vorname und erster Buchstabe des Nachnamens: So sehen sich die Eltern eines Kurses im Helferplan
+create or replace function ff_kurzname(n text) returns text language sql immutable set search_path = public as $$ select split_part(trim(n), ' ', 1) || coalesce(' ' || left(substring(trim(n) from '\s(\S+)$'), 1) || '.', '') $$;
+-- Mail von Hand einreihen
+create or replace function ff_helfer_mail(karte text, termin text, was text, an text) returns void language sql security definer set search_path = public as $$
+  insert into ff_helfer_mails ("karteId", "terminId", art, "an", versuche, anzahl, "zuletztAm") values (karte, termin, was, an, 0, 0, null)
+  on conflict ("karteId", "terminId", art) do update set "an" = excluded."an", ok = false, versuche = 0, "zuletztAm" = null
+$$;
+-- Einsatz an die ursprüngliche Familie zurückgeben, der Kalendereintrag geht nochmals an sie
+create or replace function ff_helfer_rueck(hid text) returns void language plpgsql security definer set search_path = public as $$
+declare h ff_helfer;
+begin
+  select * into h from ff_helfer where id = hid and "uebernommenVon" is not null for update; if h.id is null then return; end if;
+  perform ff_helfer_mail(h."karteId", h."terminId", 'zurueck', h."uebernommenVon");
+  update ff_helfer set name = h.vorher ->> 'name', handy = h.vorher ->> 'handy', wissen = h.vorher ->> 'wissen', "uebernommenVon" = null, vorher = null, am = now() where id = hid;
+  delete from ff_helfer_mails where "karteId" = h."karteId" and "terminId" = h."terminId" and art = 'uebernommen' and not ok;
+  update ff_helfer_mails set ok = false, versuche = 0, "zuletztAm" = null where "karteId" = h."karteId" and "terminId" = h."terminId" and art = 'kalender';
+end $$;
 -- Ist kein Kind mehr auf der Kurskarte (ausgetragen, Kind oder Konto gelöscht), verschwinden auch die Angaben der Helfer
-create or replace function ff_helfer_weg() returns trigger language plpgsql security definer set search_path = public as $$ begin delete from ff_helfer where "karteId" = new.id; return null; end $$;
+create or replace function ff_helfer_weg() returns trigger language plpgsql security definer set search_path = public as $$
+declare x text;
+begin
+  delete from ff_helfer where "karteId" = new.id;
+  for x in select id from ff_helfer where "uebernommenVon" = new.id loop perform ff_helfer_rueck(x); end loop;                      -- übernommene Einsätze gehen an die ursprüngliche Familie zurück
+  return null;
+end $$;
 create or replace trigger ff_helfer_weg_trg after update of "kindId" on ff_karten for each row when (old."kindId" is not null and new."kindId" is null) execute function ff_helfer_weg();
 -- Fällige Mails: Kalendereintrag sofort, Erinnerungen 7 Tage und 24 Stunden vor Beginn (nur wenn die Zusage älter ist). Nach drei Fehlversuchen ist Schluss.
-create or replace function ff_helfer_faellig() returns table (karte text, termin text, was text) language sql stable security definer set search_path = public as $$
+drop function if exists ff_helfer_faellig();
+create or replace function ff_helfer_faellig() returns table (karte text, termin text, was text, an text) language sql stable security definer set search_path = public as $$
   with t as (select id, status, (datum + von) at time zone 'Europe/Zurich' ab from ff_termine where datum >= ff_heute()),
-  h as (select x."karteId", x."terminId", x.am, t.status, t.ab from ff_helfer x join t on t.id = x."terminId" where t.ab > now()),
-  f as (select "karteId" k, "terminId" i, 'kalender' a from h where status = 'offen'
-    union all select "karteId", "terminId", 'woche' from h where status = 'offen' and now() >= ab - interval '7 days' and now() < ab - interval '24 hours' and am < ab - interval '7 days'
-    union all select "karteId", "terminId", 'tag' from h where status = 'offen' and now() >= ab - interval '24 hours' and am < ab - interval '24 hours'
-    union all select "karteId", "terminId", 'abgesagt' from h where status = 'abgesagt'
-    union all select m."karteId", m."terminId", 'weg' from ff_helfer_mails m join t on t.id = m."terminId" where m.art = 'kalender' and m.ok and t.status = 'offen' and t.ab > now() and not exists (select 1 from ff_helfer x where x."karteId" = m."karteId" and x."terminId" = m."terminId"))
-  select f.k, f.i, f.a from f join ff_karten c on c.id = f.k join ff_kinder n on n.id = c."kindId" left join ff_helfer_mails m on m."karteId" = f.k and m."terminId" = f.i and m.art = f.a
+  h as (select x."karteId", x."terminId", coalesce(x."uebernommenVon", x."karteId") an, x.am, t.status, t.ab from ff_helfer x join t on t.id = x."terminId" where t.ab > now()),
+  f as (select "karteId" k, "terminId" i, 'kalender' a, an from h where status = 'offen'
+    union all select "karteId", "terminId", 'woche', an from h where status = 'offen' and now() >= ab - interval '7 days' and now() < ab - interval '24 hours' and am < ab - interval '7 days'
+    union all select "karteId", "terminId", 'tag', an from h where status = 'offen' and now() >= ab - interval '24 hours' and am < ab - interval '24 hours'
+    union all select "karteId", "terminId", 'abgesagt', an from h where status = 'abgesagt'
+    union all select m."karteId", m."terminId", 'weg', coalesce(m."an", m."karteId") from ff_helfer_mails m join t on t.id = m."terminId" where m.art = 'kalender' and m.ok and t.status = 'offen' and t.ab > now() and not exists (select 1 from ff_helfer x where x."karteId" = m."karteId" and x."terminId" = m."terminId")
+    union all select m."karteId", m."terminId", m.art, m."an" from ff_helfer_mails m join t on t.id = m."terminId" where m.art in ('uebernommen', 'zurueck') and not m.ok and t.status = 'offen' and t.ab > now())
+  select f.k, f.i, f.a, f.an from f join ff_karten c on c.id = f.an join ff_kinder n on n.id = c."kindId" left join ff_helfer_mails m on m."karteId" = f.k and m."terminId" = f.i and m.art = f.a
     where m.art is null or not m.ok and m.versuche < 3 and m.anzahl < 10 and (m."zuletztAm" is null or m."zuletztAm" < now() - interval '9 minutes')
 $$;
 -- Nur für die Edge Function: fällige Mails reservieren, damit nie eine doppelt rausgeht. Empfänger ist die Adresse des Elternkontos.
 create or replace function ff_helfer_holen() returns json language sql security definer set search_path = public as $$
-  with r as (insert into ff_helfer_mails as m ("karteId", "terminId", art) select karte, termin, was from ff_helfer_faellig() limit 20
-    on conflict ("karteId", "terminId", art) do update set versuche = m.versuche + 1, anzahl = m.anzahl + 1, "zuletztAm" = now() where not m.ok and (m."zuletztAm" is null or m."zuletztAm" < now() - interval '9 minutes') returning m."karteId", m."terminId", m.art)
-  select coalesce(json_agg(json_build_object('karte', r."karteId", 'termin', r."terminId", 'art', r.art, 'email', f.email, 'eltern', f.name, 'kind', n.vorname, 'helfer', h.name, 'kursId', k.id, 'kurs', k.name, 'ort', t.ort, 'grund', t.grund,
+  with r as (insert into ff_helfer_mails as m ("karteId", "terminId", art, "an") select karte, termin, was, an from ff_helfer_faellig() limit 20
+    on conflict ("karteId", "terminId", art) do update set "an" = excluded."an", versuche = m.versuche + 1, anzahl = m.anzahl + 1, "zuletztAm" = now() where not m.ok and (m."zuletztAm" is null or m."zuletztAm" < now() - interval '9 minutes') returning m."karteId", m."terminId", m.art, m."an")
+  select coalesce(json_agg(json_build_object('karte', r."karteId", 'termin', r."terminId", 'art', r.art, 'email', f.email, 'eltern', f.name, 'kind', n.vorname, 'helfer', case when r.art in ('kalender', 'woche', 'tag') then h.name end, 'wer', ff_kurzname(h.name), 'kursId', k.id, 'kurs', k.name, 'ort', t.ort, 'grund', t.grund,
       'ab', (t.datum + t.von) at time zone 'Europe/Zurich', 'bis', (t.datum + t.bis) at time zone 'Europe/Zurich', 'kontakt', e.kontakt)), '[]'::json)
-    from r join ff_karten c on c.id = r."karteId" join ff_kinder n on n.id = c."kindId" join ff_familien f on f.id = n."familieId" join ff_termine t on t.id = r."terminId" join ff_kurse k on k.id = t."kursId" join ff_einstellung e on e.id = 1
+    from r join ff_karten c on c.id = r."an" join ff_kinder n on n.id = c."kindId" join ff_familien f on f.id = n."familieId" join ff_termine t on t.id = r."terminId" join ff_kurse k on k.id = t."kursId" join ff_einstellung e on e.id = 1
       left join ff_helfer h on h."karteId" = r."karteId" and h."terminId" = r."terminId"
 $$;
 create or replace function ff_helfer_ok(karte text, termin text, was text) returns void language sql security definer set search_path = public as $$ update ff_helfer_mails set ok = true where "karteId" = karte and "terminId" = termin and art = was $$;
@@ -272,8 +304,13 @@ begin
   return json_build_object('email', m, 'neu', false, 'name', f.name, 'handy', f.handy, 'guthaben', ff_guthaben(f.id),
     'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'vorname', k.vorname, 'nachname', k.nachname, 'jahrgang', k.jahrgang, 'ausnahmen', k.ausnahmen) order by k."erstelltAm") from ff_kinder k where k."familieId" = f.id), '[]'::json),
     'karten', coalesce((select json_agg(json_build_object('anzahl', c.anzahl, 'rest', c.rest, 'gueltigBis', c."gueltigBis", 'am', c."eingeloestAm") order by c."gueltigBis") from ff_karten c where c."familieId" = f.id and c.status = 'eingeloest' and c."kursId" is null), '[]'::json),
-    'kurse', coalesce((select json_agg(json_build_object('kursId', c."kursId", 'kindId', c."kindId", 'helfer', coalesce((select json_agg(json_build_object('terminId', h."terminId", 'datum', t.datum, 'gilt', t.status = 'offen', 'fest', ff_frist(t.datum) <= now(), 'name', h.name, 'handy', h.handy, 'wissen', h.wissen) order by t.datum, t.von)
-        from ff_helfer h join ff_termine t on t.id = h."terminId" where h."karteId" = c.id), '[]'::json), 'war', (select count(*) from ff_anmeldungen a where a."karteId" = c.id and a.anwesend)) order by c."eingeloestAm") from ff_karten c join ff_kinder k on k.id = c."kindId" where k."familieId" = f.id and c.status = 'eingeloest'), '[]'::json),
+    'kurse', coalesce((select json_agg(json_build_object('kursId', c."kursId", 'kindId', c."kindId", 'helfer', coalesce((select json_agg(json_build_object('id', h.id, 'terminId', h."terminId", 'datum', t.datum, 'gilt', t.status = 'offen', 'fest', ff_frist(t.datum) <= now(), 'uebernommen', h."uebernommenVon" is not null,
+          'name', case when h."uebernommenVon" is null then h.name else ff_kurzname(h.name) end, 'handy', case when h."uebernommenVon" is null then h.handy end, 'wissen', case when h."uebernommenVon" is null then h.wissen end) order by t.datum, t.von)
+        from ff_helfer h join ff_termine t on t.id = h."terminId" where h."karteId" = c.id), '[]'::json),
+        'zusatz', coalesce((select json_agg(json_build_object('id', h.id, 'fest', ff_frist(t.datum) <= now(), 'datum', t.datum, 'name', h.name, 'wissen', h.wissen) order by t.datum, t.von) from ff_helfer h join ff_termine t on t.id = h."terminId" where h."uebernommenVon" = c.id and t.status = 'offen'), '[]'::json), 'war', (select count(*) from ff_anmeldungen a where a."karteId" = c.id and a.anwesend)) order by c."eingeloestAm") from ff_karten c join ff_kinder k on k.id = c."kindId" where k."familieId" = f.id and c.status = 'eingeloest'), '[]'::json),
+    'helferplan', coalesce((select json_agg(json_build_object('id', h.id, 'terminId', h."terminId", 'name', ff_kurzname(h.name), 'eigen', coalesce(coalesce(nu."familieId", n."familieId") = f.id, false), 'vergeben', h."uebernommenVon" is not null) order by h.am)
+      from ff_helfer h join ff_termine t on t.id = h."terminId" join ff_karten c on c.id = h."karteId" join ff_kinder n on n.id = c."kindId" left join ff_karten cu on cu.id = h."uebernommenVon" left join ff_kinder nu on nu.id = cu."kindId"
+      where t.status = 'offen' and not ff_vorbei(t.datum, t.bis) and t."kursId" in (select x."kursId" from ff_karten x join ff_kinder y on y.id = x."kindId" where y."familieId" = f.id and x.status = 'eingeloest')), '[]'::json),
     'anmeldungen', coalesce((select json_agg(json_build_object('id', a.id, 'terminId', a."terminId", 'kindId', a."kindId", 'status', a.status) order by a."erstelltAm")
       from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" join ff_termine t on t.id = a."terminId" where k."familieId" = f.id and t.datum >= ff_heute()), '[]'::json));
 end $$;
@@ -412,6 +449,36 @@ begin
   select k.id into c from ff_karten k join ff_kinder n on n.id = k."kindId" where k."kursId" = kurs and k."kindId" = kid and k.status = 'eingeloest' and n."familieId" = ff_familie(); if c is null then raise exception 'Das Kind ist nicht in diesem Kurs'; end if;
   perform ff_helfer_setzen(c, d, true);
 end $$;
+-- Einsatz einer anderen Familie übernehmen, bis zum Beginn des Termins. Voraussetzung: eigenes Kind im gleichen Kurs, die Familien haben sich abgesprochen.
+create or replace function ff_helfer_uebernehmen(hid text, d jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); h ff_helfer; t ff_termine; c text; hn text := left(trim(coalesce(d ->> 'name', '')), 80); hh text := left(trim(coalesce(d ->> 'handy', '')), 30); w text := coalesce(d ->> 'wissen', '');
+begin
+  select y.* into t from ff_helfer x join ff_termine y on y.id = x."terminId" where x.id = hid; if t.id is null then raise exception 'Diesen Einsatz gibt es nicht mehr'; end if;
+  perform 1 from ff_kurse where id = t."kursId" for update;
+  select * into h from ff_helfer where id = hid for update; if h.id is null then raise exception 'Diesen Einsatz gibt es nicht mehr'; end if;
+  select k.id into c from ff_karten k join ff_kinder n on n.id = k."kindId" where k."kursId" = t."kursId" and k.status = 'eingeloest' and n."familieId" = f order by k."eingeloestAm" limit 1; if c is null then raise exception 'Übernehmen können nur Eltern, deren Kind im gleichen Kurs ist' using errcode = '42501'; end if;
+  if t.status <> 'offen' or (t.datum + t.von) at time zone 'Europe/Zurich' <= now() then raise exception 'Dieser Einsatz lässt sich nicht mehr übernehmen'; end if;
+  if h."uebernommenVon" is not null then raise exception 'Diesen Einsatz hat schon jemand übernommen'; end if;
+  if exists (select 1 from ff_helfer x join ff_karten k on k.id in (x."karteId", x."uebernommenVon") join ff_kinder n on n.id = k."kindId" where x."terminId" = t.id and n."familieId" = f and (x."uebernommenVon" is null or x."uebernommenVon" = k.id)) then raise exception 'Du hilfst an diesem Tag schon mit'; end if;
+  if (d ->> 'abgesprochen') is distinct from 'true' then raise exception 'Bitte sprecht euch zuerst ab und setze das Häkchen'; end if;
+  if hn !~ '\S+\s+\S+' then raise exception 'Bitte Vorname und Nachname angeben'; end if;
+  if length(regexp_replace(hh, '\D', '', 'g')) not between 9 and 15 then raise exception 'Bitte eine gültige Handynummer angeben'; end if;
+  if w not in ('kein', 'gespielt', 'trainer') then raise exception 'Bitte angeben, wie gut du Fussball kennst'; end if;
+  update ff_helfer set vorher = jsonb_build_object('name', h.name, 'handy', h.handy, 'wissen', h.wissen), name = hn, handy = hh, wissen = w, "uebernommenVon" = c, am = now() where id = hid;
+  perform ff_helfer_mail(h."karteId", h."terminId", 'uebernommen', h."karteId");
+  delete from ff_helfer_mails where "karteId" = h."karteId" and "terminId" = h."terminId" and art = 'zurueck' and not ok;
+  update ff_helfer_mails set ok = false, versuche = 0, "zuletztAm" = null where "karteId" = h."karteId" and "terminId" = h."terminId" and art = 'kalender';
+end $$;
+-- Die ursprüngliche Familie holt ihren Einsatz zurück, zum Beispiel weil sie sich nicht abgesprochen haben. Auch die andere Familie kann ihn zurückgeben, bis 18 Uhr am Vorabend.
+create or replace function ff_helfer_zurueck(hid text) returns void language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); t ff_termine; besitzer boolean; andere boolean;
+begin
+  select y.* into t from ff_helfer x join ff_termine y on y.id = x."terminId" where x.id = hid and x."uebernommenVon" is not null; if t.id is null then raise exception 'Dieser Einsatz ist nicht übernommen'; end if;
+  select n."familieId" = f, nu."familieId" = f into besitzer, andere from ff_helfer h join ff_karten c on c.id = h."karteId" left join ff_kinder n on n.id = c."kindId" join ff_karten cu on cu.id = h."uebernommenVon" left join ff_kinder nu on nu.id = cu."kindId" where h.id = hid;
+  if not coalesce(besitzer, false) and not coalesce(andere, false) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  if (t.datum + t.von) at time zone 'Europe/Zurich' <= now() or not coalesce(besitzer, false) and ff_frist(t.datum) <= now() then raise exception 'Das geht so kurzfristig nicht mehr, bitte melde dich bei uns'; end if;
+  perform ff_helfer_rueck(hid);
+end $$;
 create or replace function ff_helfer_leitung(cid text, d jsonb) returns void language plpgsql security definer set search_path = public as $$
 declare k text;
 begin
@@ -452,7 +519,7 @@ begin
     'einstellung', (select case when lt then to_json(e) else json_build_object('aktiv', e.aktiv, 'titel', e.titel, 'pakete', e.pakete) end from ff_einstellung e where e.id = 1),
     'kurse', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.name, 'art', k.art, 'jgVon', k."jgVon", 'jgBis', k."jgBis", 'preis', k.preis, 'plaetze', k.plaetze, 'helferProTag', k."helferProTag", 'text', k.text, 'whatsapp', k.whatsapp, 'sichtbar', k.sichtbar, 'belegt', ff_kurs_belegt(k.id),
         'laeuft', exists (select 1 from ff_termine t where t."kursId" = k.id and t.status = 'offen' and not ff_vorbei(t.datum, t.bis)),
-        'kinder', case when lt and k.art = 'ganz' then coalesce((select json_agg(json_build_object('karteId', c.id, 'name', n.vorname || ' ' || n.nachname, 'jahrgang', n.jahrgang, 'eltern', f.name, 'handy', f.handy, 'helfer', coalesce((select json_agg(json_build_object('terminId', h."terminId", 'datum', t.datum, 'gilt', t.status = 'offen', 'name', h.name, 'handy', h.handy, 'wissen', h.wissen) order by t.datum, t.von)
+        'kinder', case when lt and k.art = 'ganz' then coalesce((select json_agg(json_build_object('karteId', c.id, 'name', n.vorname || ' ' || n.nachname, 'jahrgang', n.jahrgang, 'eltern', f.name, 'handy', f.handy, 'helfer', coalesce((select json_agg(json_build_object('terminId', h."terminId", 'datum', t.datum, 'gilt', t.status = 'offen', 'uebernommen', h."uebernommenVon" is not null, 'name', h.name, 'handy', h.handy, 'wissen', h.wissen) order by t.datum, t.von)
             from ff_helfer h join ff_termine t on t.id = h."terminId" where h."karteId" = c.id), '[]'::json), 'war', (select count(*) from ff_anmeldungen a where a."karteId" = c.id and a.anwesend)) order by n.vorname, n.nachname)
           from ff_karten c join ff_kinder n on n.id = c."kindId" join ff_familien f on f.id = n."familieId" where c."kursId" = k.id and c.status = 'eingeloest'), '[]'::json) else '[]'::json end) order by (select min(t.datum) from ff_termine t where t."kursId" = k.id and not ff_vorbei(t.datum, t.bis)), k."jgVon" desc nulls last, k.name) from ff_kurse k), '[]'::json),
     'termine', case when shop then '[]'::json else coalesce((select json_agg(json_build_object('id', t.id, 'kursId', t."kursId", 'ersatzFuer', t."ersatzFuer", 'datum', t.datum, 'von', to_char(t.von, 'HH24:MI'), 'bis', to_char(t.bis, 'HH24:MI'), 'ort', t.ort, 'proTrainer', t."proTrainer",
@@ -461,7 +528,7 @@ begin
         'trainer', coalesce((select json_agg(json_build_object('personId', z."personId", 'name', trim(coalesce(p.vorname, '') || ' ' || coalesce(p.nachname, '')), 'dabei', z.dabei) order by p.vorname, p.nachname)
           from ff_zusagen z join personen p on p.id = z."personId" where z."terminId" = t.id and (lt or z.dabei)), '[]'::json),
         'helfer', case when k."helferProTag" is not null and (lt or exists (select 1 from ff_zusagen z where z."terminId" = t.id and z."personId" = ich and z.dabei)) then coalesce((select json_agg(json_build_object('name', h.name, 'wissen', h.wissen, 'kind', n.vorname, 'handy', case when lt or t.datum = ff_heute() then h.handy end) order by h.am)
-          from ff_helfer h join ff_karten c on c.id = h."karteId" left join ff_kinder n on n.id = c."kindId" where h."terminId" = t.id), '[]'::json) end,
+          from ff_helfer h join ff_karten c on c.id = coalesce(h."uebernommenVon", h."karteId") left join ff_kinder n on n.id = c."kindId" where h."terminId" = t.id), '[]'::json) end,
         'liste', (lt or exists (select 1 from ff_zusagen z where z."terminId" = t.id and z."personId" = ich and z.dabei))) order by t.datum, t.von)
       from ff_termine t join ff_kurse k on k.id = t."kursId" where t.datum >= ff_heute() - case when lt then 400 else 7 end), '[]'::json) end,
     'karten', case when lt or shop then coalesce((select json_agg(json_build_object('id', c.id, 'code', case when c.status = 'verkauft' then c.code else left(c.code, 8) || '…' end, 'anzahl', c.anzahl, 'rest', c.rest, 'betrag', c.betrag, 'stelle', c.stelle, 'zahlart', c.zahlart,
@@ -730,7 +797,7 @@ end $$;
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ff\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
-    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_abmelden', 'ff_einloesen', 'ff_kurs_einloesen', 'ff_helfer_speichern', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
+    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_verlauf', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_abmelden', 'ff_einloesen', 'ff_kurs_einloesen', 'ff_helfer_speichern', 'ff_helfer_uebernehmen', 'ff_helfer_zurueck', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
         'ff_liste', 'ff_kinderliste', 'ff_zusage', 'ff_anwesend', 'ff_ohne_anmeldung', 'ff_ohne_weg', 'ff_einstellung_speichern', 'ff_kurs_speichern', 'ff_kurs_loeschen', 'ff_kurs_austragen', 'ff_helfer_leitung', 'ff_kurs_zusage', 'ff_kurs_verkaufen', 'ff_ausnahme', 'ff_termin_speichern', 'ff_termin_loeschen', 'ff_absagen', 'ff_verkaufen', 'ff_stornieren', 'ff_web')
       then execute format('grant execute on function %s to authenticated', f); end if;
   end loop;
