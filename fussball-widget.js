@@ -59,7 +59,7 @@
     function meist(f) { var n = {}, l = t.map(f); l.forEach(function (v) { n[v] = (n[v] || 0) + 1; }); return l.sort(function (x, y) { return n[y] - n[x]; })[0]; }
     var g = gruppen(t), zeit = meist(uhr), ort = orte(g), gross = Math.max.apply(null, g.map(function (x) { return x.termine.length; })), anders = t.some(function (x) { return uhr(x) !== zeit; });
     var einzel = (w.pakete || []).filter(function (p) { return p.anzahl === 1; })[0], oben = [wt ? tag(t[0].datum) : '', zeit].filter(Boolean).join(', ');
-    var info = [w.text || 'One club, one spirit!\nTschutte bim FCF, flexibel oder fix.', viele && (kurs.jgVon || kurs.jgBis) ? jg(kurs) : w.fuer, ort].filter(Boolean).map(esc).join('\n');
+    var info = [w.text || 'Einfach und flexibel tschutte im FCF', viele && (kurs.jgVon || kurs.jgBis) ? jg(kurs) : w.fuer, ort].filter(Boolean).map(esc).join('\n');
     var notiz = t.map(function (x) { var l = [uhr(x) === zeit ? '' : uhr(x), x.status === 'abgesagt' ? 'abgesagt' + (x.grund ? ', ' + x.grund : '') + (x.ersatz ? ', Ersatz am ' + dat(x.ersatz) : '') : x.hinweis].filter(Boolean); return l.length ? '<p><b>' + dat(x.datum) + ':</b> ' + esc(l.join(', ')) + '</p>' : ''; }).join('');
     return '<div class="fcf-ff-r"><div class="fcf-ff-x">' + (oben ? '<small>' + oben + '</small>' : '') + '<h3>' + esc(w.titel) + '</h3><p>' + info + '</p><div class="fcf-ff-b">' + link(SEITE, 'fcf-ff-a', 'Jetzt anmelden') +
       (w.whatsapp ? link(w.whatsapp, 'fcf-ff-a leer', 'WhatsApp-Kanal') : '') + (einzel ? '<span>CHF ' + esc(einzel.preis) + ' pro Nachmittag</span>' : '') + '</div></div><img class="fcf-ff-j" src="' + BASIS + 'fussball/junge.webp" width="1000" height="705" alt=""></div>' +
