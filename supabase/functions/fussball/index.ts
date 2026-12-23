@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
       if (e) throw new Fehler(500, "Lesen fehlgeschlagen"); if (!t) return antwort(200, { ok: true, geraete: 0, schon: true });
       const tag = new Date(t.datum + "T12:00:00Z").toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Zurich" });
       const ersatz = t.ersatz ? ` Ersatz: ${new Date(t.ersatz + "T12:00:00Z").toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Zurich" })}.` : "";
-      const inhalt = JSON.stringify({ titel: `${t.kurs || "Fussball für Alle"}: abgesagt`, text: `${tag} fällt aus${t.grund ? ` (${t.grund})` : ""}.${t.ganz ? "" : " Der Nachmittag ist wieder auf deinem Guthaben."}${ersatz}`, ref: `ff-${body.terminId}` });
+      const inhalt = JSON.stringify({ titel: `${t.kurs || "Fussball für Alle"}: abgesagt`, text: `${tag} fällt aus${t.grund ? ` (${t.grund})` : ""}.${t.ganz && t.ersatz ? "" : " Der Ball ist wieder auf deinem Guthaben."}${ersatz}`, ref: `ff-${body.terminId}` });
       let n = 0; const abos = t.abos as Abo[];
       for (let i = 0; i < abos.length; i += 10) n += (await Promise.all(abos.slice(i, i + 10).map((a) => senden(db, k, a, inhalt)))).filter(Boolean).length;
       await helferMails(db).catch((e) => console.error("Helfer-Mail", (e as Error).message));
