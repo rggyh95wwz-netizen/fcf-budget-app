@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fussball">
+<title>Fussball für Alle, FC Frauenfeld</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../app-192.png">
+<!-- Eigene Seite für Eltern (Datenbank: supabase/fussball.sql). Anmeldung mit Einmalcode per E-Mail, ohne Rolle in FCF Staff. Der QR-Code auf der Karte öffnet …/fussball/#code=<Code>. -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#1c2230;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{background:#fff;border-bottom:4px solid #c8102e;padding:calc(12px + env(safe-area-inset-top)) 16px 12px}header>div{max-width:620px;margin:0 auto;display:flex;align-items:center;gap:12px}header img{height:46px}header b{display:block;font-size:20px;line-height:1.2}header small{color:#5b6475;font-size:14px}
+main{max-width:620px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom));display:grid;gap:14px}
+h2{font-size:20px;margin:10px 0 -4px;line-height:1.25}h2:focus{outline:0}p{margin:0}.m{color:#5b6475;font-size:15px}.pre{white-space:pre-line}
+.k{background:#fff;border:1px solid #e1e4e9;border-radius:14px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px}.r>*{min-width:0}
+.ok{color:#17693a;font-weight:700;white-space:nowrap}.no{color:#8f0b20;font-weight:700;white-space:nowrap}
+.gut{background:#fbe9ec;border-color:#fbe9ec;color:#8f0b20}.gut b{font-size:30px;line-height:1}
+button,.btn{font:inherit;font-weight:700;min-height:48px;padding:11px 18px;border-radius:11px;border:1px solid #c8102e;background:#c8102e;color:#fff;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
+button.w,.btn.w{background:#fff;color:#1c2230;border-color:#c9ced7}button.t{background:none;border:0;color:#8f0b20;width:auto;padding:8px 0;min-height:44px;text-align:left}
+button:disabled{opacity:.5;cursor:default}button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid #1c2230;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{width:auto;border-radius:99px;min-height:44px;padding:8px 18px;background:#fff;color:#1c2230;border-color:#c9ced7}.chips button.an{background:#1f7a45;border-color:#1f7a45;color:#fff}
+.kl{width:auto!important;flex:none;min-height:44px;padding:8px 16px}
+label{display:block;font-size:15px;color:#454e60}input:not([type=checkbox]){display:block;width:100%;font:inherit;font-size:17px;margin-top:4px;padding:12px;border:1px solid #b9c0cb;border-radius:10px;background:#fff;color:#1c2230}
+input[name=code]{letter-spacing:3px;font-weight:700}input[name=karte]{text-transform:uppercase;letter-spacing:1px}label.h{display:flex;gap:10px;align-items:flex-start;color:#1c2230}label.h input{width:22px;height:22px;flex:none;margin:1px 0 0}
+form{display:grid;gap:12px}.f{color:#8f0b20;font-weight:700;font-size:15px}.f:empty{display:none}details summary{cursor:pointer;font-weight:700;padding:6px 0}
+.liste{display:grid}.liste .r{padding:9px 0;border-top:1px solid #e8ebef}.liste .r:first-child{border-top:0}
+dialog{border:0;border-radius:16px;padding:20px;max-width:min(440px,calc(100vw - 32px));width:100%;color:#1c2230}dialog::backdrop{background:#1c223099}dialog h2{margin:0 0 8px}dialog form{margin-top:16px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:0 auto;max-width:480px;background:#1c2230;color:#fff;border-radius:12px;padding:13px 16px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}#toast.an{opacity:1}
+a{color:#a80d26}footer{font-size:14px;color:#5b6475}
+</style>
+</head>
+<body>
+<header><div><img src="../logo.png" alt=""><div><b id="titel">Fussball für Alle</b><small>FC Frauenfeld</small></div></div></header>
+<main id="app" aria-live="off"><p class="m">Lade …</p></main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>
+'use strict';
+const SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const speicher = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('ff_' + k) || 'null'); v === null ? localStorage.removeItem('ff_' + k) : localStorage.setItem('ff_' + k, JSON.stringify(v)); } catch (e) {} return null; };
+let sess = speicher('sess'), web = null, ich = null, sicht = '', mail = '', bearb = null;   // sicht: '' | 'code' | 'kind' | 'kontakt'
+const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], TAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const dat = s => { const [y, m, d] = s.split('-').map(Number); return `${TAG[new Date(y, m - 1, d).getDay()]}, ${d}. ${MON[m - 1]}`; }, uhr = s => s.replace(':', '.');
+const nachm = n => `${n} ${n === 1 ? 'Nachmittag' : 'Nachmittage'}`, chf = n => 'CHF ' + (n % 1 ? (+n).toFixed(2) : n);
+function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('an'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('an'), 4000); }
+
+/* ---------- Verbindung ---------- */
+class Netz extends Error {}
+async function hole(pfad, body, token){
+  let r; try { r = await fetch(SB + pfad, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json', ...(token ? {Authorization: 'Bearer ' + token} : {})}, body: JSON.stringify(body || {})}); }
+  catch (e) { throw new Netz('Keine Verbindung. Bitte prüfe dein Internet.'); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error(j?.message || j?.msg || j?.error_description || j?.error || 'Das hat nicht geklappt'); e.status = r.status; throw e; }
+  return j;
+}
+function merken(j){ sess = {a: j.access_token, r: j.refresh_token, bis: Date.now() + (j.expires_in || 3600) * 1000}; speicher('sess', sess); }
+function vergessen(){ sess = null; ich = null; sicht = ''; bearb = null; speicher('sess', null); }
+let erneuert = null;
+async function token(){
+  if (sess && sess.bis - 60000 < Date.now()) {
+    erneuert ||= hole('/auth/v1/token?grant_type=refresh_token', {refresh_token: sess.r}).then(merken).catch(e => { if (e.status >= 400 && e.status < 500 && e.status !== 429) vergessen(); throw e; }).finally(() => { erneuert = null; });
+    await erneuert;
+  }
+  return sess?.a;
+}
+const rpc = async (fn, args) => hole('/rest/v1/rpc/' + fn, args, await token());
+async function laden(){
+  try { web = await hole('/rest/v1/rpc/ff_web'); if (sess) ich = await rpc('ff_ich'); }
+  catch (e) { if (e.status === 401) vergessen(); if (!web) { $('#app').innerHTML = `<div class="k"><p>${esc(e instanceof Netz ? e.message : 'Die Seite ist im Moment nicht erreichbar.')}</p><button data-a="neu">Nochmals versuchen</button></div>`; return; } if (e.status !== 401) toast(e.message); }
+  zeigen();
+}
+
+/* ---------- Ansicht ---------- */
+const stand = t => t.status === 'abgesagt' ? '<span class="no">Abgesagt</span>' : !t.plaetze ? '<span class="m">Noch keine Plätze</span>' : t.frei < 1 ? '<span class="no">Ausgebucht</span>' : `<span class="ok">${t.frei} frei</span>`;
+const kopf = t => `<div class="r"><b>${dat(t.datum)}</b>${stand(t)}</div><p class="m">${uhr(t.von)} bis ${uhr(t.bis)} Uhr${t.ort ? ', ' + esc(t.ort) : ''}${t.hinweis ? '<br>' + esc(t.hinweis) : ''}${t.status === 'abgesagt' && t.grund ? '<br>' + esc(t.grund) : ''}</p>`;
+const preise = () => web.pakete.map(p => `<div class="r"><span>${nachm(p.anzahl)}</span><b>${chf(p.preis)}</b></div>`).join('');
+const kontakt = () => !web.kontakt ? '' : /@/.test(web.kontakt) ? `<p class="m">Fragen: <a href="mailto:${esc(web.kontakt)}">${esc(web.kontakt)}</a></p>` : `<p class="m">Fragen: ${esc(web.kontakt)}</p>`;
+const wa = () => web.whatsapp ? `<a class="btn w" href="${esc(web.whatsapp)}" target="_blank" rel="noopener">WhatsApp-Kanal für Neuigkeiten</a>` : '';
+const einlFeld = () => `<form data-f="karte"><label>Code auf der Karte<input name="karte" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="FFA-XXXX-XXXX" value="${esc(speicher('karte') || '')}" required></label><div class="f" role="alert"></div><button>Karte einlösen</button></form>`;
+const fuss = () => `<footer>${kontakt()}${web.datenschutz ? `<details><summary>Datenschutz</summary><p class="pre">${esc(web.datenschutz)}</p></details>` : ''}</footer>`;
+function gast(){
+  const code = speicher('karte');
+  return `${code ? `<div class="k gut"><p><b style="font-size:18px">Deine Karte ${esc(code)}</b><br>Melde dich an, danach kannst du sie einlösen.</p></div>` : ''}
+    ${web.text ? `<p class="pre">${esc(web.text)}</p>` : ''}${web.fuer ? `<p class="m">${esc(web.fuer)}</p>` : ''}
+    <div class="k">${sicht === 'code' ? `<form data-f="code"><p>Wir haben dir einen Code an <b>${esc(mail)}</b> geschickt.</p><label>Code aus der E-Mail<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label><div class="f" role="alert"></div><button>Anmelden</button><button type="button" class="w" data-a="nochmal">Andere Adresse oder neuer Code</button><p class="m">Nichts bekommen? Schau auch im Spam-Ordner nach.</p></form>`
+      : `<form data-f="mail"><label>E-Mail der Eltern<input name="mail" type="email" autocomplete="email" inputmode="email" maxlength="200" value="${esc(mail)}" required></label><div class="f" role="alert"></div><button>Code schicken</button><p class="m">Du bekommst einen Code per E-Mail. Ein Passwort brauchst du nicht.</p></form>`}</div>
+    <h2>Nächste Nachmittage</h2>${web.termine.map(t => `<div class="k">${kopf(t)}</div>`).join('') || '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'}
+    <h2>Preise</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}.</p></div>${wa()}${fuss()}`;
+}
+const kontaktForm = neu => `<div class="k"><form data-f="kontakt"><label>Dein Vorname und Nachname<input name="name" autocomplete="name" maxlength="80" value="${esc(ich.name)}" required></label><label>Deine Handynummer, für den Notfall<input name="handy" type="tel" autocomplete="tel" maxlength="30" value="${esc(ich.handy)}" required></label>
+    ${neu ? `<label class="h"><input type="checkbox" name="datenschutz" required><span>Ich bin mit dem Datenschutz einverstanden.</span></label><details><summary>Datenschutz lesen</summary><p class="m pre">${esc(web.datenschutz)}</p></details>` : ''}<div class="f" role="alert"></div><button>${neu ? 'Weiter' : 'Speichern'}</button>${neu ? '' : '<button type="button" class="w" data-a="zurueck">Abbrechen</button>'}</form></div>`;
+const kindForm = k => `<div class="k"><form data-f="kind"><label>Vorname<input name="vorname" autocomplete="off" maxlength="60" value="${esc(k?.vorname)}" required></label><label>Nachname<input name="nachname" autocomplete="off" maxlength="60" value="${esc(k?.nachname ?? ich.kinder[0]?.nachname)}" required></label><label>Jahrgang<input name="jahrgang" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="zum Beispiel 2018" value="${esc(k?.jahrgang)}" required></label><div class="f" role="alert"></div><button>Speichern</button>${ich.kinder.length ? '<button type="button" class="w" data-a="zurueck">Abbrechen</button>' : ''}${k ? `<button type="button" class="t" data-a="kindWeg" data-id="${esc(k.id)}">Kind entfernen</button>` : ''}</form></div>`;
+const an = (t, k) => ich.anmeldungen.find(a => a.terminId === t.id && a.kindId === k.id && a.status === 'angemeldet');
+function terminKarte(t){
+  const zurueck = ich.kinder.filter(k => ich.anmeldungen.some(a => a.terminId === t.id && a.kindId === k.id && a.status === 'abgesagt'));
+  return `<div class="k">${kopf(t)}${t.status === 'abgesagt' ? zurueck.length ? `<p class="m">Der Nachmittag für ${esc(zurueck.map(k => k.vorname).join(' und '))} ist wieder auf dem Guthaben.</p>` : '' : `<div class="chips">${ich.kinder.map(k => { const a = an(t, k); return a ? `<button class="an" data-a="ab" data-id="${esc(a.id)}" aria-label="${esc(k.vorname)} ist angemeldet, antippen zum Abmelden">✓ ${esc(k.vorname)}</button>` : `<button data-a="an" data-id="${esc(t.id)}" data-k="${esc(k.id)}" ${t.frei < 1 ? 'disabled' : ''}>${esc(k.vorname)} anmelden</button>`; }).join('')}</div>`}</div>`;
+}
+const pushGeht = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushAktiv = () => pushGeht() && Notification.permission === 'granted' && speicher('push') === ich.email;
+function pushKarte(){
+  const t = (text, knopf = '') => `<div class="k"><div class="r"><div><b>Nachricht bei Absage</b><p class="m">${text}</p></div>${knopf}</div></div>`;
+  if (pushAktiv()) return t('Dieses Gerät meldet sich, wenn ein Nachmittag ausfällt.', '<button class="w kl" data-a="pushAus">Ausschalten</button>');
+  if (!pushGeht()) return t(iphone ? 'Auf dem iPhone geht das vom Startbildschirm aus: unten auf «Teilen» tippen, dann «Zum Home-Bildschirm». Danach die Seite dort öffnen.' : 'Dieser Browser kann keine Mitteilungen anzeigen.');
+  if (Notification.permission === 'denied') return t('Mitteilungen sind auf diesem Gerät für diese Seite gesperrt. Du kannst sie in den Einstellungen erlauben.');
+  return t('Mitteilung auf dieses Gerät, wenn ein Nachmittag ausfällt.', '<button class="kl" data-a="pushAn">Einschalten</button>');
+}
+function konto(){
+  const bis = ich.karten.filter(c => c.rest > 0).map(c => c.gueltigBis).sort()[0], karte = speicher('karte');
+  return `<div class="k gut"><div class="r"><span>Guthaben</span><span><b>${ich.guthaben}</b> ${ich.guthaben === 1 ? 'Nachmittag' : 'Nachmittage'}</span></div>${bis ? `<p style="font-size:14px">Gültig bis ${bis.split('-').reverse().map(Number).join('.')}</p>` : ''}</div>
+    ${karte ? `<h2>Deine Karte</h2><div class="k">${einlFeld()}</div>` : ''}
+    <h2 id="termine">Nachmittage</h2>${ich.guthaben ? '' : '<p class="m">Zum Anmelden brauchst du Guthaben. Löse zuerst eine Karte ein.</p>'}
+    ${web.termine.map(terminKarte).join('') || '<div class="k"><p>Im Moment sind keine Nachmittage geplant.</p></div>'}
+    <p class="m">Abmelden mit Rückgabe geht bis 18 Uhr am Vorabend. Fällt ein Nachmittag aus, kommt er von selbst zurück aufs Guthaben.</p>
+    <h2 id="karte">Guthaben kaufen</h2><div class="k"><div class="liste">${preise()}</div><p class="m">Karten gibt es ${esc(web.verkaufText)}. Eine Karte gilt für alle deine Kinder.</p>${karte ? '' : einlFeld()}</div>
+    ${pushKarte()}
+    <h2>Kinder</h2><div class="k"><div class="liste">${ich.kinder.map(k => `<div class="r"><span><b>${esc(k.vorname)} ${esc(k.nachname)}</b><br><span class="m">Jahrgang ${k.jahrgang}</span></span><button class="w kl" data-a="kind" data-id="${esc(k.id)}">Ändern</button></div>`).join('')}</div><button class="w" data-a="kind" data-id="">+ Weiteres Kind</button></div>
+    ${web.neuanmeldung ? `<div class="k"><b>Gefällt es deinem Kind?</b><p class="m">Im Verein trainiert es regelmässig in einem Team.</p><a class="btn w" href="${esc(web.neuanmeldung)}" target="_blank" rel="noopener">Mitglied werden</a></div>` : ''}${wa()}
+    <h2>Konto</h2><div class="k"><p>${esc(ich.name)}<br><span class="m">${esc(ich.handy)}<br>${esc(ich.email)}</span></p><button class="w" data-a="kontakt">Kontakt ändern</button><button class="w" data-a="logout">Von diesem Gerät abmelden</button><button class="t" data-a="weg">Konto löschen</button></div>${fuss()}`;
+}
+function zeigen(){
+  $('#titel').textContent = web.titel; document.title = web.titel + ', FC Frauenfeld';
+  let h;
+  if (!web.aktiv) h = '<div class="k"><p>Bald geht es los. Hier siehst du dann alle Nachmittage und kannst deine Kinder anmelden.</p></div>';
+  else if (!sess || !ich) h = gast();
+  else if (ich.neu) h = '<h2>Willkommen</h2><p class="m">Zuerst brauchen wir deinen Namen und eine Handynummer.</p>' + kontaktForm(true);
+  else if (sicht === 'kontakt') h = '<h2>Kontakt ändern</h2>' + kontaktForm(false);
+  else if (!ich.kinder.length || sicht === 'kind') h = `<h2>${bearb ? 'Kind ändern' : 'Kind erfassen'}</h2>` + kindForm(bearb);
+  else h = konto();
+  $('#app').innerHTML = h;
+}
+const gehe = s => { sicht = s; zeigen(); window.scrollTo(0, 0); const i = $('#app form input'); if (s && i) i.focus(); };
+function frage(titel, text, ja, nein = 'Abbrechen'){
+  return new Promise(ok => { const d = $('#dlg'); d.innerHTML = `<h2>${esc(titel)}</h2><p>${esc(text)}</p><form method="dialog"><button value="ja">${esc(ja)}</button><button class="w" value="">${esc(nein)}</button></form>`; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ja'); d.showModal(); });
+}
+
+/* ---------- Aktionen ---------- */
+const TUN = {
+  neu: laden, zurueck: () => { bearb = null; gehe(''); }, nochmal: () => gehe(''),
+  kind: el => { bearb = ich.kinder.find(k => k.id === el.dataset.id) || null; gehe('kind'); }, kontakt: () => gehe('kontakt'),
+  an: async el => {
+    const t = web.termine.find(x => x.id === el.dataset.id), k = ich.kinder.find(x => x.id === el.dataset.k);
+    if (!ich.guthaben) { toast('Zum Anmelden brauchst du Guthaben'); $('[name=karte]')?.focus(); return; }
+    if (new Date(t.frist) < new Date() && !await frage(`${k.vorname} anmelden?`, `${dat(t.datum)}: Die Frist zum Abmelden ist schon vorbei. Der Nachmittag kommt bei einer Abmeldung nicht mehr zurück aufs Guthaben.`, 'Anmelden')) return;
+    await rpc('ff_anmelden', {kid: k.id, tid: t.id}); await laden(); toast(`${k.vorname} ist angemeldet. Guthaben: ${ich.guthaben}`);
+  },
+  ab: async el => {
+    const a = ich.anmeldungen.find(x => x.id === el.dataset.id), t = web.termine.find(x => x.id === a.terminId), k = ich.kinder.find(x => x.id === a.kindId), spaet = new Date(t.frist) < new Date();
+    if (!await frage(`${k.vorname} abmelden?`, `${dat(t.datum)}: ` + (spaet ? 'Die Frist ist vorbei. Der Nachmittag kommt nicht mehr zurück aufs Guthaben.' : 'Der Nachmittag kommt zurück aufs Guthaben.'), 'Abmelden')) return;
+    const r = await rpc('ff_abmelden', {aid: a.id}); await laden(); toast(`${k.vorname} ist abgemeldet.${r.zurueck ? ` Guthaben: ${ich.guthaben}` : ''}`);
+  },
+  kindWeg: async el => { const k = ich.kinder.find(x => x.id === el.dataset.id); if (!await frage(`${k.vorname} entfernen?`, 'Offene Anmeldungen werden abgemeldet. Bis 18 Uhr am Vorabend kommen sie zurück aufs Guthaben.', 'Entfernen')) return; await rpc('ff_kind_loeschen', {kid: k.id}); sicht = ''; bearb = null; await laden(); toast('Entfernt'); },
+  logout: async () => { const t = sess?.a; await pushAus(); vergessen(); zeigen(); window.scrollTo(0, 0); hole('/auth/v1/logout?scope=local', {}, t).catch(() => {}); },
+  weg: async () => { if (!await frage('Konto löschen?', `Deine Angaben, die Kinder und alle Anmeldungen werden gelöscht.${ich.guthaben ? ` Dein Guthaben (${nachm(ich.guthaben)}) verfällt.` : ''} Das lässt sich nicht rückgängig machen.`, 'Endgültig löschen')) return; await rpc('ff_konto_loeschen'); await pushAus(); vergessen(); await laden(); window.scrollTo(0, 0); toast('Dein Konto ist gelöscht'); },
+  pushAn: async () => {
+    if (await Notification.requestPermission() !== 'granted') { zeigen(); return toast('Mitteilungen sind nicht erlaubt'); }
+    const reg = await navigator.serviceWorker.register('sw.js'); await bereit(reg);
+    const k = (await hole('/functions/v1/fussball', {aktion: 'schluessel'}, await token())).schluessel, roh = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const abo = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: roh});
+    await rpc('ff_push_an', {d: abo.toJSON()}); speicher('push', ich.email); zeigen(); toast('Eingeschaltet'); reg.showNotification(web.titel, {body: 'Hier melden wir uns, wenn ein Nachmittag ausfällt.', icon: '../app-192.png'}).catch(() => {});
+  },
+  pushAus: async () => { await pushAus(); zeigen(); toast('Ausgeschaltet'); }
+};
+const bereit = reg => reg.active ? Promise.resolve() : new Promise(ok => { const w = reg.installing || reg.waiting; w.addEventListener('statechange', () => w.state === 'activated' && ok()); });
+async function pushAus(){
+  try { const abo = await (await navigator.serviceWorker?.getRegistration('./'))?.pushManager?.getSubscription(); if (abo) { if (sess) await rpc('ff_push_aus', {adresse: abo.endpoint}).catch(() => {}); await abo.unsubscribe(); } } catch (e) {}
+  speicher('push', null);
+}
+const SENDEN = {
+  mail: async f => { mail = f.mail.value.trim().toLowerCase();
+    try { await hole('/auth/v1/otp', {email: mail, create_user: true, data: {app: 'fussball'}}); }
+    catch (e) { throw e instanceof Netz ? e : new Error(e.status === 429 ? 'Bitte warte eine Minute und versuche es nochmals.' : 'Der Code konnte nicht geschickt werden. Bitte prüfe die Adresse.'); }
+    speicher('mail', {mail, t: Date.now()}); gehe('code'); },
+  code: async f => {
+    try { merken(await hole('/auth/v1/verify', {type: 'email', email: mail, token: f.code.value.replace(/\D/g, '')})); } catch (e) { throw e instanceof Netz ? e : new Error('Der Code stimmt nicht oder ist abgelaufen.'); }
+    speicher('mail', null); sicht = ''; await laden(); window.scrollTo(0, 0); },
+  kontakt: async f => { const neu = ich.neu; await rpc('ff_familie_speichern', {d: {name: f.name.value, handy: f.handy.value, datenschutz: !!f.datenschutz?.checked}}); sicht = ''; await laden(); window.scrollTo(0, 0); if (!neu) toast('Gespeichert'); },
+  kind: async f => { await rpc('ff_kind_speichern', {d: {id: bearb?.id || '', vorname: f.vorname.value, nachname: f.nachname.value, jahrgang: f.jahrgang.value}}); sicht = ''; bearb = null; await laden(); window.scrollTo(0, 0); toast('Gespeichert'); },
+  karte: async f => { const r = await rpc('ff_einloesen', {code: f.karte.value}); if (!r.ok) throw new Error(r.fehler); speicher('karte', null); await laden(); window.scrollTo(0, 0); toast(`${nachm(r.anzahl)} gutgeschrieben`); }
+};
+let laeuft = false;
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-a]'); if (!el || laeuft) return; laeuft = true;
+  try { await TUN[el.dataset.a](el); } catch (x) { toast(x.message); if (!(x instanceof Netz) && el.dataset.a !== 'pushAn') await laden(); if (!sess && web) zeigen(); } finally { laeuft = false; }
+});
+document.addEventListener('submit', async e => {
+  const f = e.target, was = f.dataset.f; if (!was) return; e.preventDefault(); if (laeuft) return; laeuft = true;
+  const k = f.querySelector('button'), fehler = f.querySelector('.f'); fehler.textContent = ''; k.disabled = true;
+  try { await SENDEN[was](f); } catch (x) { if (f.isConnected) fehler.textContent = x.message; else toast(x.message); if (!sess && !['mail', 'code'].includes(was)) zeigen(); } finally { laeuft = false; k.disabled = false; }
+});
+/* Beim Zurückkommen frische Plätze zeigen, aber nie beim Ausfüllen stören */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !laeuft && web && !sicht && !$('#dlg').open && !/INPUT/.test(document.activeElement?.tagName) && sess && ich && !ich.neu && ich.kinder.length) laden(); });
+
+function karteAusLink(){ const m = /[#&]code=([^&]+)/.exec(location.hash); if (!m) return; try { speicher('karte', decodeURIComponent(m[1]).toUpperCase().slice(0, 20)); } catch (e) {} history.replaceState(null, '', location.pathname + location.search); }
+karteAusLink(); window.addEventListener('hashchange', () => { karteAusLink(); if (web) zeigen(); });
+/* Wer die Mail-App öffnet und zurückkommt, soll den Code noch eingeben können */
+const o = speicher('mail'); if (o && Date.now() - o.t < 36e5 && !sess) { mail = o.mail; sicht = 'code'; }
+laden();
+</script>
+</body>
+</html>

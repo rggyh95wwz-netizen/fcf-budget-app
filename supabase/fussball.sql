@@ -1,0 +1,450 @@
+-- Fussball für Alle (2026-12-23): offene Nachmittage für Kinder, die noch nicht im Verein sind. Eigene Seite für Eltern: fussball.html, Widget: fussball-widget.js, Push: functions/fussball.
+-- Eltern melden sich mit einem Einmalcode per E-Mail an (Supabase Auth). Sie haben KEINE Rolle in FCF Staff und erreichen nur die Funktionen mit ff_ich(), immer nur die eigene Familie.
+-- Zugriff nur über Funktionen, die Tabellen sind für den Browser gesperrt. Leitung (Admin, Sportchef, Geschäftsstelle) pflegt Termine, Trainer sagen zu, die Rolle «shop» verkauft Karten.
+-- Plätze = zugesagte Trainer × Kinder pro Trainer. Eine Karte trägt ihr Guthaben selber (rest), jede Anmeldung merkt sich die Karte, so stimmt auch die Rückgabe.
+-- Idempotent. Dieses Repo ist öffentlich: hier keine Personendaten eintragen.
+create table if not exists ff_einstellung (
+  id int primary key default 1 check (id = 1),
+  aktiv boolean not null default false,                                    -- erst dann zeigen Seite und Widget die Termine
+  titel text not null default 'Fussball für Alle', text text, fuer text,
+  pakete jsonb not null default '[{"anzahl":1,"preis":10},{"anzahl":5,"preis":50},{"anzahl":10,"preis":80}]',
+  ferien jsonb not null default '[{"name":"Sportferien","von":"2027-02-01","bis":"2027-02-07"},{"name":"Frühlingsferien","von":"2027-03-26","bis":"2027-04-11"}]',
+  whatsapp text, neuanmeldung text, kontakt text, "verkaufText" text not null default 'im Beizli und im Sportshop',
+  datenschutz text);
+insert into ff_einstellung (id) values (1) on conflict do nothing;
+create table if not exists ff_termine (
+  id text primary key default 'ft' || replace(gen_random_uuid()::text, '-', ''),
+  datum date not null, von time not null, bis time not null, ort text,
+  "proTrainer" int not null default 12 check ("proTrainer" between 1 and 50),
+  hinweis text,
+  status text not null default 'offen' check (status in ('offen', 'abgesagt')), grund text, "abgesagtAm" timestamptz, "gemeldetAm" timestamptz,
+  "erstelltAm" timestamptz not null default now(), "erstelltVon" text,
+  check (bis > von), unique (datum, von));
+create table if not exists ff_familien (
+  id text primary key default 'fa' || replace(gen_random_uuid()::text, '-', ''),
+  email text not null unique, name text not null, handy text not null,
+  "datenschutzAm" timestamptz not null default now(), "erstelltAm" timestamptz not null default now(),
+  versuche int not null default 0, "versucheAb" timestamptz);
+create table if not exists ff_kinder (
+  id text primary key default 'fk' || replace(gen_random_uuid()::text, '-', ''),
+  "familieId" text not null references ff_familien(id) on delete cascade,
+  vorname text not null, nachname text not null, jahrgang int not null check (jahrgang between 2000 and 2100),
+  "erstelltAm" timestamptz not null default now());
+create index if not exists ff_kinder_familie on ff_kinder ("familieId");
+create table if not exists ff_karten (
+  id text primary key default 'fg' || replace(gen_random_uuid()::text, '-', ''),
+  code text not null unique, anzahl int not null check (anzahl between 1 and 50), rest int not null, betrag numeric not null check (betrag >= 0),
+  stelle text not null check (stelle in ('online', 'sportshop', 'beizli', 'geschaeftsstelle')),
+  zahlart text not null check (zahlart in ('twint', 'bar', 'karte', 'gratis')),
+  status text not null default 'verkauft' check (status in ('verkauft', 'eingeloest', 'storniert')),
+  "gueltigBis" date not null,
+  "verkauftAm" timestamptz not null default now(), "verkauftVon" text,
+  "familieId" text references ff_familien(id) on delete set null, "eingeloestAm" timestamptz,
+  grund text, "storniertAm" timestamptz, "storniertVon" text,
+  check (rest between 0 and anzahl));
+create index if not exists ff_karten_familie on ff_karten ("familieId");
+create table if not exists ff_anmeldungen (
+  id text primary key default 'fm' || replace(gen_random_uuid()::text, '-', ''),
+  "terminId" text not null references ff_termine(id) on delete restrict,
+  "kindId" text references ff_kinder(id) on delete set null, "karteId" text references ff_karten(id) on delete set null,
+  status text not null default 'angemeldet' check (status in ('angemeldet', 'abgemeldet', 'verfallen', 'abgesagt')),   -- verfallen: nach der Frist abgemeldet, Guthaben kommt nicht zurück
+  anwesend boolean not null default false, "anwesendVon" text,
+  "ohneName" text, "ohneJahrgang" int, "ohneHandy" text, bezahlt boolean,                                             -- Kind ohne Anmeldung, vom Trainer am Platz erfasst
+  "erstelltAm" timestamptz not null default now(), "geaendertAm" timestamptz);
+create index if not exists ff_anmeldungen_termin on ff_anmeldungen ("terminId");
+create index if not exists ff_anmeldungen_kind on ff_anmeldungen ("kindId");
+create unique index if not exists ff_anmeldung_einmal on ff_anmeldungen ("terminId", "kindId") where status = 'angemeldet';
+create table if not exists ff_zusagen (
+  "terminId" text not null references ff_termine(id) on delete cascade, "personId" text not null,
+  dabei boolean not null, am timestamptz not null default now(), von text, primary key ("terminId", "personId"));
+create table if not exists ff_push (
+  endpoint text primary key, "familieId" text not null references ff_familien(id) on delete cascade,
+  p256dh text not null, auth text not null, "erstelltAm" timestamptz not null default now());
+
+do $$ declare t text; begin
+  foreach t in array array['ff_einstellung', 'ff_termine', 'ff_familien', 'ff_kinder', 'ff_karten', 'ff_anmeldungen', 'ff_zusagen', 'ff_push'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('revoke all on %I from anon, authenticated', t);
+  end loop;
+  -- Protokoll nur für das, was der Verein pflegt. Eltern sollen dort nicht mit ihrer Mailadresse erscheinen, darum prüft die Bedingung die Rolle.
+  foreach t in array array['ff_einstellung', 'ff_termine', 'ff_zusagen', 'ff_karten'] loop
+    execute format('create or replace trigger protokoll_trg after insert or update or delete on %I for each row when (app_rolle() is not null) execute function protokolliere()', t);
+  end loop;
+end $$;
+
+-- ---------- Rechte und Hilfen ----------
+create or replace function ff_leitung() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(app_rolle() in ('admin', 'sportchef', 'geschaeftsstelle'), false)
+$$;
+-- Schreiben in FCF Staff nur mit eigenem Zugang, nicht in der Vorschau «Ansicht als». wer: leitung, verkauf oder team
+create or replace function ff_schreibt(wer text) returns void language plpgsql stable security definer set search_path = public as $$
+begin
+  if not coalesce(case wer when 'leitung' then ff_leitung() when 'verkauf' then ff_leitung() or app_rolle() = 'shop' else app_rolle() is not null and app_rolle() <> 'shop' end, false) then
+    raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  if lower(app_email()) is distinct from lower(auth.jwt() ->> 'email') then raise exception 'In der Vorschau kann nichts geändert werden' using errcode = '42501'; end if;
+end $$;
+create or replace function ff_heute() returns date language sql stable set search_path = public as $$ select (now() at time zone 'Europe/Zurich')::date $$;
+-- Bis 18 Uhr am Vorabend kommt das Guthaben zurück
+create or replace function ff_frist(d date) returns timestamptz language sql stable set search_path = public as $$ select ((d - 1) + time '18:00') at time zone 'Europe/Zurich' $$;
+create or replace function ff_vorbei(d date, b time) returns boolean language sql stable set search_path = public as $$ select ((d + b) at time zone 'Europe/Zurich') < now() $$;
+create or replace function ff_plaetze(tid text) returns int language sql stable security definer set search_path = public as $$
+  select t."proTrainer" * (select count(*) from ff_zusagen z where z."terminId" = t.id and z.dabei)::int from ff_termine t where t.id = tid
+$$;
+create or replace function ff_belegt(tid text) returns int language sql stable security definer set search_path = public as $$
+  select count(*)::int from ff_anmeldungen where "terminId" = tid and status = 'angemeldet'
+$$;
+-- Karten gelten bis Ende der folgenden Saison (30. Juni)
+create or replace function ff_gueltig_bis(d date) returns date language sql immutable set search_path = public as $$
+  select make_date(extract(year from d)::int + case when extract(month from d) >= 7 then 2 else 1 end, 6, 30)
+$$;
+create or replace function ff_code() returns text language plpgsql volatile set search_path = public as $$
+declare abc text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; b bytea := uuid_send(gen_random_uuid()); r text := ''; i int;
+begin
+  foreach i in array array[0, 1, 2, 3, 9, 10, 11, 12] loop r := r || substr(abc, get_byte(b, i) % 32 + 1, 1); end loop;
+  return 'FFA-' || left(r, 4) || '-' || right(r, 4);
+end $$;
+-- Guthaben auf die Karte zurückgeben. Ist sie inzwischen abgelaufen, gilt sie noch ein halbes Jahr.
+create or replace function ff_zurueck(kid text) returns void language sql security definer set search_path = public as $$
+  update ff_karten set rest = least(rest + 1, anzahl), "gueltigBis" = case when "gueltigBis" < ff_heute() then ff_heute() + 180 else "gueltigBis" end where id = kid
+$$;
+
+-- ---------- Öffentlich: Seite und Widget ----------
+create or replace function ff_web() returns json language sql stable security definer set search_path = public as $$
+  select case when not e.aktiv then json_build_object('aktiv', false, 'titel', e.titel, 'termine', '[]'::json) else json_build_object('aktiv', true, 'titel', e.titel, 'text', e.text, 'fuer', e.fuer, 'pakete', e.pakete, 'whatsapp', e.whatsapp,
+    'neuanmeldung', e.neuanmeldung, 'kontakt', e.kontakt, 'verkaufText', e."verkaufText", 'datenschutz', e.datenschutz,
+    'termine', coalesce((select json_agg(json_build_object('id', t.id, 'datum', t.datum, 'von', to_char(t.von, 'HH24:MI'), 'bis', to_char(t.bis, 'HH24:MI'), 'ort', t.ort, 'hinweis', t.hinweis,
+        'status', t.status, 'grund', t.grund, 'plaetze', ff_plaetze(t.id), 'frei', greatest(ff_plaetze(t.id) - ff_belegt(t.id), 0), 'frist', ff_frist(t.datum)) order by t.datum, t.von)
+      from ff_termine t where not ff_vorbei(t.datum, t.bis)), '[]'::json)) end
+  from ff_einstellung e where e.id = 1
+$$;
+
+-- ---------- Eltern: immer nur die eigene Familie, erkannt an der Mailadresse der Anmeldung ----------
+create or replace function ff_mail() returns text language plpgsql stable security definer set search_path = public as $$
+declare m text := lower(nullif(trim(auth.jwt() ->> 'email'), ''));
+begin if m is null then raise exception 'Bitte zuerst anmelden' using errcode = '42501'; end if; return m; end $$;
+create or replace function ff_familie() returns text language plpgsql stable security definer set search_path = public as $$
+declare f text;
+begin select id into f from ff_familien where email = ff_mail(); if f is null then raise exception 'Bitte zuerst deinen Namen und deine Handynummer angeben'; end if; return f; end $$;
+create or replace function ff_guthaben(fid text) returns int language sql stable security definer set search_path = public as $$
+  select coalesce(sum(rest), 0)::int from ff_karten where "familieId" = fid and status = 'eingeloest' and "gueltigBis" >= ff_heute()
+$$;
+create or replace function ff_ich() returns json language plpgsql stable security definer set search_path = public as $$
+declare f ff_familien; m text := ff_mail();
+begin
+  select * into f from ff_familien where email = m;
+  if f.id is null then return json_build_object('email', m, 'neu', true, 'guthaben', 0, 'kinder', '[]'::json, 'anmeldungen', '[]'::json, 'karten', '[]'::json); end if;
+  return json_build_object('email', m, 'neu', false, 'name', f.name, 'handy', f.handy, 'guthaben', ff_guthaben(f.id),
+    'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'vorname', k.vorname, 'nachname', k.nachname, 'jahrgang', k.jahrgang) order by k."erstelltAm") from ff_kinder k where k."familieId" = f.id), '[]'::json),
+    'karten', coalesce((select json_agg(json_build_object('anzahl', c.anzahl, 'rest', c.rest, 'gueltigBis', c."gueltigBis", 'am', c."eingeloestAm") order by c."gueltigBis") from ff_karten c where c."familieId" = f.id and c.status = 'eingeloest'), '[]'::json),
+    'anmeldungen', coalesce((select json_agg(json_build_object('id', a.id, 'terminId', a."terminId", 'kindId', a."kindId", 'status', a.status) order by a."erstelltAm")
+      from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" join ff_termine t on t.id = a."terminId" where k."familieId" = f.id and t.datum >= ff_heute()), '[]'::json));
+end $$;
+create or replace function ff_familie_speichern(d jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare m text := ff_mail(); n text := left(trim(coalesce(d ->> 'name', '')), 80); h text := left(trim(coalesce(d ->> 'handy', '')), 30);
+begin
+  if n !~ '\S+\s+\S+' then raise exception 'Bitte Vorname und Nachname angeben'; end if;
+  if length(regexp_replace(h, '\D', '', 'g')) not between 9 and 15 then raise exception 'Bitte eine gültige Handynummer angeben'; end if;
+  if not exists (select 1 from ff_familien where email = m) and coalesce((d ->> 'datenschutz')::boolean, false) is not true then raise exception 'Bitte dem Datenschutz zustimmen'; end if;
+  insert into ff_familien (email, name, handy) values (m, n, h) on conflict (email) do update set name = excluded.name, handy = excluded.handy;
+end $$;
+create or replace function ff_kind_speichern(d jsonb) returns text language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); v text := left(trim(coalesce(d ->> 'vorname', '')), 60); n text := left(trim(coalesce(d ->> 'nachname', '')), 60); j int; r text; jetzt int := extract(year from ff_heute())::int;
+begin
+  if v = '' or n = '' then raise exception 'Bitte Vorname und Nachname des Kindes angeben'; end if;
+  if coalesce(d ->> 'jahrgang', '') !~ '^\d{4}$' then raise exception 'Bitte den Jahrgang mit vier Ziffern angeben'; end if;
+  j := (d ->> 'jahrgang')::int; if j not between jetzt - 18 and jetzt - 3 then raise exception 'Bitte den Jahrgang prüfen'; end if;
+  if nullif(d ->> 'id', '') is not null then
+    update ff_kinder set vorname = v, nachname = n, jahrgang = j where id = d ->> 'id' and "familieId" = f returning id into r; if r is null then raise exception 'Kind nicht gefunden'; end if; return r;
+  end if;
+  perform 1 from ff_familien where id = f for update;
+  if (select count(*) from ff_kinder where "familieId" = f) >= 10 then raise exception 'Es sind höchstens 10 Kinder pro Konto möglich'; end if;
+  if exists (select 1 from ff_kinder where "familieId" = f and lower(vorname) = lower(v) and lower(nachname) = lower(n)) then raise exception 'Dieses Kind ist schon erfasst'; end if;
+  insert into ff_kinder ("familieId", vorname, nachname, jahrgang) values (f, v, n, j) returning id into r; return r;
+end $$;
+-- Reihenfolge der Sperren überall gleich: zuerst der Termin, dann die Karten
+create or replace function ff_anmelden(kid text, tid text) returns json language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); t ff_termine; c text;
+begin
+  if not exists (select 1 from ff_kinder where id = kid and "familieId" = f) then raise exception 'Kind nicht gefunden'; end if;
+  select * into t from ff_termine where id = tid for update;
+  if t.id is null or not (select aktiv from ff_einstellung where id = 1) then raise exception 'Termin nicht gefunden'; end if;
+  if t.status <> 'offen' then raise exception 'Dieser Nachmittag ist abgesagt'; end if;
+  if ff_vorbei(t.datum, t.bis) then raise exception 'Dieser Nachmittag ist vorbei'; end if;
+  if exists (select 1 from ff_anmeldungen where "terminId" = tid and "kindId" = kid and status = 'angemeldet') then raise exception 'Das Kind ist schon angemeldet'; end if;
+  if ff_belegt(tid) >= ff_plaetze(tid) then raise exception 'Dieser Nachmittag ist ausgebucht'; end if;
+  select id into c from ff_karten where "familieId" = f and status = 'eingeloest' and rest > 0 and "gueltigBis" >= t.datum order by "gueltigBis", "eingeloestAm" limit 1 for update;
+  if c is null then raise exception 'Dein Guthaben reicht nicht. Bitte zuerst eine Karte einlösen.'; end if;
+  update ff_karten set rest = rest - 1 where id = c and rest > 0; if not found then raise exception 'Dein Guthaben reicht nicht. Bitte zuerst eine Karte einlösen.'; end if;
+  insert into ff_anmeldungen ("terminId", "kindId", "karteId") values (tid, kid, c);
+  return json_build_object('guthaben', ff_guthaben(f), 'frei', greatest(ff_plaetze(tid) - ff_belegt(tid), 0));
+end $$;
+create or replace function ff_abmelden(aid text) returns json language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); a ff_anmeldungen; t ff_termine; zurueck boolean;
+begin
+  select * into t from ff_termine where id = (select x."terminId" from ff_anmeldungen x join ff_kinder k on k.id = x."kindId" where x.id = aid and k."familieId" = f) for update;
+  if t.id is null then raise exception 'Anmeldung nicht gefunden'; end if;
+  select * into a from ff_anmeldungen where id = aid for update;
+  if a.status <> 'angemeldet' then raise exception 'Das Kind ist nicht mehr angemeldet'; end if;
+  if a.anwesend or ff_vorbei(t.datum, t.bis) then raise exception 'Dieser Nachmittag ist schon vorbei'; end if;
+  zurueck := now() <= ff_frist(t.datum);
+  update ff_anmeldungen set status = case when zurueck then 'abgemeldet' else 'verfallen' end, "geaendertAm" = now() where id = aid;
+  if zurueck then perform ff_zurueck(a."karteId"); end if;
+  return json_build_object('zurueck', zurueck, 'guthaben', ff_guthaben(f));
+end $$;
+-- Kind entfernen: offene Anmeldungen werden vorher abgemeldet (mit Rückgabe bis zur Frist)
+create or replace function ff_kind_loeschen(kid text) returns void language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); a text;
+begin
+  if not exists (select 1 from ff_kinder where id = kid and "familieId" = f) then raise exception 'Kind nicht gefunden'; end if;
+  for a in select x.id from ff_anmeldungen x join ff_termine t on t.id = x."terminId" where x."kindId" = kid and x.status = 'angemeldet' and not x.anwesend and not ff_vorbei(t.datum, t.bis) order by t.datum, t.id loop perform ff_abmelden(a); end loop;
+  delete from ff_kinder where id = kid;
+end $$;
+-- Falsche Codes zählen: nach 10 Fehlversuchen in einer Stunde ist Pause. Darum kommt hier eine Antwort statt einer Ausnahme zurück (sonst ginge der Zähler verloren).
+create or replace function ff_einloesen(code text) returns json language plpgsql security definer set search_path = public as $$
+declare f ff_familien; c ff_karten; k text := upper(regexp_replace(coalesce(ff_einloesen.code, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  select * into f from ff_familien where id = ff_familie() for update;
+  if f."versucheAb" is null or f."versucheAb" < now() - interval '1 hour' then f.versuche := 0; f."versucheAb" := now(); end if;
+  if f.versuche >= 10 then return json_build_object('ok', false, 'fehler', 'Zu viele falsche Codes. Bitte in einer Stunde nochmals versuchen.'); end if;
+  if length(k) = 11 and left(k, 3) = 'FFA' then select * into c from ff_karten x where x.code = 'FFA-' || substr(k, 4, 4) || '-' || substr(k, 8, 4) for update; end if;
+  if c.id is null or c.status <> 'verkauft' or c."gueltigBis" < ff_heute() then
+    if c.id is not null and c."familieId" = f.id then return json_build_object('ok', false, 'fehler', 'Diese Karte hast du schon eingelöst. Das Guthaben ist im Konto.'); end if;
+    update ff_familien set versuche = f.versuche + 1, "versucheAb" = f."versucheAb" where id = f.id;
+    return json_build_object('ok', false, 'fehler', case when c.id is null then 'Diesen Code gibt es nicht. Bitte nochmals prüfen.' when c.status = 'eingeloest' then 'Dieser Code ist schon eingelöst.' when c.status = 'storniert' then 'Dieser Code gilt nicht mehr.' else 'Diese Karte ist abgelaufen.' end);
+  end if;
+  update ff_karten set status = 'eingeloest', "familieId" = f.id, "eingeloestAm" = now() where id = c.id;
+  return json_build_object('ok', true, 'anzahl', c.anzahl, 'guthaben', ff_guthaben(f.id));
+end $$;
+create or replace function ff_push_an(d jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare f text := ff_familie(); e text := d ->> 'endpoint';
+begin
+  if coalesce(e, '') !~ '^https://' or length(e) > 1000 or coalesce(d #>> '{keys,p256dh}', '') = '' or coalesce(d #>> '{keys,auth}', '') = '' then raise exception 'Ungültige Angaben'; end if;
+  if (select count(*) from ff_push where "familieId" = f and endpoint <> e) >= 6 then delete from ff_push where endpoint = (select endpoint from ff_push where "familieId" = f order by "erstelltAm" limit 1); end if;
+  insert into ff_push (endpoint, "familieId", p256dh, auth) values (e, f, left(d #>> '{keys,p256dh}', 200), left(d #>> '{keys,auth}', 100))
+  on conflict (endpoint) do update set "familieId" = excluded."familieId", p256dh = excluded.p256dh, auth = excluded.auth, "erstelltAm" = now();
+end $$;
+create or replace function ff_push_aus(adresse text) returns void language sql security definer set search_path = public as $$ delete from ff_push where endpoint = adresse and "familieId" = ff_familie() $$;
+-- Löscht eine Familie samt Kindern. Offene Anmeldungen werden frei, Restguthaben verfällt. Der Zugang (auth.users) geht mit, ausser die Adresse gehört zu FCF Staff.
+create or replace function ff_familie_weg(fid text) returns void language plpgsql security definer set search_path = public as $$
+declare m text;
+begin
+  perform 1 from ff_termine where id in (select a."terminId" from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" where k."familieId" = fid) order by id for update;
+  update ff_anmeldungen set status = 'abgemeldet', "geaendertAm" = now() where status = 'angemeldet' and not anwesend and "kindId" in (select id from ff_kinder where "familieId" = fid)
+    and "terminId" in (select id from ff_termine where not ff_vorbei(datum, bis));
+  update ff_karten set rest = 0 where "familieId" = fid;
+  delete from ff_familien where id = fid returning email into m;
+  delete from auth.users u where lower(u.email) = m and not exists (select 1 from benutzer b where lower(b.email) = m);
+end $$;
+create or replace function ff_konto_loeschen() returns void language sql security definer set search_path = public as $$ select ff_familie_weg(ff_familie()) $$;
+
+-- ---------- FCF Staff ----------
+-- Leitung sieht alles, Trainer die Termine und die Kinderliste der eigenen Nachmittage (Telefon nur am Trainingstag), der Shop nur Preise und eigene Verkäufe
+create or replace function ff_liste() returns json language plpgsql stable security definer set search_path = public as $$
+declare r text := app_rolle(); lt boolean := ff_leitung(); ich text := app_person(); mail text := lower(app_email()); shop boolean := coalesce(r = 'shop', false);
+begin
+  if r is null then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  return json_build_object('leitung', lt, 'verkauf', lt or shop, 'personId', ich,
+    'einstellung', (select case when lt then to_json(e) else json_build_object('aktiv', e.aktiv, 'titel', e.titel, 'pakete', e.pakete) end from ff_einstellung e where e.id = 1),
+    'termine', case when shop then '[]'::json else coalesce((select json_agg(json_build_object('id', t.id, 'datum', t.datum, 'von', to_char(t.von, 'HH24:MI'), 'bis', to_char(t.bis, 'HH24:MI'), 'ort', t.ort, 'proTrainer', t."proTrainer",
+        'hinweis', t.hinweis, 'status', t.status, 'grund', t.grund, 'gemeldetAm', t."gemeldetAm", 'plaetze', ff_plaetze(t.id), 'belegt', ff_belegt(t.id), 'vorbei', ff_vorbei(t.datum, t.bis),
+        'ich', (select z.dabei from ff_zusagen z where z."terminId" = t.id and z."personId" = ich),
+        'trainer', coalesce((select json_agg(json_build_object('personId', z."personId", 'name', trim(coalesce(p.vorname, '') || ' ' || coalesce(p.nachname, '')), 'dabei', z.dabei) order by p.vorname, p.nachname)
+          from ff_zusagen z join personen p on p.id = z."personId" where z."terminId" = t.id and (lt or z.dabei)), '[]'::json),
+        'liste', (lt or exists (select 1 from ff_zusagen z where z."terminId" = t.id and z."personId" = ich and z.dabei))) order by t.datum, t.von)
+      from ff_termine t where t.datum >= ff_heute() - case when lt then 400 else 7 end), '[]'::json) end,
+    'karten', case when lt or shop then coalesce((select json_agg(json_build_object('id', c.id, 'code', case when c.status = 'verkauft' then c.code else left(c.code, 8) || '…' end, 'anzahl', c.anzahl, 'rest', c.rest, 'betrag', c.betrag, 'stelle', c.stelle, 'zahlart', c.zahlart,
+        'status', c.status, 'verkauftAm', c."verkauftAm", 'verkauftVon', case when lt then c."verkauftVon" end, 'eigen', c."verkauftVon" = mail, 'gueltigBis', c."gueltigBis", 'grund', c.grund) order by c."verkauftAm" desc)
+      from ff_karten c where lt or (c."verkauftVon" = mail and c."verkauftAm" > now() - interval '30 days')), '[]'::json) else '[]'::json end,
+    'familien', case when lt then coalesce((select json_agg(json_build_object('id', f.id, 'name', f.name, 'email', f.email, 'handy', f.handy, 'guthaben', ff_guthaben(f.id), 'push', exists (select 1 from ff_push p where p."familieId" = f.id),
+        'kinder', coalesce((select json_agg(json_build_object('id', k.id, 'name', k.vorname || ' ' || k.nachname, 'jahrgang', k.jahrgang,
+            'besucht', (select count(*) from ff_anmeldungen a where a."kindId" = k.id and a.anwesend)) order by k.jahrgang) from ff_kinder k where k."familieId" = f.id), '[]'::json)) order by f.name)
+      from ff_familien f), '[]'::json) else '[]'::json end);
+end $$;
+create or replace function ff_kinderliste(tid text) returns json language plpgsql stable security definer set search_path = public as $$
+declare t ff_termine; lt boolean := ff_leitung(); tel boolean;
+begin
+  select * into t from ff_termine where id = tid; if t.id is null then raise exception 'Termin nicht gefunden'; end if;
+  if not lt and not exists (select 1 from ff_zusagen where "terminId" = tid and "personId" = app_person() and dabei) then raise exception 'Die Liste sehen nur Trainer, die an diesem Nachmittag dabei sind' using errcode = '42501'; end if;
+  tel := lt or t.datum = ff_heute();
+  return coalesce((select json_agg(json_build_object('id', a.id, 'vorname', coalesce(k.vorname, a."ohneName", 'Gelöscht'), 'nachname', k.nachname, 'jahrgang', coalesce(k.jahrgang, a."ohneJahrgang"), 'anwesend', a.anwesend,
+      'eltern', case when tel then f.name end, 'handy', case when tel then coalesce(f.handy, a."ohneHandy") end, 'ohne', a."ohneName" is not null, 'bezahlt', a.bezahlt) order by lower(coalesce(k.vorname, a."ohneName", 'Gelöscht')), k.nachname)
+    from ff_anmeldungen a left join ff_kinder k on k.id = a."kindId" left join ff_familien f on f.id = k."familieId" where a."terminId" = tid and a.status = 'angemeldet'), '[]'::json);
+end $$;
+-- Trainer für sich, Leitung auch für andere. dabei = null setzt zurück auf «Offen»
+create or replace function ff_zusage(tid text, dabei boolean, pid text default null) returns void language plpgsql security definer set search_path = public as $$
+declare t ff_termine; p text := coalesce(nullif(pid, ''), app_person());
+begin
+  perform ff_schreibt('team');
+  if p is distinct from app_person() and not ff_leitung() then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  if p is null or not exists (select 1 from personen where id = p) then raise exception 'Dein Zugang ist mit keiner Person verknüpft'; end if;
+  select * into t from ff_termine where id = tid for update; if t.id is null then raise exception 'Termin nicht gefunden'; end if;
+  if t.status <> 'offen' then raise exception 'Dieser Nachmittag ist abgesagt'; end if; if ff_vorbei(t.datum, t.bis) then raise exception 'Dieser Nachmittag ist vorbei'; end if;
+  if ff_zusage.dabei is null then delete from ff_zusagen z where z."terminId" = tid and z."personId" = p; return; end if;
+  insert into ff_zusagen ("terminId", "personId", dabei, von) values (tid, p, ff_zusage.dabei, lower(app_email()))
+  on conflict ("terminId", "personId") do update set dabei = excluded.dabei, am = now(), von = excluded.von;
+end $$;
+-- Abhaken und Kind ohne Anmeldung: Trainer nur am Trainingstag und nur, wenn sie dabei sind
+create or replace function ff_am_platz(tid text) returns void language plpgsql stable security definer set search_path = public as $$
+declare t ff_termine;
+begin
+  perform ff_schreibt('team'); select * into t from ff_termine where id = tid; if t.id is null then raise exception 'Termin nicht gefunden'; end if;
+  if t.status <> 'offen' then raise exception 'Dieser Nachmittag ist abgesagt'; end if;
+  if t.datum > ff_heute() then raise exception 'Abhaken geht erst am Trainingstag'; end if;
+  if not ff_leitung() and not (t.datum = ff_heute() and exists (select 1 from ff_zusagen where "terminId" = tid and "personId" = app_person() and dabei)) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+end $$;
+create or replace function ff_anwesend(aid text, ja boolean) returns void language plpgsql security definer set search_path = public as $$
+declare a ff_anmeldungen;
+begin
+  select * into a from ff_anmeldungen where id = aid; perform ff_am_platz(a."terminId");
+  update ff_anmeldungen set anwesend = coalesce(ja, false), "anwesendVon" = lower(app_email()), "geaendertAm" = now() where id = aid and status = 'angemeldet'; if not found then raise exception 'Das Kind ist nicht mehr angemeldet'; end if;
+end $$;
+create or replace function ff_ohne_anmeldung(tid text, d jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare n text := left(trim(coalesce(d ->> 'name', '')), 100); j text := coalesce(d ->> 'jahrgang', ''); h text := left(trim(coalesce(d ->> 'handy', '')), 30);
+begin
+  perform ff_am_platz(tid);
+  if n = '' then raise exception 'Bitte den Namen des Kindes angeben'; end if; if j <> '' and j !~ '^20\d\d$' then raise exception 'Bitte den Jahrgang prüfen'; end if;
+  if length(regexp_replace(h, '\D', '', 'g')) not between 9 and 15 then raise exception 'Bitte die Handynummer der Eltern angeben, für den Notfall'; end if;
+  insert into ff_anmeldungen ("terminId", "ohneName", "ohneJahrgang", "ohneHandy", bezahlt, anwesend, "anwesendVon") values (tid, n, nullif(j, '')::int, h, coalesce((d ->> 'bezahlt')::boolean, false), true, lower(app_email()));
+end $$;
+-- Eintrag «ohne Anmeldung» wieder entfernen (Tippfehler)
+create or replace function ff_ohne_weg(aid text) returns void language plpgsql security definer set search_path = public as $$
+declare a ff_anmeldungen;
+begin select * into a from ff_anmeldungen where id = aid and "ohneName" is not null; perform ff_am_platz(a."terminId"); delete from ff_anmeldungen where id = a.id; end $$;
+
+create or replace function ff_einstellung_speichern(d jsonb) returns void language plpgsql security definer set search_path = public as $$
+declare x jsonb; p jsonb; fe jsonb; zahlen int[];
+begin
+  perform ff_schreibt('leitung');
+  p := coalesce(d -> 'pakete', '[]'); if jsonb_typeof(p) <> 'array' or jsonb_array_length(p) not between 1 and 6 then raise exception 'Bitte mindestens eine Karte mit Preis angeben'; end if;
+  for x in select * from jsonb_array_elements(p) loop
+    if coalesce(x ->> 'anzahl', '') !~ '^\d{1,2}$' or (x ->> 'anzahl')::int not between 1 and 50 or coalesce(x ->> 'preis', '') !~ '^\d{1,4}(\.\d{1,2})?$' then raise exception 'Bitte Anzahl und Preis der Karten prüfen'; end if;
+    if (x ->> 'anzahl')::int = any(zahlen) then raise exception 'Jede Anzahl darf nur einmal vorkommen'; end if; zahlen := zahlen || (x ->> 'anzahl')::int;
+  end loop;
+  fe := coalesce(d -> 'ferien', '[]');
+  for x in select * from jsonb_array_elements(fe) loop if (x ->> 'bis')::date < (x ->> 'von')::date then raise exception 'Bitte die Daten der Schulferien prüfen'; end if; end loop;
+  if coalesce(d ->> 'whatsapp', '') !~ '^(https://(www\.)?whatsapp\.com/channel/\S+)?$' then raise exception 'Der Link zum WhatsApp-Kanal beginnt mit https://whatsapp.com/channel/'; end if;
+  if coalesce(d ->> 'neuanmeldung', '') !~ '^(https://\S+)?$' then raise exception 'Der Link zur Neuanmeldung muss mit https:// beginnen'; end if;
+  if coalesce((d ->> 'aktiv')::boolean, false) and coalesce(trim(d ->> 'datenschutz'), '') = '' then raise exception 'Vor dem Veröffentlichen braucht es den Text zum Datenschutz'; end if;
+  update ff_einstellung set aktiv = coalesce((d ->> 'aktiv')::boolean, false), titel = coalesce(left(nullif(trim(d ->> 'titel'), ''), 80), 'Fussball für Alle'), text = left(nullif(trim(d ->> 'text'), ''), 3000), fuer = left(nullif(trim(d ->> 'fuer'), ''), 120),
+    pakete = (select jsonb_agg(jsonb_build_object('anzahl', (y ->> 'anzahl')::int, 'preis', (y ->> 'preis')::numeric) order by (y ->> 'anzahl')::int) from jsonb_array_elements(p) y),
+    ferien = (select coalesce(jsonb_agg(jsonb_build_object('name', left(coalesce(y ->> 'name', ''), 60), 'von', (y ->> 'von')::date, 'bis', (y ->> 'bis')::date) order by y ->> 'von'), '[]') from jsonb_array_elements(fe) y),
+    whatsapp = nullif(d ->> 'whatsapp', ''), neuanmeldung = nullif(d ->> 'neuanmeldung', ''), kontakt = left(nullif(trim(d ->> 'kontakt'), ''), 200), "verkaufText" = coalesce(left(nullif(trim(d ->> 'verkaufText'), ''), 200), 'im Beizli und im Sportshop'),
+    datenschutz = left(nullif(trim(d ->> 'datenschutz'), ''), 6000) where id = 1;
+end $$;
+-- Alle gleichen Wochentage anlegen, Schulferien weglassen. tag: 1 Montag bis 7 Sonntag. Bestehende Termine bleiben.
+create or replace function ff_termine_anlegen(d jsonb) returns json language plpgsql security definer set search_path = public as $$
+declare a date := nullif(d ->> 'von', '')::date; b date := nullif(d ->> 'bis', '')::date; n int; weg int;
+begin
+  perform ff_schreibt('leitung');
+  if a is null or b is null or b < a or b > a + 400 then raise exception 'Bitte Von und Bis prüfen'; end if;
+  if nullif(d ->> 'zeitVon', '') is null or nullif(d ->> 'zeitBis', '') is null or (d ->> 'zeitBis')::time <= (d ->> 'zeitVon')::time then raise exception 'Bitte die Zeit prüfen'; end if;
+  select count(*) into weg from generate_series(a, b, interval '1 day') g where extract(isodow from g) = (d ->> 'tag')::int
+    and exists (select 1 from ff_einstellung e, jsonb_array_elements(e.ferien) f where g::date between (f ->> 'von')::date and (f ->> 'bis')::date);
+  insert into ff_termine (datum, von, bis, ort, "proTrainer", "erstelltVon")
+    select g::date, (d ->> 'zeitVon')::time, (d ->> 'zeitBis')::time, left(nullif(trim(d ->> 'ort'), ''), 120), coalesce(nullif(d ->> 'proTrainer', '')::int, 12), lower(app_email())
+    from generate_series(a, b, interval '1 day') g where extract(isodow from g) = (d ->> 'tag')::int
+      and not exists (select 1 from ff_einstellung e, jsonb_array_elements(e.ferien) f where g::date between (f ->> 'von')::date and (f ->> 'bis')::date)
+      and not exists (select 1 from ff_termine x where x.datum = g::date and x.von < (d ->> 'zeitBis')::time and x.bis > (d ->> 'zeitVon')::time);
+  get diagnostics n = row_count; return json_build_object('neu', n, 'ferien', weg);
+end $$;
+create or replace function ff_termin_speichern(d jsonb) returns text language plpgsql security definer set search_path = public as $$
+declare t ff_termine; dt date := nullif(d ->> 'datum', '')::date; v time := nullif(d ->> 'von', '')::time; b time := nullif(d ->> 'bis', '')::time; r text;
+begin
+  perform ff_schreibt('leitung');
+  if dt is null or v is null or b is null or b <= v then raise exception 'Bitte Datum und Zeit prüfen'; end if;
+  if coalesce(d ->> 'proTrainer', '') !~ '^\d{1,2}$' or (d ->> 'proTrainer')::int not between 1 and 50 then raise exception 'Bitte Kinder pro Trainer prüfen (1 bis 50)'; end if;
+  if exists (select 1 from ff_termine x where x.datum = dt and x.von = v and x.id is distinct from nullif(d ->> 'id', '')) then raise exception 'An diesem Tag gibt es schon einen Termin zur gleichen Zeit'; end if;
+  if nullif(d ->> 'id', '') is null then
+    insert into ff_termine (datum, von, bis, ort, "proTrainer", hinweis, "erstelltVon") values (dt, v, b, left(nullif(trim(d ->> 'ort'), ''), 120), (d ->> 'proTrainer')::int, left(nullif(trim(d ->> 'hinweis'), ''), 300), lower(app_email())) returning id into r; return r;
+  end if;
+  select * into t from ff_termine where id = d ->> 'id' for update; if t.id is null then raise exception 'Termin nicht gefunden'; end if;
+  if dt <> t.datum and ff_belegt(t.id) > 0 then raise exception 'Es sind schon Kinder angemeldet. Bitte absagen und einen neuen Termin anlegen, damit alle davon erfahren.'; end if;
+  update ff_termine set datum = dt, von = v, bis = b, ort = left(nullif(trim(d ->> 'ort'), ''), 120), "proTrainer" = (d ->> 'proTrainer')::int, hinweis = left(nullif(trim(d ->> 'hinweis'), ''), 300) where id = t.id;
+  return t.id;
+end $$;
+create or replace function ff_termin_loeschen(tid text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform ff_schreibt('leitung'); perform 1 from ff_termine where id = tid for update;
+  if exists (select 1 from ff_anmeldungen where "terminId" = tid) then raise exception 'Zu diesem Termin gibt es Anmeldungen. Bitte absagen statt löschen.'; end if;
+  delete from ff_termine where id = tid;
+end $$;
+-- Absagen: jedes angemeldete Kind bekommt den Nachmittag zurück. Die Mitteilung an die Eltern verschickt danach die Edge Function «fussball».
+create or replace function ff_absagen(tid text, grund text) returns json language plpgsql security definer set search_path = public as $$
+declare t ff_termine; a record; n int := 0;
+begin
+  perform ff_schreibt('leitung');
+  select * into t from ff_termine where id = tid for update; if t.id is null then raise exception 'Termin nicht gefunden'; end if;
+  if t.status = 'abgesagt' then raise exception 'Dieser Nachmittag ist schon abgesagt'; end if; if ff_vorbei(t.datum, t.bis) then raise exception 'Dieser Nachmittag ist vorbei'; end if;
+  update ff_termine set status = 'abgesagt', grund = left(nullif(trim(ff_absagen.grund), ''), 200), "abgesagtAm" = now(), "gemeldetAm" = null where id = tid;
+  for a in select id, "karteId" from ff_anmeldungen where "terminId" = tid and status = 'angemeldet' order by "karteId" loop
+    update ff_anmeldungen set status = 'abgesagt', anwesend = false, "geaendertAm" = now() where id = a.id; if a."karteId" is not null then perform ff_zurueck(a."karteId"); end if; n := n + 1;
+  end loop;
+  return json_build_object('kinder', n);
+end $$;
+-- Nur für die Edge Function: wem die Absage gemeldet wird. Setzt gleichzeitig den Stempel, damit nie zweimal gemeldet wird.
+create or replace function ff_absage_holen(tid text) returns json language plpgsql security definer set search_path = public as $$
+declare t ff_termine;
+begin
+  update ff_termine set "gemeldetAm" = now() where id = tid and status = 'abgesagt' and "gemeldetAm" is null returning * into t; if t.id is null then return null; end if;
+  return json_build_object('datum', t.datum, 'grund', t.grund, 'abos', coalesce((select json_agg(json_build_object('endpoint', p.endpoint, 'p256dh', p.p256dh, 'auth', p.auth)) from ff_push p
+    where p."familieId" in (select k."familieId" from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" where a."terminId" = tid and a.status = 'abgesagt')), '[]'::json));
+end $$;
+
+create or replace function ff_verkaufen(anzahl int, stelle text, zahlart text) returns json language plpgsql security definer set search_path = public as $$
+declare c ff_karten; preis numeric;
+begin
+  perform ff_schreibt('verkauf');
+  select (p ->> 'preis')::numeric into preis from ff_einstellung e, jsonb_array_elements(e.pakete) p where (p ->> 'anzahl')::int = ff_verkaufen.anzahl; if preis is null then raise exception 'Diese Karte gibt es nicht'; end if;
+  if ff_verkaufen.stelle is null or ff_verkaufen.stelle not in ('sportshop', 'beizli', 'geschaeftsstelle') then raise exception 'Verkaufsstelle wählen'; end if;
+  if ff_verkaufen.zahlart is null or ff_verkaufen.zahlart not in ('twint', 'bar', 'karte', 'gratis') then raise exception 'Zahlart wählen'; end if;
+  if ff_verkaufen.zahlart = 'gratis' and not ff_leitung() then raise exception 'Gratis-Karten gibt nur die Leitung heraus' using errcode = '42501'; end if;
+  insert into ff_karten (code, anzahl, rest, betrag, stelle, zahlart, "gueltigBis", "verkauftVon")
+  values (ff_code(), ff_verkaufen.anzahl, ff_verkaufen.anzahl, case when ff_verkaufen.zahlart = 'gratis' then 0 else preis end, ff_verkaufen.stelle, ff_verkaufen.zahlart, ff_gueltig_bis(ff_heute()), lower(app_email())) returning * into c;
+  return json_build_object('id', c.id, 'code', c.code);
+end $$;
+create or replace function ff_stornieren(cid text, grund text) returns void language plpgsql security definer set search_path = public as $$
+declare c ff_karten;
+begin
+  perform ff_schreibt('verkauf');
+  select * into c from ff_karten where id = cid for update; if c.id is null then raise exception 'Karte nicht gefunden'; end if;
+  if not ff_leitung() and not (c."verkauftVon" = lower(app_email()) and (c."verkauftAm" at time zone 'Europe/Zurich')::date = ff_heute()) then raise exception 'Diese Karte kann nur die Leitung stornieren' using errcode = '42501'; end if;
+  if c.status <> 'verkauft' then raise exception '%', case c.status when 'eingeloest' then 'Die Karte ist schon eingelöst und lässt sich nicht mehr stornieren' else 'Die Karte ist schon storniert' end; end if;
+  if coalesce(trim(ff_stornieren.grund), '') = '' then raise exception 'Bitte einen Grund angeben'; end if;
+  update ff_karten set status = 'storniert', rest = 0, grund = left(trim(ff_stornieren.grund), 300), "storniertAm" = now(), "storniertVon" = lower(app_email()) where id = cid;
+end $$;
+
+-- ---------- Datenschutz: täglich aufräumen ----------
+-- Familien 12 Monate nach der letzten Teilnahme löschen, ausser es ist noch gültiges Guthaben da. Kinder ohne Anmeldung: Telefon nach 30 Tagen, Name nach 12 Monaten.
+create or replace function ff_aufraeumen() returns int language plpgsql security definer set search_path = public as $$
+declare f text; n int := 0;
+begin
+  for f in select x.id from ff_familien x where ff_guthaben(x.id) = 0
+      and greatest(x."erstelltAm"::date, (select max(c."eingeloestAm")::date from ff_karten c where c."familieId" = x.id),
+        (select max(t.datum) from ff_anmeldungen a join ff_kinder k on k.id = a."kindId" join ff_termine t on t.id = a."terminId" where k."familieId" = x.id)) < ff_heute() - interval '12 months' loop
+    perform ff_familie_weg(f); n := n + 1; end loop;
+  update ff_anmeldungen a set "ohneHandy" = null from ff_termine t where t.id = a."terminId" and a."ohneHandy" is not null and t.datum < ff_heute() - 30;
+  update ff_anmeldungen a set "ohneName" = 'Gelöscht', "ohneJahrgang" = null from ff_termine t where t.id = a."terminId" and a."ohneName" is not null and a."ohneName" <> 'Gelöscht' and t.datum < ff_heute() - interval '12 months';
+  return n;
+end $$;
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.schedule('fussball-aufraeumen', '50 2 * * *', 'select public.ff_aufraeumen()'); end if;
+end $$;
+
+-- Neue Funktionen sind in Postgres für alle ausführbar: zuerst alles sperren, dann gezielt öffnen
+do $$ declare f regprocedure; begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'ff\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f);
+    if (select proname from pg_proc where oid = f) in ('ff_ich', 'ff_familie_speichern', 'ff_kind_speichern', 'ff_kind_loeschen', 'ff_anmelden', 'ff_abmelden', 'ff_einloesen', 'ff_push_an', 'ff_push_aus', 'ff_konto_loeschen',
+        'ff_liste', 'ff_kinderliste', 'ff_zusage', 'ff_anwesend', 'ff_ohne_anmeldung', 'ff_ohne_weg', 'ff_einstellung_speichern', 'ff_termine_anlegen', 'ff_termin_speichern', 'ff_termin_loeschen', 'ff_absagen', 'ff_verkaufen', 'ff_stornieren', 'ff_web')
+      then execute format('grant execute on function %s to authenticated', f); end if;
+  end loop;
+end $$;
+grant execute on function ff_web() to anon;
+grant execute on function ff_absage_holen(text) to service_role;
+-- Nächtliche Sicherung und Edge Function (service_role): keine Namen, Mailadressen oder Telefonnummern von Familien
+revoke all on ff_einstellung, ff_termine, ff_familien, ff_kinder, ff_karten, ff_anmeldungen, ff_zusagen, ff_push from service_role;
+grant select on ff_einstellung, ff_termine, ff_zusagen, ff_karten to service_role;
+grant select (id, "terminId", "kindId", "karteId", status, anwesend, bezahlt, "erstelltAm", "geaendertAm") on ff_anmeldungen to service_role;
+grant select, delete on ff_push to service_role;
+-- Kontrolle: sollte 8 zeigen
+select count(*) from information_schema.tables where table_schema = 'public' and table_name like 'ff\_%';
