@@ -14,7 +14,7 @@ alter table tw_kinder enable row level security;   -- keine Policy: Zugriff nur 
 revoke all on tw_kinder from public, anon, authenticated, service_role;
 
 -- Jahrgänge der Junioren G bis D in der laufenden Saison (Beginn im Juli): der älteste ist 13 Jahre vor dem Saisonstart geboren
-create or replace function tw_ab_jahrgang() returns int language sql stable set search_path = public as $$
+create or replace function tw_ab_jahrgang() returns int language sql stable security definer set search_path = public as $$
   select (extract(year from ff_heute()) - case when extract(month from ff_heute()) < 7 then 1 else 0 end)::int - 13
 $$;
 -- Neue Meldung aus dem Formular, nur für die Edge Function anmeldung. Kommt die gleiche Meldung nochmals, bleibt es bei einer Zeile.
