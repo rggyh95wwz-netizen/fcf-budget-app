@@ -669,7 +669,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 164';
+const APP_VERSION = 'PR 165';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1873,7 +1873,7 @@ function ansWaehlen(m){
   aufWeg();
   if (!ansichten().some(a => a.id === m)) return;
   ansRolle(m); ansAktiv = m; ansSpeichern({modus: m}); try { sessionStorage.setItem(ANS_SESS, src.user); } catch(e){}
-  ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null;
+  ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null; ui.ff = null; ui.ffId = ''; ui.ffKurs = '';
   if (m === 'sportchef') ui.sc = src.personId;
   else { let g = null; try { g = localStorage.getItem('fcf_sc'); } catch(e){} ui.sc = g ?? (scListe().includes(src.personId) ? src.personId : ''); }
   ui.view = istTrainer() ? 'mein' : 'dashboard'; render(); window.scrollTo(0, 0);
@@ -4954,9 +4954,15 @@ Plätze: Ein Ball reserviert noch keinen Platz. Die Plätze sind begrenzt, es z�
 Abmelden: Bei FCF Flex bekommst du den Ball zurück, wenn du dein Kind bis 48 Stunden vorher abmeldest. Bei FCF Play gibt es für verpasste Tage keinen Ball zurück. Sagen wir ein Training ab, bekommst du den Ball zurück oder es gibt einen Ersatztermin.
 Rückgabe: Innert 14 Tagen nach dem Kauf erstatten wir den ganzen Betrag, wenn noch alle gekauften Bälle da sind. Schreib uns dafür eine E-Mail.
 Recht: Es gilt Schweizer Recht.`;
+/* Ansicht «Trainer» der Leitung: gleiche Auswahl wie ff_liste() für echte Trainer. Die Datenbank kennt nur die eigene Rolle und liefert darum alles. */
+function ffWieTrainer(d){
+  if (src?.modus !== 'trainer') return d; const grenze = new Date(); grenze.setDate(grenze.getDate() - 7);
+  return {...d, leitung: false, verkauf: false, karten: [], familien: [], team: [], jahrgaenge: [], einstellung: d.einstellung && {aktiv: d.einstellung.aktiv, titel: d.einstellung.titel, pakete: d.einstellung.pakete}, kurse: d.kurse.map(k => ({...k, warteliste: [], kinder: []})),
+    termine: d.termine.filter(t => t.datum >= ppIso(grenze)).map(t => ({...t, trainer: t.trainer.filter(x => x.dabei), liste: t.ich === true, helfer: t.ich === true ? t.helfer?.map(h => t.datum === ppIso(new Date()) ? h : {...h, handy: null}) : null}))};
+}
 async function ffLaden(){
   if (ui.ff?.laden) return; ui.ff = {...(ui.ff || {}), laden: true};
-  try { const d = await sbRpc('ff_liste'), t = ui.ffId && d.termine.find(x => x.id === ui.ffId && x.liste); ui.ff = {...d, ok: true, kinder: t ? await sbRpc('ff_kinderliste', {tid: t.id}) : null}; }
+  try { const d = ffWieTrainer(await sbRpc('ff_liste')), t = ui.ffId && d.termine.find(x => x.id === ui.ffId && x.liste); ui.ff = {...d, ok: true, kinder: t ? await sbRpc('ff_kinderliste', {tid: t.id}) : null}; }
   catch(e){ ui.ff = {ok: true, err: e.status === 404 || /schema cache|does not exist|Could not find/i.test(e.message) ? 'fehlt' : e.message}; }
   if (ui.view === 'fussball' || ffWartet) { ffWartet = false; render(); }
 }
