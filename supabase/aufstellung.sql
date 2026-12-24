@@ -192,7 +192,7 @@ begin
   select * into t from au_team where "teamId" = team and an; if not found or zugang is distinct from au_schluessel(t) then return null; end if;
   select * into g from au_gueltig(team) x where x.id = spiel; if not found then return null; end if;
   return jsonb_build_object('fotos', case when t.sicht ->> 'fo' = '1' then (select coalesce(jsonb_agg(pfad order by "erstelltAm" desc), '[]') from au_fotos where "spielId" = g.id) else '[]' end,
-    'kinder', case when t.sicht ->> 'le' = '1' then (select coalesce(jsonb_agg(jsonb_build_object('name', x.w, 'pfad', m.foto)), '[]') from jsonb_array_elements_text(g.e -> 'namen') with ordinality x(w, o)
+    'kinder', case when t.sicht ->> 'le' = '1' then (select coalesce(jsonb_agg(jsonb_build_object('name', x.w, 'pfad', m.foto, 'nr', t.nummern ->> m."ccId")), '[]') from jsonb_array_elements_text(g.e -> 'namen') with ordinality x(w, o)
       join mitglieder m on m."ccId" = g.e -> 'ids' ->> (x.o - 1)::int where m.foto is not null and not m."ccId" = any(t.ohne) and team = any(m."appTeams" || array(select s."teamId" from spieler s where s.id = m."ccId"))) else '[]' end);
 end $$;
 create or replace function au_abo(team text, zugang text, abo jsonb, weg boolean default false) returns boolean language plpgsql security definer set search_path = public as $$

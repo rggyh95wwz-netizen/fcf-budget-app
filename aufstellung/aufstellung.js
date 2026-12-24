@@ -279,7 +279,7 @@ const D=da().length;$('info').innerHTML=v4?(step==1?(v11&&D>=n?`<p class="ok">${
 const B0=()=>elf()?S.b0:S.B,r1=v=>Math.round(v*10)/10,abZeit=()=>{const s=send0();if(s.ab=='jetzt')return s.jz||'';if(s.ab=='start')return'';const x=pubT();return x&&!isNaN(x)?x.toISOString():''};
 function paket(){sync11();const s=send0(),B=B0(),F=f=>B.flatMap((b,x)=>b.pos.flatMap((p,o)=>{const[i,q]=f(x,o,p);return i==null?[]:[[r1(q[0]),r1(q[1]),i,b.name=='Tor'?1:0]]})),T=teile();
 const auf={nr:Object.fromEntries(S.ids.flatMap((id,i)=>NR[id]?[[i,NR[id]]]:[]))};
-if(viertel()){auf.tab=da().map(i=>[i,S.V.map(v=>{const x=v.findIndex(l=>l.includes(i));return x<0?null:nmS(B[x],v[x].indexOf(i))})]);auf.felder=S.V.map((v,q)=>({t:`${q+1}. Viertel`,p:F((x,o)=>[v[x]?.[o],S.P?.[q]?.[x+'.'+o]||B[x].pos[o]])}))}
+if(viertel()){auf.felder=S.V.map((v,q)=>({t:`${q+1}. Viertel`,p:F((x,o)=>[v[x]?.[o],S.P?.[q]?.[x+'.'+o]||B[x].pos[o]])}))}
 else{const E=elf()?S.E:B.flatMap(b=>Array.from({length:b.pl},(_,o)=>b.m[o]??null));let q=0;const L=B.map(b=>Array.from({length:b.pl},()=>E[q++]??null));auf.felder=[{t:elf()?'Startelf':'So fangen wir an',p:F((x,o,p)=>[L[x][o],p])}];auf.bank=(elf()?da():B.flatMap(b=>b.m)).filter(i=>!E.includes(i));if(!elf())auf.bloecke=B.filter(b=>b.m.length).map(b=>[b.name,b.m])}
 return{ids:S.ids,namen:S.L,dabei:elf()||viertel()?da():S.B.flatMap(b=>b.m),ort:s.ort||'',sz:S.sz,halte:halte(),tore:tore().map(x=>Object.fromEntries(Object.entries({m:x.m,wir:x.wir?1:0,eigen:x.eigen?1:null,s:x.wir?x.s:null,a:x.wir?x.a:null}).filter(([,v])=>v!=null))),info:{treff:s.treff,mit:s.mit,ziel:s.ziel},auf,
 tak:pv()?{f:form(B),p:Object.fromEntries(PH.map(f=>[f,B.flatMap(b=>rl(b,f).map((p,o)=>[r1(p[0]),r1(p[1]),nmS(b,o),b.name=='Tor'?1:0]))]))}:null,

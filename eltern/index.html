@@ -28,7 +28,7 @@ button,select,input{font:inherit;color:inherit;min-height:46px;border:1px solid 
 .f{color:#b00d24;font-weight:600}.m{color:#5c667a;font-size:14px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fg button{padding:0;border:0;background:#e3e6eb;overflow:hidden;aspect-ratio:1;border-radius:10px}.fg img{width:100%;height:100%;object-fit:cover;display:block}
 .ge{display:block;width:170px;height:170px;object-fit:cover;margin:0 auto 12px;border-radius:16px;background:#e3e6eb}.wg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wg .ja{background:#0a7a3d;border-color:#0a7a3d;color:#fff}.wg .nein{background:#fbe3e6;border-color:#c8102e}
-.al{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.al .ge{width:100%;height:auto;aspect-ratio:1;margin:0 0 3px}.z{text-align:center}.k .lz{margin-top:10px;width:100%}
+.al{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.al .ge{width:100%;height:auto;aspect-ratio:1;margin:0 0 3px}.al>div{position:relative}.al b{position:absolute;left:6px;top:6px;min-width:34px;height:34px;padding:0 6px;border-radius:17px;background:#b00d10;color:#fff;font-size:17px;line-height:34px;font-variant-numeric:tabular-nums}.mo{display:flex;gap:4px;margin-bottom:14px}.mo button{flex:1}.mo .on{background:#1c2230;border-color:#1c2230;color:#fff}.z{text-align:center}
 dialog{border:0;padding:0;background:#000;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top))}
 </style>
 </head>
@@ -42,7 +42,7 @@ const SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vek
 const $ = i => document.getElementById(i), {esc, minute, laeuft, lage} = FCFE, q = new URLSearchParams(location.search), T = q.get('t') || '', LS = 'fcf_el_' + T;
 document.head.insertAdjacentHTML('beforeend', `<style>${FCFE.CSS}</style>`);
 const lies = k => { try { return localStorage.getItem(LS + k) || ''; } catch (e) { return ''; } }, merke = (k, v) => { try { v ? localStorage.setItem(LS + k, v) : localStorage.removeItem(LS + k); } catch (e) {} };
-let zugang = lies(''), d = null, ab = 0, tab = '', spiel = '', pinF = '', bilder = null, bFuer = '', bZeit = 0, frage = null, alleN = false, pushT = '', netz = true, warte = 0;
+let zugang = lies(''), d = null, ab = 0, tab = '', spiel = '', pinF = '', bilder = null, bFuer = '', bZeit = 0, frage = null, lern = false, pushT = '', netz = true, warte = 0;
 const post = async (pfad, body) => { const r = await fetch(`${SB}/${pfad}`, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(15000)}); const j = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(j?.error || j?.message || 'Fehler'), {status: r.status}); return j; };
 const fn = b => post('functions/v1/eltern', b);
 const heute = () => new Date().toLocaleDateString('sv', {timeZone: 'Europe/Zurich'});
@@ -62,8 +62,8 @@ function banner(){
   const h = d?.spiel ? FCFE.banner(d, ab) + (netz ? '' : '<p class="k" style="margin:10px 12px 0">Keine Verbindung, der Stand kann veraltet sein.</p>') : `<div class="fe-k"><div class="fe-o"><b><i>Matchprogramm</i></b><img src="../logo.png" alt="FC Frauenfeld"></div></div>`;
   if ($('b').dataset.h !== h) { $('b').dataset.h = h; $('b').innerHTML = h; }
 }
-let vorher = '';
-setInterval(() => { if (!d?.spiel?.u) return; banner(); const l = lage(d.spiel, ab); if (l !== vorher) { const erst = !vorher; vorher = l; if (tab === 'live' && !erst) zeichne(); } }, 1000);
+let vorher = '', viertel = 0;
+setInterval(() => { if (!d?.spiel?.u) return; banner(); const l = lage(d.spiel, ab); if (l !== vorher) { const erst = !vorher; vorher = l; if (tab === 'live' && !erst) zeichne(); } const v = FCFE.viertel(d.spiel, ab); if (v !== viertel) { viertel = v; if (tab === 'prog') zeichne(); } }, 1000);
 function tabs(){ const s = d.spiel; return !s ? [] : [['prog', 'Programm'], s.tore ? ['live', 'Live'] : 0, d.fo ? ['fotos', d.fotos ? `Fotos (${d.fotos})` : 'Fotos'] : 0, d.le ? ['namen', 'Namen'] : 0].filter(Boolean); }
 function zeichne(){
   banner(); const fokus = document.activeElement?.id === 'pi' ? $('pi').value : null;
@@ -77,8 +77,8 @@ function zeichne(){
   if (!s) h = `<div class="k"><h2>${esc(d.name)}</h2><p>Im Moment ist kein Spiel geplant.</p></div>`;
   else if (tab === 'live') h = `<div class="k fe-b">${FCFE.verlauf(d, ab)}</div>`;
   else if (tab === 'fotos') h = `<div class="k">${bild() || (bilder?.fotos.length ? `<div class="fg">${bilder.fotos.map((u, i) => `<button data-g="${i}" aria-label="Foto ${i + 1} gross zeigen"><img src="${esc(u)}" alt="Foto ${i + 1} vom Spiel" loading="lazy"></button>`).join('')}</div><p class="m" style="margin-top:10px">Fotos bleiben 30 Tage. Bitte nicht öffentlich weitergeben, darauf sind Kinder.</p>` : '<p>Noch keine Fotos von diesem Spiel.</p>')}</div>`;
-  else if (tab === 'namen') h = `<div class="k">${bild() || lernen()}</div>`;
-  else { const p = FCFE.programm(d); h = p ? `<div class="k fe-b">${p}</div>` : s.raus ? (pin ? '' : '<div class="k"><p>Der Trainer hat zu diesem Spiel nichts weiter veröffentlicht.</p></div>') : `<div class="k"><p>${s.ab && new Date(s.ab) > Date.now() ? `Das Programm erscheint am ${new Date(s.ab).toLocaleString('de-CH', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} Uhr.` : 'Das Programm erscheint spätestens beim Anpfiff.'}</p></div>`; }
+  else if (tab === 'namen') h = `<div class="k">${bild() || namen()}</div>`;
+  else { const p = FCFE.programm(d, ab); h = p ? `<div class="k fe-b">${p}</div>` : s.raus ? (pin ? '' : '<div class="k"><p>Der Trainer hat zu diesem Spiel nichts weiter veröffentlicht.</p></div>') : `<div class="k"><p>${s.ab && new Date(s.ab) > Date.now() ? `Das Programm erscheint am ${new Date(s.ab).toLocaleString('de-CH', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} Uhr.` : 'Das Programm erscheint spätestens beim Anpfiff.'}</p></div>`; }
   $('m').innerHTML = (tab === 'prog' || tab === 'live' ? pin : '') + h + (tab === 'prog' || tab === 'live' ? glocke() : '') + wahl;
   if (fokus != null && $('pi')) { $('pi').value = fokus; $('pi').focus(); }
 }
@@ -92,12 +92,16 @@ function bild(){
 }
 const misch = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function neueFrage(){ const K = bilder.kinder, k = misch(K.filter(x => x.name !== frage?.k.name))[0]; frage = {k, o: misch([k.name, ...misch(K.map(x => x.name).filter(x => x !== k.name)).slice(0, 3)]), r: frage?.r || 0, z: frage?.z || 0, w: null}; }
+/* Zwei Ansichten: das Team mit Rückennummern (zuerst) und «Lernen» */
+function namen(){
+  const K = [...bilder.kinder].sort((a, b) => (+a.nr || 999) - (+b.nr || 999) || a.name.localeCompare(b.name, 'de'));
+  return `<div class="mo" role="group" aria-label="Ansicht">${[['team', 'Team'], ['lernen', 'Lernen']].map(([k, x]) => `<button data-a="${k}" class="${lern === (k === 'lernen') ? 'on' : ''}" aria-pressed="${lern === (k === 'lernen')}">${x}</button>`).join('')}</div>` + (lern ? lernen() : K.length ? `<div class="al">${K.map(x => `<div><img class="ge" src="${esc(x.url)}" alt="">${x.nr ? `<b aria-label="Nummer ${esc(x.nr)}">${esc(x.nr)}</b>` : ''}${esc(x.name)}</div>`).join('')}</div>` : '<p>Noch keine Fotos vom Team.</p>');
+}
 function lernen(){
   const K = bilder.kinder; if (K.length < 4) return '<p>Zum Spielen braucht es Fotos von mindestens 4 Kindern.</p>';
-  if (alleN) return `<h2 style="font-size:18px">Unser Team</h2><div class="al">${[...K].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(x => `<div><img class="ge" src="${esc(x.url)}" alt="">${esc(x.name)}</div>`).join('')}</div><button class="lz" data-a="quiz">Zum Spiel</button>`;
   if (!frage || !K.some(x => x.name === frage.k.name)) neueFrage(); const f = frage, u = K.find(x => x.name === f.k.name).url;
   return `<h2 class="z" style="font-size:18px">Wer ist das?</h2><img class="ge" src="${esc(u)}" alt="Foto eines Kindes aus dem Team"><div class="wg">${f.o.map((x, i) => `<button data-n="${i}" class="${f.w == null ? '' : x === f.k.name ? 'ja' : i === f.w ? 'nein' : ''}">${esc(x)}</button>`).join('')}</div>
-    <p class="z" aria-live="polite" style="margin:12px 0 0">${f.w == null ? '' : f.o[f.w] === f.k.name ? 'Richtig! ' : `Das ist ${esc(f.k.name)}. `}${f.z ? `${f.r} von ${f.z} richtig` : 'Tippe auf den Namen'}</p>${f.w == null ? '' : '<button class="d" data-a="weiter" style="margin-top:10px">Weiter</button>'}<button class="lz" data-a="alle">Alle ansehen</button>`;
+    <p class="z" aria-live="polite" style="margin:12px 0 0">${f.w == null ? '' : f.o[f.w] === f.k.name ? 'Richtig! ' : `Das ist ${esc(f.k.name)}. `}${f.z ? `${f.r} von ${f.z} richtig` : 'Tippe auf den Namen'}</p>${f.w == null ? '' : '<button class="d" data-a="weiter" style="margin-top:10px">Weiter</button>'}`;
 }
 
 /* ---------- Mitteilungen ---------- */
@@ -129,7 +133,7 @@ document.addEventListener('click', e => {
   else if (x.g) { $('g').querySelector('img').src = bilder.fotos[x.g]; $('g').showModal(); }
   else if (b.closest('#g')) $('g').close();
   else if (x.n) { if (frage.w == null) { frage.w = +x.n; frage.z++; if (frage.o[frage.w] === frage.k.name) frage.r++; zeichne(); } }
-  else if (x.a === 'weiter') { neueFrage(); zeichne(); } else if (x.a === 'alle' || x.a === 'quiz') { alleN = x.a === 'alle'; zeichne(); }
+  else if (x.a === 'weiter') { neueFrage(); zeichne(); } else if (x.a === 'team' || x.a === 'lernen') { lern = x.a === 'lernen'; zeichne(); }
   else if (x.a === 'nochmal') { bFuer = ''; bilder = null; zeichne(); } else if (x.a === 'pushAn') pushAn(b); else if (x.a === 'pushAus') pushAus();
 });
 document.addEventListener('change', e => { if (e.target.id === 'sw') { spiel = e.target.value; tab = ''; vorher = ''; lade(); } });
