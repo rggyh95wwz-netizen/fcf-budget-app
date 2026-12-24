@@ -669,7 +669,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 165';
+const APP_VERSION = 'PR 166';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5757,7 +5757,7 @@ const HILFE = [
     'img:hilfe/aufstellung_3_freigabe.webp|Was ist öffentlich? Du hakst es selber an (Beispieldaten)',
     'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
     'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
-    'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» können die Eltern die Namen üben. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.',
+    'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» üben die Eltern Namen und Rückennummern. Ein Tipp auf einen Namen in der Aufstellung zeigt das Foto dazu. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.',
     'Webseite: Ist die Elternseite eingeschaltet, zeigt das Band auf der Teamseite in den 7 Tagen vor dem Spiel den Knopf «Matchprogramm» und am Spieltag den Live-Stand, immer ohne Namen. Das Widget «Matchprogramm» zeigt das Gleiche für alle Teams zusammen. Auf der Teamseite braucht es das nicht. Trainer sehen nur ihre Teams, Admin, Geschäftsstelle und Sportchef alle.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
     'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
@@ -5916,7 +5916,7 @@ const HILFE_TR = [
     'img:hilfe/aufstellung_3_freigabe.webp|Was ist öffentlich? Du hakst es selber an (Beispieldaten)',
     'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
     'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
-    'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» können die Eltern die Namen üben. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.']],
+    'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» üben die Eltern Namen und Rückennummern. Ein Tipp auf einen Namen in der Aufstellung zeigt das Foto dazu. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Die Namen deines Teams lernen', [
     'Oben dein Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Wer ist das? (gezeichnetes Beispiel)',
