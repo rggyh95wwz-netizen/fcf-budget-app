@@ -318,7 +318,9 @@ nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-
 #apptabs a .ico,#appsheet .gr a .ico{width:24px;height:24px}
 #navtip{position:fixed;left:74px;background:#111;color:#fff;font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:60;pointer-events:none;display:none}
 #apptop,#apptabs,#appsheet{display:none}
+#auf{position:fixed;inset:0 0 0 230px;z-index:35;background:var(--bg)}html.rail #auf{left:68px}#auf iframe{display:block;width:100%;height:100%;border:0}html.aufan{overflow:hidden}
 @media (max-width:800px),(display-mode:standalone) and (max-width:1100px){
+  #auf,html.rail #auf{left:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   #app,html.rail #app{grid-template-columns:1fr}
   nav#nav{display:none}
   main{padding:12px 14px calc(84px + env(safe-area-inset-bottom))}
@@ -667,7 +669,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 161';
+const APP_VERSION = 'PR 162';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1233,7 +1235,7 @@ async function sbLogout(quiet){
   try { if (src?.vorschau) await sbRpc('ansicht_beenden'); } catch(e){}
   try { if (!quiet && sbSess && pushAktiv()) await pushAus(true); } catch(e){}
   try { if (!quiet && sbSess) await sbAuth('logout'); } catch(e){}
-  sbSess = null; ui.mfa = null; ansAktiv = null; ui.ansFrage = false; try { localStorage.removeItem(SB_SESS_KEY); localStorage.removeItem(NUTZ_KEY); sessionStorage.removeItem(ANS_SESS); } catch(e){}
+  aufWeg(true); sbSess = null; ui.mfa = null; ansAktiv = null; ui.ansFrage = false; try { localStorage.removeItem(SB_SESS_KEY); localStorage.removeItem(NUTZ_KEY); sessionStorage.removeItem(ANS_SESS); } catch(e){}
   src = null; D = emptyData(); migrate(); render();
 }
 function sbLoginCard(){
@@ -1525,6 +1527,7 @@ const idb = (mode, fn) => new Promise((res, rej) => {
   r.onerror = () => rej(r.error);
 });
 async function openSource(s, quiet){
+  aufWeg();
   const prev = src; src = s;
   if (s.kind === 'gh') { try { await ghLoad(); } catch(e){ src = prev; toast('Laden fehlgeschlagen: ' + e.message); render(); return; } }
   if (s.kind === 'sb') { try { await sbLoad(); } catch(e){ src = null; if (e.mfa) { ui.mfa = {laden: true}; render(); mfaStart(); return; } if (!e.noAccess && /jwt|token|refresh|angemeldet/i.test(e.message)) { sbSess = null; try { localStorage.removeItem(SB_SESS_KEY); } catch(x){} } toast(e.noAccess ? e.message : 'Laden fehlgeschlagen: ' + e.message); render(); return; } }
@@ -1715,6 +1718,7 @@ const ICONS = {
   personen: 'M12 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5',
   teams: 'M6 21V3M6 4h12l-3 4.5 3 4.5H6',
   funktionen: 'M4 9h9.5a5.5 5.5 0 1 1-5.5 5.5V12H4zM13.5 9 20 6v3',
+  aufstellung: 'M4 3h16v18H4zM4 12h16M8.5 3v3h7V3M8.5 21v-3h7v3M9 9h.01M15 9h.01M12 15.5h.01',
   namen: 'M3 5.5h18v13H3zM9 12.5a2.25 2.25 0 1 0 0-4.5a2.25 2.25 0 1 0 0 4.5zM5.5 16.5c.6-2 1.9-2.8 3.5-2.8s2.9.8 3.5 2.8M14.5 9.5h4M14.5 12.5h4M14.5 15.5h2.5',
   teamzuordnung: 'M3 6h6v4H3zM15 6h6v4h-6zM3 14h6v4H3zM15 14h6v4h-6zM9 8h6M9 16h6M12 8v8',
   mitglieder: 'M4 7.5h3l1.5-2h7l1.5 2h3v11.5H4zM12 16.5a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7z',
@@ -1764,7 +1768,7 @@ const NAV = [
   ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Staff'], ['mitglieder', '📷', 'Mitglieder']]],
   ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
-  ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung'], ['buchungen', '📅', 'Buchungen']]],
+  ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['aufstellung', '⚽', 'Aufstellung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung'], ['buchungen', '📅', 'Buchungen']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['defekte', '📋', 'Defekte']]],
   ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
   ['System', [['benutzer', '👥', 'Benutzer'], ['einstellungen', '⚒', 'Einstellungen'], ['importe', '⇆', 'Importe'], ['hilfe', '?', 'Hilfe']]],
@@ -1799,9 +1803,9 @@ function meldenDialog(){
 }
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
-const TRAINER_VIEWS = ['fussball', 'buchungen', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Entschädigung', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['fussball', 'buchungen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){
@@ -1866,6 +1870,7 @@ function ansStart(quiet, direkt){
   if (!ui.hilfeZiel && !istTrainer() && (ui.view === 'mein' || (src.modus && !navErlaubt(ui.view) && !quiet))) ui.view = 'dashboard';
 }
 function ansWaehlen(m){
+  aufWeg();
   if (!ansichten().some(a => a.id === m)) return;
   ansRolle(m); ansAktiv = m; ansSpeichern({modus: m}); try { sessionStorage.setItem(ANS_SESS, src.user); } catch(e){}
   ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null;
@@ -1925,7 +1930,7 @@ function navListe(){
 }
 function navListeRoh(){
   if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['angebote', '🎫', 'Kurse mit Startcode']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen']]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Start']]], ['Mein Team', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['buchungen', '📅', 'Buchungen'], ['fussball', '⚽', 'Fussball für Alle']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], nlDarf() ? [['namen', '🎓', 'Namen lernen']] : [], matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', [['erfassung', '✎', 'Meine Entschädigung'], ['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]], ['_', [['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen']]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Start']]], ['Mein Team', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['buchungen', '📅', 'Buchungen'], ['fussball', '⚽', 'Fussball für Alle']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], nlDarf() ? [['aufstellung', '⚽', 'Aufstellung'], ['namen', '🎓', 'Namen lernen']] : [], matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', [['erfassung', '✎', 'Meine Entschädigung'], ['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]], ['_', [['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
 const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['erfassung', 'Entschädigung']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']]};
@@ -5733,6 +5738,21 @@ const HILFE = [
     '«Für Trainer sichtbar»: Solange der Schalter aus ist, sehen Trainer nichts. Eingeschaltet stehen ihre Trainingszeiten im Winter mit Halle und Kontaktperson auf dem Start.',
     '«⇩ PDF» macht den Aushang: Kunstrasen und Hallen auf einer Seite (A4 quer), ohne Kontaktpersonen und Telefonnummern. Die Hinweise unten auf dem Blatt änderst du beim Winter (✎).',
     'Bearbeiten können Admin und Sportchef. Die Telefonnummern sieht man nur mit Anmeldung, sie erscheinen nie auf dem Infoscreen.']],
+  ['aufstellung', '⚽', 'Aufstellung', 'aufstellung', 'Aufstellung, Spieluhr, Resultat und Elternseite für jedes Spiel (Trainer, Sportleitung)', [
+    'Planung: Tippe an, wer nicht dabei ist. Unter Taktik setzt du Linien und Positionen, auf Wunsch für jede der 6 Phasen (Ball bei uns oder beim Gegner, hinten, Mitte, vorne). Eine Taktik kannst du speichern und beim nächsten Spiel wieder wählen.',
+    '9er und 7er: vier Viertel mit je 20 Minuten. «Automatisch füllen» verteilt alle so, dass jeder mindestens 2 Viertel spielt. Tauschen geht mit Ziehen, auf dem Feld und in der Übersicht. 11er: Startelf, Wechsel und Taktik ab einer Minute. 6er und 4er: Blöcke, in denen sich die Kinder abwechseln und gleich viel spielen.',
+    'img:hilfe/aufstellung_1_viertel.webp|Viertel planen: Spieler auf Feld und Bank ziehen (Beispieldaten)',
+    'Spielform, Spielzeit und Rückennummern stellst du einmal unter «Einrichtung» ein.',
+    'Spiel: «Start» lässt die Uhr laufen. Start vergessen? «Uhr stellen» schiebt sie vor oder zurück. Tore trägst du mit Torschütze und Assist ein, das geht auch später. Der nächste Wechsel steht immer da, beim 6er und 4er mit Ton.',
+    'img:hilfe/aufstellung_2_spiel.webp|Am Spielfeld: Uhr, Resultat und nächster Wechsel (Beispieldaten)',
+    'Nachbereitung: Resultat prüfen und notieren, was gut lief und was ihr üben wollt. Das Trainingsziel erscheint wieder, wenn du das nächste Spiel planst.',
+    'Alles wird laufend gespeichert. Ohne Netz bleiben die Eingaben auf deinem Gerät und werden nachgeholt. Unter «Spiele» findest du alte Spiele, Varianten und die nächsten Spiele aus dem Spielplan.',
+    'Elternseite: Unter «Programm» schaltest du sie für dein Team ein. Mit den Haken bestimmst du, was alle sehen und was nur Eltern mit dem PIN. Kein Haken heisst: niemand sieht es. Einzelne Kinder kannst du ganz ausnehmen.',
+    'img:hilfe/aufstellung_3_freigabe.webp|Was ist öffentlich? Du hakst es selber an (Beispieldaten)',
+    'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
+    'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
+    'Fotos vom Spiel und «Namen lernen» gibt es nur mit PIN. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.',
+    'Webseite: Das Widget «Matchprogramm» zeigt die Spiele der nächsten 7 Tage mit Live-Stand, nur für Teams mit eingeschalteter Elternseite und immer ohne Namen. Trainer sehen nur ihre Teams, Admin, Geschäftsstelle und Sportchef alle.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
     'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Foto sehen, Namen antippen (gezeichnetes Beispiel)',
@@ -5877,6 +5897,20 @@ const HILFE_TR = [
     'Hat jemand bei dir ausgeholfen, z. B. ein Trainer aus einem anderen Team? «＋ Aushilfe» tippen, Person wählen und die Einheiten eintragen. Er bekommt das Geld mit seinem normalen Beleg, der Bereich prüft es.',
     'Hast du einen Gutschein für Kleider? Dann siehst du ihn ganz oben.',
     'Unten die Mitglieder deines Teams: grün = eingetragen, rot = fehlt in Club Corner, Sportmember oder im NDS-Kurs. So siehst du, wen du noch einladen oder nachtragen musst.']],
+  ['aufstellung', '⚽', 'Aufstellung', 'aufstellung', 'Aufstellung, Spieluhr, Resultat und Elternseite für dein Team', [
+    'Planung: Tippe an, wer nicht dabei ist. Unter Taktik setzt du Linien und Positionen, auf Wunsch für jede der 6 Phasen (Ball bei uns oder beim Gegner, hinten, Mitte, vorne). Eine Taktik kannst du speichern und beim nächsten Spiel wieder wählen.',
+    '9er und 7er: vier Viertel mit je 20 Minuten. «Automatisch füllen» verteilt alle so, dass jeder mindestens 2 Viertel spielt. Tauschen geht mit Ziehen, auf dem Feld und in der Übersicht. 11er: Startelf, Wechsel und Taktik ab einer Minute. 6er und 4er: Blöcke, in denen sich die Kinder abwechseln und gleich viel spielen.',
+    'img:hilfe/aufstellung_1_viertel.webp|Viertel planen: Spieler auf Feld und Bank ziehen (Beispieldaten)',
+    'Spielform, Spielzeit und Rückennummern stellst du einmal unter «Einrichtung» ein.',
+    'Spiel: «Start» lässt die Uhr laufen. Start vergessen? «Uhr stellen» schiebt sie vor oder zurück. Tore trägst du mit Torschütze und Assist ein, das geht auch später. Der nächste Wechsel steht immer da, beim 6er und 4er mit Ton.',
+    'img:hilfe/aufstellung_2_spiel.webp|Am Spielfeld: Uhr, Resultat und nächster Wechsel (Beispieldaten)',
+    'Nachbereitung: Resultat prüfen und notieren, was gut lief und was ihr üben wollt. Das Trainingsziel erscheint wieder, wenn du das nächste Spiel planst.',
+    'Alles wird laufend gespeichert. Ohne Netz bleiben die Eingaben auf deinem Gerät und werden nachgeholt. Unter «Spiele» findest du alte Spiele, Varianten und die nächsten Spiele aus dem Spielplan.',
+    'Elternseite: Unter «Programm» schaltest du sie für dein Team ein. Mit den Haken bestimmst du, was alle sehen und was nur Eltern mit dem PIN. Kein Haken heisst: niemand sieht es. Einzelne Kinder kannst du ganz ausnehmen.',
+    'img:hilfe/aufstellung_3_freigabe.webp|Was ist öffentlich? Du hakst es selber an (Beispieldaten)',
+    'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
+    'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
+    'Fotos vom Spiel und «Namen lernen» gibt es nur mit PIN. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Die Namen deines Teams lernen', [
     'Oben dein Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Wer ist das? (gezeichnetes Beispiel)',
@@ -6050,6 +6084,7 @@ const HILFE_TR = [
 ];
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
 const HILFE_ZWECK = {
+"aufstellung": "Trainer planen das Spiel einmal und haben am Spielfeld alles auf dem Handy. Alle Kinder kommen zu ihrer Spielzeit, und Eltern verfolgen das Spiel live, ohne dass jemand Nachrichten schreiben muss.",
 "fussball": "Kinder kommen für einzelne Nachmittage (FCF Flex) oder einen ganzen Kurs (FCF Play) zum FCF. Eltern melden selber an, die Plätze richten sich nach den Trainern, die mithelfen.",
 "ffkurse": "Einmal angelegt, laufen Termine, Plätze und Anmeldungen von selber. Du siehst früh, wo noch ein Trainer oder ein Helfer fehlt.",
 "ffwarte": "Kein Platz geht verloren, und niemand muss Listen führen. Die App rückt der Reihe nach nach und informiert die Eltern.",
@@ -6108,6 +6143,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
+"aufstellung": "Du planst das Spiel einmal und hast am Spielfeld alles auf dem Handy. Alle kommen zu ihrer Spielzeit, und die Eltern verfolgen das Spiel live.",
 "fussball": "Mit jeder Zusage bekommen mehr Kinder einen Platz. Du siehst sofort, wo ein Trainer fehlt und wer am Nachmittag kommt.",
 "ansicht": "Wer mehrere Aufgaben im Verein hat, sieht nur, was er gerade braucht. Als Trainer dein Team, als Sportchef deinen Bereich.",
 "tagesplan": "Jedes Team weiss, auf welchem Platz und in welcher Garderobe es ist. Du teilst ein, die Trainer sehen es auf dem Handy.",
@@ -6197,6 +6233,7 @@ function ueberblickHTML(){
     ['Auszahlung', 'Belege, Zahlungsdatei TKB, Buchungen für Bexio, Info-Mails, Lohnausweise und alle Belege als ZIP.', 'Admin, Geschäftsstelle'],
     ['Teamspesen', 'Quittung fotografieren, Ende Halbjahr einreichen. Der Bereich prüft und bestätigt, dann wird ausbezahlt.', 'Trainer, Sportchef, Admin'],
     ['Material & Ausstattung', 'Materiallager mit Bestand, Abgaben an Teams mit Quittung, Gutscheine für Trainer-Kleider, die der Shop per QR-Code einlöst.', 'Materialchef, Admin, Shop'],
+    ['Aufstellung', 'Spiel planen mit Taktik und Wechseln, Uhr und Resultat am Spielfeld, Live-Seite für Eltern mit PIN.', 'Trainer, Sportchef, Admin'],
     ['Platzplanung', 'Grundplan, Tagesplan mit Platz und Garderobe, Winterplan mit Hallen und Infoscreen.', 'Sportchef, Platzwart, Trainer'],
     ['Buchungen', 'Testspiele auf dem Kunstrasen und Vereinsbusse anfragen und bestätigen, mit Logbuch und Führerausweis.', 'Trainer, Spiko, Geschäftsstelle'],
     ['Sponsoring', 'Sponsoren, Verträge, Rechnungsliste, Pakete und Patronate. Logos erscheinen automatisch auf der Webseite.', 'Sponsoring, Admin'],
@@ -11905,6 +11942,36 @@ function bwKopf(p){
   return `<div class="bwkopf">${bild}<div><div class="hint" style="margin:0 0 6px">${m?.foto ? 'Foto aus Club Corner' : 'Noch kein Foto'}</div>${cc ? `<a class="btn sm" href="${esc(cc)}" target="_blank" rel="noopener">Club Corner ↗</a>` : ''}</div></div>`;
 }
 
+/* ----- Aufstellung fürs Spiel: eigene Seite (aufstellung/) in einem Rahmen über dem Inhalt. Der Rahmen bleibt beim Zeichnen der App stehen, damit Uhr und Eingaben weiterlaufen ----- */
+const aufTeams = () => foLeitung() ? nlTeams().filter(t => nlSpieler(t.id).length) : nlTeams();
+V.aufstellung = () => pageTop('Aufstellung', false) + (!nlDarf() ? '<div class="card empty">Die Aufstellung gibt es für Trainer mit Team und für die Sportleitung.</div>' : ui.aufFertig && !aufTeams().length ? '<div class="card empty">Noch kein Team mit Spielerinnen und Spielern.</div>' : '<div class="card empty">Aufstellung wird geladen …</div>');
+async function aufLaden(){ await foLaden(); ui.nlSp ||= await sbAll('spieler').catch(() => []); ui.aufFertig = true; }
+function aufZeigen(ok){
+  const an = ok && ui.view === 'aufstellung' && !!src && !ui.mfa && !conflict && nlDarf(), el = $('#auf');
+  document.documentElement.classList.toggle('aufan', an && !!el); if (el) el.hidden = !an;
+  if (an && !el && !ui.aufLaedt) { ui.aufLaedt = true; aufLaden().finally(() => { ui.aufLaedt = false; if (ui.view !== 'aufstellung' || !src) return; const l = aufTeams(); if (l.length) aufRahmen(l); render(); }); }
+}
+function aufRahmen(l){
+  let t = ''; try { t = localStorage.getItem('fcf_auf_team') || ''; } catch(e){}
+  const el = document.createElement('div'); el.id = 'auf';
+  el.innerHTML = `<iframe src="aufstellung/?t=${encodeURIComponent((l.find(x => x.id === t) || l[0]).id)}" title="Aufstellung" allow="web-share; screen-wake-lock; autoplay; clipboard-write"></iframe>`; document.body.append(el);
+}
+/* Beim Abmelden auch zwischengespeicherte Spiele vom Gerät löschen */
+function aufWeg(speicher){ $('#auf')?.remove(); document.documentElement.classList.remove('aufan'); ui.aufFertig = false; if (speicher) try { Object.keys(localStorage).filter(k => k.startsWith('fcf_auf_')).forEach(k => localStorage.removeItem(k)); } catch(e){} }
+const aufDunkel = () => { const h = document.documentElement; return h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); };
+const aufFarbe = () => { const d = $('#auf iframe')?.contentDocument; if (d) d.documentElement.dataset.theme = aufDunkel() ? 'dark' : 'light'; };
+window.fcfAuf = {
+  dunkel: aufDunkel, vorschau: () => !!src?.vorschau, offen: () => ui.view === 'aufstellung' && !!src, nutzung: () => nutzung(), rpc: sbRpc, lesen: p => sb(p),
+  teams: () => aufTeams().map(t => ({id: t.id, name: t.name})), team: id => { try { localStorage.setItem('fcf_auf_team', id); } catch(e){} },
+  zurueck: () => { ui.view = istTrainer() ? 'mein' : 'dashboard'; render(); window.scrollTo(0, 0); },
+  kader: async tid => { await aufLaden(); return nlSpieler(tid).map(m => ({id: m.ccId, vn: m.vorname, nn: m.nachname})); },
+  spielplan: async tid => { try { const d = await (await fetch(`${sbCfg().url}/functions/v1/heimspiele`, {signal: AbortSignal.timeout(6000)})).json(); return (d.naechste || []).filter(x => HS_TEAM[x.team] === tid).map(x => ({d: x.datum, z: x.anstoss || '', g: x.gegner || '', ort: x.ort || ''})); } catch(e){ return []; } },
+  foto: async (pfad, blob) => { await sbStorage('POST', `object/spielfotos/${pfad}`, blob, {'Content-Type': 'image/jpeg'}); await sbRpc('au_foto', {p: pfad}); },
+  fotoUrls: async l => { if (!l.length) return {}; const r = await sbStorage('POST', 'object/sign/spielfotos', JSON.stringify({expiresIn: 7200, paths: l}), {'Content-Type': 'application/json'}); return Object.fromEntries((r || []).filter(x => x.signedURL).map(x => [x.path, sbCfg().url + '/storage/v1' + x.signedURL])); },
+  fotoWeg: async l => { await sbStorage('DELETE', 'object/spielfotos', JSON.stringify({prefixes: l}), {'Content-Type': 'application/json'}); for (const p of l) await sbRpc('au_foto', {p, weg: true}); },
+  melden: async id => { await fetch(`${sbCfg().url}/functions/v1/eltern`, {method: 'POST', headers: {'Content-Type': 'application/json', apikey: sbCfg().key, Authorization: `Bearer ${await sbToken()}`}, body: JSON.stringify({aktion: 'melden', id})}); },
+};
+
 /* ----- Namen lernen: Zuordnen, Karteikarten, Memory, Übersicht (nach der Vorlage der Sportleitung) ----- */
 const nlDarf = () => foDarf() && (foLeitung() || spMeineTeams(S()).length > 0);
 const nlTeams = () => foLeitung() ? D.teams.filter(t => t.aktiv !== false) : spMeineTeams(S());
@@ -12109,6 +12176,7 @@ async function mgFotoAusAnm(a){
 function render(){
   if (ANM !== null) return anmRender();
   const fragt = !!src && !!ui.ansFrage && !ui.mfa; document.documentElement.classList.toggle('ansfragt', fragt);
+  aufZeigen(!fragt);
   if (fragt) { $('#main').className = ''; $('#main').innerHTML = ansFrageKarte(); return; }
   saveUi(); renderNav();
   const scroll = $('.tw')?.scrollTop;
@@ -12146,7 +12214,7 @@ document.addEventListener('click', e => {
     appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
     meldenDialog: () => meldenDialog(), ansDialog: () => ansDialog(), ansWaehlen: () => ansWaehlen(el.dataset.v),
     appUpdate: () => location.reload(),
-    theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} renderAppNav(); },
+    theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} aufFarbe(); renderAppNav(); },
     spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
     spBeleg: () => spBelegOeffnen(id),
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),

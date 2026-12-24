@@ -68,7 +68,7 @@ Trainer sehen automatisch die Teams, in denen sie eine Zuordnung haben.
 ## 7. Weitere Module
 Jedes neuere Modul hat eine eigene SQL-Datei in `supabase/`. Alle lassen sich mehrmals ausführen. Zuerst die Grunddatei, dann die Ergänzungen, zum Beispiel `sponsoren.sql` vor `sponsoren_start.sql`, `mitglieder.sql` vor `mitglieder_systeme.sql` und `mitglieder_trainer.sql`, `fussball.sql` und `bewertungen.sql` vor `teamwarteliste.sql`.
 
-Edge Functions liegen in `supabase/functions/`. **verify_jwt** bleibt an bei `mail` und `sportmember`, aus bei `anmeldung`, `heimspiele`, `kalender`, `bus`, `fussball` und `zahlung`.
+Edge Functions liegen in `supabase/functions/`. **verify_jwt** bleibt an bei `mail` und `sportmember`, aus bei `anmeldung`, `heimspiele`, `kalender`, `bus`, `eltern`, `fussball` und `zahlung`.
 
 Secrets unter **Edge Functions → Secrets**, nur dort eintragen, nie im Code oder im Chat:
 
