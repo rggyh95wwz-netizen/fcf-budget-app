@@ -9,7 +9,7 @@
 .fe-o{display:flex;justify-content:space-between;align-items:center;gap:10px}.fe-o img{height:54px;display:block}.fe-o b{font:italic 800 19px/1 FCFK,Arial Narrow,sans-serif;text-transform:uppercase;letter-spacing:.4px;background:#fff;color:#b00d10;padding:7px 14px;transform:skewX(-9deg)}.fe-o i{display:block;transform:skewX(9deg)}
 .fe-r{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:16px 0 12px;text-align:center}.fe-r b{font:italic 800 clamp(17px,4.7vw,25px)/1.05 FCFK,Arial Narrow,sans-serif;text-transform:uppercase;overflow-wrap:break-word}.fe-r strong{font:italic 800 48px/1 FCFK,Arial Narrow,sans-serif;background:#111;padding:4px 12px;border-radius:4px;transform:skewX(-6deg);font-variant-numeric:tabular-nums}.fe-r .vs{font-size:22px;background:none;padding:0}
 .fe-u{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.fe-u span{background:#fff;color:#111;font-weight:600;font-size:14px;padding:5px 10px;border-radius:4px}.fe-u .li{background:#111;color:#fff}
-.fe-b{color:#1c2230;font-size:16px;line-height:1.45}.fe-b h2{font-size:18px;margin:20px 0 6px}.fe-b h2:first-child{margin-top:0}.fe-b h3{font-size:16px;margin:14px 0 6px}.fe-b table{border-collapse:collapse;width:100%}.fe-b th,.fe-b td{text-align:left;vertical-align:top;padding:6px 6px 6px 0;border-bottom:1px solid #e3e6eb}.fe-b .i th{width:105px;color:#5c667a;font-weight:500}.fe-b .w th,.fe-b .w td{text-align:center;padding:6px 2px}.fe-b .w td:first-child{text-align:left}.fe-b .s{font-weight:700}.fe-b .p{color:#5c667a;font-size:14px}
+.fe-b{color:#1c2230;font-size:16px;line-height:1.45}.fe-b h2{font-size:18px;margin:20px 0 6px}.fe-b h2:first-child{margin-top:0}.fe-b h3{font-size:16px;margin:14px 0 6px}.fe-b table{border-collapse:collapse;width:100%}.fe-b th,.fe-b td{text-align:left;vertical-align:top;padding:6px 6px 6px 0;border-bottom:1px solid #e3e6eb}.fe-b .i th{width:105px;color:#5c667a;font-weight:500}
 .fe-z{background:#fff4d6;border-left:5px solid #ffb02e;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0}.fe-b figure{margin:0}.fe-b figcaption{font-weight:600;font-size:14px;margin-bottom:3px}.fe-b svg{display:block;width:100%}.fe-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fe-d{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.fe-e{max-width:420px}
 .fe-t{display:grid;grid-template-columns:42px 48px 1fr;gap:6px;padding:8px 0;border-top:1px solid #e3e6eb}.fe-t em{font-style:normal;color:#5c667a}.fe-t.n{color:#5c667a}.fe-t small{font-size:14px;color:#5c667a}`;
   const ZN = ['Hinten', 'Mitte', 'Vorne'];
@@ -26,13 +26,17 @@
   }
   /* Spielfeld als Bild: P = [[x, y, Text im Kreis, Tor?, Name]], f = Phase (m0 bis o2) */
   const feld = (P, f) => `<svg viewBox="0 0 100 138" role="img" aria-label="Spielfeld"><rect width="100" height="138" rx="4" fill="#23804a"/>${f ? `<rect x="4" y="${[91, 47.6, 4][f[1]]}" width="92" height="43" fill="#fff" opacity=".2"/>` : ''}<g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".6"><path d="M4 4H96V134H4ZM4 69H96M26 4V20H74V4M26 134V118H74V134"/><circle cx="50" cy="69" r="11"/></g>${f ? `<circle cx="${f[0] === 'm' ? 94 : 6}" cy="${f[0] === 'm' ? 132 : 6}" r="3.6" fill="#fff" stroke="#111"/>` : ''}${P.map(([x, y0, t, tor, name]) => { x = +x; const y = y0 * 1.38, b = (name || '').length * 2.7 + 4, nx = Math.min(98 - b / 2, Math.max(2 + b / 2, x)); return `<circle cx="${x}" cy="${y}" r="6.3" fill="${tor ? '#2b2f38' : '#b80f2a'}" stroke="#fff" stroke-width="1.2"/><text x="${x}" y="${y + 1.9}" font-size="5.4" font-weight="700" fill="#fff" text-anchor="middle">${esc(t)}</text>${name ? `<rect x="${nx - b / 2}" y="${y + 7}" width="${b}" height="6.2" rx="1.6" fill="#fff"/><text x="${nx}" y="${y + 11.6}" font-size="4.6" font-weight="600" fill="#111" text-anchor="middle">${esc(name)}</text>` : ''}`; }).join('')}</svg>`;
-  function programm(d) {
-    const s = d.spiel, a = s.auf, z = (x, l) => l ? `<tr><th>${x}</th><td>${esc(l)}</td></tr>` : '', nr = i => esc(a.nr?.[i] || '–'), mit = P => P.map(([x, y, i, tor]) => [x, y, a.nr?.[i] || '–', tor, s.namen?.[i]]), nn = i => `${nr(i)} ${wer(d, i)}`.trim();
+  /* Lange Vornamen kürzen, damit sich die Schilder auf dem Feld nicht überdecken: «Sarah Maria» wird «Sarah M.» */
+  const kurz = n => n && n.length > 9 && n.includes(' ') ? n.replace(/^(\S+)\s+(\S).*$/, '$1 $2.') : n;
+  /* 9er und 7er: nur das Viertel, das läuft. Vor dem Spiel das erste, in der Pause das nächste. -1 = alle, wenn die Uhr am Spieltag nicht freigegeben ist. */
+  const viertel = (s, ab) => { const n = s.auf?.felder.length || 0; if (n < 2) return 0; if (!s.u) return s.datum > new Date().toLocaleDateString('sv', {timeZone: 'Europe/Zurich'}) ? 0 : -1; const e = minute(s, ab); return Math.min(n - 1, (s.halte || []).filter(h => h <= e + 1e-6).length); };
+  function programm(d, ab = 0) {
+    const s = d.spiel, a = s.auf, z = (x, l) => l ? `<tr><th>${x}</th><td>${esc(l)}</td></tr>` : '', mit = P => P.map(([x, y, i, tor]) => [x, y, a.nr?.[i] || '', tor, kurz(s.namen?.[i])]), nn = i => `${esc(a.nr?.[i] || '')} ${wer(d, i)}`.trim();
     let h = '';
     if (s.info) h += `<table class="i">${z('Treffpunkt', s.info.treff)}${z('Mitnehmen', s.info.mit)}</table>${s.info.ziel ? `<p class="fe-z"><b>Darauf achten wir</b><br>${esc(s.info.ziel)}</p>` : ''}`;
     if (a) {
-      if (a.tab) h += `<h2>Wer spielt wann</h2><table class="w"><tr><th></th><th>1.</th><th>2.</th><th>3.</th><th>4.</th></tr>${a.tab.map(([i, k]) => `<tr><td>${nn(i)}</td>${k.map(x => x ? `<td class="s">${esc(x)}</td>` : '<td class="p">Pause</td>').join('')}</tr>`).join('')}</table>`;
-      h += a.felder.length > 1 ? `<h2>Aufstellung</h2><div class="fe-g">${a.felder.map(f => `<figure><figcaption>${esc(f.t)}</figcaption>${feld(mit(f.p))}</figure>`).join('')}</div>` : a.felder.map(f => `<h2>${esc(f.t)}</h2><div class="fe-e">${feld(mit(f.p))}</div>`).join('');
+      const v = viertel(s, ab), felder = v < 0 ? a.felder : a.felder.length > 1 ? [{...a.felder[v], t: 'Aufstellung, ' + a.felder[v].t}] : a.felder;
+      h += felder.length > 1 ? `<h2>Aufstellung</h2><div class="fe-g">${felder.map(f => `<figure><figcaption>${esc(f.t)}</figcaption>${feld(mit(f.p))}</figure>`).join('')}</div>` : felder.map(f => `<h2>${esc(f.t)}</h2><div class="fe-e">${feld(mit(f.p))}</div>`).join('');
       if (a.bank?.length) h += `<p><b>Bank:</b> ${a.bank.map(nn).join(', ')}</p>`;
       if (a.bloecke) h += `<h2>Blöcke</h2><p>Im Block wechselt ihr euch ab und spielt alle gleich viel.</p>${a.bloecke.map(([n, l]) => `<p><b>${esc(n)}:</b> ${l.map(nn).join(', ')}</p>`).join('')}`;
     }
@@ -49,5 +53,5 @@
   }
   const WAS = {info: 'Treffpunkt', auf: 'Aufstellung', tak: 'Taktik', tore: 'Stand und Tore', nam: 'Namen', fo: 'Fotos', le: 'das Spiel «Namen lernen»'};
   const mehr = l => ['info', 'auf', 'tak', 'tore', 'nam', 'fo', 'le'].filter(k => l.includes(k)).map(k => WAS[k]).join(', ').replace(/, ([^,]*)$/, ' und $1');
-  window.FCFE = {CSS, BASIS, esc, banner, programm, verlauf, minute, laeuft, lage, stand, tag, mehr};
+  window.FCFE = {CSS, BASIS, esc, banner, programm, verlauf, minute, laeuft, lage, viertel, stand, tag, mehr};
 })();

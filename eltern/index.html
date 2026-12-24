@@ -62,8 +62,8 @@ function banner(){
   const h = d?.spiel ? FCFE.banner(d, ab) + (netz ? '' : '<p class="k" style="margin:10px 12px 0">Keine Verbindung, der Stand kann veraltet sein.</p>') : `<div class="fe-k"><div class="fe-o"><b><i>Matchprogramm</i></b><img src="../logo.png" alt="FC Frauenfeld"></div></div>`;
   if ($('b').dataset.h !== h) { $('b').dataset.h = h; $('b').innerHTML = h; }
 }
-let vorher = '';
-setInterval(() => { if (!d?.spiel?.u) return; banner(); const l = lage(d.spiel, ab); if (l !== vorher) { const erst = !vorher; vorher = l; if (tab === 'live' && !erst) zeichne(); } }, 1000);
+let vorher = '', viertel = 0;
+setInterval(() => { if (!d?.spiel?.u) return; banner(); const l = lage(d.spiel, ab); if (l !== vorher) { const erst = !vorher; vorher = l; if (tab === 'live' && !erst) zeichne(); } const v = FCFE.viertel(d.spiel, ab); if (v !== viertel) { viertel = v; if (tab === 'prog') zeichne(); } }, 1000);
 function tabs(){ const s = d.spiel; return !s ? [] : [['prog', 'Programm'], s.tore ? ['live', 'Live'] : 0, d.fo ? ['fotos', d.fotos ? `Fotos (${d.fotos})` : 'Fotos'] : 0, d.le ? ['namen', 'Namen'] : 0].filter(Boolean); }
 function zeichne(){
   banner(); const fokus = document.activeElement?.id === 'pi' ? $('pi').value : null;
@@ -78,7 +78,7 @@ function zeichne(){
   else if (tab === 'live') h = `<div class="k fe-b">${FCFE.verlauf(d, ab)}</div>`;
   else if (tab === 'fotos') h = `<div class="k">${bild() || (bilder?.fotos.length ? `<div class="fg">${bilder.fotos.map((u, i) => `<button data-g="${i}" aria-label="Foto ${i + 1} gross zeigen"><img src="${esc(u)}" alt="Foto ${i + 1} vom Spiel" loading="lazy"></button>`).join('')}</div><p class="m" style="margin-top:10px">Fotos bleiben 30 Tage. Bitte nicht öffentlich weitergeben, darauf sind Kinder.</p>` : '<p>Noch keine Fotos von diesem Spiel.</p>')}</div>`;
   else if (tab === 'namen') h = `<div class="k">${bild() || namen()}</div>`;
-  else { const p = FCFE.programm(d); h = p ? `<div class="k fe-b">${p}</div>` : s.raus ? (pin ? '' : '<div class="k"><p>Der Trainer hat zu diesem Spiel nichts weiter veröffentlicht.</p></div>') : `<div class="k"><p>${s.ab && new Date(s.ab) > Date.now() ? `Das Programm erscheint am ${new Date(s.ab).toLocaleString('de-CH', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} Uhr.` : 'Das Programm erscheint spätestens beim Anpfiff.'}</p></div>`; }
+  else { const p = FCFE.programm(d, ab); h = p ? `<div class="k fe-b">${p}</div>` : s.raus ? (pin ? '' : '<div class="k"><p>Der Trainer hat zu diesem Spiel nichts weiter veröffentlicht.</p></div>') : `<div class="k"><p>${s.ab && new Date(s.ab) > Date.now() ? `Das Programm erscheint am ${new Date(s.ab).toLocaleString('de-CH', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} Uhr.` : 'Das Programm erscheint spätestens beim Anpfiff.'}</p></div>`; }
   $('m').innerHTML = (tab === 'prog' || tab === 'live' ? pin : '') + h + (tab === 'prog' || tab === 'live' ? glocke() : '') + wahl;
   if (fokus != null && $('pi')) { $('pi').value = fokus; $('pi').focus(); }
 }
