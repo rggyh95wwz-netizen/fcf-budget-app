@@ -669,7 +669,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 162';
+const APP_VERSION = 'PR 163';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5246,7 +5246,7 @@ const FF_ACTS = {
    [Titel, was es zeigt, HTML-Element, Script-Datei]. {TEAM} wird durch das gewählte Team ersetzt. */
 const WEB_BASIS = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/', WEB_SPONSORING = 'https://www.holdsport.net/klub/fc-frauenfeld--2/sider/sponsoring';
 const WIDGETS = [
-  ['Teamseite: Spiel, Resultate, Rangliste', 'Startet kompakt und klappt beim Antippen auf. Unter dem Spiel stehen bis zu zwei Teamsponsoren aus den laufenden Verträgen. Auf jeder Teamseite gleich. Das Team wird am Namen der Seite erkannt: Seite kopieren, umbenennen, fertig. Passt der Name nicht, im ersten Teil das Team ergänzen, zum Beispiel <div class="fcf-team" data-team="Juniorinnen FF-17">.', '<div class="fcf-team"></div>', 'team-widget.js'],
+  ['Teamseite: Spiel, Resultate, Rangliste', 'Startet kompakt und klappt beim Antippen auf. Mit eingeschalteter Elternseite kommen Matchprogramm und Live-Stand dazu. Unter dem Spiel stehen bis zu zwei Teamsponsoren aus den laufenden Verträgen. Auf jeder Teamseite gleich. Das Team wird am Namen der Seite erkannt: Seite kopieren, umbenennen, fertig. Passt der Name nicht, im ersten Teil das Team ergänzen, zum Beispiel <div class="fcf-team" data-team="Juniorinnen FF-17">.', '<div class="fcf-team"></div>', 'team-widget.js'],
   ['Startseite: erste Mannschaften und Wochenende', 'Nächstes Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Bei Heimspielen mit dem Logo des Matchballsponsors aus «Sponsoren». Für das Bild im WhatsApp-Status das Widget «Heimspiele für den WhatsApp-Status» darunter einbauen. Fehlt es, steht am Ende der Liste ein Link dafür.', '<div class="fcf-start"></div>', 'startseite-widget.js'],
   ['Heimspiele für den WhatsApp-Status', 'Heimspiele am nächsten Wochenende aus dem Vereinsspielplan, als fertiges Bild zum Teilen.', '<div class="fcf-heimspiele"></div>', 'heimspiele-widget.js'],
   ['Werbung FCF Staff', 'Link zur App mit Vorschau auf Mac und iPhone, für Trainer und Funktionäre.', '<div class="fcf-app"></div>', 'app-widget.js'],
@@ -5752,7 +5752,7 @@ const HILFE = [
     'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
     'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
     'Fotos vom Spiel und «Namen lernen» gibt es nur mit PIN. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.',
-    'Webseite: Das Widget «Matchprogramm» zeigt die Spiele der nächsten 7 Tage mit Live-Stand, nur für Teams mit eingeschalteter Elternseite und immer ohne Namen. Trainer sehen nur ihre Teams, Admin, Geschäftsstelle und Sportchef alle.']],
+    'Webseite: Ist die Elternseite eingeschaltet, zeigt das Band auf der Teamseite in den 7 Tagen vor dem Spiel den Knopf «Matchprogramm» und am Spieltag den Live-Stand, immer ohne Namen. Das Widget «Matchprogramm» zeigt das Gleiche für alle Teams zusammen. Auf der Teamseite braucht es das nicht. Trainer sehen nur ihre Teams, Admin, Geschäftsstelle und Sportchef alle.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
     'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Foto sehen, Namen antippen (gezeichnetes Beispiel)',

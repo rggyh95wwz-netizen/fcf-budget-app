@@ -6,7 +6,8 @@
    data-team = Team in Worten, falls der Name der Seite nicht passt, z. B. data-team="Juniorinnen FF-17".
    Startet kompakt: rotes Band mit dem nächsten Spiel, darunter eine weisse Zeile mit bis zu zwei Teamsponsoren (aus FCF Staff) und «Weitere Spiele». Das zeigt die Spiele danach und das Bild für WhatsApp, Resultate und Rangliste klappen beim Antippen auf. data-ansicht="gross" zeigt alles sofort offen.
    data-zeigt = Auswahl aus «spiel resultate rangliste» (Standard: alle drei).
-   Spiele: Edge Function heimspiele (Feld naechste). Resultate und Rangliste: offizielle Widgets von football.ch, Teamnummern aus FCF Staff (Kontakte Webseite), sonst aus TEAMS. */
+   Spiele: Edge Function heimspiele (Feld naechste). Resultate und Rangliste: offizielle Widgets von football.ch, Teamnummern aus FCF Staff (Kontakte Webseite), sonst aus TEAMS.
+   Hat der Trainer die Elternseite eingeschaltet (FCF Staff, Aufstellung › Programm), kommen im gleichen Band der Knopf «Matchprogramm» und am Spieltag der Live-Stand dazu (Datenbank: au_widget, Minute: eltern/ansicht.js). */
 (function () {
   if (window.fcfTeamWidget) return window.fcfTeamWidget();
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', VEREIN = 1784, RED = '#d9232e';
@@ -45,8 +46,9 @@
       '.fcf-tm-l{display:flex;align-items:center;gap:20px;flex:1 1 300px;min-width:0}.fcf-tm-l img{height:74px;width:auto;margin:0;flex:none}.fcf-tm-r small{display:block;font-size:14px;font-weight:700;letter-spacing:.5px;color:#fff}.fcf-tm-n{display:block;font-weight:800;font-size:34px;line-height:1.15;margin-top:6px}.fcf-tm-x{display:block;font-weight:800;font-size:23px;line-height:1.2;margin-top:3px;overflow-wrap:break-word;text-wrap:balance}' +
       '.fcf-tm-r.mit{border-radius:16px 16px 0 0}.fcf-tm-s{background:#fff;border:1px solid #e1e4e8;border-top:0;border-radius:0 0 16px 16px;padding:8px 28px;min-height:58px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;font:700 14px "FCF Team",Lato,Arial,sans-serif;color:#4a5058}.fcf-tm-s.ohne{min-height:50px;padding:2px 28px;justify-content:center}.fcf-tm-s a{display:flex;color:inherit;text-decoration:none;min-width:0}.fcf-tm-s img{display:block;height:40px;width:auto;max-width:150px;object-fit:contain;margin:0}.fcf-tm-s b{color:#1c1f23;font-size:15px;overflow-wrap:anywhere}.fcf-tm-s a:hover b{text-decoration:underline}' +
       '.fcf-tm-s button{margin-left:auto;border:0;background:none;color:#b00d10;font:inherit;font-size:15px;padding:10px 0;display:flex;align-items:center;gap:8px;white-space:nowrap}.fcf-tm-s.ohne button{margin:0;padding:10px 16px}.fcf-tm-s button:hover{text-decoration:underline}.fcf-tm-s button[aria-expanded=true] svg{transform:rotate(180deg)}' +
-      '.fcf-tm-c{display:flex;flex-wrap:wrap;gap:10px}.fcf-tm-c b{background:#fff;color:#c50c0d;border-radius:8px;padding:9px 15px;font-size:18px;font-weight:800}.fcf-tm-c .ort{color:#111;font-size:15px;font-weight:700;padding-top:12px}.fcf-tm-b{display:flex;flex-wrap:wrap;gap:10px}' +
+      '.fcf-tm-c{display:flex;flex-wrap:wrap;gap:10px}.fcf-tm-c b{background:#fff;color:#c50c0d;border-radius:8px;padding:9px 15px;font-size:18px;font-weight:800}.fcf-tm-c .ort{color:#111;font-size:15px;font-weight:700;display:flex;align-items:center}.fcf-tm-b{display:flex;flex-wrap:wrap;gap:10px}' +
       '.fcf-tm-r button{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:#fff;padding:11px 0;font-weight:700;font-size:15px}.fcf-tm-r button:hover{text-decoration:underline}.fcf-team button:focus-visible{outline:3px solid #1c1f23;outline-offset:2px;box-shadow:0 0 0 2px #fff}' +
+      '.fcf-tm-c .st{background:#111;color:#fff;font-size:34px;line-height:1.1;padding:6px 18px;font-variant-numeric:tabular-nums}.fcf-tm-c a{display:flex;align-items:center;border-radius:8px;border:2px solid #fff;color:#fff;font-weight:700;font-size:16px;padding:7px 14px;text-decoration:none}.fcf-tm-c a:hover{background:#fff;color:#b00d10}.fcf-tm-c a:focus-visible{outline:3px solid #1c1f23;outline-offset:2px;box-shadow:0 0 0 2px #fff}.fcf-tm-r .li{display:inline-block;background:#111;border-radius:6px;padding:4px 10px}' +
       '.fcf-tm-r:not(.auf) .fcf-tm-n,.fcf-tm-r:not(.auf) .ort,.fcf-tm-r:not(.auf) .fcf-tm-b,.fcf-tm-r:not(.auf) .fcf-tm-d{display:none}' +
       '.fcf-tm-r.auf{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px 40px;padding:34px 38px;align-items:start}.fcf-tm-r.auf.allein{grid-template-columns:minmax(0,1fr)}.fcf-tm-r.auf .fcf-tm-l img{display:none}.fcf-tm-r.auf .fcf-tm-l,.fcf-tm-r.auf .fcf-tm-c,.fcf-tm-r.auf .fcf-tm-b{grid-column:1}.fcf-tm-r.auf .fcf-tm-x{font-weight:600}.fcf-tm-r.auf .fcf-tm-d{grid-column:2;grid-row:1/span 4}' +
       '.fcf-tm-d{display:grid;gap:10px}.fcf-tm-d div{background:#fff;color:#111;border-radius:10px;padding:10px 16px;display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;font-size:15px}.fcf-tm-d i{font-style:normal;font-weight:800;font-size:16px;color:#c50c0d}.fcf-tm-d b{font-weight:700;overflow-wrap:anywhere}.fcf-tm-d em{display:block;font-style:normal;font-weight:600;font-size:13px;color:#4a5058}' +
@@ -57,7 +59,7 @@
       '@container (max-width:720px){.fcf-tm-r{padding:22px 20px}.fcf-tm-l img{height:60px}.fcf-tm-l{gap:14px;flex-basis:100%}.fcf-tm-r.auf{grid-template-columns:minmax(0,1fr);padding:24px 20px}.fcf-tm-r.auf .fcf-tm-d{grid-column:1;grid-row:auto;margin-top:6px}.fcf-tm-n{font-size:28px}.fcf-tm-x{font-size:20px}.fcf-tm-s{padding:10px 20px;gap:4px 14px}.fcf-tm-s.ohne{padding:2px 20px}.fcf-tm-s>span{flex:1 1 100%;font-size:12px}.fcf-tm-s img{height:34px;max-width:96px}.fcf-tm-s button{font-size:13px;gap:4px}}';
     document.head.appendChild(st);
   }
-  function lade(datei, da) { return new Promise(function (ok, err) { if (da()) return ok(); var s = document.createElement('script'); s.src = BASIS + datei; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }
+  function lade(datei, da) { return new Promise(function (ok, err) { if (da()) return ok(); var s = document.createElement('script'); s.charset = 'utf-8'; s.src = BASIS + datei; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }
   /* Mannschaft, die der Name der Seite genau nennt («Junioren E b») */
   function genaue(t, nr) { return nr.filter(function (n) { return NAMEN[n] && (' ' + t.name + ' ').indexOf(' ' + norm(NAMEN[n]) + ' ') >= 0; }); }
   function klein(iso, monat) { var d = new Date(iso + 'T12:00:00'); return monat ? d.toLocaleDateString('de-CH', {weekday: 'short'}).replace('.', '') + ' ' + d.toLocaleDateString('de-CH', {day: 'numeric', month: 'long'}) : iso.slice(8) + '.' + iso.slice(5, 7) + '.'; }
@@ -76,24 +78,53 @@
     Array.prototype.forEach.call(z.querySelectorAll('img'), function (i) { i.onerror = function () { var b = document.createElement('b'); b.textContent = i.alt; i.parentNode.replaceChild(b, i); }; });
     el.classList.add('mit'); el.parentNode.insertBefore(z, el.nextSibling); return z.querySelector('button');
   }
+  /* Spiel vom Trainer für die nächsten 7 Tage, nur wenn die Elternseite eingeschaltet ist. Fehlt es oder antwortet die Datenbank nicht, bleibt das Band wie ohne. Vergangene Spiele nur mit Resultat. */
+  function holeProgramm(t) {
+    var t0 = Date.now();
+    return fetch(SB + '/rest/v1/rpc/au_widget', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({team: t.id})}).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && d.spiele[0] ? {spiel: d.spiele[0].spiel, ab: d.jetzt - (t0 + Date.now()) / 2} : null; });
+  }
+  function programm(t) {
+    if (!t.id) return Promise.resolve(null);
+    return holeProgramm(t).then(function (m) { return m && lade('eltern/ansicht.js', function () { return window.FCFE; }).then(function () { return m.spiel.datum < heute(m) && !(m.spiel.tore && FCFE.lage(m.spiel, m.ab)) ? null : m; }); }).catch(function () { return null; });
+  }
+  function heute(m) { return new Date(Date.now() + m.ab).toLocaleDateString('sv-SE', {timeZone: 'Europe/Zurich'}); }
+  /* Zeile über dem Namen und die weissen Felder. Am Spieltag läuft hier der Stand mit, solange die Seite offen ist. */
+  function kopf(el, t, m, titel, wann, ort) {
+    var small = el.querySelector('small'), c = el.querySelector('.fcf-tm-c'), alt;
+    function male() {
+      var s = m && m.spiel, l = s && s.tore && FCFE.lage(s, m.ab), an = l && FCFE.laeuft(s, m.ab), st = l && FCFE.stand(s);
+      var a = l ? (s.datum < heute(m) ? 'LETZTES SPIEL' : '<span class="li">' + (an ? '● LIVE, ' : '') + esc(l) + '</span>') : esc(titel);
+      var b = (l ? '<b class="st">' + st[0] + ':' + st[1] + '</b>' : wann) + ort + (s && (s.raus || l) ? '<a href="' + BASIS + 'eltern/?t=' + encodeURIComponent(t.id) + '" target="_blank" rel="noopener">' + (an ? 'Live verfolgen' : 'Matchprogramm') + ' ›</a>' : '');
+      if (alt !== a + b) { alt = a + b; small.innerHTML = a; c.innerHTML = b; }
+    }
+    male(); if (!m || m.spiel.datum !== heute(m)) return;
+    setInterval(male, 1000);
+    (function nochmals() { setTimeout(function () { holeProgramm(t).then(function (n) { if (n && n.spiel.id === m.spiel.id) m = n; }).catch(function () {}).then(nochmals); }, document.hidden ? 600000 : FCFE.laeuft(m.spiel, m.ab) ? 30000 : 120000); })();
+  }
   /* Rotes Band mit dem nächsten Spiel, daheim oder auswärts. «Weitere Spiele» klappt es auf, mit Ort und den Spielen danach. */
   function spiel(el, t, gross) {
     var name = t.plan || (genaue(t, t.nr.split(','))[0] ? NAMEN[genaue(t, t.nr.split(','))[0]] : NAMEN[t.nr.split(',')[0]].replace(/ a$/, '')), logo = '<img src="' + BASIS + 'logo.png" alt="">';
     function leer(text) { el.innerHTML = '<div class="fcf-tm-l">' + logo + '<div><small>' + esc(name) + '</small><span class="fcf-tm-x">' + text + '</span></div></div>'; el.hidden = false; }
     function helfer() { return lade('heimspiele-widget.js', function () { return window.fcfHeimspiele; }); }
     function sponsoren() { var H = window.fcfHeimspiele; return t.id && H.sponsoren ? H.sponsoren([t.id]) : Promise.resolve([]); }
-    if (!t.plan) return leer('Alle Spiele im Matchcenter');
-    fetch(SB + '/functions/v1/heimspiele').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
-      var l = (d.naechste || []).filter(function (x) { return x.team === t.plan; }), s = l[0]; if (!s) { leer('Zurzeit kein Spiel eingetragen'); return helfer().then(sponsoren).then(function (sp) { zeile(el, sp); }).catch(function () {}); }
-      return helfer().then(function () { return Promise.all([window.fcfHeimspiele.bilder([s], [t.id]), sponsoren()]); }).then(function (z) {
-        var b = z[0], H = window.fcfHeimspiele, teilen = H.kannTeilen(b), dann = l.slice(1, 4);
-        el.innerHTML = '<div class="fcf-tm-l">' + logo + '<div><small>' + (s.heim ? 'NÄCHSTES HEIMSPIEL' : 'NÄCHSTES AUSWÄRTSSPIEL') + '</small><b class="fcf-tm-n">' + esc(s.team) + '</b><span class="fcf-tm-x">' + esc(H.gegner(s).replace(/ (\S{1,3})$/, '\u00a0$1')) + '</span></div></div>' +
-          '<div class="fcf-tm-c"><b>' + esc(klein(s.datum, true)) + '</b><b>' + esc(zeit(s)) + '</b><b class="ort">' + esc(H.ort(s)) + '</b></div>' +
-          '<div class="fcf-tm-b"><button type="button" class="wa" title="' + (teilen ? 'Im WhatsApp-Status teilen' : 'Bild speichern') + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7 12 2.8 16.5 7M5 12v8h14v-8"/></svg>Bild für WhatsApp</button></div>' +
+    var plan = t.plan ? fetch(SB + '/functions/v1/heimspiele').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }) : Promise.resolve({});
+    Promise.all([plan, programm(t)]).then(function (y) {
+      var l = (y[0].naechste || []).filter(function (x) { return x.team === t.plan; }), s = l[0], m = y[1], eigen = false;
+      /* Spiel vom Trainer: am gleichen Tag ist es das Spiel aus dem Spielplan, früher kommt es davor (Testspiel, Turnier, Spiel von gestern) */
+      if (m && s && m.spiel.datum > s.datum) m = null;
+      if (m && !(s && s.datum === m.spiel.datum)) { eigen = true; s = {team: name, datum: m.spiel.datum, anstoss: m.spiel.zeit || 'offen', gegner: m.spiel.gegner, ort: m.spiel.ort}; l = [s].concat(l); }
+      if (!s && !t.plan) return leer('Alle Spiele im Matchcenter'); if (!s) { leer('Zurzeit kein Spiel eingetragen'); return helfer().then(sponsoren).then(function (sp) { zeile(el, sp); }).catch(function () {}); }
+      return helfer().then(function () { return Promise.all([eigen ? null : window.fcfHeimspiele.bilder([s], [t.id]), sponsoren()]); }).then(function (z) {
+        var b = z[0], H = window.fcfHeimspiele, teilen = b && H.kannTeilen(b), wo = eigen ? s.ort : H.ort(s), dann = l.slice(1, 4);
+        el.innerHTML = '<div class="fcf-tm-l">' + logo + '<div><small></small><b class="fcf-tm-n">' + esc(s.team) + '</b><span class="fcf-tm-x">' + esc(H.gegner(s).replace(/ (\S{1,3})$/, '\u00a0$1')) + '</span></div></div>' +
+          '<div class="fcf-tm-c"></div>' +
+          (eigen ? '' : '<div class="fcf-tm-b"><button type="button" class="wa" title="' + (teilen ? 'Im WhatsApp-Status teilen' : 'Bild speichern') + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7 12 2.8 16.5 7M5 12v8h14v-8"/></svg>Bild für WhatsApp</button></div>') +
           (dann.length ? '<div class="fcf-tm-d"><small>DANACH</small>' + dann.map(function (x) { return '<div><i>' + klein(x.datum) + '</i><span><b>' + esc(H.gegner(x)) + '</b><em>' + esc(zeit(x) + ', ' + (x.heim ? 'Heimspiel' : 'auswärts, ' + H.ort(x))) + '</em></span></div>'; }).join('') + '</div>' : '');
-        var wa = el.querySelector('button'), k = zeile(el, z[1], true);
+        kopf(el, t, m, eigen ? 'NÄCHSTES SPIEL' : s.heim ? 'NÄCHSTES HEIMSPIEL' : 'NÄCHSTES AUSWÄRTSSPIEL', '<b>' + esc(klein(s.datum, true)) + '</b><b>' + esc(zeit(s)) + '</b>', wo ? '<b class="ort">' + esc(wo) + '</b>' : '');
+        var wa = el.querySelector('.wa'), k = zeile(el, z[1], true);
         function stelle(auf) { el.className = 'fcf-tm-r mit' + (auf ? ' auf' : '') + (dann.length ? '' : ' allein'); k.firstChild.textContent = auf ? 'Weniger' : dann.length ? 'Weitere Spiele' : 'Details'; k.setAttribute('aria-expanded', auf); }
-        wa.onclick = function () { if (teilen) H.teile(b); else H.laden(b); }; k.onclick = function () { stelle(!el.classList.contains('auf')); }; stelle(gross); el.hidden = false;
+        if (wa) wa.onclick = function () { if (teilen) H.teile(b); else H.laden(b); }; k.onclick = function () { stelle(!el.classList.contains('auf')); }; stelle(gross); el.hidden = false;
       });
     }).catch(function () { leer('Alle Spiele im Matchcenter'); });
   }
