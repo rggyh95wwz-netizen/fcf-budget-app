@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#c40a0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FCF Live">
+<title>Matchprogramm und Live-Stand, FC Frauenfeld</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../app-192.png">
+<!-- Seite für Eltern, ohne Konto: eltern/?t=<Team>. Datenbank: supabase/aufstellung.sql (au_seite, au_pin), Bilder und Mitteilungen: Edge Function eltern. Darstellung: ansicht.js.
+     Was öffentlich ist und was den PIN braucht, stellt der Trainer in FCF Staff unter «Aufstellung» ein. Die Datenbank liefert nur, was dieses Gerät sehen darf. -->
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f3f4f5;color:#1c2230;font:16px/1.45 Roboto,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-text-size-adjust:100%}
+.w{max-width:620px;margin:0 auto}#b .fe-k{padding-top:calc(16px + env(safe-area-inset-top))}
+@media(min-width:680px){.w{padding-top:20px}#b .fe-k{border-radius:16px}}
+#n{display:flex;gap:4px;padding:10px 12px 0}#n button{flex:1;padding:0 4px;background:#e3e6eb;border:0}#n .on{background:#1c2230;color:#fff}
+main{padding:12px 12px calc(40px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.k{background:#fff;border:1px solid #d5dae2;border-radius:14px;padding:14px;min-width:0}.k h2:first-child{margin-top:0}.k p{margin:0 0 8px}.k p:last-child{margin-bottom:0}
+button,select,input{font:inherit;color:inherit;min-height:46px;border:1px solid #8b94a5;border-radius:10px;background:#fff;padding:0 14px;cursor:pointer}button{font-weight:600}select{width:100%}
+:focus-visible{outline:3px solid #1f6fe0;outline-offset:2px}
+.d{background:#1c2230;border-color:#1c2230;color:#fff;width:100%}.pin{display:flex;gap:8px}.pin input{width:130px;font-size:21px;letter-spacing:4px;text-align:center;cursor:text}.pin button{flex:1;width:auto}
+.f{color:#b00d24;font-weight:600}.m{color:#5c667a;font-size:14px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fg button{padding:0;border:0;background:#e3e6eb;overflow:hidden;aspect-ratio:1;border-radius:10px}.fg img{width:100%;height:100%;object-fit:cover;display:block}
+.ge{display:block;width:170px;height:170px;object-fit:cover;margin:0 auto 12px;border-radius:16px;background:#e3e6eb}.wg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wg .ja{background:#0a7a3d;border-color:#0a7a3d;color:#fff}.wg .nein{background:#fbe3e6;border-color:#c8102e}
+.al{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.al .ge{width:100%;height:auto;aspect-ratio:1;margin:0 0 3px}.z{text-align:center}.k .lz{margin-top:10px;width:100%}
+dialog{border:0;padding:0;background:#000;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top))}
+</style>
+</head>
+<body>
+<div class="w"><div id="b"></div><div id="n" role="group" aria-label="Abschnitt"></div><main id="m"><p class="z">Wird geladen …</p></main></div>
+<dialog id="g" aria-label="Foto"><img alt="Foto vom Spiel"><button type="button">Schliessen</button></dialog>
+<script src="ansicht.js"></script>
+<script>
+(() => {
+const SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
+const $ = i => document.getElementById(i), {esc, minute, laeuft, lage} = FCFE, q = new URLSearchParams(location.search), T = q.get('t') || '', LS = 'fcf_el_' + T;
+document.head.insertAdjacentHTML('beforeend', `<style>${FCFE.CSS}</style>`);
+const lies = k => { try { return localStorage.getItem(LS + k) || ''; } catch (e) { return ''; } }, merke = (k, v) => { try { v ? localStorage.setItem(LS + k, v) : localStorage.removeItem(LS + k); } catch (e) {} };
+let zugang = lies(''), d = null, ab = 0, tab = '', spiel = '', pinF = '', bilder = null, bFuer = '', bZeit = 0, frage = null, alleN = false, pushT = '', netz = true, warte = 0;
+const post = async (pfad, body) => { const r = await fetch(`${SB}/${pfad}`, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(15000)}); const j = await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(j?.error || j?.message || 'Fehler'), {status: r.status}); return j; };
+const fn = b => post('functions/v1/eltern', b);
+const heute = () => new Date().toLocaleDateString('sv', {timeZone: 'Europe/Zurich'});
+
+async function lade(){
+  clearTimeout(warte);
+  try {
+    const t0 = Date.now(), neu = await post('rest/v1/rpc/au_seite', {team: T, zugang: zugang || null, spiel: spiel || null, stand: d?.v || null}); netz = true;
+    if (!neu) { d = null; zeichne(); return warte = setTimeout(lade, 300000); }
+    ab = neu.jetzt - (t0 + Date.now()) / 2;
+    if (neu.v !== d?.v || neu.team) { if (zugang && !neu.voll) { zugang = ''; merke('', ''); pinF = 'Der PIN hat geändert. Bitte gib den neuen ein.'; } d = neu; zeichne(); } else banner();
+  } catch (e) { netz = false; if (!d) $('m').innerHTML = '<div class="k"><p>Keine Verbindung. Die Seite versucht es gleich nochmals.</p></div>'; else banner(); }
+  const s = d?.spiel; warte = setTimeout(lade, document.hidden ? 300000 : !netz ? 10000 : s && laeuft(s, ab) ? 15000 : s?.datum === heute() ? 45000 : 300000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lade(); });
+function banner(){
+  const h = d?.spiel ? FCFE.banner(d, ab) + (netz ? '' : '<p class="k" style="margin:10px 12px 0">Keine Verbindung, der Stand kann veraltet sein.</p>') : `<div class="fe-k"><div class="fe-o"><b><i>Matchprogramm</i></b><img src="../logo.png" alt="FC Frauenfeld"></div></div>`;
+  if ($('b').dataset.h !== h) { $('b').dataset.h = h; $('b').innerHTML = h; }
+}
+let vorher = '';
+setInterval(() => { if (!d?.spiel?.u) return; banner(); const l = lage(d.spiel, ab); if (l !== vorher) { const erst = !vorher; vorher = l; if (tab === 'live' && !erst) zeichne(); } }, 1000);
+function tabs(){ const s = d.spiel; return !s ? [] : [['prog', 'Programm'], s.tore ? ['live', 'Live'] : 0, d.fo ? ['fotos', d.fotos ? `Fotos (${d.fotos})` : 'Fotos'] : 0, d.le ? ['namen', 'Namen'] : 0].filter(Boolean); }
+function zeichne(){
+  banner(); const fokus = document.activeElement?.id === 'pi' ? $('pi').value : null;
+  if (!d) { $('n').innerHTML = ''; $('m').innerHTML = `<div class="k"><h2>${T ? 'Zurzeit nicht verfügbar' : 'Welches Team?'}</h2><p>${T ? 'Für dieses Team ist das Matchprogramm im Moment nicht eingeschaltet.' : 'Bitte öffne den Link, den du vom Trainer bekommen hast.'}</p></div>`; return; }
+  document.title = `${d.name || 'Matchprogramm'}, FC Frauenfeld`; const s = d.spiel, l = tabs();
+  if (!l.some(x => x[0] === tab)) tab = s?.tore && lage(s, ab) ? 'live' : 'prog';
+  $('n').innerHTML = l.length > 1 ? l.map(([k, x]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}">${x}</button>`).join('') : '';
+  const pin = d.mehr.length ? `<form class="k" id="pf"><h2 style="font-size:18px;margin-bottom:4px">Für Eltern vom Team</h2><p>Mit dem PIN siehst du ${FCFE.mehr(d.mehr)}. Du bekommst ihn vom Trainer.</p><div class="pin"><input id="pi" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="PIN" placeholder="PIN"><button class="d">Öffnen</button></div>${pinF ? `<p class="f" role="alert" style="margin-top:8px">${esc(pinF)}</p>` : ''}</form>` : '';
+  const wahl = d.liste.length > 1 ? `<label class="k">Anderes Spiel<select id="sw" style="margin-top:4px">${d.liste.map(x => `<option value="${esc(x.id)}" ${x.id === s?.id ? 'selected' : ''}>${esc(FCFE.tag(x.datum))}${x.zeit ? ', ' + esc(x.zeit) : ''}, ${esc(x.gegner)}</option>`).join('')}</select></label>` : '';
+  let h = '';
+  if (!s) h = `<div class="k"><h2>${esc(d.name)}</h2><p>Im Moment ist kein Spiel geplant.</p></div>`;
+  else if (tab === 'live') h = `<div class="k fe-b">${FCFE.verlauf(d, ab)}</div>`;
+  else if (tab === 'fotos') h = `<div class="k">${bild() || (bilder?.fotos.length ? `<div class="fg">${bilder.fotos.map((u, i) => `<button data-g="${i}" aria-label="Foto ${i + 1} gross zeigen"><img src="${esc(u)}" alt="Foto ${i + 1} vom Spiel" loading="lazy"></button>`).join('')}</div><p class="m" style="margin-top:10px">Fotos bleiben 30 Tage. Bitte nicht öffentlich weitergeben, darauf sind Kinder.</p>` : '<p>Noch keine Fotos von diesem Spiel.</p>')}</div>`;
+  else if (tab === 'namen') h = `<div class="k">${bild() || lernen()}</div>`;
+  else { const p = FCFE.programm(d); h = p ? `<div class="k fe-b">${p}</div>` : s.raus ? (pin ? '' : '<div class="k"><p>Der Trainer hat zu diesem Spiel nichts weiter veröffentlicht.</p></div>') : `<div class="k"><p>${s.ab && new Date(s.ab) > Date.now() ? `Das Programm erscheint am ${new Date(s.ab).toLocaleString('de-CH', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'})} Uhr.` : 'Das Programm erscheint spätestens beim Anpfiff.'}</p></div>`; }
+  $('m').innerHTML = (tab === 'prog' || tab === 'live' ? pin : '') + h + (tab === 'prog' || tab === 'live' ? glocke() : '') + wahl;
+  if (fokus != null && $('pi')) { $('pi').value = fokus; $('pi').focus(); }
+}
+
+/* ---------- Fotos und «Namen lernen» ---------- */
+function bild(){
+  const f = d.spiel.id + '|' + d.fotos; if (bFuer === f && Date.now() - bZeit < 50 * 60e3) return bilder ? '' : bilder === false ? '<p>Die Bilder konnten nicht geladen werden.</p><button class="d" data-a="nochmal">Nochmals versuchen</button>' : '<p>Wird geladen …</p>';
+  bFuer = f; bZeit = Date.now(); const alt = bilder; if (!alt) bilder = null;
+  fn({aktion: 'bilder', team: T, zugang, spiel: d.spiel.id}).then(r => { bilder = r; }, () => { bilder = false; }).then(() => { if (['fotos', 'namen'].includes(tab)) zeichne(); });
+  return alt ? '' : '<p>Wird geladen …</p>';
+}
+const misch = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function neueFrage(){ const K = bilder.kinder, k = misch(K.filter(x => x.name !== frage?.k.name))[0]; frage = {k, o: misch([k.name, ...misch(K.map(x => x.name).filter(x => x !== k.name)).slice(0, 3)]), r: frage?.r || 0, z: frage?.z || 0, w: null}; }
+function lernen(){
+  const K = bilder.kinder; if (K.length < 4) return '<p>Zum Spielen braucht es Fotos von mindestens 4 Kindern.</p>';
+  if (alleN) return `<h2 style="font-size:18px">Unser Team</h2><div class="al">${[...K].sort((a, b) => a.name.localeCompare(b.name, 'de')).map(x => `<div><img class="ge" src="${esc(x.url)}" alt="">${esc(x.name)}</div>`).join('')}</div><button class="lz" data-a="quiz">Zum Spiel</button>`;
+  if (!frage || !K.some(x => x.name === frage.k.name)) neueFrage(); const f = frage, u = K.find(x => x.name === f.k.name).url;
+  return `<h2 class="z" style="font-size:18px">Wer ist das?</h2><img class="ge" src="${esc(u)}" alt="Foto eines Kindes aus dem Team"><div class="wg">${f.o.map((x, i) => `<button data-n="${i}" class="${f.w == null ? '' : x === f.k.name ? 'ja' : i === f.w ? 'nein' : ''}">${esc(x)}</button>`).join('')}</div>
+    <p class="z" aria-live="polite" style="margin:12px 0 0">${f.w == null ? '' : f.o[f.w] === f.k.name ? 'Richtig! ' : `Das ist ${esc(f.k.name)}. `}${f.z ? `${f.r} von ${f.z} richtig` : 'Tippe auf den Namen'}</p>${f.w == null ? '' : '<button class="d" data-a="weiter" style="margin-top:10px">Weiter</button>'}<button class="lz" data-a="alle">Alle ansehen</button>`;
+}
+
+/* ---------- Mitteilungen ---------- */
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, alsApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const kannPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function glocke(){
+  if (!d.spiel || !d.spiel.tore && !d.spiel.id || d.mehr.includes('tore')) return '';
+  const an = lies('_push') && kannPush && Notification.permission === 'granted';
+  if (an) return `<div class="k"><p><b>Mitteilungen sind eingeschaltet</b></p><p>Du bekommst Anpfiff, Tore und Schlussresultat.</p><button data-a="pushAus">Ausschalten</button></div>`;
+  if (!kannPush) return iOS && !alsApp ? '<div class="k"><p><b>Tore als Mitteilung aufs iPhone</b></p><p>Tippe unten in Safari auf «Teilen» und wähle «Zum Home-Bildschirm». Öffne die Seite dann von dort, gib den PIN nochmals ein und schalte die Mitteilungen ein.</p></div>' : '';
+  return `<div class="k"><p><b>Tore als Mitteilung aufs Handy</b></p><p>Anpfiff, jedes Tor und das Schlussresultat, ohne Konto.</p><button class="d" data-a="pushAn">Mitteilungen einschalten</button>${pushT ? `<p class="f" role="alert" style="margin-top:8px">${esc(pushT)}</p>` : ''}</div>`;
+}
+async function pushAn(knopf){
+  pushT = ''; if (knopf) { knopf.disabled = true; knopf.textContent = 'Einen Moment …'; }
+  try {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Dein Browser hat Mitteilungen für diese Seite blockiert. Erlaube sie in den Einstellungen.');
+    await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready;
+    let abo = await reg.pushManager.getSubscription();
+    if (!abo) { const {schluessel: k} = await fn({aktion: 'schluessel'}); abo = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))}); }
+    await fn({aktion: 'abo', team: T, zugang: zugang || null, abo: abo.toJSON()}); merke('_push', '1');
+  } catch (e) { pushT = /^(Dein Browser|Mitteilungen gehen)/.test(e.message) ? e.message : 'Das hat nicht geklappt. Bitte versuche es nochmals.'; }
+  zeichne();
+}
+async function pushAus(){ try { const abo = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription(); if (abo) await fn({aktion: 'abo', team: T, abo: abo.toJSON(), weg: true}); merke('_push', ''); } catch (e) {} zeichne(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
+  if (x.t) { tab = x.t; zeichne(); }
+  else if (x.g) { $('g').querySelector('img').src = bilder.fotos[x.g]; $('g').showModal(); }
+  else if (b.closest('#g')) $('g').close();
+  else if (x.n) { if (frage.w == null) { frage.w = +x.n; frage.z++; if (frage.o[frage.w] === frage.k.name) frage.r++; zeichne(); } }
+  else if (x.a === 'weiter') { neueFrage(); zeichne(); } else if (x.a === 'alle' || x.a === 'quiz') { alleN = x.a === 'alle'; zeichne(); }
+  else if (x.a === 'nochmal') { bFuer = ''; bilder = null; zeichne(); } else if (x.a === 'pushAn') pushAn(b); else if (x.a === 'pushAus') pushAus();
+});
+document.addEventListener('change', e => { if (e.target.id === 'sw') { spiel = e.target.value; tab = ''; vorher = ''; lade(); } });
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('pi').value.replace(/\D/g, ''); if (p.length !== 6) { pinF = 'Der PIN hat 6 Ziffern.'; zeichne(); $('pi').value = p; $('pi').focus(); return; }
+  try { const r = await post('rest/v1/rpc/au_pin', {team: T, pin: p}); if (r.ok) { zugang = r.zugang; merke('', zugang); pinF = ''; document.activeElement?.blur(); await lade(); if (lies('_push')) pushAn(); return; } pinF = r.gesperrt ? 'Zu viele falsche Versuche. Bitte probiere es in einer Stunde nochmals.' : 'Dieser PIN stimmt nicht.'; }
+  catch (x) { pinF = 'Keine Verbindung. Bitte versuche es nochmals.'; }
+  zeichne(); if ($('pi')) { $('pi').value = ''; $('pi').focus(); }
+});
+if (T) lade(); else zeichne();
+})();
+</script>
+</body>
+</html>
