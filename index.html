@@ -678,7 +678,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 167';
+const APP_VERSION = 'PR 168';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5301,7 +5301,7 @@ const FF_ACTS = {
 const WEB_BASIS = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/', WEB_SPONSORING = 'https://www.holdsport.net/klub/fc-frauenfeld--2/sider/sponsoring';
 const WIDGETS = [
   ['Teamseite: Spiel, Resultate, Rangliste', 'Startet kompakt und klappt beim Antippen auf. Mit eingeschalteter Elternseite kommen Matchprogramm und Live-Stand dazu. Unter dem Spiel stehen bis zu zwei Teamsponsoren aus den laufenden Verträgen. Auf jeder Teamseite gleich. Das Team wird am Namen der Seite erkannt: Seite kopieren, umbenennen, fertig. Passt der Name nicht, im ersten Teil das Team ergänzen, zum Beispiel <div class="fcf-team" data-team="Juniorinnen FF-17">.', '<div class="fcf-team"></div>', 'team-widget.js'],
-  ['Startseite: erste Mannschaften und Wochenende', 'Nächstes Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Bei Heimspielen mit dem Logo des Matchballsponsors aus «Sponsoren». Für das Bild im WhatsApp-Status das Widget «Heimspiele für den WhatsApp-Status» darunter einbauen. Fehlt es, steht am Ende der Liste ein Link dafür.', '<div class="fcf-start"></div>', 'startseite-widget.js'],
+  ['Startseite: erste Mannschaften und Wochenende', 'Nächstes Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Bei Heimspielen mit dem Logo des Matchballsponsors aus «Sponsoren». Für das Bild im WhatsApp-Status das Widget «Heimspiele für den WhatsApp-Status» darunter einbauen. Fehlt es, steht am Ende der Liste ein Link dafür. Hat ein Trainer die Elternseite eingeschaltet, steht bei seinem Spiel der Link «Matchprogramm», am Spieltag mit Live-Stand.', '<div class="fcf-start"></div>', 'startseite-widget.js'],
   ['Heimspiele für den WhatsApp-Status', 'Heimspiele am nächsten Wochenende aus dem Vereinsspielplan, als fertiges Bild zum Teilen.', '<div class="fcf-heimspiele"></div>', 'heimspiele-widget.js'],
   ['Werbung FCF Staff', 'Link zur App mit Vorschau auf Mac und iPhone, für Trainer und Funktionäre.', '<div class="fcf-app"></div>', 'app-widget.js'],
   ['Werbung Sportmember', 'Gleiche Art, für Spieler und Eltern.', '<div class="fcf-app" data-app="sportmember"></div>', 'app-widget.js'],
@@ -5808,7 +5808,7 @@ const HILFE = [
     'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
     'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
     'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» üben die Eltern Namen und Rückennummern. Ein Tipp auf einen Namen in der Aufstellung zeigt das Foto dazu. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.',
-    'Webseite: Ist die Elternseite eingeschaltet, zeigt das Band auf der Teamseite in den 7 Tagen vor dem Spiel den Knopf «Matchprogramm» und am Spieltag den Live-Stand, immer ohne Namen. Das Widget «Matchprogramm» zeigt das Gleiche für alle Teams zusammen. Auf der Teamseite braucht es das nicht. Trainer sehen nur ihre Teams, Admin, Geschäftsstelle und Sportchef alle.']],
+    'Webseite: Ist die Elternseite eingeschaltet, zeigt das Band auf der Teamseite in den 7 Tagen vor dem Spiel den Knopf «Matchprogramm» und am Spieltag den Live-Stand, immer ohne Namen. Auf der Startseite steht der gleiche Link beim Spiel in der Wochenendliste, sofern es im Vereinsspielplan steht. Das Widget «Matchprogramm» zeigt das Gleiche für alle Teams zusammen. Auf der Teamseite braucht es das nicht. Trainer sehen nur ihre Teams, Admin, Geschäftsstelle und Sportchef alle.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
     'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Foto sehen, Namen antippen (gezeichnetes Beispiel)',
@@ -5872,7 +5872,7 @@ const HILFE = [
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
   ['webseite', '🌐', 'Spiele auf der Webseite', 'hilfe', 'Startseite, Teamseite und Bild für WhatsApp', [
     'Die Spiele kommen automatisch aus dem Vereinsspielplan von football.ch, inklusive Cup und Testspiele. Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff. Von Hand erfassen musst du nichts.',
-    'Startseite: oben gross das nächste Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter.',
+    'Startseite: oben gross das nächste Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Hat der Trainer die Elternseite eingeschaltet und das Programm veröffentlicht, steht beim Spiel «Matchprogramm», am Spieltag der Stand und «Live verfolgen».',
     'img:hilfe/web_1_startseite.webp|Startseite mit Matchballsponsor (Beispieldaten)',
     'Teamseite: Sie startet kompakt mit dem nächsten Spiel und den Teamsponsoren.',
     'img:hilfe/web_2_teamseite.webp|Teamseite, zugeklappt (Beispieldaten)',
