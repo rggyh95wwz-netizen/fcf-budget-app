@@ -444,6 +444,7 @@ html.rail nav .navsuche{display:none}
 .ansbtn{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:inherit;font:inherit;text-align:left;cursor:pointer}.ansbtn:hover{border-color:var(--muted)}.ansbtn b{display:block;font-size:14px;line-height:1.25}.ansbtn small{display:block;font-size:11px;line-height:1.2;color:var(--muted)}.ansbtn i{margin-left:auto;font-style:normal;color:var(--muted)}.ansbtn .ico{color:var(--accent)}
 html.rail nav .ansbtn{justify-content:center;padding:8px 0}html.rail nav .ansbtn>span:nth-child(2),html.rail nav .ansbtn i{display:none}
 #apptop .anstitel{flex:1;min-width:0;line-height:1.2}#apptop .anstitel b{display:block}#apptop .anspill{display:inline-block;max-width:100%;margin-top:2px;padding:3px 10px;border:0;border-radius:99px;background:var(--accentSoft);color:var(--accent);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.ansbtn.fest{cursor:default}.ansbtn.fest:hover{border-color:var(--line)}.anst{margin:4px 0 8px;font-size:14px;font-weight:600;color:var(--muted);text-align:left}
 .answahl{display:flex;gap:12px;align-items:center;width:100%;margin:0 0 10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:inherit;font:inherit;text-align:left;white-space:normal;cursor:pointer}.answahl:hover{border-color:var(--muted)}.answahl.on{border:2px solid var(--accent);background:var(--accentSoft)}.answahl b{display:block;font-size:16px}.answahl small{display:block;font-size:13px;color:var(--muted)}.answahl .ico{width:28px;height:28px;flex:none;color:var(--accent)}.answahl em{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}.answahl em.zahl{min-width:22px;padding:2px 7px;border-radius:99px;background:var(--accent);color:#fff;text-align:center}
 .ansfrage{max-width:480px;margin:30px auto}.ansfrage h1{margin:0 0 4px;font-size:22px;text-align:center}.ansfrage>p{margin:0 0 20px;text-align:center}.ansimmer{display:flex;gap:10px;align-items:center;margin:14px 4px 8px;font-size:14px;cursor:pointer}
 html.ansfragt #app{display:block}html.ansfragt nav#nav,html.ansfragt #apptop,html.ansfragt #apptabs,html.ansfragt #appsheet{display:none!important}
@@ -575,6 +576,14 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .mhi{height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--warnSoft);color:var(--warn)}.mhi svg{width:21px;height:21px}
 .mhheute{border:2px solid #2f8a6a}.mhheute .mhz b{font-size:18px}.mhheute .mhz{grid-template-columns:minmax(0,1fr) auto}
 .mhq{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:14px}.mhq button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 2px 9px;font:inherit;font-size:12px;line-height:1.25;color:var(--text);cursor:pointer}.mhq svg{width:22px;height:22px;display:block;margin:0 auto 5px;color:var(--accent)}
+.trg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 14px;align-items:start}.trg>div{min-width:0}@media(max-width:1000px){.trg{grid-template-columns:minmax(0,1fr)}}
+.trs{font-size:24px;font-weight:700;line-height:1.2;margin:0 0 2px;overflow-wrap:anywhere}.trb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.trp{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 6px;text-align:center;font-size:14px;line-height:1.25}.trp>div{min-width:0;overflow-wrap:anywhere}.trp small{display:block;color:var(--muted);font-size:12px}
+.trk{position:relative;display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 5px;border-radius:50%;background:var(--panel2);font-weight:700;font-size:17px}.trk img{width:100%;height:100%;border-radius:50%;object-fit:cover}.trk b{position:absolute;right:-5px;bottom:-3px;min-width:23px;height:23px;padding:0 5px;border-radius:12px;background:#c8102e;color:#fff;font-size:12px;line-height:23px;box-shadow:0 0 0 2px var(--panel)}.trk.heute{box-shadow:0 0 0 2px var(--panel),0 0 0 4px #c8102e}
+.trz{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0;width:100%;text-align:left}h2+.trz,h2+.hint+.trz{border-top:0}.trmehr>:first-child{border-top:0}.trz:last-child{padding-bottom:0}.trz .mhtag b{display:block}.trz small{display:block;color:var(--muted);font-size:13.5px}.trz .trk{width:46px;height:46px;margin:0;font-size:15px}
+button.trz{border-width:1px 0 0;border-style:solid;border-color:var(--line);background:none;color:inherit;font:inherit;cursor:pointer}h2+button.trz{border-top:0}.trr{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}.trr.ja{color:var(--ok)}.trr.nein{color:var(--accent)}
+.trkost summary{cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:10px;list-style:none}.trkost summary::-webkit-details-marker{display:none}.trkost summary i{margin-left:auto;font-style:normal;transition:transform .15s}.trkost[open] summary i{transform:rotate(90deg)}.trkost .mh2{margin:14px 0 0}.trkost .card{margin:14px 0 0;box-shadow:none}
+.trtab{display:flex;gap:4px;background:var(--panel2);border-radius:12px;padding:4px;margin:0 0 14px;max-width:560px}.trtab button{flex:1;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:10px 6px;border-radius:9px;cursor:pointer}.trtab .on{background:#c8102e;color:#fff}
 .mh2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.mh2 button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;text-align:left;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;min-width:0}.mh2 b{display:block;font-size:19px;color:var(--text);margin:3px 0}
 .mhhs{display:flex;align-items:center;gap:12px}.mhhs img{width:40px;border-radius:6px;flex:none}.mhhs>div{flex:1;min-width:0}.heute details{margin-top:10px}.heute summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
 .mhfahrt+.mhfahrt{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.mhfahrt .btn{width:100%;padding:11px;font-size:15px;margin-top:9px}
@@ -669,7 +678,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 166';
+const APP_VERSION = 'PR 167';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1718,6 +1727,7 @@ const ICONS = {
   personen: 'M12 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5',
   teams: 'M6 21V3M6 4h12l-3 4.5 3 4.5H6',
   funktionen: 'M4 9h9.5a5.5 5.5 0 1 1-5.5 5.5V12H4zM13.5 9 20 6v3',
+  spiele: 'M4 3h16v18H4zM4 12h16M8.5 3v3h7V3M8.5 21v-3h7v3M9 9h.01M15 9h.01M12 15.5h.01',
   aufstellung: 'M4 3h16v18H4zM4 12h16M8.5 3v3h7V3M8.5 21v-3h7v3M9 9h.01M15 9h.01M12 15.5h.01',
   namen: 'M3 5.5h18v13H3zM9 12.5a2.25 2.25 0 1 0 0-4.5a2.25 2.25 0 1 0 0 4.5zM5.5 16.5c.6-2 1.9-2.8 3.5-2.8s2.9.8 3.5 2.8M14.5 9.5h4M14.5 12.5h4M14.5 15.5h2.5',
   teamzuordnung: 'M3 6h6v4H3zM15 6h6v4h-6zM3 14h6v4H3zM15 14h6v4h-6zM9 8h6M9 16h6M12 8v8',
@@ -1785,8 +1795,9 @@ const SUBNAV = [
   [['fussball', 'Fussball für Alle'], ['angebote', 'Kurse mit Startcode']],
   [['importe', 'Club Corner und Sportmember'], ['mitgliederabgleich', 'Mitglieder-Abgleich'], ['sportmember', 'Sportmember-Teams'], ['teamzuordnung', 'Team-Zuordnung']],
 ];
-const SUBNAV_TRAINER = [[['erfassung', 'Einsätze'], ['personenbudget', 'Budget'], ['auszahlung', 'Dokumente']]];
-const navAn = id => ui.view === id || (id === 'personen' && ui.view === 'person') || (src?.kind === 'sb' && istTrainer() ? SUBNAV_TRAINER : SUBNAV).some(g => g.some(x => x[0] === id) && g.some(x => x[0] === ui.view));
+const SUBNAV_TRAINER = [[['spesen', 'Teamspesen'], ['erfassung', 'Einsätze'], ['personenbudget', 'Budget'], ['auszahlung', 'Dokumente']]];
+const TR_UNTER = {teamseite: ['namen', 'bewertung'], spiele: ['aufstellung'], erfassung: ['personenbudget', 'auszahlung']};   // Trainer: Seiten ohne eigenen Menüpunkt
+const navAn = id => ui.view === id || (id === 'personen' && ui.view === 'person') || (src?.kind === 'sb' && istTrainer() ? !!TR_UNTER[id]?.includes(ui.view) : false) || !(src?.kind === 'sb' && istTrainer()) && SUBNAV.some(g => g.some(x => x[0] === id) && g.some(x => x[0] === ui.view));
 const navErlaubt = id => navListe().some(g => g[1].some(x => x[0] === id));
 function subnavHTML(){
   if (!src) return '';
@@ -1803,9 +1814,9 @@ function meldenDialog(){
 }
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle']];
-const TRAINER_VIEWS = ['fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['spiele', 'fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Entschädigung', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['spiele', 'fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){
@@ -1855,6 +1866,30 @@ function ansichten(){
   return l.length > 1 ? l : [];
 }
 const ansJetzt = () => ansichten().find(a => a.id === (src.modus || ''));
+/* ----- Trainer: ein Team ist immer gewählt, alle Trainer-Seiten zeigen nur dieses Team (spMeineTeams). «Meine Entschädigung» und «Mein Profil» gelten für die Person. ----- */
+const trAn = () => src?.kind === 'sb' && istTrainer();
+const trSport = t => !!t && !OHNE_PLATZ.includes(t.kategorie);
+const trAlle = (s = S()) => [...new Set(s.zuordnungen.filter(z => z.personId === src?.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean).sort((a, b) => trSport(b) - trSport(a) || num(a.pos) - num(b.pos));
+const trTeam = (s = S()) => { const l = trAlle(s), id = ui.trTeam || ansMerk().team; return l.find(t => t.id === id) || l[0]; };
+function trWaehlen(id){
+  if (trTeam()?.id === id) return;
+  if ($('#auf')) aufWeg();
+  ui.trTeam = id; if (!src.vorschau) ansSpeichern({team: id});
+  Object.assign(ui, {q: {}, tsTeam: id, spTeam: id, bwTeam: '', trTab: '', trD: null, nl: null, hs: null, spEdit: null, ab: null});
+}
+/* Offene Aufgaben eines Teams. Angefangene Teamspesen zählen, leere nicht. */
+function trOffen(id, nurSpesen){
+  const alt = [src.modus, ui.view, ui.trTeam], echt = !trAn();
+  try { if (echt) ansRolle('trainer'); ui.view = 'mein'; ui.trTeam = id; const n = idx.t[id]?.name; return ansRahmen(() => ztDaten(S(), ui.hj || 'H1').mein.filter(x => x.titel === n && !(x.art === 'S' && /^noch nichts/.test(x.info)) && (!nurSpesen || x.art === 'S')).length); }
+  catch(e){ return 0; } finally { if (echt) ansRolle(alt[0]); [, ui.view, ui.trTeam] = alt; }
+}
+const trMit = id => { if (trAn() && trAlle().some(t => t.id === id)) trWaehlen(id); };   // Seite eines anderen eigenen Teams öffnen
+const ansWahl = () => !!src && D && (ansichten().length > 0 || trAn() && trAlle().length > 1);
+function ansKopf(){
+  if (src?.kind !== 'sb') return ''; const t = trAn() && trTeam(), a = ansJetzt(); if (!t && !a) return '';
+  const i = `<span>${ico(t ? 'teamseite' : a.ic)}</span><span><small>${t ? 'Trainer' : 'Ansicht'}</small><b>${esc(t ? t.name : a.name)}</b></span>`;
+  return ansWahl() ? `<button class="ansbtn" data-act="ansDialog" title="${t ? 'Team oder Ansicht wechseln' : 'Ansicht wechseln'}">${i}<i>▾</i></button>` : `<div class="ansbtn fest">${i}</div>`;
+}
 const ansImBereich = t => src?.modus !== 'sportchef' || zustaendig()[t.id] === src.personId;
 function ansRolle(m){ src.echtRolle ||= src.rolle; src.modus = m; src.rolle = m || src.echtRolle; }
 /* Nach dem Laden: gewählte Ansicht wieder einstellen, sonst fragen. Direkte Links fragen nie und öffnen die eigene Rolle, wenn die Seite in der Ansicht fehlt. */
@@ -1870,6 +1905,7 @@ function ansStart(quiet, direkt){
   if (!ui.hilfeZiel && !istTrainer() && (ui.view === 'mein' || (src.modus && !navErlaubt(ui.view) && !quiet))) ui.view = 'dashboard';
 }
 function ansWaehlen(m){
+  if (m.startsWith('t:')) { const id = m.slice(2); trWaehlen(id); if (trAn() && !ui.ansFrage) { if (!navErlaubt(ui.view) || ui.view === 'aufstellung') ui.view = 'mein'; ui.sheet = false; render(); window.scrollTo(0, 0); return; } m = 'trainer'; }
   aufWeg();
   if (!ansichten().some(a => a.id === m)) return;
   ansRolle(m); ansAktiv = m; ansSpeichern({modus: m}); try { sessionStorage.setItem(ANS_SESS, src.user); } catch(e){}
@@ -1900,16 +1936,17 @@ function ansOffen(id){
   catch(e){ return 0; } finally { ansRolle(alt[0]); ui.view = alt[1]; }
 }
 function ansListe(marke){
-  const jetzt = src.modus || '';
-  return ansichten().map(a => { const n = a.id === jetzt ? 0 : ansOffen(a.id);
-    return `<button type="submit" class="answahl${a.id === jetzt ? ' on' : ''}" data-act="ansWaehlen" data-v="${a.id}" value="ans:${a.id}">${ico(a.ic)}<span><b>${esc(a.name)}</b><small>${esc(a.info)}</small></span>${a.id === jetzt ? (marke ? `<em>${marke}</em>` : '') : n ? `<em class="zahl" title="Offene Aufgaben">${n}</em>` : ''}</button>`; }).join('') +
-    `<label class="ansimmer"><input type="checkbox" class="azcb" ${ansMerk().ohneFrage ? 'checked' : ''} onchange="ansSpeichern({ohneFrage: this.checked})"> Beim Öffnen nicht mehr fragen, letzte Ansicht nehmen</label>`;
+  const jetzt = src.modus || '', ans = ansichten(), z = (v, ic, name, info, an, n) => `<button type="submit" class="answahl${an ? ' on' : ''}" data-act="ansWaehlen" data-v="${esc(v)}" value="ans:${esc(v)}">${ico(ic)}<span><b>${esc(name)}</b><small>${esc(info)}</small></span>${an ? (marke ? `<em>${marke}</em>` : '') : n ? `<em class="zahl" title="Offene Aufgaben">${n}</em>` : ''}</button>`;
+  const alle = trAlle(), teams = trAn() || ans.some(a => a.id === 'trainer') ? alle.length ? alle : ans.length ? ansTeamsTrainer() : [] : [], rest = ans.filter(a => a.id !== 'trainer'), t = trAn() && trTeam();
+  return (teams.length ? `<p class="anst">${teams.length > 1 ? 'Meine Teams' : 'Mein Team'}</p>` + teams.map(x => z('t:' + x.id, 'teamseite', x.name, trSport(x) ? 'Als Trainer' : 'Meine Funktion', t?.id === x.id, t?.id === x.id ? 0 : trOffen(x.id))).join('') : '') +
+    (rest.length ? `<p class="anst">Andere Ansichten</p>` + rest.map(a => z(a.id, a.ic, a.name, a.info, a.id === jetzt, a.id === jetzt ? 0 : ansOffen(a.id))).join('') : '') +
+    (ans.length ? `<label class="ansimmer"><input type="checkbox" class="azcb" ${ansMerk().ohneFrage ? 'checked' : ''} onchange="ansSpeichern({ohneFrage: this.checked})"> Beim Öffnen nicht mehr fragen, letzte Ansicht nehmen</label>` : '');
 }
 function ansFrageKarte(){
   return `<div class="ansfrage"><img class="loginlogo" src="logo.png" alt="FC Frauenfeld"><h1>Hallo ${esc(idx.p[src.personId]?.vorname || '')}</h1><p class="muted">Womit möchtest du starten?</p>${ansListe(ansMerk().modus != null ? 'zuletzt' : '')}<p class="hint">Die rote Zahl zeigt offene Aufgaben. Du kannst die Ansicht jederzeit oben wechseln.</p></div>`;
 }
 function ansDialog(){
-  dialog('Ansicht wechseln', ansListe('aktiv') + '<p class="hint">Die Ansicht ändert nur, was du siehst. Deine Rechte bleiben gleich.</p>', '<button class="btn" value="cancel">Schliessen</button>', v => { if (String(v).startsWith('ans:')) ansWaehlen(v.slice(4)); });
+  dialog('Wohin?', ansListe('aktiv') + (ansichten().length ? '<p class="hint">Die Auswahl ändert nur, was du siehst. Deine Rechte bleiben gleich.</p>' : ''), '<button class="btn" value="cancel">Schliessen</button>', v => { if (String(v).startsWith('ans:')) ansWaehlen(v.slice(4)); });
 }
 const NAV_BEREICH = [
   ['Start', [['dashboard', '◧', 'Start']]],
@@ -1928,16 +1965,26 @@ function navListe(){
   if (!alle.includes('sponsoren') && alle.includes('patronate') && src?.kind === 'sb' && !istTrainer()) r = r.map(([g, it]) => g === '_' ? [g, it.filter(x => x[0] !== 'patronate')] : [g, it]).map(([g, it]) => g === 'Verein' ? [g, [['patronate', '🤝', 'Patronate'], ...it]] : [g, it]);
   return r;
 }
+function trNav(){
+  const t = D && trTeam(), sp = trSport(t) && foDarf(), f = foDarf();
+  return [['Start', [['mein', '⌂', 'Start']]],
+    [t ? t.name : 'Mein Team', [['teamseite', '▣', sp ? 'Spieler' : 'Team-Seite'], ...(sp ? [['spiele', '⚽', 'Spiele']] : []), ['buchungen', '📅', 'Buchungen']]],
+    ['Kosten', [['spesen', '🧾', 'Teamspesen'], ['erfassung', '✎', 'Meine Entschädigung']]],
+    ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []),
+    ['Verein', [['fussball', '⚽', 'Fussball für Alle'], ...(matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])]],
+    ['Ich', [['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]],
+    ['_', [...(f && sp ? [['aufstellung', '⚽', 'Spiel'], ['namen', '🎓', 'Namen lernen']] : []), ...(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : []), ['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
+}
 function navListeRoh(){
   if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['angebote', '🎫', 'Kurse mit Startcode']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen']]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : [['Start', [['mein', '⌂', 'Start']]], ['Mein Team', [['teamseite', '▣', 'Team-Seite'], ['spesen', '🧾', 'Teamspesen'], ['buchungen', '📅', 'Buchungen'], ['fussball', '⚽', 'Fussball für Alle']].concat(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : [], nlDarf() ? [['aufstellung', '⚽', 'Aufstellung'], ['namen', '🎓', 'Namen lernen']] : [], matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])], ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []), ['Ich', [['erfassung', '✎', 'Meine Entschädigung'], ['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]], ['_', [['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen']]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : trNav();
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
-const APP_TABS = {trainer: [['mein', 'Start'], ['spesen', 'Spesen'], ['teamseite', 'Team'], ['erfassung', 'Entschädigung']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']]};
+const APP_TABS = {trainer: [['mein', 'Start'], ['teamseite', ''], ['spiele', 'Spiele'], ['spesen', 'Kosten']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
-    (ansJetzt() ? `<button class="ansbtn" data-act="ansDialog" title="Ansicht wechseln"><span>${ico(ansJetzt().ic)}</span><span><small>Ansicht</small><b>${esc(ansJetzt().name)}</b></span><i>▾</i></button>` : '') +
+    ansKopf() +
     (src && spLeitung() ? `<div class="navsuche"><input type="search" id="sucheNav" list="sucheListe" placeholder="🔍 Person oder Team" aria-label="Suchen">${sucheDatalist()}</div>` : '') +
     (meldenDarf() ? `<div class="navmelden"><button class="btn sm" data-act="meldenDialog" data-tip="Melden" title="Defekt melden oder Training abmelden"><span>${ico('defekt', '🛠')}</span><b>Melden</b></button></div>` : '') +
     nav.filter(g => g[0] !== '_').map(([g, items]) => `<div class="grp">${g}</div>` + items.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" data-tip="${esc(l)}" class="${navAn(id) ? 'on' : ''}"><span>${ico(id, ic)}</span>${l}</a>`).join('')).join('') +
@@ -1949,13 +1996,13 @@ function renderAppNav(nav = navListe()){
   const top = $('#apptop'); if (!top) return;
   const items = nav.flatMap(g => g[1]), it = id => items.find(x => x[0] === id);
   const set = !src ? [] : istGS() ? APP_TABS.gs : src.kind === 'sb' && rolle() === 'shop' ? APP_TABS.shop : src.kind === 'sb' && istTrainer() ? APP_TABS.trainer : APP_TABS.leitung;
-  const tabs = set.filter(([id]) => it(id)).map(([id, l]) => [id, it(id)[1], l]);
+  const tabs = set.filter(([id]) => it(id)).map(([id, l]) => [id, it(id)[1], l || it(id)[2]]);
   const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'FCF Staff';
-  const besetzt = dirty || saving || conflict;
-  top.innerHTML = `<img src="logo.png" alt="">${ansJetzt() ? `<div class="anstitel"><b>${esc(titel)}</b><button class="anspill" data-act="ansDialog" aria-label="Ansicht wechseln">${esc(ansJetzt().name)} ▾</button></div>` : `<b>${esc(titel)}</b>`}${src && meldenDarf() ? '<button class="appmelden" data-act="meldenDialog">+ Melden</button>' : ''}${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
-  const tabIds = tabs.map(t => t[0]);
-  $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${navAn(id) && !ui.sheet ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('') +
-    `<a data-act="appMehr" class="${ui.sheet || !tabIds.some(navAn) ? 'on' : ''}"><span>${ico('mehr', '☰')}</span>Mehr</a>`;
+  const besetzt = dirty || saving || conflict, wahl = ansWahl(), pille = src && trAn() ? trTeam()?.name : ansJetzt()?.name;
+  top.innerHTML = `<img src="logo.png" alt="">${pille ? `<div class="anstitel"><b>${esc(titel)}</b>${wahl ? `<button class="anspill" data-act="ansDialog" aria-label="${trAn() ? 'Team oder Ansicht wechseln' : 'Ansicht wechseln'}">${esc(pille)} ▾</button>` : `<span class="anspill" style="cursor:default">${esc(pille)}</span>`}</div>` : `<b>${esc(titel)}</b>`}${src && meldenDarf() ? '<button class="appmelden" data-act="meldenDialog">+ Melden</button>' : ''}${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
+  const tabIds = tabs.map(t => t[0]), tabAn = id => navAn(id) || (id === 'spesen' && trAn() && navAn('erfassung'));
+  $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${tabAn(id) && !ui.sheet ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('') +
+    `<a data-act="appMehr" class="${ui.sheet || !tabIds.some(tabAn) ? 'on' : ''}"><span>${ico('mehr', '☰')}</span>Mehr</a>`;
   const sh = $('#appsheet'); sh.classList.toggle('on', !!ui.sheet && !!src);
   if (!ui.sheet || !src) { sh.innerHTML = ''; return; }
   const dunkel = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -2072,6 +2119,7 @@ V.teamseite = () => {
   const s = S(), mode = ['H1', 'H2'].includes(ui.tsMode) ? ui.tsMode : 'J', q = (ui.q.ts || '').toLowerCase(), tr = src?.kind === 'sb' && istTrainer();
   const teams = tr ? spMeineTeams(s) : D.teams.filter(t => (t.aktiv !== false || s.zuordnungen.some(z => z.teamId === t.id)) && ansImBereich(t));
   if (!ui.tsTeam || !teams.some(t => t.id === ui.tsTeam)) ui.tsTeam = (teams.find(t => t.id === 'FF14') || teams[0])?.id;
+  const sport = tr && trSport(idx.t[ui.tsTeam]) && foDarf(); if (sport && ui.trTab !== 'budget') return trTeamseite(s, idx.t[ui.tsTeam]);
   const t = idx.t[ui.tsTeam]; if (!t) return pageTop(tr ? 'Mein Team' : 'Team-Seite') + `<div class="card empty">${tr ? 'Du bist in dieser Saison keinem Team zugeordnet.' : 'Keine Teams'}</div>`;
   const kats = [...new Set(liste('kategorien').concat(teams.map(x => x.kategorie || 'Ohne Kategorie')))];
   const flat = kats.flatMap(k => teams.filter(x => (x.kategorie || 'Ohne Kategorie') === k));
@@ -2132,15 +2180,15 @@ V.teamseite = () => {
       <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Material</th><th class="ns">Position</th><th class="ns">Foto</th><th class="ns n">CHF</th></tr></thead><tbody>${mb.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(x.text.replace(/^Material: /, ''))}</td><td class="muted">${esc(D.budgetPositionen.find(p => p.id === x.positionId)?.name || x.positionId)}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${x.gratis ? `<span class="tag">Schenkung</span> <span class="muted">(${chf(x.wert)})</span>` : chf(x.betrag)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(mb.reduce((a, x) => a + x.betrag, 0))}</td></tr></tfoot></table></div>` : '')(matTeamIst(s, t.id, mode));
   }
   const modes = [['J', 'Übersicht'], ['H1', '1. HJ erfassen'], ['H2', '2. HJ erfassen']];
-  return `<div class="top"><h1>${tr ? 'Mein Team' : 'Team-Seite'}</h1><div class="sel">${saisonSel(false)}</div></div>${subnavHTML()}
+  return `<div class="top"><h1>${sport ? 'Spieler' : 'Team-Seite'}</h1><div class="sel">${saisonSel(false)}</div></div>${subnavHTML()}${sport ? trReiter() : ''}
     <div class="tsmain"><div class="toolbar" style="align-items:flex-end;flex-wrap:wrap"><div><div class="hint">${esc(t.kategorie || '')} · ${esc(s.name)}</div>
-      <div style="display:flex;align-items:center;gap:6px"><details class="tspick" ${ui.tsPick ? 'open' : ''} ontoggle="ui.tsPick=this.open;if(this.open){const i=this.querySelector('input');i&&i.focus()}"><summary>${esc(t.name)} <span class="muted">▾</span></summary>
+      ${tr ? `<b style="font-size:22px">${esc(t.name)}</b></div>` : `<div style="display:flex;align-items:center;gap:6px"><details class="tspick" ${ui.tsPick ? 'open' : ''} ontoggle="ui.tsPick=this.open;if(this.open){const i=this.querySelector('input');i&&i.focus()}"><summary>${esc(t.name)} <span class="muted">▾</span></summary>
         <div class="tspop card"><input type="search" placeholder="Team suchen …" data-q="ts" value="${esc(ui.q.ts || '')}" style="width:100%;margin-bottom:6px"><div class="tslist">${pick}</div></div></details>
-        <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div><span class="sp"></span>
+        <button class="btn sm" data-act="tsTeam" data-id="${prev?.id || ''}" ${prev ? '' : 'disabled'} title="${esc(prev?.name || '')}" aria-label="Vorheriges Team">‹</button><button class="btn sm" data-act="tsTeam" data-id="${next?.id || ''}" ${next ? '' : 'disabled'} title="${esc(next?.name || '')}" aria-label="Nächstes Team">›</button></div></div>`}<span class="sp"></span>
       <div class="tsseg" role="group" aria-label="Ansicht">${modes.map(([k, l]) => `<button class="${mode === k ? 'on' : ''}" data-act="tsMode" data-id="${k}">${l}</button>`).join('')}</div></div>
       ${tr ? gsMeineBanner(s) : ''}<div class="kpis">${tr ? kpisTr : kpis}</div>${istOffen(t.id) ? ffTeamKarte(s) : ''}
       <div class="tsgrid"><div><div class="toolbar" style="margin-bottom:6px"><b>Staff (${staffN})</b><span class="sp"></span>${ausDarf() && !istOffen(t.id) ? `<button class="btn sm" data-act="aushilfe" data-team="${t.id}" title="Jemand hat in diesem Team ausgeholfen: Person und Einheiten erfassen">＋ Aushilfe</button>` : ''}${mode === 'J' ? (tr ? '' : `<button class="btn sm" data-act="zuEdit" data-team="${t.id}">+ Person zuordnen</button>`) : '<span class="hint">Änderungen werden sofort gespeichert</span>'}</div><div class="tw" style="max-height:none">${staff}</div>
-      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' && !istOffen(t.id) ? buStartKarte([t.id], t.id) + tsMitglieder(t) : ''}</div>`;
+      ${gsTeamKarte(s, t)}</div><div>${rechts}</div></div>${mode === 'J' && !istOffen(t.id) && !sport ? buStartKarte([t.id], t.id) + tsMitglieder(t) : ''}</div>`;
 };
 
 /* ---------- Budget-Matrix: Saison-Parameter, Team-Eckdaten, Formeln und Übersteuerungen ----------
@@ -2497,7 +2545,7 @@ const spAbr = (s, tid, hj) => (s.spesenAbr ||= []).find(a => a.teamId === tid &&
 const spAbrSet = (s, tid, hj) => spAbr(s, tid, hj) || (s.spesenAbr.push({teamId: tid, halbjahr: hj, status: 'offen'}), spAbr(s, tid, hj));
 const spStatus = (s, tid, hj) => spAbr(s, tid, hj)?.status || 'offen';
 const spLeitung = () => !(src?.kind === 'sb') || ['admin', 'sportchef', 'vorstand', 'geschaeftsstelle'].includes(rolle());
-const spMeineTeams = s => spLeitung() ? bmTeams(s).filter(t => scOk(t.id)) : [...new Set(s.zuordnungen.filter(z => z.personId === src.personId).map(z => z.teamId))].map(id => idx.t[id]).filter(Boolean);
+const spMeineTeams = s => spLeitung() ? bmTeams(s).filter(t => scOk(t.id)) : [trTeam(s)].filter(Boolean);   // Trainer: nur das gewählte Team, alle eigenen liefert trAlle(s)
 const spEintraege = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && a.halbjahr === hj).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
 function spCalc(s, tid, hj){
   bmS = s; const e = s.teamEckdaten[tid] || {}, a = spAbr(s, tid, hj) || {}, sf = num(e.spielform), tb = s.teamBudget[tid] || {};
@@ -2781,7 +2829,7 @@ V.spesen = () => {
   const s = S(), hj = ui.hj || 'H1', lt = spLeitung(), teams = spMeineTeams(s);
   if (!teams.length) return pageTop('Teamspesen', true, true) + '<div class="card empty">Du bist keinem Team zugeordnet.</div>';
   if (!lt && (!ui.spTeam || !teams.some(t => t.id === ui.spTeam))) ui.spTeam = teams[0].id;
-  const pick = `<select data-spteam aria-label="Team">${lt ? `<option value="">Übersicht alle Teams</option>` : ''}${teams.map(t => `<option value="${t.id}" ${ui.spTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`;
+  const pick = !lt ? '' : `<select data-spteam aria-label="Team">${lt ? `<option value="">Übersicht alle Teams</option>` : ''}${teams.map(t => `<option value="${t.id}" ${ui.spTeam === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`;
   const head = pageTop('Teamspesen', true, true, pick);
   if (!ui.spTeam) return head + spListe(s, hj, teams);
   const t = idx.t[ui.spTeam], a = spAbr(s, t.id, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, t.id, hj);
@@ -5299,7 +5347,7 @@ const HILFE = [
   ['ansicht', '⇄', 'Ansicht wechseln', '', 'Trainer, Sportchef oder Admin', [
     'Hast du mehrere Aufgaben im Verein, fragt die App nach dem Anmelden: «Womit möchtest du starten?». Zur Wahl stehen nur Ansichten, die zu dir passen.',
     'img:hilfe/ansicht_1_wechseln.webp|Die rote Zahl zeigt, was in der anderen Ansicht zu tun ist (Beispieldaten)',
-    'Trainer zeigt nur deine Teams und deine Entschädigung. Sportchef zeigt nur deinen Bereich. Die eigene Rolle, zum Beispiel Admin, zeigt alles.',
+    'Trainer zeigt immer ein Team, das du im gleichen Fenster unter «Meine Teams» wählst, dazu deine Entschädigung. Sportchef zeigt nur deinen Bereich. Die eigene Rolle, zum Beispiel Admin, zeigt alles.',
     'Wechseln: am Computer links oben im Menü auf «Ansicht», am Handy oben auf den roten Knopf unter dem Titel. Die rote Zahl zeigt offene Aufgaben in den anderen Ansichten.',
     'img:hilfe/ansicht_2_handy.webp|Am Handy: roter Knopf unter dem Titel (Beispieldaten)',
     'Mit «Beim Öffnen nicht mehr fragen» startet die App direkt in der letzten Ansicht. Das Häkchen findest du auch beim Wechseln.',
@@ -5469,7 +5517,7 @@ const HILFE = [
     'img:hilfe/ausstattung_1_gutscheine.webp|Gutschein bereitstellen, darunter die Liste (Beispieldaten)',
     '«Gutschein erstellen» erzeugt einen Einmalcode (gültig bis Saisonende) und schickt die Mail mit dem Gutschein als PDF an den Trainer, der Shop in Kopie. Der Betrag geht sofort auf die Position Ausstattung des Teams.',
     'In der Liste: «Gutschein» zeigt das PDF (herunterladen), «✉ senden» schickt die Mail nochmals, «stornieren» macht den Code ungültig und gibt das Budget frei.',
-    'Der Trainer sieht seinen Gutschein oben auf «Mein Team».']],
+    'Der Trainer sieht seinen Gutschein auf dem Start und unter «Spieler», «Budget».']],
   ['einloesen', '🎟', 'Gutschein einlösen', 'einloesen', 'Was der Shop sieht', [
     'Der Shop scannt den QR-Code auf dem Gutschein und meldet sich mit seinem Shop-Zugang an.',
     'Er sieht Trainer, Team, Inhalt und Höchstbetrag, trägt den bezogenen Betrag ein und klickt «Als bezogen markieren». Ein Code lässt sich nur einmal einlösen.',
@@ -5745,6 +5793,8 @@ const HILFE = [
     '«⇩ PDF» macht den Aushang: Kunstrasen und Hallen auf einer Seite (A4 quer), ohne Kontaktpersonen und Telefonnummern. Die Hinweise unten auf dem Blatt änderst du beim Winter (✎).',
     'Bearbeiten können Admin und Sportchef. Die Telefonnummern sieht man nur mit Anmeldung, sie erscheinen nie auf dem Infoscreen.']],
   ['aufstellung', '⚽', 'Aufstellung', 'aufstellung', 'Aufstellung, Spieluhr, Resultat und Elternseite für jedes Spiel (Trainer, Sportleitung)', [
+    'Trainer finden das unter «Spiele»: oben die kommenden, daneben die vergangenen Spiele mit Resultat und Torschützen.',
+    'img:hilfe/spiele_1_liste.webp|Seite «Spiele» der Trainer (Beispieldaten)',
     'Planung: Tippe an, wer nicht dabei ist. Unter Taktik setzt du Linien und Positionen, auf Wunsch für jede der 6 Phasen (Ball bei uns oder beim Gegner, hinten, Mitte, vorne). Eine Taktik kannst du speichern und beim nächsten Spiel wieder wählen.',
     '9er und 7er: vier Viertel mit je 20 Minuten. «Automatisch füllen» verteilt alle so, dass jeder mindestens 2 Viertel spielt. Tauschen geht mit Ziehen, auf dem Feld und in der Übersicht. 11er: Startelf, Wechsel und Taktik ab einer Minute. 6er und 4er: Blöcke, in denen sich die Kinder abwechseln und gleich viel spielen.',
     'img:hilfe/aufstellung_1_viertel.webp|Viertel planen: Spieler auf Feld und Bank ziehen (Beispieldaten)',
@@ -5865,29 +5915,27 @@ const HILFE_TR = [
   ['start', '👋', 'So startest du', '', 'Einmal lesen, dann kannst du alles', [
     'E-Mail eingeben. Du bekommst einen Code per Mail. Code eingeben. Fertig.',
     'Du bleibst angemeldet. Erst wenn du die App 30 Tage nicht benutzt, brauchst du einen neuen Code.',
-    'Du landest auf «Start». Dort siehst du das Wichtigste: heute Training oder Spiel, was zu tun ist, deine Entschädigung, deine Teams.',
+    'Du landest auf «Start». Dort siehst du das Wichtigste: Training, nächstes Spiel, deine Spieler und was zu tun ist.',
     'Auf dem Handy ist das Menü unten. Am Computer ist es links.',
     'Du siehst nur deine Teams und deine eigenen Beträge. Alles speichert sich von selbst.',
     'Eltern und Spieler erreichst du weiter über Sportmember, auch per E-Mail. FCF Staff ist für alles rund um Geld, Planung und Bewertung.']],
-  ['ansicht', '⇄', 'Ansicht wechseln', '', 'Trainer, Sportchef oder Admin', [
-    'Hast du mehrere Aufgaben im Verein, fragt die App nach dem Anmelden: «Womit möchtest du starten?». Zur Wahl stehen nur Ansichten, die zu dir passen.',
-    'img:hilfe/ansicht_1_wechseln.webp|Die rote Zahl zeigt, was in der anderen Ansicht zu tun ist (Beispieldaten)',
-    'Trainer zeigt nur deine Teams und deine Entschädigung. Sportchef zeigt nur deinen Bereich. Die eigene Rolle, zum Beispiel Admin, zeigt alles.',
-    'Wechseln: am Computer links oben im Menü auf «Ansicht», am Handy oben auf den roten Knopf unter dem Titel. Die rote Zahl zeigt offene Aufgaben in den anderen Ansichten.',
-    'img:hilfe/ansicht_2_handy.webp|Am Handy: roter Knopf unter dem Titel (Beispieldaten)',
-    'Mit «Beim Öffnen nicht mehr fragen» startet die App direkt in der letzten Ansicht. Das Häkchen findest du auch beim Wechseln.',
-    'Die Ansicht ändert nur, was du siehst. Deine Rechte bleiben gleich.']],
-  ['mein', '⌂', 'Start', 'mein', 'Deine Startseite', [
-    'Am Handy stehen zuoberst die nächsten Termine: Training, Spiel, Busfahrt. An einem Trainingstag steht das heutige Training darüber. Antippen zeigt Ort, Kontakt und die Knöpfe zum Ändern oder Löschen.',
+  ['ansicht', '⇄', 'Team oder Ansicht wechseln', '', 'Oben ist immer ein Team gewählt', [
+    'Links oben im Menü, am Handy unter dem Titel, steht dein Team. Start, Spieler, Spiele, Buchungen und Teamspesen zeigen alles zu diesem Team.',
+    'Hast du mehrere Teams, tippst du darauf und wählst ein anderes. Die App merkt sich deine Wahl. Eine rote Zahl zeigt, wo noch etwas offen ist.',
+    'img:hilfe/ansicht_1_wechseln.webp|Oben deine Teams, darunter andere Ansichten (Beispieldaten)',
+    'Hast du noch andere Aufgaben im Verein, zum Beispiel als Sportchef, findest du sie im gleichen Fenster unter «Andere Ansichten».',
+    'Mit «Beim Öffnen nicht mehr fragen» startet die App direkt in der letzten Ansicht.',
+    'Die Auswahl ändert nur, was du siehst. Deine Rechte bleiben gleich.']],
+  ['mein', '⌂', 'Start', 'mein', 'Das Wichtigste zu deinem Team', [
+    'Zuoberst stehen das heutige Training und eine heutige Busfahrt, danach das nächste Spiel. «Aufstellung planen» öffnet die Planung dazu.',
     'img:hilfe/start_handy.webp|Start an einem Tag mit Training und Busfahrt (Beispieldaten)',
-    '«Zu erledigen»: jede Aufgabe ist eine Zeile. Antippen führt direkt dorthin. Saison und Halbjahr wählst du oben rechts.',
-    'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.',
-    'Teamspesen: grosser Knopf «Spesen erfassen» pro Team.',
-    'Meine Entschädigung: so viel bekommst du voraussichtlich im Halbjahr. «Beleg ansehen» zeigt den Beleg.',
-    'Spielt dein Team am nächsten Wochenende mit Spielen, steht hier «Dein Spiel am …». «Teilen» öffnet das fertige Bild für den WhatsApp-Status, auch auswärts mit Spielort. Oben im Fenster kannst du auf «Alle Heimspiele» wechseln. Im Teilen-Menü «Mein Status» wählen. Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff.',
-    'img:hilfe/spiel_teilen.webp|Bild für den WhatsApp-Status (Beispieldaten)',
-    'Winterplan: Im Winter siehst du hier, wann und wo dein Team trainiert, auf dem Kunstrasen oder in der Halle mit Kontaktperson.',
-    'Gutscheine für Trainer-Kleider erscheinen hier auch.']],
+    '«Bild teilen» öffnet das fertige Bild zum Spiel für den WhatsApp-Status, auch auswärts mit Spielort. Im Teilen-Menü «Mein Status» wählen.',
+    'Bei «Spieler» siehst du dein Team mit Foto und Rückennummer. Von dort geht es zu «Namen lernen» und zur Bewertung.',
+    '«Nächste Termine»: Antippen zeigt Ort, Kontakt und die Knöpfe zum Ändern oder Löschen.',
+    '«Geburtstage» zeigt, wer zwischen dem letzten und dem nächsten Training Geburtstag hat. Hat niemand Geburtstag, fehlt die Karte.',
+    '«Zu erledigen»: jede Aufgabe ist eine Zeile, auch die deiner anderen Teams und Gutscheine für Trainer-Kleider. Antippen führt direkt dorthin.',
+    'Ganz am Schluss steht «Teamspesen und Entschädigung». Antippen klappt die Beträge auf. Saison und Halbjahr wählst du oben rechts.',
+    'Gelber Hinweis? Dann fehlt etwas in deinem Profil, meistens die IBAN. Einmal ergänzen, fertig.']],
   ['rueckmeldung', '💬', 'Fehler oder Idee melden', '', 'Direkt aus der App an den Admin', [
     'Am Handy: «Mehr», dann «💬 Rückmeldung». Am Computer: Knopf unten links im Menü.',
     'Fehler, Vorschlag oder Frage wählen, kurz beschreiben, wenn du willst ein Foto oder Screenshot dazu, «Senden».']],
@@ -5895,15 +5943,18 @@ const HILFE_TR = [
     'iPhone: Seite in Safari öffnen, Teilen-Knopf, «Zum Home-Bildschirm».',
     'Android: Seite in Chrome öffnen, Menü ⋮, «Zum Startbildschirm hinzufügen».',
     'Danach öffnest du FCF Staff wie jede andere App.']],
-  ['teamseite', '▣', 'Mein Team', 'teamseite', 'Dein Team auf einen Blick', [
-    'Hier siehst du dein Team, den Staff und wie viel Geld das Team hat.',
-    'img:hilfe/teamseite_3_handy.webp|Dein Team am Handy, oben ein neuer Gutschein (Beispieldaten)',
-    'Oben rechts: «Übersicht» zeigt Budget, Ausgaben und Rest der ganzen Saison. «1. HJ erfassen» und «2. HJ erfassen» sind zum Eintragen.',
-    'Hast du mehrere Teams? Oben beim Teamnamen wechseln.',
+  ['teamseite', '▣', 'Spieler', 'teamseite', 'Spieler, Staff und Budget deines Teams', [
+    'Unter «Spieler» stehen alle mit Foto und Rückennummer, dazu «Namen lernen» und die Bewertung. «Staff» zeigt dein Trainerteam, «Budget» das Geld des Teams.',
+    'Rückennummern trägst du einmal unter «Nummern» ein. Sie gelten für die Aufstellung, die Elternseite und «Namen lernen» der Eltern.',
+    'img:hilfe/teamseite_3_handy.webp|Deine Spieler am Handy (Beispieldaten)',
+    'Unter «Budget»: «Übersicht» zeigt Budget, Ausgaben und Rest der ganzen Saison. «1. HJ erfassen» und «2. HJ erfassen» sind zum Eintragen.',
     'Hat jemand bei dir ausgeholfen, z. B. ein Trainer aus einem anderen Team? «＋ Aushilfe» tippen, Person wählen und die Einheiten eintragen. Er bekommt das Geld mit seinem normalen Beleg, der Bereich prüft es.',
-    'Hast du einen Gutschein für Kleider? Dann siehst du ihn ganz oben.',
-    'Unten die Mitglieder deines Teams: grün = eingetragen, rot = fehlt in Club Corner, Sportmember oder im NDS-Kurs. So siehst du, wen du noch einladen oder nachtragen musst.']],
-  ['aufstellung', '⚽', 'Aufstellung', 'aufstellung', 'Aufstellung, Spieluhr, Resultat und Elternseite für dein Team', [
+    'Hast du einen Gutschein für Kleider? Dann siehst du ihn unter «Budget» ganz oben.',
+    'Ebenfalls unter «Budget» die Mitglieder deines Teams: grün = eingetragen, rot = fehlt in Club Corner, Sportmember oder im NDS-Kurs. So siehst du, wen du noch einladen oder nachtragen musst.']],
+  ['spiele', '⚽', 'Spiele', 'spiele', 'Aufstellung, Spieluhr, Resultat und Elternseite für dein Team', [
+    '«Kommende» zeigt die nächsten Spiele aus dem Spielplan. Antippen öffnet die Planung. «Vergangene» zeigt Resultat und Torschützen der Spiele, die du in der App erfasst hast. Mit «+ Spiel» trägst du ein eigenes ein, zum Beispiel ein Turnier.',
+    'img:hilfe/spiele_1_liste.webp|Kommende und vergangene Spiele (Beispieldaten)',
+    '«Resultate und Rangliste» öffnet die offiziellen Angaben von football.ch.',
     'Planung: Tippe an, wer nicht dabei ist. Unter Taktik setzt du Linien und Positionen, auf Wunsch für jede der 6 Phasen (Ball bei uns oder beim Gegner, hinten, Mitte, vorne). Eine Taktik kannst du speichern und beim nächsten Spiel wieder wählen.',
     '9er und 7er: vier Viertel mit je 20 Minuten. «Automatisch füllen» verteilt alle so, dass jeder mindestens 2 Viertel spielt. Tauschen geht mit Ziehen, auf dem Feld und in der Übersicht. 11er: Startelf, Wechsel und Taktik ab einer Minute. 6er und 4er: Blöcke, in denen sich die Kinder abwechseln und gleich viel spielen.',
     'img:hilfe/aufstellung_1_viertel.webp|Viertel planen: Spieler auf Feld und Bank ziehen (Beispieldaten)',
@@ -5911,14 +5962,14 @@ const HILFE_TR = [
     'Spiel: «Start» lässt die Uhr laufen. Start vergessen? «Uhr stellen» schiebt sie vor oder zurück. Tore trägst du mit Torschütze und Assist ein, das geht auch später. Der nächste Wechsel steht immer da, beim 6er und 4er mit Ton.',
     'img:hilfe/aufstellung_2_spiel.webp|Am Spielfeld: Uhr, Resultat und nächster Wechsel (Beispieldaten)',
     'Nachbereitung: Resultat prüfen und notieren, was gut lief und was ihr üben wollt. Das Trainingsziel erscheint wieder, wenn du das nächste Spiel planst.',
-    'Alles wird laufend gespeichert. Ohne Netz bleiben die Eingaben auf deinem Gerät und werden nachgeholt. Unter «Spiele» findest du alte Spiele, Varianten und die nächsten Spiele aus dem Spielplan.',
+    'Alles wird laufend gespeichert. Ohne Netz bleiben die Eingaben auf deinem Gerät und werden nachgeholt. Mit dem Pfeil oben links kommst du zurück zu allen Spielen. Varianten einer Planung findest du unter «Spiel ändern».',
     'Elternseite: Unter «Programm» schaltest du sie für dein Team ein. Mit den Haken bestimmst du, was alle sehen und was nur Eltern mit dem PIN. Kein Haken heisst: niemand sieht es. Einzelne Kinder kannst du ganz ausnehmen.',
     'img:hilfe/aufstellung_3_freigabe.webp|Was ist öffentlich? Du hakst es selber an (Beispieldaten)',
     'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
     'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
     'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» üben die Eltern Namen und Rückennummern. Ein Tipp auf einen Namen in der Aufstellung zeigt das Foto dazu. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Die Namen deines Teams lernen', [
-    'Oben dein Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
+    'Du findest es unter «Spieler». Wähle eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Wer ist das? (gezeichnetes Beispiel)',
     'Fehler kommen am Schluss mit «Fehler wiederholen» nochmals. «nur Vornamen» blendet die Nachnamen aus.',
     'Du siehst nur die Spielerinnen und Spieler deiner Teams. Die Fotos kommen aus Club Corner und bleiben privat in FCF Staff. Fehlt jemand oder ein Foto, melde es der Geschäftsstelle.']],
@@ -5943,7 +5994,7 @@ const HILFE_TR = [
     'img:hilfe/spesen_3_erfassen.webp|Oben siehst du, wo deine Abrechnung steht (Beispieldaten)',
     'Der Bereich prüft jede Quittung. ✓ geprüft heisst alles gut. «? Rückfrage» mit Notiz heisst, es braucht noch etwas von dir. Danach bestätigt der Bereich und das Geld wird ausbezahlt.']],
   ['gutschein', '🎟', 'Gutschein für Trainer-Kleider', '', 'Kleider im Shop holen', [
-    'Du bekommst den Gutschein per Mail. Du siehst ihn auch oben bei «Mein Team».',
+    'Du bekommst den Gutschein per Mail. Du siehst ihn auch oben bei «Spieler» unter «Budget».',
     'Geh in den Shop (Link im Gutschein). Grösse wählst du dort selbst.',
     'Zeig den Gutschein mit dem QR-Code. Der Shop erledigt den Rest.',
     'Der Gutschein gilt nur einmal und bis Ende Saison.']],
@@ -6149,7 +6200,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
-"aufstellung": "Du planst das Spiel einmal und hast am Spielfeld alles auf dem Handy. Alle kommen zu ihrer Spielzeit, und die Eltern verfolgen das Spiel live.",
+"spiele": "Du planst das Spiel einmal und hast am Spielfeld alles auf dem Handy. Alle kommen zu ihrer Spielzeit, und die Eltern verfolgen das Spiel live.",
 "fussball": "Mit jeder Zusage bekommen mehr Kinder einen Platz. Du siehst sofort, wo ein Trainer fehlt und wer am Nachmittag kommt.",
 "ansicht": "Wer mehrere Aufgaben im Verein hat, sieht nur, was er gerade braucht. Als Trainer dein Team, als Sportchef deinen Bereich.",
 "tagesplan": "Jedes Team weiss, auf welchem Platz und in welcher Garderobe es ist. Du teilst ein, die Trainer sehen es auf dem Handy.",
@@ -6193,7 +6244,7 @@ const hilfeListe = schritte => { let h = '', offen = false;
   return h + (offen ? '</li>' : ''); };
 /* Link teilen und PDF pro Hilfe-Thema */
 const hilfeTr = () => src?.kind === 'sb' && istTrainer();
-const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'ansicht' || ansichten().length > 0) && (id !== 'lohngutschein' || lgAktiv())) : HILFE.filter(([id, , , v]) => hilfeOk(id, v));
+const hilfeThemen = () => hilfeTr() ? HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'ansicht' || ansWahl()) && (id !== 'lohngutschein' || lgAktiv())) : HILFE.filter(([id, , , v]) => hilfeOk(id, v));
 const hilfeUrl = id => location.origin + location.pathname + '?hilfe=' + encodeURIComponent(id);
 const hilfeKnoepfe = id => `<button class="btn sm" data-act="hilfeLink" data-id="${id}" title="Link zu diesem Abschnitt kopieren, zum Senden">🔗 Link</button><button class="btn sm" data-act="hilfePdf" data-id="${id}" title="Diesen Abschnitt als PDF">📄 PDF</button>`;
 async function hilfeLink(id){
@@ -6323,7 +6374,7 @@ function hilfeErster(){ const c = document.querySelector('#hilfeRoot [data-hcard
 const hilfeLeer = () => `<div class="card" id="hilfeLeer" hidden><b>Nichts gefunden.</b> Versuch ein anderes Wort, z. B. «Spesen», «Quittung» oder «Budget».</div>`;
 V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
-    const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'ansicht' || ansichten().length > 0)), gr = hilfeGruppen(l);
+    const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'ansicht' || ansWahl())), gr = hilfeGruppen(l);
     const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
         ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`;
     return pageTop('Hilfe', false) + `<div id="hilfeRoot"><div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema, suche oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="margin-top:10px">${hilfeSuchFeld()}</div>`
@@ -6824,20 +6875,20 @@ function mhBuchungen(){
 }
 const mhBusse = l => [...new Set(l.map(b => buBus(b.objekt)))].join(' und ');
 const mhIds = l => l.map(b => b.id).join('|');
-function mhTermine(teamIds, m, bu){
-  const heute = ppIso(new Date()), platz = (ui.heute?.datum === heute && ui.heute.j) || {}, spiele = hsMeine(ui.hs, teamIds).filter(x => !(x.datum === heute && (platz.spiele || []).some(y => y.teamId === HS_TEAM[x.team])));
+function mhTermine(teamIds, m, bu, ohne = ''){   // liefert [heutiges Training, nächste Termine]. ohne = Datum des nächsten Spiels, das schon in einer eigenen Karte steht
+  const heute = ppIso(new Date()), platz = (ui.heute?.datum === heute && ui.heute.j) || {}, spiele = hsMeine(ui.hs, teamIds).filter(x => x.datum !== ohne && !(x.datum === heute && (platz.spiele || []).some(y => y.teamId === HS_TEAM[x.team])));
   const tr = mhTrainings(m, 12).filter(t => !(t.iso === heute && (platz.training || []).some(y => y.teamId === t.q.teamId)));
   const tHeute = tr.filter(t => t.iso === heute), tRest = tr.filter(t => t.iso !== heute);
   const andere = [...spiele.map(x => ({iso: x.datum, zeit: x.anstoss, html: mhZeile(mhTag(x.datum), `${x.team}, ${x.anstoss}`, `${fcfHeimspiele.gegner(x)}${x.heim === false ? ', auswärts: ' + fcfHeimspiele.ort(x) : ''}`, 'hsDialog', 'mein')})),
-    ...bu.filter(l => l[0].art === 'bus' ? !(buTag(l[0].von) <= heute && l.every(b => blMeine().includes(b))) : !(ui.hs?.eigene || []).some(x => HS_TEAM[x.team] === l[0].teamId && x.datum === buTag(l[0].von))).map(l => { const b = l[0], bus = b.art === 'bus', tag = buTag(b.von), bis = buTag(b.bis);
+    ...bu.filter(l => l[0].art === 'bus' || buTag(l[0].von) !== ohne).filter(l => l[0].art === 'bus' ? !(buTag(l[0].von) <= heute && l.every(b => blMeine().includes(b))) : !(ui.hs?.eigene || []).some(x => HS_TEAM[x.team] === l[0].teamId && x.datum === buTag(l[0].von))).map(l => { const b = l[0], bus = b.art === 'bus', tag = buTag(b.von), bis = buTag(b.bis);
       const zeit = b.zeitOffen ? 'Zeit offen' : bus ? 'ab ' + buZeit(b.von) : buZeit(b.von);
       return {iso: tag < heute ? heute : tag, zeit: tag < heute || b.zeitOffen ? '' : buZeit(b.von), html: mhZeile(mhTag(tag < heute ? heute : tag), bus ? `Busfahrt ${[b.teamId || buName(b), b.ort || b.gegner].filter(Boolean).join(', ')}` : `Testspiel ${b.teamId || ''}, ${zeit}`,
         [b.status === 'bestaetigt' ? '' : BU_STATUS[b.status][0], bus ? mhBusse(l) : b.gegner ? 'gegen ' + b.gegner : '', bus ? (bis > tag ? `bis ${buKurz(bis)}` : zeit) : ''].filter(Boolean).join(', '), 'mhFahrt', mhIds(l))}; })].sort((a, b) => a.iso.localeCompare(b.iso) || a.zeit.localeCompare(b.zeit));
   const trZ = tRest.map(t => ({iso: t.iso, zeit: t.zeit, html: mhZeile(mhTag(t.iso), `Training ${t.q.teamId}, ${t.zeit}`, mhOrt(t.q, m.h) + (t.q.provisorisch ? ', provisorisch' : ''), 'mhTraining', `${t.q.id}|${t.iso}`)}));
   const alle = ui.mhAlle, l = [...trZ.slice(0, alle ? 8 : 2), ...andere.slice(0, alle ? 50 : 2)].sort((a, b) => a.iso.localeCompare(b.iso) || a.zeit.localeCompare(b.zeit)), mehr = trZ.length > 2 || andere.length > 2;
   const pause = m && (m.w.pausen || []).find(p => p.von <= heute && p.bis >= heute);
-  return (tHeute.length ? `<div class="card mhk mhheute"><h2><span class="tag pau">Heute Training</span></h2>${tHeute.map(t => mhZeile('', `${hpZeit(t.q.von)} bis ${hpZeit(t.q.bis)}`, `${t.q.teamId}, ${mhOrt(t.q, m.h)}${t.q.provisorisch ? ', provisorisch' : ''}`, 'mhTraining', `${t.q.id}|${t.iso}`)).join('')}</div>` : '')
-    + (l.length ? `<div class="card mhk"><h2>Nächste Termine${mehr ? `<button type="button" data-act="mhAlle">${alle ? 'Weniger' : 'Alle ›'}</button>` : ''}</h2>${pause ? `<div class="hint">${esc(pause.grund || 'Pause')} bis und mit ${buKurz(pause.bis)}: kein Training</div>` : ''}${l.map(x => x.html).join('')}</div>` : '');
+  return [(tHeute.length ? `<div class="card mhk mhheute"><h2><span class="tag pau">Heute Training</span></h2>${tHeute.map(t => mhZeile('', `${hpZeit(t.q.von)} bis ${hpZeit(t.q.bis)}`, `${t.q.teamId}, ${mhOrt(t.q, m.h)}${t.q.provisorisch ? ', provisorisch' : ''}`, 'mhTraining', `${t.q.id}|${t.iso}`)).join('')}</div>` : ''),
+    (l.length ? `<div class="card mhk"><h2>Nächste Termine${mehr ? `<button type="button" data-act="mhAlle">${alle ? 'Weniger' : 'Alle ›'}</button>` : ''}</h2>${pause ? `<div class="hint">${esc(pause.grund || 'Pause')} bis und mit ${buKurz(pause.bis)}: kein Training</div>` : ''}${l.map(x => x.html).join('')}</div>` : '')];
 }
 /* Aufgaben: gleiche Aufgaben mehrerer Teams stehen in einer Zeile */
 function mhAufgaben(s, hj, p, bu){
@@ -6857,26 +6908,10 @@ function mhAufgaben(s, hj, p, bu){
   ztDaten(s, hj).mein.forEach(it => { const leer = it.art === 'S' && /^noch nichts/.test(it.info), t = it.art === 'E' ? (it.st === 'fehlt' ? 'Einsätze erfassen' : 'Entschädigung prüfen: Stimmt das?') : leer ? 'Quittungen erfassen' : 'Teamspesen einreichen'; gr.set(t, (gr.get(t) || []).concat(it)); });
   [...gr].forEach(([t, x]) => { const E = x[0].art === 'E', tid = x.length === 1 && teams.find(y => y.name === x[0].titel)?.id;
     z(E ? 'erfassung' : 'spesen', t, x.length === 1 ? `${x[0].titel}${/Rückfrage/.test(x[0].info) ? ', Rückfrage vom Bereich' : ''}` : x.map(y => y.titel).join(', '), tid ? (E ? 'erTeamOpen' : 'meinSpesen') : 'nav', tid || '', tid ? '' : `data-v="${E ? 'erfassung' : 'spesen'}"`); });
+  trAlle(s).filter(t => t.id !== trTeam(s)?.id).forEach(t => { if (trOffen(t.id, true)) z('teamseite', t.name, 'Teamspesen einreichen', 'meinSpesen', t.id); });
   if (!l.length) return '';
   const auf = ui.mhAuf || l.length <= 3;
   return `<div class="card mhk"><h2>Zu erledigen${l.length > 3 ? `<button type="button" data-act="mhAuf">${auf ? 'Weniger' : `Alle ${l.length} ›`}</button>` : `<small>${l.length}</small>`}</h2>${(auf ? l : l.slice(0, 3)).join('')}</div>`;
-}
-/* Spiele am Wochenende in einer Zeile, gleiches Bild wie die grosse Karte */
-function mhSpiele(teamIds){
-  if (!hsKarte(teamIds)) return '';
-  const l = hsMeine(ui.hs, teamIds);
-  return `<div class="card mhk mhhs"><img src="${ui.hs.klein}" alt=""><div><b>${hsTitel(l)}</b><div class="hint">Bild für den WhatsApp-Status</div></div><button type="button" class="btn" data-act="hsDialog">Teilen</button></div>`;
-}
-function mhStart(){
-  const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1', teams = spMeineTeams(s), ids = teams.map(t => t.id), a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0};
-  const m = hpMeine(ids), sb = src?.kind === 'sb' && ids.length > 0, bu = sb ? mhBuchungen() : [], n = teams.reduce((x, t) => { const c = spCalc(s, t.id, hj); return [x[0] + c.ein.length, x[1] + c.belege]; }, [0, 0]);
-  const knopf = (ic, txt, act, id = '', v = '') => `<button type="button" data-act="${act}" data-id="${esc(id)}"${v ? ` data-v="${v}"` : ''}>${ico(ic)}${txt}</button>`;
-  const spiele = mhSpiele(ids);
-  return `<div class="mhkopf"><h1>Hallo ${esc(p.vorname || '')}</h1><button type="button" data-act="mhSaison" aria-label="Saison und Halbjahr wählen">${esc(s.name.replace(/^Saison\s*/, ''))}, ${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ▾</button></div>
-    ${blKarten()}${heuteKarte(ids, true)}${sb ? mhTermine(ids, m, bu) : ''}${spiele}${ffStartKarte(teams)}${mhAufgaben(s, hj, p, bu)}
-    <div class="mhq">${teams.length ? knopf('spesen', 'Spesen erfassen', teams.length === 1 ? 'meinSpesen' : 'nav', teams.length === 1 ? ids[0] : '', 'spesen') : ''}${ui.bu?.ok && buKann('testspiel') ? knopf('buchungen', 'Testspiel buchen', 'buOeffnen', 'test') : ''}${ui.bu?.ok && buKann('bus') ? knopf('bus', 'Bus reservieren', 'buOeffnen', 'bus') : ''}${navErlaubt('abmelden') ? knopf('abmelden', 'Training abmelden', 'nav', '', 'abmelden') : ''}</div>
-    <div class="mh2"><button type="button" data-act="nav" data-v="erfassung">Meine Entschädigung<b>CHF ${chf0(a.netto)}</b>${a.brutto ? (s.belege?.[hj]?.[pid]?.status === 'ausbezahlt' ? 'ausbezahlt' : 'voraussichtlich') : 'noch nichts erfasst'}</button><button type="button" data-act="nav" data-v="spesen">Teamspesen<b>CHF ${chf0(n[1])}</b>${n[0]} ${n[0] === 1 ? 'Quittung' : 'Quittungen'}</button></div>
-    ${lgKarte(s, pid, hj)}${pushKarte(true)}${ztListe(s, hj, true, true)}`;
 }
 const MH_ACTS = {
   mhAlle: () => { ui.mhAlle = !ui.mhAlle; render(); }, mhAuf: () => { ui.mhAuf = !ui.mhAuf; render(); },
@@ -6889,23 +6924,116 @@ const MH_ACTS = {
         ${darf ? `${bus ? `<button class="btn${b.zeitOffen ? ' pri' : ''}" value="aend|${esc(b.id)}">${b.zeitOffen ? 'Zeit eintragen' : 'Ändern'}</button>` : ''}<button class="btn" value="ab|${esc(b.id)}">Löschen …</button>` : ''}</div>`; }).join('')}`,
       '<button class="btn" value="cancel">Schliessen</button>', v => { const [was, bid] = v.split('|'); was === 'aend' ? buBusDialog('', bid) : buGrundDialog(bid, true); }); },
 };
+/* ----- Trainer: Spiele, Spielerinnen und Spieler des gewählten Teams (Start, «Spieler», «Spiele») ----- */
+/* Kader laden (Fotos, Geburtstage), liefert null, solange er noch kommt */
+function trKader(tid){
+  if (!foDarf()) return []; if (ui.foRows && ui.nlSp) return nlSpieler(tid);
+  if (!ui.trLaedt) { ui.trLaedt = true; aufLaden().catch(() => { ui.foRows ||= []; ui.nlSp ||= []; }).finally(() => { ui.trLaedt = false; if (['mein', 'teamseite', 'spiele'].includes(ui.view)) render(); }); }
+  return null;
+}
+/* Gespeicherte Spiele, Rückennummern und Spielplan. Läuft die Aufstellung schon, gilt deren Stand. */
+function trDaten(tid){
+  let d = ui.trD; if (d?.tid !== tid) d = ui.trD = {tid, zeit: 0, sp: null, nr: {}, plan: []};
+  if (!d.laden && Date.now() - d.zeit > 120e3) {
+    d.laden = true; const t = encodeURIComponent(tid);
+    Promise.all([sb(`au_spiele?select=id,datum,zeit,gegner,variante,n,s,u&teamId=eq.${t}&order=datum.desc.nullsfirst&limit=80`).catch(() => null), sb(`au_team?select=nummern&teamId=eq.${t}`).catch(() => null), fcfAuf.spielplan(tid)])
+      .then(([sp, tm, plan]) => { d.fehler = !sp; d.sp = sp || d.sp || []; if (tm) d.nr = tm[0]?.nummern || {}; d.plan = plan; }).finally(() => { d.laden = false; d.zeit = Date.now(); if (ui.trD === d && ['mein', 'teamseite', 'spiele'].includes(ui.view)) render(); });
+  }
+  try { const l = $('#auf iframe')?.contentWindow.fcfStand?.(); if (l?.tid === tid) { d.sp = l.sp; d.nr = l.nr; } } catch(e){}
+  return d;
+}
+const trStand = g => { const T = g.s?.tore || []; return T.length || g.s?.kom || g.u?.base > 0 ? [T.filter(x => x.wir).length, T.filter(x => !x.wir).length] : null; };
+const trGeplant = g => { const s = g.s; if (!s) return false; return g.n === 11 ? (s.E || []).some(x => x != null) : g.n === 7 || g.n === 9 ? (s.V || []).flat(2).some(x => x != null) : (s.B || []).some(b => b.m?.length); };
+const trTore = g => { const m = new Map(); (g.s?.tore || []).filter(x => x.wir && !x.eigen && x.s != null).forEach(x => { const n = g.s.L?.[x.s]; if (n) m.set(n, (m.get(n) || 0) + 1); }); return [...m].map(([n, k]) => n + (k > 1 ? ' ' + k : '')).join(', '); };
+/* Kommende und vergangene Spiele: gespeicherte, dazu Spielplan (football.ch) und gebuchte Testspiele, die noch nicht erfasst sind */
+function trSpiele(tid){
+  const d = trDaten(tid), heute = ppIso(new Date()), sp = (d.sp || []).map(g => ({d: g.datum || '', z: g.zeit || '', g: g.gegner || '', g0: g})), tag = new Set(sp.filter(x => x.g).map(x => x.d));
+  if (!ui.bu) setTimeout(buLaden, 0);
+  const plan = d.plan.filter(p => p.d >= heute && !tag.has(p.d)), frei = new Set([...tag, ...plan.map(p => p.d)]);
+  const test = (ui.bu?.ok && !ui.bu.err ? ui.bu.buchungen : []).filter(b => b.art === 'testspiel' && b.teamId === tid && b.gegner && b.status !== 'abgesagt' && buTag(b.von) >= heute && !frei.has(buTag(b.von))).map(b => ({d: buTag(b.von), z: buZeit(b.von), g: b.gegner, ort: '', heim: true, art: 'test'}));
+  sp.forEach(x => { const p = d.plan.find(p => p.d === x.d); if (p) Object.assign(x, {heim: p.heim, art: p.art, ort: p.ort}); });
+  const neu = l => l.sort((a, b) => (a.d || '9').localeCompare(b.d || '9') || a.z.localeCompare(b.z) || (a.g0?.variante || '').localeCompare(b.g0?.variante || ''));
+  return {laedt: d.sp === null, fehler: d.fehler, kommend: neu([...sp.filter(x => !x.d || x.d >= heute), ...plan, ...test]), vorbei: neu(sp.filter(x => x.d && x.d < heute)).reverse()};
+}
+const trSpielInfo = x => [x.z === 'offen' ? 'Zeit offen' : x.z, x.heim === false ? `auswärts${x.ort ? ' in ' + x.ort : ''}` : x.heim ? 'Heimspiel' : '', x.art === 'test' ? 'Testspiel' : x.art === 'cup' ? 'Cup' : '', x.g0?.variante || ''].filter(Boolean).join(', ');
+const trStart = x => JSON.stringify(x.g0 ? {id: x.g0.id} : {plan: {d: x.d, z: x.z === 'offen' ? '' : x.z, g: x.g, ort: x.ort || ''}});
+function trSpielZeile(x, vorbei){
+  const s = x.g0 && trStand(x.g0), t = x.g0 && trTore(x.g0), heute = x.d === ppIso(new Date());
+  const rechts = s ? `<span class="trr ${s[0] > s[1] ? 'ja' : s[0] < s[1] ? 'nein' : ''}">${s[0]}:${s[1]}</span>` : vorbei ? '<span class="btn sm">Eintragen</span>' : x.g0 && trGeplant(x.g0) ? '<span class="tag pau">✓ geplant</span>' : `<span class="btn sm${heute ? ' pri' : ''}">Planen</span>`;
+  return `<button type="button" class="trz" data-act="trSpiel" data-v="${esc(trStart(x))}">${x.d ? mhTag(x.d) : '<span class="mhtag">Datum<b>offen</b></span>'}<span><b>${esc(x.g || 'Gegner offen')}</b><small>${esc(vorbei ? (s ? (t ? 'Tore: ' + t : '') : 'Resultat fehlt') || trSpielInfo(x) : trSpielInfo(x))}</small></span>${rechts}</button>`;
+}
+V.spiele = () => {
+  const t = trAn() && trTeam(); if (!t || !nlDarf()) return pageTop('Spiele', false) + '<div class="card empty">Spiele gibt es für Trainer mit einem Team.</div>';
+  const {laedt, fehler, kommend, vorbei} = trSpiele(t.id), top = pageTop('Spiele', false, false, readOnly() ? '' : '<button class="btn" data-act="trNeu">+ Spiel</button>');
+  if (laedt) return top + '<div class="card"><p class="muted">Lade …</p></div>';
+  const alle = ui.trAlt || vorbei.length <= 8;
+  return top + `${fehler ? '<div class="notice warn">Die gespeicherten Spiele konnten nicht geladen werden. Bitte lade die Seite neu.</div>' : ''}<div class="trg"><div><div class="card mhk"><h2>Kommende</h2>${kommend.map(x => trSpielZeile(x)).join('') || '<p class="muted" style="margin:0">Im Spielplan von football.ch steht noch kein Spiel. Mit «+ Spiel» trägst du selber eines ein.</p>'}</div></div>
+    <div><div class="card mhk"><h2>Vergangene${alle ? '' : `<button type="button" data-act="trAlt">Alle ${vorbei.length} ›</button>`}</h2>${(alle ? vorbei : vorbei.slice(0, 8)).map(x => trSpielZeile(x, true)).join('') || '<p class="muted" style="margin:0">Hier erscheinen die Spiele, die du in der App erfasst hast.</p>'}</div>
+    ${TR_FB[t.id] ? `<div class="card mhk"><button type="button" class="trz" style="border:0;padding:0;grid-template-columns:minmax(0,1fr) auto" data-act="trRang"><span><b>Resultate und Rangliste</b><small>Offizielle Resultate von football.ch</small></span><span class="muted">›</span></button></div>` : ''}</div></div>`;
+};
+/* Teamnummern bei football.ch, gleich wie in team-widget.js */
+const TR_FB = {FF17: '57961', FF14: '74757', FF11: '51477', DAMEN1: '51475', S30: '40516', S40: '40517', S50: '55320', 'A-Prom': '72451,78195', YLB: '40519', YLC: '40522', B1: '62752', C1: '40524', 'D-Prom': '40527', D9b: '40528,74756', D7: '40526,74898,42164', E: '40529,40531,40532,40530', F: '71636,40533,40534,43770,57959', G: '60520,71431,71432', H1: '40509', H2: '40515', H3: '40514'};
+function trRang(){
+  const t = trTeam(), l = (TR_FB[t?.id] || '').split(',').filter(Boolean), u = nr => `https://widget.football.ch/Widgets.aspx/v-1784/t-${nr}/a-trr/`; if (!l.length) return;
+  dialog('Resultate und Rangliste', `${l.length > 1 ? `<div class="trb" style="margin:0 0 10px">${l.map((nr, i) => `<button type="button" class="btn sm" onclick="this.closest('dialog').querySelector('iframe').src='${u(nr)}'">Mannschaft ${i + 1}</button>`).join('')}</div>` : ''}<iframe src="${u(l[0])}" title="Resultate und Rangliste von football.ch" sandbox="allow-scripts allow-same-origin allow-popups" style="width:100%;height:62vh;border:0;background:#fff;border-radius:8px"></iframe>`, '<button class="btn" value="cancel">Schliessen</button>');
+}
+function aufOeffnen(x){
+  const w = $('#auf iframe')?.contentWindow; if (w?.fcfOeffne) { ui.aufStart = null; w.fcfOeffne(x); } else ui.aufStart = x;
+  ui.view = 'aufstellung'; ui.sheet = false; render(); window.scrollTo(0, 0);
+}
+const TR_ACTS = el => ({
+  trSpiel: () => aufOeffnen(JSON.parse(el.dataset.v)), trNeu: () => aufOeffnen({neu: 1}), trNummern: () => aufOeffnen({nummern: 1}), trRang, trAlt: () => { ui.trAlt = true; render(); },
+  trTab: () => { ui.trTab = el.dataset.v; render(); }, trHilf: () => { ui.trTab = 'spieler'; ui.view = 'teamseite'; render(); window.scrollTo(0, 0); }
+});
+/* Kreis mit Foto und Rückennummer, ohne Foto nur die Nummer oder die Anfangsbuchstaben */
+function trKreis(m, nr, heute){
+  const u = foUrl(m);
+  return `<span class="trk${heute ? ' heute' : ''}">${u ? `<img src="${esc(u)}" alt="" loading="lazy">${nr ? `<b>${esc(nr)}</b>` : ''}` : nr ? esc(nr) : esc(((m.vorname || '')[0] || '') + ((m.nachname || '')[0] || ''))}</span>`;
+}
+const trSort = (l, nr) => [...l].sort((a, b) => (+nr[a.ccId] || 999) - (+nr[b.ccId] || 999) || (a.vorname || '').localeCompare(b.vorname || '', 'de'));
+/* Geburtstage seit dem letzten bis zum nächsten Training. Ohne sichtbaren Trainingsplan: 7 Tage zurück und voraus. */
+function trGeburtstage(l, m){
+  const heute = ppIso(new Date()), pause = d => (m.w.pausen || []).some(p => p.von <= d && p.bis >= d); let von = '', bis = '';
+  if (m) {
+    bis = mhTrainings(m, 12).find(t => t.iso > heute)?.iso || '';
+    for (let k = 1, d = buPlus(heute, -1); k <= 35 && !von; k++, d = buPlus(d, -1)) if (d >= m.w.von && d <= m.w.bis && !pause(d) && m.l.some(q => q.wochentag === ppWt(d) && (!q.ab || q.ab <= d))) von = d;
+  }
+  if (!von) von = buPlus(heute, -7); if (!bis || bis > buPlus(heute, 35)) bis = buPlus(heute, 7);
+  const tage = new Map(); for (let d = von; d <= bis; d = buPlus(d, 1)) { tage.set(d.slice(5), d); if (d.slice(5) === '02-28' && buPlus(d, 1).slice(5) !== '02-29') tage.set('02-29', d); }
+  return {von, bis, l: l.filter(p => /^\d{4}-\d\d-\d\d/.test(p.geburtstag || '') && tage.has(p.geburtstag.slice(5, 10))).map(p => { const d = tage.get(p.geburtstag.slice(5, 10)); return {p, d, alter: +d.slice(0, 4) - +p.geburtstag.slice(0, 4), heute: d === heute}; }).sort((a, b) => a.d.localeCompare(b.d))};
+}
+const trReiter = () => `<div class="trtab" role="group" aria-label="Bereich">${[['spieler', 'Spieler'], ['staff', 'Staff'], ['budget', 'Budget']].map(([k, l]) => `<button type="button" data-act="trTab" data-v="${k}" class="${(ui.trTab || 'spieler') === k ? 'on' : ''}" aria-pressed="${(ui.trTab || 'spieler') === k}">${l}</button>`).join('')}</div>`;
+function trTeamseite(s, t){
+  const staff = ui.trTab === 'staff', top = pageTop('Spieler', false, false, !staff && nlDarf() && !readOnly() ? '<button class="btn" data-act="trNummern">Nummern</button>' : '') + trReiter();
+  if (staff) {
+    const l = [...s.zuordnungen.filter(z => z.teamId === t.id && z.personId === src.personId).map(z => [pname(idx.p[z.personId]), z.rolle || fname(z.funktionId)]), ...(src.besetzung || []).filter(b => b.saisonId === s.id && b.teamId === t.id && b.personId !== src.personId).map(b => [`${b.vorname || ''} ${b.nachname || ''}`.trim() || 'offen', b.rolle || b.funktion || ''])];
+    return top + `<div class="card mhk"><h2>${esc(t.name)}, ${esc(s.name)}</h2>${l.map(([n, f]) => `<div class="trz" style="grid-template-columns:minmax(0,1fr)"><span><b>${esc(n)}</b><small>${esc(f)}</small></span></div>`).join('') || '<p class="muted">Noch niemand eingetragen.</p>'}</div>`;
+  }
+  const l = trKader(t.id); if (!l) return top + '<div class="card"><p class="muted">Lade …</p></div>';
+  const nr = trDaten(t.id).nr; foUrls(l.map(m => m.ccId));
+  return top + `<div class="card"><h2>${esc(t.name)} <small>${l.length}</small></h2>${l.length ? `<div class="trp">${trSort(l, nr).map(m => `<div>${trKreis(m, nr[m.ccId])}<b>${esc(m.vorname)}</b><br>${esc(m.nachname)}<small>Jg. ${esc(mgJahr(m.geburtstag))}</small></div>`).join('')}</div>` : '<p class="muted">Noch keine Spielerinnen und Spieler. Die Geschäftsstelle importiert sie aus Club Corner.</p>'}</div>
+    <div class="card mhk trmehr">${mhZeile(`<span class="mhi">${ico('namen')}</span>`, 'Namen lernen', 'Zuordnen, Karteikarten und Memory', 'nav', '', 'data-v="namen"')}${bwDarf() ? mhZeile(`<span class="mhi">${ico('bewertung')}</span>`, 'Spielerbewertung', 'Jedes Halbjahr, nur für Trainer und Sportleitung', 'nav', '', 'data-v="bewertung"') : ''}</div>
+    <details class="card trkost"${ui.trAb ? ' open' : ''} ontoggle="ui.trAb=this.open"><summary>Abgleich mit Club Corner und Sportmember<i>›</i></summary>${tsMitglieder(t)}</details>`;
+}
+/* Start für Trainer, am Computer in zwei Spalten, am Handy untereinander: Training, Spiel und Team zuerst, Kosten am Schluss */
 V.mein = () => {
-  if (mhHandy.matches) return mhStart();
-  const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1';
-  const teams = spMeineTeams(s), fehlt = profilFehlt(p), a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0};
-  const bst = s.belege?.[hj]?.[pid]?.status || 'offen';
-  const zs = s.zuordnungen.filter(z => z.personId === pid), bud = zs.reduce((x, z) => x + budget(z), 0);
-  const profil = fehlt.length ? `<div class="notice warn mein-hinweis"><b>Profil ergänzen:</b> Es fehlen noch ${esc(fehlt.join(', '))}. Ohne IBAN kann der Verein nicht auszahlen.
-    <div class="toolbar" style="margin-top:8px"><button class="btn pri" data-act="nav" data-v="personen">Jetzt ergänzen</button></div></div>` : '';
-  const spesen = teams.map(t => { const st = spStatus(s, t.id, hj), c = spCalc(s, t.id, hj), offen = st === 'offen';
-    return `<div class="mein-zeile"><div><b>${esc(t.name)}</b><div class="hint">${c.ein.length} ${c.ein.length === 1 ? 'Quittung' : 'Quittungen'} · CHF ${chf(c.belege)} · <span class="tag ${SP_STATUS[st][1]}">${SP_STATUS[st][0]}</span></div></div>
-      ${offen ? `<button class="btn pri gross" data-act="meinSpesen" data-id="${t.id}">📷 Spesen erfassen</button>` : `<button class="btn" data-act="meinSpesen" data-id="${t.id}">Ansehen</button>`}</div>`; }).join('') || '<p class="muted">Du bist keinem Team zugeordnet.</p>';
-  const geld = `<div class="mein-zahl">CHF ${chf(a.netto)}</div><div class="hint">${esc(HJ[hj])} · ${a.brutto ? (bst === 'ausbezahlt' ? '<span class="tag pau">ausbezahlt</span>' : 'voraussichtlich, noch nicht ausbezahlt') : 'noch keine Einsätze erfasst'}</div>
-    <div class="hint" style="margin-top:6px">Budget ${esc(s.name)}: CHF ${chf0(bud)}</div>
-    <div class="toolbar" style="margin-top:10px">${a.brutto ? `<button class="btn" data-act="beleg" data-id="${pid}" data-s="${s.id}" data-hj="${hj}">Beleg ansehen</button>` : ''}<button class="btn" data-act="nav" data-v="erfassung">Einsätze</button><button class="btn" data-act="nav" data-v="personenbudget">Budget</button><button class="btn" data-act="nav" data-v="auszahlung">Dokumente</button></div>`;
-  const team = teams.map(t => `<a class="mein-team" data-act="tsOpen" data-id="${t.id}"><span>▣</span><b>${esc(t.name)}</b><span class="muted">›</span></a>`).join('');
-  return `<div class="top"><h1>Hallo ${esc(p.vorname || '')}</h1><div class="sel">${saisonSel(true)}</div></div>${blKarten()}${heuteKarte(teams.map(t => t.id))}${hpStartKarte(teams.map(t => t.id))}${awKarte(true)}${pushKarte(true)}${buStartKarte(teams.map(t => t.id))}${hsKarte(teams.map(t => t.id))}${ffStartKarte(teams)}${profil}${ztListe(s, hj, true)}${gsMeinKompakt(s)}
-    <div class="mein-grid">${karte('🧾 Teamspesen', spesen)}${karte('Meine Entschädigung', geld)}${lgKarte(s, pid, hj)}${karte('▣ Meine Teams', team || '<p class="muted">–</p>')}</div>`;
+  const s = S(), pid = src?.personId, p = idx.p[pid] || {}, hj = ui.hj || 'H1', sb = src?.kind === 'sb', t = sb ? trTeam(s) : null, ids = t ? [t.id] : [], sport = trSport(t) && nlDarf();
+  const m = hpMeine(ids), bu = sb && t ? mhBuchungen().filter(g => g[0].teamId === t.id) : [], heute = ppIso(new Date());
+  const sp = sport ? trSpiele(t.id) : null, x = sp?.kommend.find(x => x.d), l = sport ? trKader(t.id) : null, nr = sport ? trDaten(t.id).nr : {};
+  const bild = hsKarte(ids) && hsMeine(ui.hs, ids).some(h => h.datum === x?.d);
+  const g = l?.length ? trGeburtstage(l, m) : null; if (l) foUrls(l.map(k => k.ccId));
+  const spiel = !sport ? '' : `<div class="card"><h2>Nächstes Spiel<small style="margin-left:auto"><a data-act="nav" data-v="spiele" style="cursor:pointer">Alle Spiele ›</a></small></h2>${sp.laedt ? '<p class="muted" style="margin:0">Lade …</p>' : x ? (() => { const st = x.g0 && trStand(x.g0), gp = x.g0 && trGeplant(x.g0);
+    return `<div class="trs">${esc(x.g || 'Gegner offen')}${st ? `, ${st[0]}:${st[1]}` : ''}</div><div>${x.d === heute ? '<b>Heute</b>' : esc(buKurz(x.d))}${trSpielInfo(x) ? ', ' + esc(trSpielInfo(x)) : ''}</div><div class="hint" style="margin-top:4px">${gp ? 'Aufstellung ist geplant.' : 'Aufstellung noch nicht geplant.'}</div>
+    <div class="trb"><button class="btn pri" data-act="trSpiel" data-v="${esc(trStart(x))}">${gp ? (x.d === heute ? 'Zum Spiel' : 'Aufstellung ansehen') : 'Aufstellung planen'}</button>${bild ? '<button class="btn" data-act="hsDialog">Bild teilen</button>' : ''}</div>`; })() : `<p class="muted" style="margin:0">Im Spielplan steht noch kein Spiel.</p>${readOnly() ? '' : '<div class="trb"><button class="btn" data-act="trNeu">+ Spiel</button></div>'}`}</div>`;
+  const kurz = mhHandy.matches ? 8 : 24, [tHeute, tDann] = sb && t ? mhTermine(ids, m, bu, x?.d) : ['', ''];
+  const team = !sport ? '' : `<div class="card"><h2>Spieler${l ? ` <small>${l.length}</small>` : ''}<small style="margin-left:auto"><a data-act="trHilf" style="cursor:pointer">Alle ›</a></small></h2>${!l ? '<p class="muted" style="margin:0">Lade …</p>' : l.length ? `<div class="trp">${trSort(l, nr).slice(0, kurz).map(k => `<div>${trKreis(k, nr[k.ccId], g?.l.some(q => q.heute && q.p === k))}${esc(k.vorname)}</div>`).join('')}</div>` : '<p class="muted" style="margin:0">Noch keine Spielerinnen und Spieler. Die Geschäftsstelle importiert sie aus Club Corner.</p>'}
+    <div class="trb"><button class="btn" data-act="nav" data-v="namen">Namen lernen</button>${bwDarf() ? '<button class="btn" data-act="nav" data-v="bewertung">Bewerten</button>' : ''}</div></div>`;
+  const geb = g?.l.length ? `<div class="card mhk"><h2>Geburtstage<small style="margin-left:auto">${esc(buKurz(g.von))} bis ${esc(buKurz(g.bis))}</small></h2>${g.l.map(q => `<div class="trz">${trKreis(q.p, nr[q.p.ccId], q.heute)}<span><b>${esc(q.p.vorname)} ${esc(q.p.nachname)}</b><small>${q.d < heute ? 'wurde' : 'wird'} ${q.alter}</small></span>${q.heute ? '<span class="tag red">Heute</span>' : `<span class="muted">${esc(buKurz(q.d))}</span>`}</div>`).join('')}</div>` : '';
+  const a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0}, c = t ? spCalc(s, t.id, hj) : null;
+  const kosten = `<details class="card trkost"${ui.trKost ? ' open' : ''} ontoggle="ui.trKost=this.open"><summary>${ico('spesen')}<span>Teamspesen und Entschädigung</span><i>›</i></summary><div class="mh2">${c ? `<button type="button" data-act="nav" data-v="spesen">Teamspesen<b>CHF ${chf0(c.belege)}</b>${c.ein.length} ${c.ein.length === 1 ? 'Quittung' : 'Quittungen'}</button>` : ''}<button type="button" data-act="nav" data-v="erfassung">Meine Entschädigung<b>CHF ${chf0(a.netto)}</b>${a.brutto ? (s.belege?.[hj]?.[pid]?.status === 'ausbezahlt' ? 'ausbezahlt' : 'voraussichtlich') : 'noch nichts erfasst'}</button></div>${lgKarte(s, pid, hj)}${ztListe(s, hj, true, true)}</details>`;
+  return `<div class="mhkopf"><h1>Hallo ${esc(p.vorname || '')}</h1><button type="button" data-act="mhSaison" aria-label="Saison und Halbjahr wählen">${esc(s.name.replace(/^Saison\s*/, ''))}, ${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ▾</button></div>
+    ${t ? '' : '<div class="card empty">Du bist in dieser Saison keinem Team zugeordnet.</div>'}
+    <div class="trg"><div>${blKarten()}${heuteKarte(ids, true)}${tHeute}${spiel}${team}</div><div>${tDann}${geb}${mhAufgaben(s, hj, p, bu)}${ffStartKarte(trAlle(s))}${pushKarte(true)}${kosten}</div></div>`;
 };
 /* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */
 function lgKarte(s, pid, hj){
@@ -9618,7 +9746,7 @@ function bwRender(){
   if (!ui.bwTeam || (ui.bwTeam !== 'alle' && !teams.some(t => t.id === ui.bwTeam))) ui.bwTeam = lt ? 'alle' : teams[0]?.id;
   const jetzt = `${S().id}|${ui.hj || 'H1'}`, pers = [...new Set(D.saisons.flatMap(s => [`${s.id}|H1`, `${s.id}|H2`]).filter(p => p <= jetzt).concat([per]))].sort().reverse();
   const bar = `<div class="toolbar bwbar"><select data-bw="per" aria-label="Halbjahr">${pers.map(p => `<option value="${esc(p)}" ${p === per ? 'selected' : ''}>${esc(bwPerLabel(p))}</option>`).join('')}</select>
-    <select data-bw="team" aria-label="Team">${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams (Übersicht)</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
+    ${lt ? '<select data-bw="team" aria-label="Team">' : '<select hidden>'}${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams (Übersicht)</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
     <span class="sp" style="flex:1"></span>${istAdmin() ? '<button class="btn" data-bw="setup">⚙ Teams</button>' : ''}</div>`;
   if (tab !== 'bewerten') { box.innerHTML = reiter + (tab === 'warteliste' ? twListeHTML() : twRangHTML(per, pers)); return; }
   box.innerHTML = reiter + bar + (ui.bwTeam === 'alle' ? bwUebersicht(per) : bwTeamListe(ui.bwTeam, per));
@@ -11934,7 +12062,7 @@ const foM = id => ui.foMap?.get(String(id));
 const foUrl = m => { const u = m?.foto && ui.mgUrls?.[m.foto]; return u && u !== '-' ? u : ''; };
 const foUrls = ids => mgUrls(ids.map(foM).filter(Boolean));
 function foNeuZeichnen(){
-  if (['mitglieder', 'namen', 'teamseite'].includes(ui.view)) render(); else if (ui.view === 'bewertung') bwRender();
+  if (['mitglieder', 'namen', 'teamseite', 'mein'].includes(ui.view)) render(); else if (ui.view === 'bewertung') bwRender();
   document.querySelectorAll('#dlg [data-foid]').forEach(el => { const u = foUrl(foM(el.dataset.foid)); if (u && el.tagName !== 'IMG') el.outerHTML = `<img class="${el.className}" style="${el.getAttribute('style') || ''}" src="${esc(u)}" alt="">`; });
 }
 const bwIni = p => esc((p.vorname || '?')[0] + (p.nachname || '')[0]);
@@ -11963,15 +12091,17 @@ function aufRahmen(l){
   el.innerHTML = `<iframe src="aufstellung/?t=${encodeURIComponent((l.find(x => x.id === t) || l[0]).id)}" aria-label="Aufstellung" allow="web-share; screen-wake-lock; autoplay; clipboard-write"></iframe>`; document.body.append(el);
 }
 /* Beim Abmelden auch zwischengespeicherte Spiele vom Gerät löschen */
-function aufWeg(speicher){ $('#auf')?.remove(); document.documentElement.classList.remove('aufan'); ui.aufFertig = false; if (speicher) try { Object.keys(localStorage).filter(k => k.startsWith('fcf_auf_')).forEach(k => localStorage.removeItem(k)); } catch(e){} }
+function aufWeg(speicher){ if (!speicher) try { $('#auf iframe')?.contentWindow.fcfStand?.(); } catch(e){}   // letzten Stand sichern
+  $('#auf')?.remove(); document.documentElement.classList.remove('aufan'); ui.aufFertig = false; if (speicher) try { Object.keys(localStorage).filter(k => k.startsWith('fcf_auf_')).forEach(k => localStorage.removeItem(k)); } catch(e){} }
 const aufDunkel = () => { const h = document.documentElement; return h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); };
 const aufFarbe = () => { const d = $('#auf iframe')?.contentDocument; if (d) d.documentElement.dataset.theme = aufDunkel() ? 'dark' : 'light'; };
 window.fcfAuf = {
   dunkel: aufDunkel, vorschau: () => !!src?.vorschau, offen: () => ui.view === 'aufstellung' && !!src, nutzung: () => nutzung(), rpc: sbRpc, lesen: p => sb(p),
   teams: () => aufTeams().map(t => ({id: t.id, name: t.name})), team: id => { try { localStorage.setItem('fcf_auf_team', id); } catch(e){} },
-  zurueck: () => { ui.view = istTrainer() ? 'mein' : 'dashboard'; render(); window.scrollTo(0, 0); },
+  trainer: () => trAn(), start: () => { const x = ui.aufStart; ui.aufStart = null; return x; },
+  zurueck: () => { ui.view = trAn() ? 'spiele' : 'dashboard'; if (ui.trD) ui.trD.zeit = 0; render(); window.scrollTo(0, 0); },
   kader: async tid => { await aufLaden(); return nlSpieler(tid).map(m => ({id: m.ccId, vn: m.vorname, nn: m.nachname})); },
-  spielplan: async tid => { try { const d = await (await fetch(`${sbCfg().url}/functions/v1/heimspiele`, {signal: AbortSignal.timeout(6000)})).json(); return (d.naechste || []).filter(x => HS_TEAM[x.team] === tid).map(x => ({d: x.datum, z: x.anstoss || '', g: x.gegner || '', ort: x.ort || ''})); } catch(e){ return []; } },
+  spielplan: async tid => { try { const d = await (await fetch(`${sbCfg().url}/functions/v1/heimspiele?alles=1`, {signal: AbortSignal.timeout(6000)})).json(); return (d.kommend || d.naechste || []).filter(x => HS_TEAM[x.team] === tid).map(x => ({d: x.datum, z: x.anstoss || '', g: x.gegner || '', ort: x.ort || '', heim: x.heim !== false, art: x.art || ''})); } catch(e){ return []; } },
   foto: async (pfad, blob) => { await sbStorage('POST', `object/spielfotos/${pfad}`, blob, {'Content-Type': 'image/jpeg'}); await sbRpc('au_foto', {p: pfad}); },
   fotoUrls: async l => { if (!l.length) return {}; const r = await sbStorage('POST', 'object/sign/spielfotos', JSON.stringify({expiresIn: 7200, paths: l}), {'Content-Type': 'application/json'}); return Object.fromEntries((r || []).filter(x => x.signedURL).map(x => [x.path, sbCfg().url + '/storage/v1' + x.signedURL])); },
   fotoWeg: async l => { await sbStorage('DELETE', 'object/spielfotos', JSON.stringify({prefixes: l}), {'Content-Type': 'application/json'}); for (const p of l) await sbRpc('au_foto', {p, weg: true}); },
@@ -11979,7 +12109,7 @@ window.fcfAuf = {
 };
 
 /* ----- Namen lernen: Zuordnen, Karteikarten, Memory, Übersicht (nach der Vorlage der Sportleitung) ----- */
-const nlDarf = () => foDarf() && (foLeitung() || spMeineTeams(S()).length > 0);
+const nlDarf = () => foDarf() && (foLeitung() || trSport(trTeam()));
 const nlTeams = () => foLeitung() ? D.teams.filter(t => t.aktiv !== false) : spMeineTeams(S());
 function nlSpieler(tid){
   const sp = new Set((ui.nlSp || []).filter(x => x.teamId === tid && x.aktiv !== false).map(x => String(x.id)));
@@ -12016,7 +12146,7 @@ V.namen = () => {
   if (!ui.nl) nlStart();
   const n = ui.nl, teams = nlTeams().filter(t => nlSpieler(t.id).length), alle = nlSpieler(n.team), mit = alle.filter(m => m.foto);
   if (!teams.length) return top + `<div class="card empty">Noch keine Spielerinnen und Spieler gefunden.${foLeitung() ? ' Die Teams kommen aus dem Club Corner Import und der Team-Zuordnung (Mitglieder-Abgleich › «Teams für NDS zuordnen»).' : ' Die Geschäftsstelle importiert sie aus Club Corner.'}</div>`;
-  const kopf = (teams.length > 3 ? `<div class="nlteamsel"><select data-nlteam aria-label="Team">${teams.map(t => `<option value="${esc(t.id)}" ${t.id === n.team ? 'selected' : ''}>${esc(t.name)} (${nlSpieler(t.id).length})</option>`).join('')}</select></div>`
+  const kopf = (trAn() ? '' : teams.length > 3 ? `<div class="nlteamsel"><select data-nlteam aria-label="Team">${teams.map(t => `<option value="${esc(t.id)}" ${t.id === n.team ? 'selected' : ''}>${esc(t.name)} (${nlSpieler(t.id).length})</option>`).join('')}</select></div>`
       : `<div class="nlteams">${teams.map(t => `<button class="${t.id === n.team ? 'on' : ''}" data-act="nlTeam" data-id="${esc(t.id)}">${esc(t.name)}<small>${nlSpieler(t.id).length}</small></button>`).join('')}</div>`) + `
     <div class="nltabs">${[['quiz', 'Zuordnen'], ['flash', 'Karteikarten'], ['memo', 'Memory'], ['list', 'Übersicht']].map(([k, l]) => `<button class="${n.mode === k ? 'on' : ''}" data-act="nlModus" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body = '', stand = '';
@@ -12221,7 +12351,7 @@ document.addEventListener('click', e => {
     meldenDialog: () => meldenDialog(), ansDialog: () => ansDialog(), ansWaehlen: () => ansWaehlen(el.dataset.v),
     appUpdate: () => location.reload(),
     theme: () => { const h = document.documentElement, dunkel = h.dataset.theme === 'dark' || (!h.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); h.dataset.theme = dunkel ? 'light' : 'dark'; try { localStorage.setItem('fcf_theme', h.dataset.theme); } catch(e){} aufFarbe(); renderAppNav(); },
-    spOpen: () => { ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
+    spOpen: () => { trMit(id); ui.spTeam = id; if (ui.view === 'teamseite' && ['H1', 'H2'].includes(ui.tsMode)) ui.hj = ui.tsMode; if (ui.view !== 'spesen') ui.view = 'spesen'; render(); },
     spBeleg: () => spBelegOeffnen(id),
     ...Object.fromEntries(Object.entries(MAT_ACTS).map(([k, f]) => [k, () => f(id)])),
     ...Object.fromEntries(Object.entries(PT_ACTS).map(([k, f]) => [k, () => f(id)])),
@@ -12293,6 +12423,7 @@ document.addEventListener('click', e => {
     hilfePdf: () => hilfePdf(id),
     azSelCb: () => {},
     azSelLeer: () => { azSel().clear(); render(); },
+    ...TR_ACTS(el),
     abGo: () => { const v = el.dataset.v; if (!v) return; if (v === 'erfassung') { ui.q.erTeam = ''; ui.q.erArt = ''; ui.q.er = ''; ui.erListe = 0; ui.erTab = el.dataset.tab || ''; } if (v === 'spesen') { ui.spTeam = ''; ui.spTab = el.dataset.tab || ''; } ui.view = v; render(); window.scrollTo(0, 0); },
     erPersonOpen: () => { ui.q.erPerson = id; ui.q.erTeam = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
     erTeamOpen: () => { ui.erAuf = {}; ui.q.erTeam = id; ui.q.erPerson = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
@@ -12325,7 +12456,7 @@ document.addEventListener('click', e => {
     blTab: () => { ui.blTab = el.dataset.v; render(); }, blNeu: () => { ui.blog = null; render(); },
     bmReset: () => { const [tid, k] = id.split('|'), s = S(); delete (s.teamEckdaten[tid] || {})['m:' + k]; bmRecalc(s, tid); persist(); bmRender(); },
     bmUndo: () => { const s = S(), sn = ui.bmSnap; if (!sn || sn.saison !== s.id) return; s.teamBudget = JSON.parse(sn.tb); s.teamEckdaten = JSON.parse(sn.ek); persist(); bmRender(); toast('Auf Stand beim Öffnen zurückgesetzt'); },
-    tsOpen: () => { ui.tsTeam = id; ui.view = 'teamseite'; saveUi(); render(); },
+    tsOpen: () => { trMit(id); ui.tsTeam = id; ui.view = 'teamseite'; saveUi(); render(); },
     tsTeam: () => { if (!id) return; ui.tsTeam = id; ui.tsPick = false; ui.q.ts = ''; render(); },
     tsMode: () => { ui.tsMode = id; render(); },
     einTab: () => { ui.einTab = id; render(); },
@@ -12343,7 +12474,7 @@ document.addEventListener('click', e => {
     stat: () => { ui.stat = el.dataset.v; render(); },
     anwTeam: () => { ui.q.anwTeam = el.dataset.id; render(); },
     tbKat: () => { ui.tbKat = el.dataset.v; render(); window.scrollTo(0, 0); },
-    profSave, meinSpesen: () => { ui.spTeam = id; ui.view = 'spesen'; render(); window.scrollTo(0, 0); },
+    profSave, meinSpesen: () => { trMit(id); ui.spTeam = id; ui.view = 'spesen'; render(); window.scrollTo(0, 0); },
     personEdit: () => personEdit(id), personDetail: () => personDetail(id), zuEdit: () => zuEdit(id, el.dataset.team, el.dataset.person), aushilfe: () => aushilfeDialog(el.dataset.team),
     teamsOpen: () => { const v = !!el.dataset.v; D.teams.forEach(t => { ui.open[t.id] = v; ui.open['__kat_' + (t.kategorie || 'Ohne Kategorie')] = v; }); render(); }, teamEdit: () => teamEdit(id), teamDetail: () => { if (!budgetDarf()) return toast('Budget bearbeiten dürfen nur Sportchefs und Admins'); ui.bmZurueck = {view: ui.view}; ui.bmTeam = id; ui.bmThema = ''; ui.view = 'budgetmatrix'; if (ui.bmZurueck.view === 'teamseite') ui.tsTeam = id; saveUi(); render(); window.scrollTo(0, 0); },
     bmZurueck: () => { const z = ui.bmZurueck; ui.bmZurueck = null; ui.bmTeam = ''; ui.view = z?.view || 'teamseite'; saveUi(); render(); window.scrollTo(0, 0); }, fktEdit: () => fktEdit(id), fbEdit: () => fbEdit(id), fbKatalogPdf, fbMeinePdf, vbErstellen, vbAlleZurFreigabe, vbPdf: () => vbPdf(id), vbAktualisieren: () => vbAktualisieren(id), vbZurFreigabe: () => vbZurFreigabe(id), vbFreigeben: () => vbFreigeben(id), vbZurueck: () => vbZurueck(id), vbLoeschen: () => vbLoeschen(id), vbSenden: () => vbSenden(id), vbPapier: () => vbPapier(id), vbPapierZeigen: () => vbPapierZeigen(id), vbKlaeren: () => vbKlaeren(id), vbJa: () => vbJa(id), vbFrage: () => vbFrage(id),
