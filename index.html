@@ -117,7 +117,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .nlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.nlgrid figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.nlgrid img,.nlph{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--panel2)}.nlph{display:grid!important;place-items:center;font-size:28px;font-weight:700;color:var(--muted)}.nlgrid figcaption{padding:6px 8px;font-size:13px;line-height:1.25}.nlgrid small{color:var(--muted)}
 .nlmembar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px;color:var(--muted)}.nlmem{display:grid;gap:8px}.nlmc{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer;padding:0;overflow:hidden;font:inherit;display:grid;place-items:center}.nlmc b{letter-spacing:.5px}.nlmc img{width:100%;height:100%;object-fit:cover}.nlmc span{font-size:12px;font-weight:600;padding:4px;color:var(--text);line-height:1.2;word-break:break-word}.nlmc:has(img),.nlmc:has(span){background:var(--panel)}.nlmc.done{box-shadow:0 0 0 2px var(--ok) inset;cursor:default}.nlmc.miss{box-shadow:0 0 0 2px var(--accent) inset}
 .nlopt{display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;color:var(--muted);margin-top:14px}
-.mgfoto{border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle}.mgfoto.leer{border:1.5px dashed var(--line);color:var(--muted)}
+.mgfoto{border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle}.mgfa{display:flex;gap:12px;margin-top:18px}.mgfanr{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accentSoft);color:var(--accent);display:flex;align-items:center;justify-content:center}.mgfoto.leer{border:1.5px dashed var(--line);color:var(--muted)}
 .mgholen{display:flex;gap:16px;align-items:center;margin-bottom:10px}.mgholen.on{border:2px solid var(--accent)}.mgdrop{width:84px;height:104px;border-radius:10px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none;text-align:center;font-size:12px}.mgholen.on .mgdrop{border:2px dashed var(--accent);background:var(--accentSoft);color:var(--accent)}.mgknoepfe{display:flex;flex-direction:column;gap:6px;min-width:220px}
 .mghow{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;align-items:center}.mgdet{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}.mgkv{display:grid;grid-template-columns:170px 1fr;row-gap:6px;font-size:14px}
 @media (max-width:760px){.mgholen{flex-wrap:wrap}.mgknoepfe{min-width:0;width:100%}.mgdet{grid-template-columns:1fr}.mgkv{grid-template-columns:130px 1fr}}
@@ -5743,7 +5743,9 @@ const HILFE = [
     'Eine Zeile pro Mensch im Verein, Schlüssel ist die PersonID aus Club Corner. Name, Geburtsdatum, Rollen und Teams kommen aus dem Mitgliederverzeichnis und werden bei jedem Club-Corner-Import (Importe) nachgeführt. Wer nicht mehr im Export steht, wird als «nicht mehr im Export» markiert, nicht gelöscht.',
     'Das Foto liegt genau einmal pro Person, privat in FCF Staff. Sehen können es nur Admins und die Geschäftsstelle.',
     '«📷 Foto holen» zeigt, wer noch ein Foto braucht: neu im Export oder neu als Spieler aktiv. «In Club Corner öffnen» öffnet die Person (oder direkt das Foto), dort Rechtsklick aufs Foto, «Bild kopieren», zurück und ⌘V (Ctrl+V). Alternativ «Datei …».',
-    'In der Person-Ansicht: Foto ersetzen mit ⌘V oder «Datei …», löschen, Club Corner öffnen. Ist die Person auch Trainer oder Funktionär, führt «Person ›» zur Person-Seite.',
+    '«Foto ändern» in der Person-Ansicht: Das Original liegt in Club Corner, darum dort ändern (der Link öffnet die Liste gefiltert auf die Person). Dann auch in Sportmember, dort gibt es keinen direkten Link auf die Person. Wer das Foto sofort in der App sehen will, wählt es im selben Fenster oder fügt es mit ⌘V (Ctrl+V) ein. «Club Corner noch nicht abgeglichen» steht beim Foto, bis das neue Foto aus Club Corner geholt ist.',
+    'img:hilfe/mitglieder_2_foto.webp|Foto ändern: zuerst Club Corner, dann Sportmember, freiwillig sofort in der App (Beispieldaten)',
+    'Ist die Person auch Trainer oder Funktionär, führt «Person ›» zur Person-Seite.',
     'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt.',
     'Neue und geänderte Fotos aus Club Corner holt der Admin alle auf einmal unter Importe › «Alles aus Club Corner holen» (ein Lesezeichen, ZIP hochladen).',
     'Spalte CC · SM · NDS: pro Team grün = eingetragen, rot = fehlt, – = nicht nötig oder keine Daten. Filter «Fehlt irgendwo». Sportmember wird nach jedem ZIP-Import automatisch geladen und abgeglichen, die NDS nach jedem NDS-Import. Rot bei Sportmember gibt es nur bei Teams, die mit Sportmember arbeiten (Importe › Team-Zuordnung).',
@@ -11539,6 +11541,10 @@ const mgCcLink = m => { const q = (k, v) => `mitgliederverzeichnis_search%5B${k}
   return `${MG_CC}?${[q('spieler_ohne_teamzugehoerigkeiten', 0), q('spieler_ohne_abmelden_markierte', 0), q('name_vorname', m.nachname), q('geburtstag_von', g), q('geburtstag_bis', g)].join('&')}&commit=Filtern`; };
 /* Foto direkt in Club Corner (bekannt, sobald das Lesezeichen gelaufen ist) */
 const mgCcBild = m => m.ccFoto ? `https://www.clubcorner.ch/azure_blob_private?cn=fotos&fp=${encodeURIComponent(m.ccFoto)}&v=${m.ccFotoV || ''}` : '';
+/* Sportmember kennt keinen Link auf eine einzelne Person, darum die Startseite */
+const MG_SM = 'https://www.sportmember.ch/';
+/* In der App von Hand geändert, seit das Foto zuletzt aus Club Corner geholt wurde (ZIP setzt ccFotoAm und fotoAm fast gleichzeitig) */
+const mgNurApp = m => !!(m.foto && m.ccFoto && m.fotoAm && m.ccFotoAm && new Date(m.fotoAm) - new Date(m.ccFotoAm) > 60e3);
 const mgBasis = rows => rows.reduce((a, m) => !a || m.erstImport < a ? m.erstImport : a, '');
 const mgNeu = (m, basis) => basis && new Date(m.erstImport) - new Date(basis) > 3600e3;
 /* Warum ein Foto geholt werden soll ('' = nicht nötig) */
@@ -11594,10 +11600,23 @@ async function mgSync(liste, zeit){
 /* Foto verkleinern (max. 800 px lange Seite, JPEG) und speichern */
 async function mgFotoSpeichern(ccId, blob){
   const m = ui.mgRows?.find(x => String(x.ccId) === String(ccId)); if (!m) return;
-  if (!/^image\//.test(blob.type || '')) return toast('Das ist kein Bild. In Club Corner Rechtsklick aufs Foto, «Bild kopieren».');
-  toast('Foto wird gespeichert …');
-  try { await mgFotoHoch(m, blob); ui.mgAktiv = null; toast(`Foto von ${m.vorname} ${m.nachname} gespeichert`); render(); }
-  catch(e){ toast('Foto nicht gespeichert: ' + e.message); }
+  const melden = (t, ok) => { toast(t); const el = $('#dlg').open && $('#mgFaStand'); if (el) { el.textContent = t; el.style.color = ok === false ? 'var(--accent)' : ok ? 'var(--ok)' : ''; } };   // Toast liegt hinter dem offenen Fenster
+  if (!/^image\//.test(blob.type || '')) return melden('Das ist kein Bild. In Club Corner Rechtsklick aufs Foto, «Bild kopieren».', false);
+  melden('Foto wird gespeichert …');
+  try { await mgFotoHoch(m, blob); ui.mgAktiv = null; melden(`Foto von ${m.vorname} ${m.nachname} gespeichert`, true); render(); }
+  catch(e){ melden('Foto nicht gespeichert: ' + e.message, false); }
+}
+/* «Foto ändern»: Original in Club Corner, dann Sportmember, freiwillig sofort in der App */
+function mgFotoAendern(ccId){
+  const m = ui.mgRows?.find(x => String(x.ccId) === String(ccId)); if (!m) return;
+  ui.mgAktiv = null;
+  const name = `${m.vorname} ${m.nachname}`, sm = Array.isArray(m.smTeams) ? m.smTeams.map(t => idx.t[t]?.name || t) : null;
+  const schritt = (n, titel, text, knopf) => `<div class="mgfa"><b class="mgfanr">${n}</b><div><b>${titel}</b><p class="hint" style="margin:2px 0 8px">${text}</p>${knopf}</div></div>`;
+  dialog(`Foto ändern: ${name}`, `<div class="notice"><b>Warum in Club Corner?</b><br>Dort liegt das Original. Änderst du es nur in der App, bleibt in Club Corner das alte Foto.</div>
+    ${schritt(1, 'In Club Corner ändern', `Öffnet die Mitgliederliste, gefiltert auf ${esc(name)}. Dort das neue Foto hochladen.`, `<a class="btn pri" style="text-decoration:none;display:inline-block" href="${esc(mgCcLink(m))}" target="_blank" rel="noopener">In Club Corner öffnen ↗</a>`)}
+    ${schritt(2, 'In Sportmember ändern', `${sm?.length ? `Team ${esc(sm.join(', '))}: ` : sm ? 'Beim letzten Abgleich nicht in Sportmember gefunden. Falls doch: ' : ''}Team öffnen › Mitglieder › ${esc(name)} bearbeiten › Bild hochladen.`, `<a class="btn" style="text-decoration:none;display:inline-block" href="${MG_SM}" target="_blank" rel="noopener">Sportmember öffnen ↗</a>`)}
+    ${schritt(3, 'Sofort auch in der App zeigen <span class="tag">freiwillig</span>', 'Dasselbe Foto hier wählen oder mit ⌘V (Ctrl+V) einfügen. Sonst erscheint es erst, wenn das nächste Mal alles aus Club Corner geholt wird.', `<label class="btn" style="cursor:pointer;display:inline-block">Foto wählen …<input type="file" accept="image/*" data-mgdatei="${esc(m.ccId)}" hidden></label><div id="mgFaStand" class="hint" role="status" style="margin-top:6px"></div>`)}`,
+    '<button class="btn" value="cancel">Fertig</button>');
 }
 /* Bild verkleinern (max. 800 px, JPEG), in «fotos» speichern, Zeile nachführen. extra: z.B. Club-Corner-Stand aus dem ZIP */
 async function mgFotoHoch(m, blob, extra = {}){
@@ -11979,6 +11998,7 @@ const MG_ACTS = {
   mgEinf: id => { ui.mgAktiv = ui.mgAktiv === id ? null : id; render(); if (ui.mgAktiv) toast('Jetzt ⌘V drücken (Ctrl+V)'); },
   mgSpaeter: id => { (ui.mgSpaeter ||= []).push(String(id)); if (ui.mgAktiv === id) ui.mgAktiv = null; render(); },
   mgFotoWeg: id => mgFotoLoeschen(id),
+  mgFotoNeu: id => mgFotoAendern(id),
   mgPerson: id => personDetail(id),
   mgNeuLaden: () => { ui.mgUrls = {}; mgLaden(true); },
 };
@@ -12038,13 +12058,12 @@ function mgImportCard(){
 }
 
 function mgDetail(m, basis){
-  mgUrls([m]); const p = mgPerson(m), g = mgGrund(m, basis), on = String(ui.mgAktiv) === String(m.ccId) || !ui.mgAktiv;
+  mgUrls([m]); const p = mgPerson(m), g = mgGrund(m, basis);
   const z = (l, v) => `<span class="muted">${l}</span><span>${v}</span>`;
   return `<div style="margin:-6px 0 12px"><a data-act="mgZurueck">‹ Alle Mitglieder</a></div>
   <div class="mgdet"><div class="card" style="text-align:center"><div style="display:flex;justify-content:center;margin:4px 0 10px">${mgBild(m, 150)}</div>
-    <div class="hint">${m.foto ? `Foto vom ${esc(new Date(m.fotoAm).toLocaleDateString('de-CH'))}${m.fotoVon ? ' · ' + esc(String(m.fotoVon).split('@')[0]) : ''}` : 'Noch kein Foto'}${g ? `<br><span class="tag red">${esc(g)}</span>` : ''}</div>
-    <div class="toolbar" style="justify-content:center;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="mgCc" data-id="${esc(m.ccId)}">Club Corner ↗</button><label class="btn sm" style="cursor:pointer">Datei …<input type="file" accept="image/*" data-mgdatei="${esc(m.ccId)}" hidden></label>${m.foto ? `<button class="btn sm ghost" data-act="mgFotoWeg" data-id="${esc(m.ccId)}">Löschen</button>` : ''}</div>
-    <p class="hint" style="margin:8px 0 0">${on ? 'Bild kopieren und hier ⌘V drücken, um es zu speichern oder zu ersetzen.' : ''}</p></div>
+    <div class="hint">${m.foto ? `Foto vom ${esc(new Date(m.fotoAm).toLocaleDateString('de-CH'))}${m.fotoVon ? ' · ' + esc(String(m.fotoVon).split('@')[0]) : ''}` : 'Noch kein Foto'}${g ? `<br><span class="tag red">${esc(g)}</span>` : mgNurApp(m) ? '<br><span class="tag eins" title="Verschwindet, sobald das neue Foto aus Club Corner geholt ist">Club Corner noch nicht abgeglichen</span>' : ''}</div>
+    <div class="toolbar" style="justify-content:center;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-act="mgFotoNeu" data-id="${esc(m.ccId)}">Foto ändern</button>${m.foto ? `<button class="btn sm ghost" data-act="mgFotoWeg" data-id="${esc(m.ccId)}">Löschen</button>` : ''}</div></div>
   <div><div class="card"><h3 style="margin:0 0 10px;font-size:15px">Stammdaten</h3><div class="mgkv">
     ${z('PersonID', esc(m.ccId))}${z('Geburtsdatum', esc(mgGebTxt(m.geburtstag)))}${z('Rollen', mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ') || '–')}${z('Teams in Club Corner', esc((m.teams || []).join(', ') || '–'))}
     ${z('Im Export', m.aktiv ? `ja, zuletzt ${m.zuletztImport ? esc(new Date(m.zuletztImport).toLocaleDateString('de-CH')) : '–'}` : 'nicht mehr im letzten Export')}${z('Erstmals erfasst', esc(new Date(m.erstImport).toLocaleDateString('de-CH')))}
