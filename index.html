@@ -225,6 +225,13 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 #hilfeRoot [hidden]{display:none!important}.hsuche input{width:100%;box-sizing:border-box;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}.hsuche .hint{min-height:1em;padding:3px 2px 0}mark.hsm{background:#ffd54a;color:#000;border-radius:3px;padding:0 1px}
 .hnav a.hnl{display:flex;gap:8px;padding:5px 8px;border-radius:8px;color:var(--text);text-decoration:none}.hnav a.hnl:hover{background:var(--panel2)}.hnav a.hnl>span{width:20px;text-align:center;color:var(--muted)}.hnav a.hnl.b{font-weight:600}.hgt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 8px 4px}.hgh{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 4px 8px;font-weight:600}section[data-hgrp]:first-of-type .hgh{margin-top:4px}
 .wdli{margin-top:14px}.wdbox{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:8px 10px}.wdbox pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5}.wdkn{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}.wdkn select{font-size:16px;max-width:100%}
+/* «Auf einen Blick»: Ablauf in Bildern, in der Hilfe und im PDF «Funktionen im Bild» (.fib) */
+.blick{max-width:860px;margin-bottom:12px}.blick+.blick{border-top:1px solid var(--line);padding-top:14px}.blick h3{margin:0 0 8px;font-size:17px}.blick h4{margin:12px 0 5px;font-size:14px;color:var(--accent)}.blick ul{margin:0;padding-left:20px;line-height:1.55}
+.blschritte{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}.blk{display:flex;align-items:center;gap:8px;margin-bottom:6px}.blk i{font-style:normal;background:#c8102e;color:#fff;border-radius:50%;width:23px;height:23px;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}.blk em{margin-left:auto;font-style:normal;font-size:12px;color:var(--muted)}
+.blbild{display:block;position:relative;overflow:hidden;aspect-ratio:1.88;border:1px solid var(--line);border-radius:10px;background:#f4f5f7}.blbild img{position:absolute;left:0;top:0;height:auto;max-width:none}.blschritte p{margin:6px 0 0;font-size:14px;line-height:1.45}
+.blbsp{margin:14px 0 0;padding:9px 13px;background:var(--panel2);border-radius:8px;line-height:1.5}
+details.hgenau>summary{cursor:pointer;font-weight:600;padding:9px 0;border-top:1px solid var(--line)}details.hgenau[open]>summary{margin-bottom:6px}
+@media (max-width:640px){.blschritte{grid-template-columns:1fr}}
 .hilfezweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px;line-height:1.5}
 .form .formsek{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--text);border-bottom:1px solid var(--line);padding:6px 0 3px;margin-top:4px}.form .formsek:first-child{margin-top:0}
 .form .calc{grid-column:1/-1;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13px}
@@ -532,6 +539,13 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .dk h2{display:flex;align-items:center;gap:8px;justify-content:flex-start}.dknr{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px}.dktypen{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.dktyp{padding:12px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer}.dktyp.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));font-weight:600}.dkbild img{display:block;max-width:100%;max-height:300px;border-radius:10px;margin-bottom:8px}.dkziele{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dkziel{display:flex;flex-direction:column;gap:4px;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer}.dkziel b{font-size:16px}.dkziel span{font-size:13px;color:var(--muted)}.dkziel.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}.dkziel:disabled{opacity:.5;cursor:not-allowed}@media(max-width:640px){.dkziele{grid-template-columns:1fr}}
 .msum{padding:13mm 15mm 11mm;font:10pt/1.45 Inter,system-ui,sans-serif;color:#111;background:#fff;box-sizing:border-box}.msum .mk{display:flex;gap:10px;align-items:center;border-bottom:2px solid #c8102e;padding-bottom:7px;margin-bottom:12px;font-size:9.5pt}.msum .mk img{width:36px;height:auto}.msum .mk span{color:#666}.msum .mk .r{margin-left:auto;text-align:right;color:#666;font-size:8.5pt}.msum h1{font-size:19pt;margin:0 0 2px;line-height:1.2}.msum h2{font-size:12pt;margin:14px 0 6px;color:#c8102e}.msum .lead{font-size:11pt;color:#333;margin:4px 0 10px}.msum .kz{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}.msum .kz div{background:#f3f4f6;border-radius:8px;padding:7px 10px}.msum .kz b{display:block;font-size:15pt;line-height:1.2}.msum .kz span{font-size:8.5pt;color:#555}.msum .nz{display:grid;grid-template-columns:1fr 1fr;gap:8px}.msum .nz div{border:1px solid #e3e3e3;border-left:3px solid #c8102e;border-radius:6px;padding:6px 10px}.msum .nz b{display:block}.msum table{width:100%;border-collapse:collapse;font-size:9pt;table-layout:fixed}.msum td,.msum th{white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;hyphens:manual!important}.msum .kz b.kl{font-size:12pt}.msum th{text-align:left;background:#f3f4f6;padding:5px 7px;font-size:8.5pt;color:#444}.msum td{padding:5px 7px;border-bottom:1px solid #e6e6e6;vertical-align:top}.msum .eng{font-size:8.5pt;line-height:1.35}.msum .eng td{padding:3px 7px}.msum td:first-child{font-weight:600}.msum .zl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.msum .zl div{background:#fdf2f4;border-radius:6px;padding:6px 8px;font-size:9pt}.msum .zl b{display:block;color:#c8102e}.msum ul{margin:0;padding-left:18px}.msum li{margin:0 0 3px}.msum .mf{margin-top:12px;font-size:8pt;color:#888;border-top:1px solid #ddd;padding-top:5px;display:flex;justify-content:space-between;gap:10px}
 .msumwrap{background:#ddd;padding:10px;border-radius:8px;overflow:auto}.msumwrap .msum{max-width:210mm;margin:0 auto 10px;border-radius:4px}@media (max-width:640px){.msumwrap .msum{padding:14px}.msumwrap .msum .kz,.msumwrap .msum .zl{grid-template-columns:1fr 1fr}.msumwrap .msum .nz{grid-template-columns:1fr}.msumwrap .msum td:first-child{white-space:normal}}
+/* PDF «Funktionen im Bild»: jede .fib ist genau eine A4-Seite */
+.fib{width:210mm;height:296.5mm;padding:11mm 15mm 0;position:relative;overflow:hidden;box-sizing:border-box;font:10.2pt/1.42 Inter,system-ui,sans-serif;color:#1a1d24;background:#fff;break-after:page}.fib:last-child{break-after:auto}
+.fib .mk{display:flex;gap:11px;align-items:center;border-bottom:3px solid #c8102e;padding-bottom:9px;margin-bottom:12px}.fib .mk img{width:40px;height:auto}.fib .mk b{font-size:16.5pt;line-height:1.2}.fib .mk span{color:#5b6470}.fib .mk .r{margin-left:auto;text-align:right;font-size:8.2pt;color:#5b6470;white-space:nowrap}.fib .mf{position:absolute;left:15mm;right:15mm;bottom:8mm;display:flex;justify-content:space-between;font-size:8pt;color:#5b6470}
+.fib h4{font-size:11.5pt;margin:11px 0 5px;color:#c8102e}.fib .fwozu{background:#fdf1f2;border-radius:8px;padding:9px 14px;font-size:11.2pt}.fib .fwozu b{display:block;color:#c8102e}.fib .fzwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}.fib ul{margin:0;padding-left:17px}.fib li{margin:3px 0}.fib table{border-collapse:collapse;width:100%}.fib td{white-space:normal;text-align:left;vertical-align:top;border-bottom:1px solid #e3e6ea;padding:5px 8px 5px 0}.fib td:first-child{font-weight:600;white-space:nowrap;padding-right:14px}
+.fib .blschritte{gap:9px 22px}.fib .blk i{background:#c8102e}.fib .blk em{color:#5b6470;font-size:8.8pt}.fib .blbild{aspect-ratio:auto;height:180px;border-color:#d9dde2;border-radius:8px}.fib .blschritte p{font-size:9.6pt;margin-top:6px}.fib .blbsp{background:#f4f5f7;margin-top:10px;padding:8px 13px}.fib .fauch{font-size:9.2pt;color:#4a525c;margin:7px 0 0}
+.hilfepdf .blick{max-width:none}.hilfepdf .blick h4{color:#c8102e}.hilfepdf .blick .hilfezweck,.hilfepdf .blbsp{background:#f3f4f6;border-color:#c8102e}.hilfepdf .blk em{color:#666}.hilfepdf .blbild{border-color:#ddd}.hilfepdf .blbild img{max-width:none}
+.fib .finh{columns:2;column-gap:28px}.fib .finh div{break-inside:avoid;padding-bottom:13px}.fib .finh b{display:block;margin-bottom:2px}.fib .finh span{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e3e6ea}.fib .finh i{font-style:normal;color:#5b6470}
 .hilfepdf{padding:14mm 16mm 12mm;font:11pt/1.5 Inter,system-ui,sans-serif;color:#111;box-sizing:border-box}.hilfepdf .hpkopf{display:flex;gap:10px;align-items:center;border-bottom:2px solid #c8102e;padding-bottom:8px;margin-bottom:14px;font-size:10pt}.hilfepdf .hpkopf img{width:38px;height:auto}.hilfepdf .hpkopf span{color:#666}.hilfepdf .hplink{margin-left:auto;font-size:8pt;color:#666;text-align:right;word-break:break-all;max-width:60%}.hilfepdf h1{font-size:17pt;margin:0 0 2px}.hilfepdf .hpsub{color:#666;margin-bottom:10px}.hilfepdf .hpzweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid #c8102e;background:#f3f4f6;border-radius:6px}.hilfepdf ol{padding-left:20px;margin:0}.hilfepdf li{margin:0 0 6px;padding-bottom:2px}.hilfepdf figure{margin:6px 0 12px}.hilfepdf figure img{display:block;max-width:88%;max-height:110mm;border:1px solid #ddd;border-radius:8px}.hilfepdf figcaption{font-size:9pt;color:#666;margin-top:3px}.hilfepdf .hpfuss{margin-top:14px;font-size:8pt;color:#888;border-top:1px solid #ddd;padding-top:6px}
 .hblink{animation:hblink 1.1s ease 2}@keyframes hblink{0%,100%{box-shadow:var(--shadow)}50%{box-shadow:0 0 0 3px var(--accent)}}
 .lw{width:210mm;min-height:296mm;box-sizing:border-box;padding:14mm 15mm 12mm;background:#fff;color:#111;font:9.5pt/1.4 Inter,system-ui,sans-serif;position:relative}.lw .lwkopf{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:6px;font-size:12pt}.lw .lwform{font-size:8pt;color:#666}.lw .lwoben{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin:10px 0}.lw .lwfelder>div{padding:4px 0;border-bottom:1px solid #ddd}.lw .lwbu{display:inline-block;width:16px;font-weight:700}.lw .lwkb{display:inline-block;width:11px;height:11px;border:1px solid #111;text-align:center;line-height:11px;font-size:9px;margin-right:4px;vertical-align:-1px}.lw .lwadr{display:flex;gap:4px;border:1px solid #111;padding:8px 10px;min-height:28mm;font-size:10.5pt}.lw table.lwt{width:100%;border-collapse:collapse;margin:6px 0;table-layout:fixed}.lw .lwt td,.lw .lwt th{white-space:normal}.lw .lwt td{border-bottom:1px solid #ddd;padding:3px 6px;vertical-align:top}.lw .lwt th{font-size:8pt;color:#666;text-align:left;padding:2px 6px}.lw .lwnr{width:46px;font-weight:700}.lw .lwbt{width:32mm;text-align:right!important;border-left:1px solid #bbb;font-variant-numeric:tabular-nums}.lw .lwsum td{background:#f1f2f4;border-bottom:1px solid #999}.lw .lwgr td{border-bottom:none;font-weight:600}.lw .lwbem{display:flex;gap:6px;border:1px solid #bbb;padding:6px 8px;min-height:18mm;margin-top:8px}.lw .lwunten{display:grid;grid-template-columns:1fr 2fr;gap:14px;margin-top:12px;border-top:1px solid #111;padding-top:8px}.lw .lwunten{margin-bottom:8mm}.lw .lwsig{margin-top:14mm;border-top:1px solid #111;width:70%;padding-top:2px;font-size:8pt;color:#555}.lw .lwfuss{position:absolute;left:15mm;right:15mm;bottom:8mm;font-size:7.5pt;color:#888}.lw .lwentwurf{position:absolute;top:96mm;left:0;right:0;text-align:center;font-size:30pt;font-weight:800;color:rgba(200,16,46,.16);transform:rotate(-18deg);pointer-events:none}
@@ -678,7 +692,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 169';
+const APP_VERSION = 'PR 170';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -6261,9 +6275,9 @@ function hilfePdfHTML(themen){
       if (x.startsWith('img:')) { const [pf, cap = ''] = x.slice(4).split('|'); const fig = `<figure class="pdfstelle"><img src="${esc(abs(pf))}" alt="">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`; li += offen ? fig : `<li style="list-style:none">${fig}`; offen = true; }
       else if (x.startsWith('widget:')) { const i = +x.slice(7); li += (offen ? '</li>' : '') + `<li class="pdfstelle"><b>${esc(WIDGETS[i][0])}</b><br>${esc(WIDGETS[i][1])}<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt;background:#f3f4f6;padding:6px 8px;margin:4px 0 8px">${esc(wdCode(i))}</pre>`; offen = true; }
       else { li += (offen ? '</li>' : '') + `<li class="pdfstelle"><span class="pdfstelle" style="display:block">${esc(x)}</span>`; offen = true; } });
-    const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id];
+    const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id], bl = themen.length === 1 ? blickZu(id, tr) : [];   // Ablauf in Bildern nur im PDF eines einzelnen Themas
     return `<div class="hilfepdf"><div class="hpkopf"><img src="logo.png" alt=""><div><b>${esc(v.name || 'FCF Staff')}</b><br><span>Hilfe FCF Staff</span></div><div class="hplink">${esc(hilfeUrl(id))}</div></div>
-      <h1>${ic} ${esc(t)}</h1><div class="hpsub">${esc(sub)}</div>${z ? `<p class="hpzweck pdfstelle"><b>Wofür?</b> ${esc(z)}</p>` : ''}<ol>${li}${offen ? '</li>' : ''}</ol>
+      <h1>${ic} ${esc(t)}</h1><div class="hpsub">${esc(sub)}</div>${bl.length ? blickHTML(bl, true) + '<h4 class="pdfstelle">Genaue Anleitung</h4>' : z ? `<p class="hpzweck pdfstelle"><b>Wofür?</b> ${esc(z)}</p>` : ''}<ol>${li}${offen ? '</li>' : ''}</ol>
       <div class="hpfuss">Stand ${esc(new Date().toLocaleDateString('de-CH'))}</div></div>`; }).join('');
 }
 function hilfePdf(id){
@@ -6272,6 +6286,48 @@ function hilfePdf(id){
   pdfZeigen(hilfePdfHTML(themen), id ? `Hilfe ${themen[0][2]}` : 'Hilfe FCF Staff');
 }
 const hilfeZweck = (id, tr) => { const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id]; return z ? `<p class="hilfezweck"><b>Wofür?</b> ${esc(z)}</p>` : ''; };
+/* «Auf einen Blick»: Abläufe mit Wozu, Was, vier Bildern und Beispiel. Eine Quelle für die Hilfe und für das PDF «Funktionen im Bild».
+   th = Hilfe-Themen (Leitung, Trainer). Schritt: Titel, Wer, Bild, [links, oben, Breite] des Ausschnitts als Anteil des Bildes, Text. bisher, jetzt und auch stehen nur im PDF. */
+const BLICK = [
+{th: ['spesen', 'spesen'], titel: 'Teamspesen mit Foto', bereich: 'Löhne und Zahlungen',
+  wozu: 'Trainerinnen und Trainer strecken Geld fürs Team vor, zum Beispiel für Schiedsrichter oder Turniere. Sie bekommen es ohne Papier zurück, und der Verein sieht jederzeit, ob das Team im Budget liegt.',
+  was: ['Quittung mit dem Handy fotografieren, statt Papier weiterzugeben', 'Jede Quittung wird geprüft, bevor Geld fliesst', 'Vergleich mit dem Budget des Teams', 'Auszahlung und Buchhaltung ohne Abtippen'],
+  wer: 'Trainer, Sportchef, Geschäftsstelle', bisher: 'Quittungen auf Papier und Spesenblätter in Excel', jetzt: 'Eine Abrechnung pro Team und Halbjahr, mit sichtbarem Stand',
+  s: [['Erfassen', 'Trainer', 'spesen_5_formular', [0, 0, 1], 'Quittung fotografieren, Art und Betrag eintragen, speichern. Das geht gleich nach dem Spiel.'],
+    ['Einreichen', 'Trainer', 'spesen_4_eingereicht', [.02, .24, .96], 'Ende Halbjahr mit einem Tipp einreichen. Du siehst immer, wo die Abrechnung steht.'],
+    ['Prüfen und bestätigen', 'Sportchef', 'spesen_2_team', [0, .31, .5], 'Jede Quittung wird angeschaut. Ist etwas unklar, gibt es zuerst eine Rückfrage.'],
+    ['Auszahlen', 'Geschäftsstelle', 'zahlungslauf_1_schritte', [0, .435, .62], 'Alle bestätigten Spesen kommen in eine Datei für die Bank und eine für bexio.']],
+  bsp: 'Lena Muster trainiert die Juniorinnen FF-14. Sie erfasst Schiedsrichter 90, Turnier 80 und Team-App 48 Franken, dazu 90 Franken Wäsche von Sina Vorlage. Total 308 Franken, budgetiert waren 1050. Die App zeigt Lena, dass sie Sina 90 Franken weitergibt.',
+  auch: 'Entschädigung bestätigen und freigeben, Belege, Lohnausweis'},
+{th: ['aufstellung', 'spiele'], titel: 'Ein Spiel planen, leiten und live zeigen', bereich: 'Spiele und Elternseite',
+  wozu: 'Alle Kinder sollen fair zum Einsatz kommen, und Eltern möchten dabei sein, auch wenn sie nicht am Platz stehen. Der Trainer plant das Spiel einmal und muss danach keine Nachrichten mehr schreiben.',
+  was: ['Aufstellung für 11er, 9er, 7er, 6er und 4er', 'Faire Spielzeit: beim 9er und 7er spielen alle mindestens zwei Viertel', 'Uhr, Tore und nächster Wechsel am Spielfeld', 'Live-Stand für Eltern, auch auf der Webseite'],
+  wer: 'Trainer, Eltern', bisher: 'Aufstellung auf Papier, Stand per Chat', jetzt: 'Planung, Spiel und Elternseite in einem Ablauf',
+  s: [['Planen', 'Trainer', 'aufstellung_1_viertel', [0, .115, 1], 'Die App verteilt die Kinder auf die Viertel. Tauschen geht mit Ziehen auf dem Feld.'],
+    ['Freigeben', 'Trainer', 'aufstellung_3_freigabe', [0, .1, 1], 'Der Trainer hakt an, was alle sehen und was nur Eltern mit PIN. Ohne Haken sieht es niemand.'],
+    ['Spielen', 'Trainer', 'aufstellung_2_spiel', [0, .225, 1], 'Tor mit Torschütze antippen. Der nächste Wechsel steht immer bereit: wer kommt rein, wer geht raus.'],
+    ['Mitverfolgen', 'Eltern', 'aufstellung_4_eltern', [0, 0, 1], 'Eltern öffnen den Link und sehen Stand und Tore live. Mit PIN auch Aufstellung und Fotos.']],
+  bsp: 'Samstag, Heimspiel gegen den FC Muster. Der Grossvater ist zu Hause und hat Mitteilungen eingeschaltet. Beim 1:0 meldet sich sein Handy. Nach dem Spiel notiert der Trainer, was das Team üben soll. Das Ziel erscheint bei der nächsten Planung wieder.',
+  auch: 'Taktik mit 6 Phasen, Rückennummern, Gäste aus anderen Teams, Namen lernen, Fotos vom Spiel (nach 30 Tagen gelöscht)'},
+{th: ['buchungen', 'buchungen'], titel: 'Vereinsbus buchen und fahren', bereich: 'Plätze, Hallen und Busse',
+  wozu: 'Zwei Busse für alle Teams: Es muss klar sein, wer wann fährt, in welchem Zustand der Bus ist und ob die Person am Steuer fahren darf. Das klärt die App, ohne dass jemand Listen führt.',
+  was: ['Freie Tage sehen und direkt anfragen', 'Kosten stehen schon bei der Anfrage da', 'Logbuch mit Foto vom Kilometerstand', 'Mängel gehen sofort an die zuständige Stelle'],
+  wer: 'Trainer, Geschäftsstelle', bisher: 'Anfragen über ein Postfach', jetzt: 'Busplan für alle, mehrere Fahrten pro Tag möglich',
+  s: [['Anfragen', 'Trainer', 'busse_5_anfragen', [0, .09, 1], 'Freien Tag antippen, Zeit und Ort eintragen. Der Bus ist sofort für das Team reserviert.'],
+    ['Bestätigen', 'Geschäftsstelle', 'busse_1_plan', [0, .4, .8], 'Die Geschäftsstelle sieht alle Anfragen im Plan und bestätigt. Das Team bekommt eine Mail.'],
+    ['Abfahren', 'Fahrer/in', 'busse_6_abfahrt', [0, .18, 1], 'Kilometerstand fotografieren, Zustand wählen, losfahren. Bei der Rückgabe kommt der Tank dazu.'],
+    ['Überblick behalten', 'Geschäftsstelle', 'busse_2_logbuch', [.39, .29, .61], 'Jede Fahrt steht im Logbuch. Gemeldete Mängel bleiben offen, bis sie erledigt sind.']],
+  bsp: 'Die Juniorinnen FF-17 fahren am Sonntag mit dem Ford nach Musterberg, 73 Kilometer. Reto Probe meldet bei der Rückgabe mit Foto, dass ein Blinker nicht geht. Die Geschäftsstelle bekommt sofort eine Mail, und das nächste Team sieht den Mangel vor der Abfahrt.',
+  auch: 'Prüfung der Führerausweise, Erinnerungen vor der Fahrt, Belegung auf der Webseite, Kalender-Link pro Team'}
+];
+const blickZu = (id, tr) => BLICK.filter(b => b.th[tr ? 1 : 0] === id);
+const blickBild = ([, , bild, [x, y, w]], pdf) => { const pf = `hilfe/${bild}.webp`, img = `<img src="${pdf ? esc(new URL(pf, location.href).href) : pf}" alt="" ${pdf ? '' : 'loading="lazy" '}style="width:${100 / w}%;transform:translate(${-x * 100}%,${-y * 100}%)">`;
+  return pdf ? `<div class="blbild">${img}</div>` : `<a class="blbild" href="${pf}" target="_blank" rel="noopener" title="Ganzes Bild öffnen">${img}</a>`; };
+const blickSchritte = (b, pdf) => `<div class="blschritte">${b.s.map((x, i) => `<div class="pdfstelle"><div class="blk"><i>${i + 1}</i><b>${esc(x[0])}</b><em>${esc(x[1])}</em></div>${blickBild(x, pdf)}<p>${esc(x[4])}</p></div>`).join('')}</div>`;
+const blickHTML = (l, pdf) => l.map(b => `<div class="blick">${l.length > 1 || pdf ? `<h3>${esc(b.titel)}</h3>` : ''}<p class="hilfezweck"><b>Wozu?</b> ${esc(b.wozu)}</p><h4>Was es macht</h4><ul>${b.was.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  <h4>Wie es funktioniert</h4>${blickSchritte(b, pdf)}<p class="blbsp"><b>Beispiel.</b> ${esc(b.bsp)}</p></div>`).join('');
+// Karteninhalt: mit «Auf einen Blick» ist die genaue Anleitung zugeklappt, sonst wie bisher
+const hilfeInhalt = (id, tr, ol) => { const l = blickZu(id, tr); return l.length ? `${blickHTML(l)}<details class="hgenau"><summary>Genaue Anleitung</summary>${ol}</details>` : hilfeZweck(id, tr) + ol; };
 /* Überblick für Vorstand und Admin: Management Summary der App, zwei A4-Seiten, auch als PDF zum Versenden */
 const ueberblickDarf = () => src?.kind !== 'sb' || istAdmin() || istGS() || istVorstand();
 function ueberblickHTML(){
@@ -6322,8 +6378,20 @@ function ueberblickZeigen(){
   $('#dlg').style.width = 'min(900px,96vw)'; $('#dlg').addEventListener('close', () => $('#dlg').style.width = '', {once: true});
 }
 const ueberblickPdf = () => pdfZeigen(ueberblickHTML(), `FCF Staff Ueberblick ${new Date().toISOString().slice(0, 10)}`);
+/* PDF «Funktionen im Bild» für den Vorstand: Titelseite mit Inhalt, dann pro Ablauf eine A4-Seite */
+function funktionenHTML(){
+  const n = BLICK.length + 1, ber = [...new Set(BLICK.map(b => b.bereich))];
+  const seite = (i, t, u, h) => `<div class="fib"><div class="mk"><img src="logo.png" alt=""><div><b>${esc(t)}</b><br><span>${esc(u)}</span></div><div class="r">${esc(D.verein.name || 'FC Frauenfeld')}<br>Stand ${esc(new Date().toLocaleDateString('de-CH'))}</div></div>${h}<div class="mf"><span>FCF Staff: Funktionen im Bild. Alle Bilder zeigen erfundene Beispieldaten.</span><span>Seite ${i} von ${n}</span></div></div>`;
+  return seite(1, 'Funktionen im Bild', 'Was FCF Staff für den Verein macht', `<div class="fwozu"><b>Worum es geht</b>FCF Staff ist die App für die Arbeit hinter dem Fussball. Dieses Dokument zeigt die wichtigsten Abläufe: wozu es sie gibt, was sie machen und wie sie funktionieren. Jeder Ablauf hat eine Seite.</div>
+    <h4>Inhalt</h4><div class="finh">${ber.map(g => `<div><b>${esc(g)}</b>${BLICK.map((b, i) => b.bereich === g ? `<span>${esc(b.titel)}<i>${i + 2}</i></span>` : '').join('')}</div>`).join('')}</div>`)
+  + BLICK.map((b, i) => seite(i + 2, b.titel, b.bereich, `<div class="fwozu"><b>Wozu?</b>${esc(b.wozu)}</div>
+    <div class="fzwei"><div><h4>Was es macht</h4><ul>${b.was.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div><h4>Auf einen Blick</h4><table>${[['Wer', b.wer], ['Bisher', b.bisher], ['Jetzt', b.jetzt]].map(([k, x]) => `<tr><td>${k}</td><td>${esc(x)}</td></tr>`).join('')}</table></div></div>
+    <h4>Wie es funktioniert</h4>${blickSchritte(b, true)}<p class="blbsp"><b>Beispiel.</b> ${esc(b.bsp)}</p><p class="fauch"><b>Gehört auch dazu:</b> ${esc(b.auch)}</p>`)).join('');
+}
+const funktionenPdf = () => pdfZeigen(funktionenHTML(), `FCF Staff Funktionen im Bild ${new Date().toISOString().slice(0, 10)}`);
 const ueberblickKarte = () => ueberblickDarf() ? `<div class="card" id="h-ueberblick" data-hcard="ueberblick" style="scroll-margin-top:16px;border:2px solid var(--accent)"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico('ueberblick', '📋', true)} FCF Staff auf einen Blick <small>Management Summary für den Vorstand</small></h2><span class="sp"></span><button class="btn sm" data-act="hilfeLink" data-id="ueberblick">🔗 Link</button><button class="btn sm" data-act="ueberblickPdf">📄 PDF</button><button class="btn pri sm" data-act="ueberblick">Ansehen</button></div>
-  <p style="margin:0">Zwei Seiten zum Weitergeben: was die App dem Verein bringt, alle Funktionen, wer was sieht, Ablauf im Jahr und Datenschutz. Ideal für neue Vorstandsmitglieder oder als Beilage. «📄 PDF» erstellt die Datei zum Versenden.</p></div>` : '';
+  <p style="margin:0">Zwei Seiten zum Weitergeben: was die App dem Verein bringt, alle Funktionen, wer was sieht, Ablauf im Jahr und Datenschutz. Ideal für neue Vorstandsmitglieder oder als Beilage. «📄 PDF» erstellt die Datei zum Versenden.</p>
+  <div class="toolbar" style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Funktionen im Bild</b><br>Die wichtigsten Abläufe mit Wozu, Bildern und Beispiel, pro Ablauf eine Seite.</div><button class="btn sm" data-act="funktionenPdf">📄 Funktionen im Bild (PDF)</button></div></div>` : '';
 /* Technische Dokumentation (docs/technik.html) für Entwickler: nur Admin. Eine Quelle für Webseite und PDF, jede section.tdoc = neue PDF-Seite */
 const technikDarf = () => src?.kind !== 'sb' || (istAdmin() && !src?.vorschau);
 async function technikPdf(){
@@ -6366,6 +6434,7 @@ function hilfeSuche(q){
     c.hidden = !ok; if (ok) n++;
     root.querySelectorAll(`[data-hl="${c.dataset.hcard}"]`).forEach(a => a.hidden = !ok);
     if (ok && w.length) hilfeMark(c, w);
+    c.querySelectorAll('details.hgenau').forEach(d => d.open = !!d.querySelector('mark.hsm'));
   });
   root.querySelectorAll('[data-hgrp]').forEach(g => g.hidden = !g.querySelector('[data-hcard]:not([hidden]),[data-hl]:not([hidden])'));
   const tr = $('#hilfeTreffer'); if (tr) tr.textContent = w.length ? (n ? `${n} ${n === 1 ? 'Thema' : 'Themen'} gefunden` : 'Nichts gefunden') : '';
@@ -6378,14 +6447,14 @@ V.hilfe = () => {
   if (src?.kind === 'sb' && istTrainer()) {
     const l = HILFE_TR.filter(([id, , , v]) => hilfeSichtbar(v) && (id !== 'ansicht' || ansWahl())), gr = hilfeGruppen(l);
     const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px;font-size:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)}</h2><span class="sp"></span>${hilfeKnoepfe(id)}${v ? `<button class="btn pri sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div><div class="hint" style="margin-bottom:6px">${esc(sub)}</div>
-        ${hilfeZweck(id, true)}<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol></div>`;
+        ${hilfeInhalt(id, true, `<ol style="margin:0;padding-left:22px;line-height:1.8">${hilfeListe(schritte)}</ol>`)}</div>`;
     return pageTop('Hilfe', false) + `<div id="hilfeRoot"><div class="card" style="font-size:16px"><b>Kurz erklärt.</b> Tippe auf ein Thema, suche oder scrolle nach unten. <button class="btn sm" data-act="hilfePdf" style="margin-left:6px">📄 Ganze Hilfe als PDF</button><div style="margin-top:10px">${hilfeSuchFeld()}</div>`
       + gr.map(([g, th]) => `<div data-hgrp><div class="hgt" style="padding-left:2px">${esc(g)}</div><div style="display:flex;flex-wrap:wrap;gap:8px">${th.map(([id, ic, t]) => `<button class="btn" data-hl="${id}" onclick="hilfeGeh('${id}')">${ico(id, ic, true)} ${esc(t)}</button>`).join('')}</div></div>`).join('') + `</div>${hilfeLeer()}`
       + gr.map(([g, th]) => `<section data-hgrp><h3 class="hgh">${esc(g)}</h3>${th.map(karte).join('')}</section>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deine Bereichsleitung.</p>') + '</div>';
   }
   const l = HILFE.filter(([id, , , v]) => hilfeOk(id, v));
   const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v && v !== 'hilfe' ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
-    ${hilfeZweck(id)}<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol></div>`;
+    ${hilfeInhalt(id, false, `<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol>`)}</div>`;
   const gr = hilfeGruppen(l).map(([g, th]) => [g, th.map(x => [x[0], x[1], x[2], karte(x)])]);
   if (ueberblickDarf()) { if (gr[0]?.[0] !== 'Allgemein') gr.unshift(['Allgemein', []]); gr[0][1].unshift(['ueberblick', '📋', 'Auf einen Blick', ueberblickKarte(), 1]); }
   if (technikDarf()) { let sy = gr.find(g => g[0] === 'System'); if (!sy) gr.push(sy = ['System', []]); sy[1].push(['technik', '🛠', 'Technik (Entwickler)', technikKarte()]); }
@@ -11584,7 +11653,7 @@ function pdfVerweise(doc, box, teile){
 }
 async function pdfAusHTML(html, quer = false){
   if (/fcfdoc|vspdf/.test(html)) await vsSchrift();
-  const PW = quer ? 297 : 210, PH = quer ? 210 : 297, hilfe = html.includes('class="hilfepdf"');   // ganze Hilfe: rund 50 Themen mit vielen Bildern, pro Thema nur dieses zeichnen (sonst dauert es Minuten)
+  const PW = quer ? 297 : 210, PH = quer ? 210 : 297, hilfe = /class="(hilfepdf|fib)"/.test(html);   // ganze Hilfe: rund 50 Themen mit vielen Bildern, pro Thema nur dieses zeichnen (sonst dauert es Minuten)
   pdfLibs ||= Promise.all([gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf), gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => window.html2canvas)]).catch(e => { pdfLibs = null; throw e; });
   await pdfLibs;
   const box = document.createElement('div'); box.className = 'pdfbox' + (quer ? ' quer' : '') + (istSafari ? ' safari' : ''); box.innerHTML = html; document.body.appendChild(box);
@@ -12428,6 +12497,7 @@ document.addEventListener('click', e => {
     wdKopieren: () => buCopy(wdCode(+id), 'Text kopiert'),
     hilfeLink: () => hilfeLink(id),
     hilfePdf: () => hilfePdf(id),
+    funktionenPdf,
     azSelCb: () => {},
     azSelLeer: () => { azSel().clear(); render(); },
     ...TR_ACTS(el),
