@@ -110,7 +110,7 @@ td input[type=text]{width:150px;padding:3px 6px}
 .nlwrap{max-width:560px}.nlteamsel{margin-bottom:10px}.nlteamsel select{width:100%;font-size:16px;padding:10px 12px}.nlteams{display:flex;flex-wrap:wrap;gap:6px;overflow-x:auto;padding:2px 0 10px}.nlteams button{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:7px 12px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}.nlteams button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}.nlteams small{opacity:.7;margin-left:5px}
 .nltabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--panel2);padding:4px;border-radius:12px;margin-bottom:12px}.nltabs button{border:0;background:transparent;color:var(--text);padding:9px 2px;border-radius:9px;font:inherit;font-size:14px;cursor:pointer}.nltabs button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 .nlstand{text-align:right;color:var(--muted);font-size:13px;margin:-4px 0 6px}.nlcard{padding:14px}.nlfoto{width:100%;aspect-ratio:1;border-radius:12px;object-fit:cover;display:block;background:var(--panel2)}
-.nlhint{text-align:center;color:var(--muted);font-size:14px;margin-top:6px;min-height:20px}.nlname{text-align:center;font-size:24px;font-weight:700;margin-top:12px;min-height:32px}
+.nlgeb{text-align:center;font-size:16px;font-weight:600;margin-top:10px}.nlhint{text-align:center;color:var(--muted);font-size:14px;margin-top:6px;min-height:20px}.nlname{text-align:center;font-size:24px;font-weight:700;margin-top:12px;min-height:32px}
 .nlchoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.nlchoices .btn,.nlrow .btn{min-height:50px;font-size:15px;justify-content:center}.nlrow{display:flex;gap:8px;margin-top:12px}.nlrow .btn{flex:1}
 .nlwrap .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.nlwrap .btn.bad{background:var(--accent);border-color:var(--accent);color:#fff}
 .nldone{text-align:center;padding:24px 12px}.nldone b{font-size:40px;display:block}
@@ -667,7 +667,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 159';
+const APP_VERSION = 'PR 160';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5734,7 +5734,7 @@ const HILFE = [
     '«⇩ PDF» macht den Aushang: Kunstrasen und Hallen auf einer Seite (A4 quer), ohne Kontaktpersonen und Telefonnummern. Die Hinweise unten auf dem Blatt änderst du beim Winter (✎).',
     'Bearbeiten können Admin und Sportchef. Die Telefonnummern sieht man nur mit Anmeldung, sie erscheinen nie auf dem Infoscreen.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Namen und Gesichter der Teams lernen (Trainer, Sportleitung)', [
-    'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
+    'Für neue Trainer und alle, die ein Team übernehmen: Foto sehen, Namen lernen. Oben das Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto). Beim Foto stehen Geburtsmonat und Alter in Jahren und Monaten: «(04-2016) 10.8» heisst geboren im April 2016, 10 Jahre und 8 Monate alt.',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Foto sehen, Namen antippen (gezeichnetes Beispiel)',
     'Fehler kommen am Schluss mit «Fehler wiederholen» nochmals. «nur Vornamen» blendet die Nachnamen aus.',
     'Die Spielerinnen und Spieler kommen aus der Mitgliederliste (Club Corner Import). Trainer sehen nur ihre eigenen Teams, Admin, Geschäftsstelle und Sportchef alle. Ein Team ist leer, wenn sein Club-Corner-Team noch keinem Team in FCF Staff zugeordnet ist (Importe › Team-Zuordnung). Bei Teams mit Spielerbewertung (G bis D) nimmt Namen lernen die Spielerliste der Bewertung.',
@@ -5876,7 +5876,7 @@ const HILFE_TR = [
     'Hast du einen Gutschein für Kleider? Dann siehst du ihn ganz oben.',
     'Unten die Mitglieder deines Teams: grün = eingetragen, rot = fehlt in Club Corner, Sportmember oder im NDS-Kurs. So siehst du, wen du noch einladen oder nachtragen musst.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Die Namen deines Teams lernen', [
-    'Oben dein Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
+    'Oben dein Team wählen, dann eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto). Beim Foto stehen Geburtsmonat und Alter in Jahren und Monaten: «(04-2016) 10.8» heisst geboren im April 2016, 10 Jahre und 8 Monate alt.',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Wer ist das? (gezeichnetes Beispiel)',
     'Fehler kommen am Schluss mit «Fehler wiederholen» nochmals. «nur Vornamen» blendet die Nachnamen aus.',
     'Du siehst nur die Spielerinnen und Spieler deiner Teams. Die Fotos kommen aus Club Corner und bleiben privat in FCF Staff. Fehlt jemand oder ein Foto, melde es der Geschäftsstelle.']],
@@ -11900,6 +11900,12 @@ function nlSpieler(tid){
 }
 const nlMit = tid => nlSpieler(tid).filter(m => m.foto);
 const nlMisch = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+// Geburtsmonat und Alter in Jahren.Monaten, z.B. «(04-2016) 10.8»
+function nlGeb(m){
+  const g = String(m?.geburtstag || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!g) return mgJahr(m?.geburtstag);
+  const h = new Date(), mt = (h.getFullYear() - +g[1]) * 12 + h.getMonth() + 1 - +g[2] - (h.getDate() < +g[3] ? 1 : 0);
+  return `(${g[2]}-${g[1]}) ${Math.floor(mt / 12)}.${mt % 12}`;
+}
 const nlName = m => ui.nl?.vn ? m.vorname : `${m.vorname} ${m.nachname}`;
 async function nlLaden(){
   if (ui.nlLaedt || (ui.foRows && ui.nlSp)) return; ui.nlLaedt = true;
@@ -11929,7 +11935,7 @@ V.namen = () => {
     <div class="nltabs">${[['quiz', 'Zuordnen'], ['flash', 'Karteikarten'], ['memo', 'Memory'], ['list', 'Übersicht']].map(([k, l]) => `<button class="${n.mode === k ? 'on' : ''}" data-act="nlModus" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body = '', stand = '';
   if (n.mode === 'list') { foUrls(alle.map(m => m.ccId)); stand = `${alle.length} Spieler/innen, ${mit.length} mit Foto`;
-    body = `<div class="nlgrid">${alle.map(m => { const u = foUrl(m); return `<figure>${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : `<div class="nlph">${esc((m.vorname || '')[0] || '')}${esc((m.nachname || '')[0] || '')}</div>`}<figcaption><b>${esc(m.vorname)}</b>${n.vn ? '' : ' ' + esc(m.nachname)}<br><small>Jg. ${esc(mgJahr(m.geburtstag))}</small></figcaption></figure>`; }).join('')}</div>`; }
+    body = `<div class="nlgrid">${alle.map(m => { const u = foUrl(m); return `<figure>${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : `<div class="nlph">${esc((m.vorname || '')[0] || '')}${esc((m.nachname || '')[0] || '')}</div>`}<figcaption><b>${esc(m.vorname)}</b>${n.vn ? '' : ' ' + esc(m.nachname)}<br><small>${esc(nlGeb(m))}</small></figcaption></figure>`; }).join('')}</div>`; }
   else if (!mit.length) body = '<div class="card empty">In diesem Team hat noch niemand ein Foto. Die Übersicht zeigt alle Namen.</div>';
   else if (n.mode === 'memo') { const g = n.mem; foUrls(g.cards.map(c => c.id)); stand = `Züge ${g.zuege} · Paare ${g.fertig.length / 2}/${g.paare}`;
     body = `<div class="nlmembar"><span>${stand}</span><label>Paare <select data-nlpaare>${[4, 6, 8, 10, 12].map(k => `<option ${k === n.memN ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>
@@ -11942,8 +11948,8 @@ V.namen = () => {
     const bild = u ? `<img class="nlfoto" src="${esc(u)}" alt="Wer ist das?">` : '<div class="nlfoto nlph">…</div>';
     if (n.mode === 'quiz') {
       if (!n.opts || n.opts[0] !== '#' + n.i) { const andere = nlMisch((mit.length >= 4 ? mit : (ui.foRows || []).filter(x => x.foto)).filter(x => String(x.ccId) !== n.deck[n.i])).slice(0, 3); n.opts = ['#' + n.i, ...nlMisch([m, ...andere]).map(x => String(x.ccId))]; }
-      body = `<div class="card nlcard">${bild}<div class="nlhint">Wer ist das?</div><div class="nlchoices">${n.opts.slice(1).map(id => `<button class="btn${n.ans ? (id === n.deck[n.i] ? ' ok' : id === n.ans ? ' bad' : '') : ''}" data-act="nlWahl" data-id="${esc(id)}">${esc(nlName(foM(id)))}</button>`).join('')}</div>${n.ans ? `<div class="nlhint">Jg. ${esc(mgJahr(m.geburtstag))}</div>` : ''}</div>`;
-    } else body = `<div class="card nlcard">${bild}<div class="nlname">${n.auf ? esc(nlName(m)) : ''}</div><div class="nlhint">${n.auf ? 'Jg. ' + esc(mgJahr(m.geburtstag)) : 'Name laut sagen, dann aufdecken'}</div>
+      body = `<div class="card nlcard">${bild}<div class="nlgeb">${esc(nlGeb(m))}</div><div class="nlhint">Wer ist das?</div><div class="nlchoices">${n.opts.slice(1).map(id => `<button class="btn${n.ans ? (id === n.deck[n.i] ? ' ok' : id === n.ans ? ' bad' : '') : ''}" data-act="nlWahl" data-id="${esc(id)}">${esc(nlName(foM(id)))}</button>`).join('')}</div></div>`;
+    } else body = `<div class="card nlcard">${bild}<div class="nlgeb">${esc(nlGeb(m))}</div><div class="nlname">${n.auf ? esc(nlName(m)) : ''}</div><div class="nlhint">${n.auf ? '' : 'Name laut sagen, dann aufdecken'}</div>
       <div class="nlrow">${n.auf ? '<button class="btn bad" data-act="nlNein">Nicht gewusst</button><button class="btn ok" data-act="nlJa">Gewusst</button>' : '<button class="btn pri" data-act="nlAuf">Aufdecken</button>'}</div></div>`;
   }
   return top + `<div class="nlwrap">${kopf}${stand && n.mode !== 'memo' ? `<div class="nlstand">${stand}</div>` : ''}${body}<label class="nlopt"><input type="checkbox" data-nlvn ${n.vn ? 'checked' : ''}> nur Vornamen</label></div>`;
