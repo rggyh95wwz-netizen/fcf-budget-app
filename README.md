@@ -9,9 +9,9 @@ Dieses Repo enthält **nur die App, keine Daten**. Die Daten liegen in einer Sup
 Man meldet sich mit E-Mail und einem Code per Mail an. Was jemand sieht und ändern darf, bestimmt die Rolle (Admin, Geschäftsstelle, Vorstand, Sportchef, Trainer, Funktionär, Shop). Eltern haben keine Rolle und sehen auf ihrer Seite nur die eigene Familie.
 Die Regeln setzt die Datenbank durch (Row Level Security), siehe [`supabase/schema.sql`](supabase/schema.sql).
 
-- **Technische Dokumentation für Entwickler** (Architektur, Datenmodell, Zugänge): [`docs/technik.html`](https://rggyh95wwz-netizen.github.io/fcf-budget-app/docs/technik.html), in der App als Admin unter Hilfe auch als PDF
+- **Entwickler-Handbuch** (Schemas zu allen Abläufen, Datenmodell, Rezepte, Zugänge): [`docs/technik.html`](https://rggyh95wwz-netizen.github.io/fcf-budget-app/docs/technik.html), in der App als Admin unter Hilfe auch als PDF. Nach Änderungen am SQL: `python3 docs/bauen.py`
 - Einrichtung: [`supabase/EINRICHTEN.md`](supabase/EINRICHTEN.md)
-- Sicherung: jede Nacht als CSV ins private Repo `fcf-budget`
+- Sicherung: über das private Repo `fcf-budget`, sobald dort die Secrets eingetragen sind
 
 ## Entwicklung
 
