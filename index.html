@@ -241,7 +241,7 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .kattabs{flex-wrap:wrap}.kattabs a{white-space:nowrap}.kattabs .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--panel2);color:var(--muted);font-size:11px;text-align:center}.kattabs a.on .cnt{background:var(--accentSoft);color:var(--accent)}
 .katkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 14px}.katkpi div{background:var(--panel2);border-radius:10px;padding:8px 12px}.katkpi small{display:block;color:var(--muted);font-size:11px}.katkpi b{font-size:16px}
 /* Spielerbewertung */
-.bwbar{margin-bottom:12px}.bwprog{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}.bwprog i{display:block;height:100%;background:var(--ok)}
+.bwbar{margin-bottom:12px}.bwliste.bwschmal{display:none;padding:0}@media(max-width:800px){.bwbreit:has(table){display:none}.bwliste.bwschmal{display:block}}.bwprog{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}.bwprog i{display:block;height:100%;background:var(--ok)}
 .bwliste{padding:4px 16px}.bwrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;color:inherit;text-decoration:none}.bwrow:first-child{border-top:0}.bwrow:hover .bwpn b{color:var(--accent)}
 .bwav{width:40px;height:40px;object-fit:cover;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:700;color:var(--muted);font-size:12px;flex:none}
 .bwpn{flex:1;min-width:0}.bwpn b{display:block}.bwpn small{color:var(--muted)}.bwsc{font-weight:700;font-size:16px;text-align:right;min-width:48px}.bwsc small{display:block;font-weight:400;font-size:11px}
@@ -678,7 +678,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 168';
+const APP_VERSION = 'PR 169';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5385,7 +5385,7 @@ const HILFE = [
     'Nur Sportchefs und Admins sehen alle Teams. Trainer sehen nur ihr Team, dafür auch die früheren Noten ihrer Spieler (Entwicklung). Trainer von Teams ohne Bewertung, Funktionäre, Vorstand, Shop, Spieler und Eltern sehen die Spielerbewertung gar nicht, auch nicht im Menü.',
     'Die Spieler kommen automatisch aus der Mitgliederliste: Nach jedem Club-Corner-Import und beim Öffnen durch die Leitung führt die App die Liste nach. Welches Club-Corner-Team zu welchem App-Team gehört, steht unter Importe › Team-Zuordnung. Gespeichert werden nur Club-Corner-ID, Vor- und Nachname, Geburtsmonat und Team. Die Teams aus Club Corner einmal den App-Teams zuordnen, die App merkt sich das.',
     'Wer bei einem Team nicht mehr in Club Corner steht, wird inaktiv. Teams, die in Club Corner fehlen, bleiben unverändert. Bewertungen werden nie gelöscht. Im Bewertungsfenster kann die Sportleitung das Team einer Person ändern.',
-    'Übersicht «Alle Teams»: Filter nach Jahrgang und Team, sortieren nach Note, Alter oder Team. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind. Die Streifen im Hintergrund sind die Jahrgänge mit Anzahl.',
+    'Oben wählst du «Alle Teams» oder ein einzelnes Team, die Seite ist die gleiche. Ein Tipp auf den Stand eines Teams öffnet es ebenfalls. Du kannst nach Jahrgang filtern und nach Note, Alter, Team oder Name sortieren. Fehlt die Note, steht dort «Bewerten». Am Handy ist es eine kurze Liste, «offen» heisst noch nicht bewertet. Quartal = Geburtsquartal (Q1 Januar bis März, Q4 Oktober bis Dezember). Das Diagramm Alter und Note zeigt den Alterseffekt: Grün sind jüngere, die trotzdem stark sind. Die Streifen im Hintergrund sind die Jahrgänge mit Anzahl.',
     'img:hilfe/bewertung_1_uebersicht.webp|Übersicht mit Note, Vergleich zum letzten Halbjahr und Alter (erfundene Kinder)',
     'Im Bewertungsfenster: oben das Netz (rot die Person, blau der Team-Schnitt, gestrichelt das letzte Halbjahr), pro Kriterium der Team-Schnitt als blauer Punkt mit ▲▼, die gewichtete Gesamtnote, das Alter im Team (Streifen pro Jahrgang, der eigene Jahrgang rot hinterlegt, Platz von alt nach jung) und die Entwicklung über die Halbjahre.',
     'img:hilfe/bewertung_4_erfassen.webp|Bewertungsfenster am Handy: oben das Netz, darunter pro Kriterium 1 bis 5 (Beispieldaten)',
@@ -9742,26 +9742,27 @@ async function bwLaden(neu){
 }
 function bwRender(){
   const box = $('#bwBox'); if (!box || !ui.bw) return;
-  const lt = spLeitung(), teams = bwMeineTeams(), per = bwPer();
+  const lt = spLeitung(), teams = lt ? bwTeams() : bwMeineTeams(), per = bwPer();
   if (['warteliste', 'rangliste'].includes(ui.einTab)) { ui.bwTab = ui.einTab; ui.einTab = ''; }
   const tab = lt && ui.bwTab || 'bewerten', reiter = lt ? `<div class="tabs" style="margin-bottom:14px">${[['bewerten', 'Bewerten'], ['warteliste', `Warteliste${ui.bw.tw ? ` (${twOffen().length})` : ''}`], ['rangliste', 'Rangliste']].map(([k, l]) => `<a data-bw="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>` : '';
   if (!ui.bwTeam || (ui.bwTeam !== 'alle' && !teams.some(t => t.id === ui.bwTeam))) ui.bwTeam = lt ? 'alle' : teams[0]?.id;
   const jetzt = `${S().id}|${ui.hj || 'H1'}`, pers = [...new Set(D.saisons.flatMap(s => [`${s.id}|H1`, `${s.id}|H2`]).filter(p => p <= jetzt).concat([per]))].sort().reverse();
   const bar = `<div class="toolbar bwbar"><select data-bw="per" aria-label="Halbjahr">${pers.map(p => `<option value="${esc(p)}" ${p === per ? 'selected' : ''}>${esc(bwPerLabel(p))}</option>`).join('')}</select>
-    ${lt ? '<select data-bw="team" aria-label="Team">' : '<select hidden>'}${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams (Übersicht)</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
+    ${lt ? '<select data-bw="team" aria-label="Team">' : '<select hidden>'}${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
     <span class="sp" style="flex:1"></span>${istAdmin() ? '<button class="btn" data-bw="setup">⚙ Teams</button>' : ''}</div>`;
   if (tab !== 'bewerten') { box.innerHTML = reiter + (tab === 'warteliste' ? twListeHTML() : twRangHTML(per, pers)); return; }
-  box.innerHTML = reiter + bar + (ui.bwTeam === 'alle' ? bwUebersicht(per) : bwTeamListe(ui.bwTeam, per));
+  box.innerHTML = reiter + bar + (lt ? bwUebersicht(per) : bwTeamListe(ui.bwTeam, per));
 }
+const bwLeer = t => `<div class="card empty">${t.id === 'FFA' ? 'Im Moment ist kein Kind auf der Team-Warteliste. Eltern melden es mit dem Anmeldeformular oder auf der Kursseite von FCF Play.' : `Für ${esc(t.name)} sind noch keine Spielerinnen und Spieler erfasst. ${spLeitung() ? 'Sie kommen mit dem nächsten Club-Corner-Import, wenn das Team unter Importe › Team-Zuordnung eingetragen ist.' : 'Die Sportleitung übernimmt sie aus Club Corner.'}`}</div>`;
+/* Liste für Trainer. Die Leitung hat für ein Team und für alle Teams die gleiche Seite (bwUebersicht) */
 function bwTeamListe(tid, per){
   const t = idx.t[tid]; if (!t) return '<div class="card empty">Kein Team gewählt.</div>';
-  const lt = spLeitung(), sp = bwTeamSpieler(tid), erledigt = p => lt ? !!bwBew(p.id, per) : !!bwMeine(p.id, per), fertig = sp.filter(erledigt).length, alter = sp.map(p => bwAlter(p.geb)).filter(a => a != null);
+  const sp = bwTeamSpieler(tid), erledigt = p => !!bwMeine(p.id, per), fertig = sp.filter(erledigt).length, alter = sp.map(p => bwAlter(p.geb)).filter(a => a != null);
   const avg = alter.length ? alter.reduce((a, b) => a + b, 0) / alter.length : null;
-  if (!sp.length && tid === 'FFA') return '<div class="card empty">Im Moment ist kein Kind auf der Team-Warteliste. Eltern melden es mit dem Anmeldeformular oder auf der Kursseite von FCF Play.</div>';
-  if (!sp.length) return `<div class="card empty">Für ${esc(t.name)} sind noch keine Spielerinnen und Spieler erfasst.${spLeitung() ? ' Mit «⇪ Spieler aus Club Corner» übernimmst du sie aus dem Mitgliederverzeichnis.' : ' Die Sportleitung übernimmt sie aus Club Corner.'}</div>`;
+  if (!sp.length) return bwLeer(t);
   const tsn = bwTeamSchnitt(tid, per).note; foUrls(sp.map(p => p.id));
   return `<div class="card"><h2>${esc(bwTn(tid))} <small>${esc(bwPerLabel(per))} · ${tid === 'FFA' ? 'Gewichte nach Jahrgang' : esc(BW_ART[bwArt(tid)]) + ` · Alter Ø ${bwA(avg)} J`}${tsn != null ? ` · Note Ø ${tsn.toFixed(1)}` : ''}</small></h2>
-      <div class="bwprog"><i style="width:${fertig / sp.length * 100}%"></i></div><p class="hint" style="margin:4px 0 0">${fertig} von ${sp.length} ${lt ? 'bewertet' : 'von dir bewertet'}${fertig < sp.length ? '. Tippe auf einen Namen, um zu bewerten.' : '. Alle bewertet ✓'}${lt ? '' : ' Bewerten mehrere Trainer, zählt der Schnitt.'}</p></div>
+      <div class="bwprog"><i style="width:${fertig / sp.length * 100}%"></i></div><p class="hint" style="margin:4px 0 0">${fertig} von ${sp.length} von dir bewertet${fertig < sp.length ? '. Tippe auf einen Namen, um zu bewerten.' : '. Alle bewertet ✓'} Bewerten mehrere Trainer, zählt der Schnitt.</p></div>
     <div class="card bwliste">${sp.map(p => { const b = bwBew(p.id, per), v = bwVorher(p.id, per), a = bwAlter(p.geb);
       return `<a class="bwrow" data-bw="open" data-id="${esc(p.id)}">${bwAv(p)}<span class="bwpn"><b>${esc(bwName(p))}</b><small>${bwA(a)} J · Jg. ${esc(String(p.geb || '').slice(0, 4) || '–')}${a != null && avg != null ? ` · ${a < avg - 0.25 ? 'jünger als Ø' : a > avg + 0.25 ? 'älter als Ø' : 'etwa Ø'}` : ''}</small></span>
         ${erledigt(p) && b ? `<span class="bwsc">${b.note.toFixed(1)}<small>${b.n > 1 ? `${b.n} Wertungen` : v ? bwPfeil(b.note, v.note) : 'neu'}</small></span>` : `<span class="tag eins">offen</span>${b ? `<small class="muted" style="display:block;font-size:11px;text-align:right">${b.n} von anderen</small>` : ''}`}</a>`; }).join('')}</div>`;
@@ -9837,27 +9838,31 @@ function twDatei(){
   return smXlsx(l.map(x => [x.vorname, x.nachname, '', '', x.email, '', '', '', x.handy, '', smGeb(x.geburtsdatum), twNr(x)]), 'Warteliste');
 }
 function bwUebersicht(per){
-  const teams = bwTeams(), ids = new Set(teams.map(t => t.id)), sp = (ui.bw.sp || []).filter(p => p.aktiv !== false && ids.has(p.teamId));
+  const teams = bwTeams(), eins = ui.bwTeam === 'alle' ? null : idx.t[ui.bwTeam], ids = new Set(eins ? [eins.id] : teams.map(t => t.id)), sp = (ui.bw.sp || []).filter(p => p.aktiv !== false && ids.has(p.teamId));
+  if (eins && !sp.length) return bwLeer(eins);
+  if (eins) foUrls(sp.map(p => p.id));
   const jgs = [...new Set(sp.map(p => String(p.geb || '').slice(0, 4)).filter(Boolean))].sort().reverse();
   if (ui.bwJg && !jgs.includes(ui.bwJg)) ui.bwJg = '';
-  const q = (ui.bwQ || '').toLowerCase(), sort = ui.bwSort || 'note';
-  let rows = sp.filter(p => (!ui.bwJg || String(p.geb).startsWith(ui.bwJg)) && (!ui.bwTf || p.teamId === ui.bwTf) && (!q || bwName(p).toLowerCase().includes(q)))
+  const q = (ui.bwQ || '').toLowerCase(), sort = eins && ui.bwSort === 'team' ? 'note' : ui.bwSort || 'note';
+  let rows = sp.filter(p => (!ui.bwJg || String(p.geb).startsWith(ui.bwJg)) && (!q || bwName(p).toLowerCase().includes(q)))
     .map(p => { const b = bwBew(p.id, per), v = bwVorher(p.id, per); return {p, b, v, a: bwAlter(p.geb), n: b?.note ?? null}; });
   rows.sort((x, y) => sort === 'alter' ? (y.a ?? 0) - (x.a ?? 0) : sort === 'name' ? bwName(x.p).localeCompare(bwName(y.p), 'de') : sort === 'team' ? tname(x.p.teamId).localeCompare(tname(y.p.teamId), 'de') || (y.n ?? -1) - (x.n ?? -1) : (y.n ?? -1) - (x.n ?? -1));
-  const stand = teams.map(t => { const s = bwTeamSpieler(t.id), f = s.filter(p => bwBew(p.id, per)?.note != null).length; return s.length ? `<span class="tag ${f === s.length ? 'pau' : f ? 'eins' : ''}" title="${esc(t.name)}">${esc(t.id)} ${f === s.length ? '✓ ' : ''}${f}/${s.length}</span>` : ''; }).join(' ');
+  const stand = teams.map(t => { const s = bwTeamSpieler(t.id), f = s.filter(p => bwBew(p.id, per)?.note != null).length; return s.length ? `<a class="tag ${f === s.length ? 'pau' : f ? 'eins' : ''}" data-bw="teamWahl" data-id="${esc(t.id)}" style="cursor:pointer" title="${esc(t.name)} zeigen">${esc(t.id)} ${f === s.length ? '✓ ' : ''}${f}/${s.length}</a>` : ''; }).join(' ');
   const K5 = BW_K.filter(k => k[3] > 0);
   const zelle = v => v ? `<span class="bwhm bwhm${Math.round(v)}">${bwZahl(v)}</span>` : '<span class="muted">–</span>';
-  const tab = rows.length ? `<div class="tw"><table class="bwtab"><thead><tr><th class="ns">Spieler/in</th><th class="ns">Team</th><th class="ns n">Alter</th><th class="ns" title="Geburtsquartal: Q1 = Januar bis März … Q4 = Oktober bis Dezember">Quartal</th><th class="ns n">Note</th><th class="ns n">Vorher</th>${K5.map(k => `<th class="ns" title="${esc(k[1])}">${BW_KURZ[k[0]]}</th>`).join('')}<th class="ns">Bewertet von</th></tr></thead><tbody>
-    ${rows.map(({p, b, v, a, n}) => `<tr data-bw="profil" data-id="${esc(p.id)}" style="cursor:pointer"><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td><td>${esc(bwTn(p.teamId))}</td><td class="n">${bwA(a)}</td><td><span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span></td>
-      <td class="n"><b>${n != null ? n.toFixed(1) : '<span class="tag eins">offen</span>'}</b></td><td class="n muted">${v ? v.note.toFixed(1) + ' ' + bwPfeil(n, v.note) : '–'}</td>${K5.map(k => `<td>${zelle(b?.werte?.[k[0]])}</td>`).join('')}<td class="muted">${b ? esc(bwWer(b.rows)) + (b.n > 1 ? ` <span class="tag">${b.n}</span>` : '') : ''}</td></tr>`).join('')}
+  const tab = rows.length ? `<div class="tw"><table class="bwtab"><thead><tr><th class="ns">Spieler/in</th>${eins ? '' : '<th class="ns">Team</th>'}<th class="ns n">Alter</th><th class="ns" title="Geburtsquartal: Q1 = Januar bis März … Q4 = Oktober bis Dezember">Quartal</th><th class="ns n">Note</th><th class="ns n">Vorher</th>${K5.map(k => `<th class="ns" title="${esc(k[1])}">${BW_KURZ[k[0]]}</th>`).join('')}<th class="ns">Bewertet von</th></tr></thead><tbody>
+    ${rows.map(({p, b, v, a, n}) => `<tr data-bw="profil" data-id="${esc(p.id)}" style="cursor:pointer"><td><b>${esc(p.nachname)}</b> ${esc(p.vorname)}</td>${eins ? '' : `<td>${esc(bwTn(p.teamId))}</td>`}<td class="n">${bwA(a)}</td><td><span class="tag ${['Q3', 'Q4'].includes(bwQ(p.geb)) ? 'pau' : ''}">${bwQ(p.geb) || '–'}</span></td>
+      <td class="n">${n != null ? `<b>${n.toFixed(1)}</b>` : `<button class="btn sm" data-bw="open" data-id="${esc(p.id)}">Bewerten</button>`}</td><td class="n muted">${v ? v.note.toFixed(1) + ' ' + bwPfeil(n, v.note) : '–'}</td>${K5.map(k => `<td>${zelle(b?.werte?.[k[0]])}</td>`).join('')}<td class="muted">${b ? esc(bwWer(b.rows)) + (b.n > 1 ? ` <span class="tag">${b.n}</span>` : '') : ''}</td></tr>`).join('')}
     </tbody></table></div>` : '<p class="muted">Keine Spielerinnen und Spieler in dieser Auswahl.</p>';
   const punkte = rows.filter(r => r.n != null && r.a != null);
-  return `<div class="card"><h2>Übersicht <small>${esc(bwPerLabel(per))} · alle Teams G bis D</small></h2><p class="hint" style="margin-top:-6px">Stand pro Team: ${stand || '–'}</p>
+  const fertig = sp.filter(p => bwBew(p.id, per)).length, alter = bwMw(sp.map(p => bwAlter(p.geb)).filter(a => a != null)), schnitt = eins ? bwTeamSchnitt(eins.id, per).note : null;
+  const kopf = eins ? `<h2>${esc(bwTn(eins.id))} <small>${esc(bwPerLabel(per))} · ${eins.id === 'FFA' ? 'Gewichte nach Jahrgang' : `${esc(BW_ART[bwArt(eins.id)])} · Alter Ø ${bwA(alter)} J`}${schnitt != null ? ` · Note Ø ${schnitt.toFixed(1)}` : ''}</small></h2><div class="bwprog"><i style="width:${fertig / sp.length * 100}%"></i></div><p class="hint" style="margin:4px 0 10px">${fertig} von ${sp.length} bewertet${fertig < sp.length ? '' : ' ✓'}</p>`
+    : `<h2>Übersicht <small>${esc(bwPerLabel(per))} · alle Teams G bis D</small></h2><p class="hint" style="margin-top:-6px;line-height:2.1">Stand pro Team, antippen zeigt das Team: ${stand || '–'}</p>`;
+  return `<div class="card">${kopf}
       <div class="toolbar"><select data-bw="jg" aria-label="Jahrgang"><option value="">Alle Jahrgänge</option>${jgs.map(j => `<option ${ui.bwJg === j ? 'selected' : ''}>${j}</option>`).join('')}</select>
-        <select data-bw="tf" aria-label="Team"><option value="">Alle Teams</option>${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTf === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
-        <select data-bw="sort" aria-label="Sortierung">${[['note', 'Nach Note'], ['alter', 'Nach Alter'], ['team', 'Nach Team'], ['name', 'Nach Name']].map(([k, l]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <select data-bw="sort" aria-label="Sortierung">${[['note', 'Nach Note'], ['alter', 'Nach Alter'], ...(eins ? [] : [['team', 'Nach Team']]), ['name', 'Nach Name']].map(([k, l]) => `<option value="${k}" ${sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <input type="search" id="bwQ" placeholder="Name" value="${esc(ui.bwQ || '')}" style="width:160px"></div>
-      ${tab}</div>
+      <div class="bwbreit">${tab}</div>${rows.length ? `<div class="bwliste bwschmal">${rows.map(({p, b, v, a, n}) => `<a class="bwrow" data-bw="${n != null ? 'profil' : 'open'}" data-id="${esc(p.id)}">${bwAv(p)}<span class="bwpn"><b>${esc(bwName(p))}</b><small>${eins ? '' : esc(bwTn(p.teamId)) + ' · '}${bwA(a)} J · Jg. ${esc(String(p.geb || '').slice(0, 4) || '–')}</small></span>${n != null ? `<span class="bwsc">${n.toFixed(1)}<small>${v ? bwPfeil(n, v.note) : 'neu'}</small></span>` : '<span class="tag eins">offen</span>'}</a>`).join('')}</div>` : ''}</div>
     ${punkte.length >= 2 ? `<div class="card"><h2>Alter und Note <small>${ui.bwJg ? 'Jahrgang ' + esc(ui.bwJg) : 'alle Jahrgänge'} · Punkt = Spieler/in</small></h2>${bwStreu(punkte)}
       <p class="hint">Früh im Jahr Geborene sind oft weiter. Grün = jünger als der Schnitt dieser Auswahl und trotzdem mindestens Note 3.5. ${ui.bwJg ? '' : 'Am besten einen Jahrgang wählen.'}</p></div>` : ''}
     ${bwTeamsKarte(per)}`;
@@ -9991,7 +9996,7 @@ function bwTeamsKarte(per){
   const teams = bwTeams().map(t => { const ids = [...new Set(alle.filter(b => b.teamId === t.id).map(b => b.spielerId))], bs = ids.map(id => bwBew(id, per)).filter(Boolean);
     return {t, bs, sch: bwSchnitt(bs), wer: bwWer(alle.filter(b => b.teamId === t.id)), sp: bwTeamSpieler(t.id).length}; }).filter(x => x.bs.length);
   const K5 = BW_K.filter(k => k[3] > 0).map(k => k[0]), farbe = i => BW_FARBEN[i % BW_FARBEN.length];
-  const sicht = teams.filter(x => !ui.bwTf || x.t.id === ui.bwTf || teams.length <= 8).slice(0, 8);
+  const sicht = teams.filter(x => ui.bwTeam === 'alle' || x.t.id === ui.bwTeam || teams.length <= 8).slice(0, 8);
   const verein = bwMw(alle.map(b => +b.note));
   const leute = [...new Set(alle.map(b => String(b.von).toLowerCase()))].map(v => { const rs = alle.filter(b => String(b.von).toLowerCase() === v);
     const co = rs.map(r => { const o = alle.filter(b => b.spielerId === r.spielerId && String(b.von).toLowerCase() !== v); return o.length ? +r.note - bwMw(o.map(b => +b.note)) : null; }).filter(x => x != null);
@@ -10039,12 +10044,12 @@ function bwSetup(){
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
   const a = el.dataset.bw;
-  if (a === 'open') bwOeffnen(el.dataset.id); else if (a === 'profil') bwProfil(el.dataset.id); else if (a === 'setup') bwSetup();
+  if (a === 'open') bwOeffnen(el.dataset.id); else if (a === 'profil') bwProfil(el.dataset.id); else if (a === 'teamWahl') { ui.bwTeam = el.dataset.id; bwRender(); } else if (a === 'setup') bwSetup();
   else if (a === 'tab') { ui.bwTab = el.dataset.id; bwRender(); } else if (a === 'twJa' || a === 'twNein') twDialog(el.dataset.id, a === 'twJa'); else if (a === 'twKontakt') twKontakt(el.dataset.id); else if (a === 'twDatei') twDatei(); else if (a === 'twAuf') { ui.twAuf = true; bwRender(); } else if (a === 'smLaden') smLaden();
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('select[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
-  const k = {twJg: 'twJg', twQ: 'twQ', twRJg: 'twRJg', per: 'bwPer', team: 'bwTeam', jg: 'bwJg', tf: 'bwTf', sort: 'bwSort'}[el.dataset.bw]; if (k) { ui[k] = el.value; bwRender(); }
+  const k = {twJg: 'twJg', twQ: 'twQ', twRJg: 'twRJg', per: 'bwPer', team: 'bwTeam', jg: 'bwJg', sort: 'bwSort'}[el.dataset.bw]; if (k) { ui[k] = el.value; bwRender(); }
 });
 document.addEventListener('change', e => {
   if (e.target.dataset?.bw !== 'twPl') return; const n = Math.max(1, Math.min(99, parseInt(e.target.value) || 22)); (ui.twPl ||= {})[ui.twRJg] = n;
