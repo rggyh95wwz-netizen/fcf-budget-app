@@ -28,6 +28,7 @@
 <tr><td>Edge Function zahlung</td><td>supabase/functions/zahlung, verify_jwt aus</td><td>Online-Kauf über Stripe, siehe Seite «Fussball für Alle».</td></tr>
 <tr><td>Infoscreen</td><td>infoscreen.html, supabase/infoscreen.sql</td><td>Tagesplan für den Bildschirm vor Ort, ohne Login. <code>?demo</code> zeigt einen erfundenen Tag für Vorführungen.</td></tr>
 <tr><td>Fussball für Alle</td><td>supabase/fussball.sql (Tabellen und Funktionen ff_*), fussball/ (Seite für Eltern), fussball-widget.js, Edge Function fussball (verify_jwt aus)</td><td>Buchung von Nachmittagen und Kursen durch die Eltern, Wartelisten, Karten und Online-Kauf. Eigene Seite weiter hinten.</td></tr>
+<tr><td>Aufstellung und Elternseite</td><td>supabase/aufstellung.sql (Tabellen und Funktionen au_*), aufstellung/ (für Trainer, im Rahmen der App), eltern/ (öffentliche Seite), matchprogramm-widget.js, Edge Function eltern (verify_jwt aus)</td><td>Eltern lesen nur über au_seite und au_widget, die Datenbank filtert nach Einstellung des Trainers und PIN. Fotos liegen im privaten Speicher spielfotos, 30 Tage. Mitteilungen über Web-Push.</td></tr>
 <tr><td>Edge Function gutschein-mail</td><td>supabase/functions/gutschein-mail</td><td>Alt, wird nicht mehr benutzt (ersetzt durch mail).</td></tr>
 <tr><td>pg_cron</td><td>Datenbank</td><td>Acht Zeitpläne, Liste auf der nächsten Seite.</td></tr>
 <tr><td>Protokoll</td><td>Trigger protokolliere()</td><td>Jede Änderung an den wichtigen Tabellen wird mit Person und Zeit in protokoll geschrieben.</td></tr>
