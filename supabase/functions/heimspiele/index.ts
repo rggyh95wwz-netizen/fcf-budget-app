@@ -1,5 +1,5 @@
 // Heimspiele am nächsten Wochenende (Freitag bis Sonntag) für heimspiele-widget.js, gelesen aus dem öffentlichen Vereinsspielplan von football.ch.
-// Adresse: https://<projekt>.supabase.co/functions/v1/heimspiele . Öffentlich (verify_jwt = false), nimmt keine Eingaben an. Der Umweg ist nötig, weil football.ch direkte Abfragen aus dem Browser nicht erlaubt.
+// Adresse: https://<projekt>.supabase.co/functions/v1/heimspiele . Öffentlich (verify_jwt = false), nimmt keine Eingaben an, nur ?alles=1 (dazu «kommend»: alle kommenden Spiele, für «Spiele» in FCF Staff). Der Umweg ist nötig, weil football.ch direkte Abfragen aus dem Browser nicht erlaubt.
 // Antwort: {stand, spiele, alle, naechste}. naechste = die nächsten vier Spiele jedes Teams an beliebigen Tagen (für team-widget.js). spiele = Heimspiele, alle = Heim- und Auswärtsspiele (für «Nur mein Team» in FCF Staff), je am nächsten Wochenende mit solchen Spielen.
 // Ein Spiel: {datum, anstoss, team, gegner, art, heim, ort}, art = '' (Meisterschaft), 'test' oder 'cup'
 const PLAN = "https://www.football.ch/portaldata/1/nisrd/WebService/verein/calendar.asmx/Verein?v=1784&away=1&sp=de&calName=FC%20Frauenfeld%20-%20Vereinsspielplan&format=ics";
@@ -64,6 +64,6 @@ if (typeof Deno !== "undefined") Deno.serve(async (req) => {
   if (req.method !== "GET") return new Response("Nur GET", { status: 405, headers: cors });
   try {
     const p = await plan(), jetzt = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Zurich" }).slice(0, 16).replace(" ", "T");
-    return new Response(JSON.stringify({ stand: new Date(p.zeit).toISOString(), spiele: wochenende(p.spiele.filter(zuhause), jetzt), alle: wochenende(p.spiele, jetzt), naechste: naechste(p.spiele, jetzt) }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
+    return new Response(JSON.stringify({ stand: new Date(p.zeit).toISOString(), spiele: wochenende(p.spiele.filter(zuhause), jetzt), alle: wochenende(p.spiele, jetzt), naechste: naechste(p.spiele, jetzt), ...(new URL(req.url).searchParams.has("alles") ? { kommend: kommende(p.spiele, jetzt) } : {}) }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
   } catch { return new Response(JSON.stringify({ fehler: "Spielplan nicht verfügbar" }), { status: 502, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } }); }
 });
