@@ -70,8 +70,8 @@ if (import.meta.main) Deno.serve(async (req) => {
     if (aktion === "bilder") {
       const { data, error } = await db.rpc("au_bilder", { team, zugang, spiel: text(body.spiel, 40) }); if (error) throw error;
       if (!data) throw new Fehler(403, "Bitte den PIN nochmals eingeben");
-      const kinder = data.kinder as { name: string; pfad: string }[], [f, k] = await Promise.all([links(db, "spielfotos", data.fotos), links(db, "fotos", kinder.map((x) => x.pfad))]);
-      return antwort(200, { fotos: (data.fotos as string[]).map((p) => f.get(p)).filter(Boolean), kinder: kinder.map((x) => ({ name: x.name, url: k.get(x.pfad) })).filter((x) => x.url) });
+      const kinder = data.kinder as { name: string; pfad: string; nr: string | null }[], [f, k] = await Promise.all([links(db, "spielfotos", data.fotos), links(db, "fotos", kinder.map((x) => x.pfad))]);
+      return antwort(200, { fotos: (data.fotos as string[]).map((p) => f.get(p)).filter(Boolean), kinder: kinder.map((x) => ({ name: x.name, nr: x.nr, url: k.get(x.pfad) })).filter((x) => x.url) });
     }
     if (aktion === "abo") {
       const { data, error } = await db.rpc("au_abo", { team, zugang, abo: { endpoint: text(body.abo?.endpoint, 1000), keys: { p256dh: text(body.abo?.keys?.p256dh), auth: text(body.abo?.keys?.auth, 100) } }, weg: body.weg === true }); if (error) throw error;
