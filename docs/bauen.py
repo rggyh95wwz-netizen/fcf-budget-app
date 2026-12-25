@@ -316,6 +316,7 @@ def kapitel_liste():
             ['177', 'Schnuppern 30 Tage markieren, Einladung zur Anmeldung per E-Mail oder WhatsApp, Text vor dem Senden anpassbar', '`smSchnupperZeile()`, `smEinladen()`, `smSchnupperText()`, `extra()` in `vergleich.ts`'],
             ['178', 'Knöpfe «Schnuppert» und «Einladen» blau, im dunklen Design gut sichtbar', '`.btn.blau`'],
             ['179', 'Wartet auf Transfer: markieren, Transferfenster mit Datum, Erinnerung auf dem Start und per Mail. «Einladen» direkt bei jeder Person, Status «Anmeldung erhalten» mit Link. Markierungen «Gruppierung» (Partnerverein) und «Spielt anderswo» (U-Team)', '`smAnmeldung()`, `smTransferHTML()`, `smFenster()`, `transferTermin()` in `vergleich.ts`, `transferMail()` in der Function `abgleich`'],
+            ['180', 'Knopf «U-Team / Gruppierung» mit Auswahl', '`smGruppeSetzen()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
