@@ -312,6 +312,7 @@ def kapitel_liste():
             ['173', 'Neuanmeldung: Personen erkennen, die schon in Sportmember sind, und nur die Nummer nachtragen', '`anmSmFund()`, `anmPaket()`'],
             ['174', 'Neuanmeldung: Foto von selber übernehmen, vor dem Löschen sichern, Foto bei der Person', '`anmFotoAuto()`, `mgFotoSichern()`, `psFoto()`'],
             ['175', 'Abgleich mit Sportmember jede Nacht, Liste «Zu tun», Sportmember-ID pro Mitglied', '`abgleich.sql`, Function `abgleich`, `nachtHTML()`'],
+            ['176', 'Sportmember: gleiche Person trotz anderem Namen vorschlagen und bestätigen, AHV-Nummern nie speichern', '`smZuordnung()`, `smGleichSetzen()`, `vermute()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

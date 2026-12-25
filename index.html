@@ -697,7 +697,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 175';
+const APP_VERSION = 'PR 176';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5876,6 +5876,8 @@ const HILFE = [
     'Abgleich von heute Nacht: Der Server vergleicht jede Nacht Sportmember mit Club Corner und mit den Trainern in FCF Staff. Unter Importe › Sportmember steht pro Team mit Namen, was zu tun ist, auf der Startseite die Anzahl. Eine Mail mit Zahlen kommt nur, wenn etwas Neues dazukommt oder der Lauf nicht klappt. In Sportmember ändert der Server nichts, das machst du mit dem Lesezeichen.',
     'Der Abgleich nimmt den letzten Import aus Club Corner. Ist er älter als 7 Tage, steht das bei der Liste. Darum bleibt der wöchentliche ZIP-Import nötig.',
     'Wer ist wer: zuerst zählt die Mitgliedsnummer (PersonID), dann die gemerkte Sportmember-ID, erst zuletzt Name und Geburtstag. Ist jemand einmal erkannt, stimmt die Zuordnung auch nach einer Namensänderung.',
+    'Vermutlich die gleiche Person: Oft steht in Club Corner ein zweiter Vorname oder ein Doppelname, in Sportmember nicht. Die App schlägt solche Paare vor. «Gleiche Person» merkt sich die Zuordnung, danach fehlt nur noch die Mitgliedsnummer. «Andere Person» behandelt sie als neu. Bis zum Klick kommen sie in keine Importdatei, damit niemand doppelt angelegt wird.',
+    'AHV-Nummer im Feld Mitgliedsnummer: gehört dort nicht hin. Mit dem Nachtragen der PersonID wird sie ersetzt. Bei Personen, die zu viel sind, in Sportmember von Hand löschen. FCF Staff speichert sie nicht.',
     'img:hilfe/importe_4_nacht.png|Liste aus dem Abgleich der letzten Nacht (Beispieldaten)',
     'Zuerst einmal unter Importe «Alles aus Club Corner holen» und das ZIP hochladen. Danach ist Sportmember geladen, und E-Mail und Adresse aus Club Corner sind in diesem Browser bereit (sie werden nirgends gespeichert und sind nach dem Schliessen weg).',
     'Unter Importe › Sportmember steht «Spielerinnen und Spieler pro Team»: pro Team, wie viele neu in Sportmember gehören, wie vielen die Mitgliedsnummer fehlt und wie viele zu viel sind. «Team-Seite ›» zeigt die Personen.',
@@ -10627,11 +10629,47 @@ async function nachtLaden(){
   const gut = l[0].ok ? l[0] : (await sb('abgleich?select=zeit,ok,offen,ergebnis&ok=is.true&order=id.desc&limit=1').catch(() => []))[0];
   return {...l[0], gut};
 }
-const NACHT_ART = [['neu', 'Neu für Sportmember', 1], ['nummer', 'Mitgliedsnummer nachtragen', 0], ['zuviel', 'Zu viel in Sportmember', 1], ['tr_neu', 'Trainer neu', 1], ['tr_nummer', 'Trainer, Mitgliedsnummer nachtragen', 0], ['tr_rolle', 'Rolle auf «Trainer» setzen', 0], ['tr_ohne', 'Trainer ohne PersonID in FCF Staff', 1], ['tr_zuviel', 'Trainer zu viel in Sportmember', 1]];
+const NACHT_ART = [['gleich', 'Vermutlich die gleiche Person', 0], ['neu', 'Neu für Sportmember', 1], ['nummer', 'Mitgliedsnummer nachtragen', 0], ['zuviel', 'Zu viel in Sportmember', 1], ['tr_neu', 'Trainer neu', 1], ['tr_nummer', 'Trainer, Mitgliedsnummer nachtragen', 0], ['tr_rolle', 'Rolle auf «Trainer» setzen', 0], ['tr_ohne', 'Trainer ohne PersonID in FCF Staff', 1], ['tr_zuviel', 'Trainer zu viel in Sportmember', 1]];
+/* Vermutlich die gleiche Person (zweiter Vorname, Doppelname, Schreibfehler): nur ein Vorschlag, bestätigt wird mit einem Klick.
+   Gleiche Regel wie aehnlich() und vermute() in supabase/functions/abgleich/vergleich.ts, immer beide ändern. */
+const smWorte = (...l) => l.flatMap(x => String(x || '').split(/[\s-]+/)).map(ccNorm).filter(w => w.length > 1);
+function smAehnlich(m, p){
+  const v = smWorte(m.vorname), n = smWorte(m.nachname), a = smWorte(p.vorname, p.nachname), pv = smWorte(p.vorname);
+  const vor = v.find(w => a.includes(w) || pv.some(x => w.length > 3 && x.length > 3 && w.slice(0, 4) === x.slice(0, 4))), nach = n.some(w => w !== vor && a.includes(w));
+  return !!(vor && nach) || !!(smDat(m.geburtstag) && smDat(m.geburtstag) === smDat(p.geburtstag) && (vor || nach));
+}
+/* Wer ist wer über alle Teams: fest = sicher erkannt (Nummer, gemerkte ID, Name und Geburtstag), vermutet = Vorschlag. Beides ccId -> Person in Sportmember */
+function smZuordnung(d){
+  const c = ui.smZu; if (c?.d === d && c.rows === ui.foRows && c.v === (D.einstellungen.smVerschieden || []).length) return c;
+  const nr = p => String(p.mitgliedNr || '').trim(), key = p => ccNorm(p.nachname) + '|' + ccNorm(p.vorname), fest = new Map(), weg = new Set(), vermutet = new Map(), v = D.einstellungen.smVerschieden || [];
+  const nimm = (m, p) => { if (p && !weg.has(p.smId) && !fest.has(String(m.ccId))) { fest.set(String(m.ccId), p); weg.add(p.smId); } };
+  const nachNr = new Map(d.personen.filter(nr).map(p => [nr(p), p])), offen = d.personen.filter(p => !ui.foMap.has(nr(p))), nachId = new Map(offen.map(p => [Number(p.smId), p])), nachName = new Map();
+  offen.forEach(p => nachName.set(key(p), [...(nachName.get(key(p)) || []), p]));
+  ui.foRows.forEach(m => nimm(m, nachNr.get(String(m.ccId)))); ui.foRows.forEach(m => { if (m.smId) nimm(m, nachId.get(Number(m.smId))); });
+  ui.foRows.forEach(m => nimm(m, (nachName.get(key(m)) || []).find(p => !weg.has(p.smId) && (!smDat(p.geburtstag) || !smDat(m.geburtstag) || smDat(p.geburtstag) === smDat(m.geburtstag)))));
+  ui.foRows.filter(m => m.spieler && !fest.has(String(m.ccId)) && (m.appTeams || []).some(t => teamSys(t, 'sm') === true)).forEach(m => {
+    const l = offen.filter(p => !weg.has(p.smId) && !v.includes(`${m.ccId}|${p.smId}`) && smAehnlich(m, p)), g = smDat(m.geburtstag), p = l.find(q => g && smDat(q.geburtstag) === g) || l[0];
+    if (p) { vermutet.set(String(m.ccId), p); weg.add(p.smId); } });
+  return ui.smZu = {d, rows: ui.foRows, v: v.length, fest, vermutet};
+}
+const smGleichZeile = (name, hinweis, ccId, smId) => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><span>${esc(name)} <span class="muted">${esc(hinweis)}</span></span><button class="btn sm pri" data-act="smGleich" data-id="${esc(ccId + '|' + smId)}">Gleiche Person</button><button class="btn sm" data-act="smAnders" data-id="${esc(ccId + '|' + smId)}">Andere Person</button></div>`;
+/* Klick auf «Gleiche Person» merkt die Sportmember-ID, «Andere Person» merkt das Paar als verschieden */
+async function smGleichSetzen(id, gleich){
+  const [ccId, smId] = id.split('|');
+  if (gleich) {
+    try { const r = await sb(`mitglieder?ccId=eq.${encodeURIComponent(ccId)}`, {method: 'PATCH', headers: {Prefer: 'return=representation'}, body: JSON.stringify({smId: +smId})}); if (!r?.length) throw new Error('Mitglied nicht gefunden'); }
+    catch(e){ return toast('Nicht gespeichert: ' + e.message); }
+    const m = ui.foMap?.get(ccId); if (m) m.smId = +smId;
+  } else { const v = D.einstellungen.smVerschieden ||= []; if (!v.includes(id)) v.push(id); persist(); }
+  ui.smZu = null;
+  // Liste der letzten Nacht gleich anpassen, der nächste Lauf rechnet neu
+  (src.nacht?.gut?.ergebnis?.teams || []).forEach(t => t.punkte.forEach(p => { if (p.art === 'gleich' && `${p.nr}|${p.smId}` === id) { p.art = gleich ? 'nummer' : 'neu'; delete p.hinweis; } }));
+  toast(gleich ? 'Gemerkt. Jetzt fehlt nur noch die Mitgliedsnummer' : 'Gemerkt als andere Person'); render();
+}
 function nachtHTML(){
   const n = src?.nacht; if (!n || (ui.sm?.data && !ui.sm.data.demo)) return '';   // frisch geladen: dann gilt der Abgleich darunter
   const wann = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}), g = n.gut, e = g?.ergebnis || {}, teams = e.teams || [];
-  const was = t => t.hinweis ? `<span class="muted">${esc(t.hinweis)}</span>` : NACHT_ART.map(([a, titel, rot]) => { const l = t.punkte.filter(p => p.art === a); return l.length ? `<div><b class="${rot ? 'neg' : ''}">${titel}:</b> ${l.map(p => esc(p.name) + (p.hinweis ? ` <span class="muted">(${esc(p.hinweis)})</span>` : '')).join(', ')}</div>` : ''; }).join('') || '<span class="tag pau">alles ok</span>';
+  const was = t => t.hinweis ? `<span class="muted">${esc(t.hinweis)}</span>` : NACHT_ART.map(([a, titel, rot]) => { const l = t.punkte.filter(p => p.art === a); return !l.length ? '' : a === 'gleich' ? `<div><b>${titel}:</b>${l.map(p => smGleichZeile(p.name, p.hinweis, p.nr, p.smId)).join('')}</div>` : `<div><b class="${rot ? 'neg' : ''}">${titel}:</b> ${l.map(p => esc(p.name) + (p.hinweis ? ` <span class="muted">(${esc(p.hinweis)})</span>` : '')).join(', ')}</div>`; }).join('') || '<span class="tag pau">alles ok</span>';
   const tage = e.ccStand ? Math.floor((new Date(g.zeit) - new Date(e.ccStand)) / 864e5) : null;
   return `<h3 style="margin-top:14px">Abgleich von heute Nacht <small class="hint">${g ? `${g.offen} zu tun, Stand ${esc(wann(g.zeit))}` : ''}</small></h3>
     ${n.ok ? '' : `<div class="notice warn">Der letzte Lauf (${esc(wann(n.zeit))}) hat nicht geklappt: ${esc(n.fehler)}.${g ? ' Unten steht der letzte gute Stand.' : ''}</div>`}
@@ -12307,15 +12345,17 @@ function tsAbgleich(tid){
       for (const [id, p] of frei) if (key(p.nachname, p.vorname) === key(m.nachname, m.vorname) && (!p.geburtstag || !m.geburtstag || String(p.geburtstag).slice(0, 10) === String(m.geburtstag).slice(0, 10))) { frei.delete(id); return p; } return null; };
     // Spielende Trainer stehen in Sportmember als Staff im Team
     const alsStaff = m => { for (const id of staff) { const p = P.get(id); if (p && String(p.mitgliedNr || '').trim() === String(m.ccId)) return p; } return null; };
+    const {fest, vermutet} = smZuordnung(d), vermutetSm = new Set([...vermutet.values()].map(p => p.smId));
     l.forEach(x => { x.sm = zu(x.m) || alsStaff(x.m); if (x.sm) x.f = {...x.f, sm: true}; else if (x.f.cc) x.f = {...x.f, sm: false}; });
     if (!ui.tsAnm && !ui.tsAnmLaedt) { ui.tsAnmLaedt = true; sb('anmeldungen?select=id,ccNr,vorname,nachname,erstellt&rolle=eq.mitglied').then(r => { ui.tsAnm = r; if (['teamseite', 'importe'].includes(ui.view)) render(); }).catch(() => { ui.tsAnm = []; }); }
     const anmN = new Map((ui.tsAnm || []).map(a => ['N-' + String(a.id).slice(-6).toUpperCase(), a]));
     const mitgl = rolle => new Set(d.mitgliedschaften.filter(x => x.rolle === rolle && tmTeam('sm', String(x.smTeamId)) === tid).map(x => x.smId));
     const tr = tsTrainer(tid, P, staff, frei, mitgl('spieler'), mitgl('admin'), new Set(l.filter(x => x.m && x.f.cc).map(x => String(x.m.ccId))));
-    const zuviel = [...frei.values()].filter(p => !staff.has(p.smId)).map(p => { const an = anmN.get(String(p.mitgliedNr || '').trim().toUpperCase());
+    const zuviel = [...frei.values()].filter(p => !staff.has(p.smId) && !vermutetSm.has(p.smId)).map(p => { const an = anmN.get(String(p.mitgliedNr || '').trim().toUpperCase());
       return {m: null, sm: p, anm: an, nachNr: an?.ccNr ? String(an.ccNr).trim() : '', f: {cc: false, sm: true, nds: null}}; });
+    l.forEach(x => { if (x.f.cc && !x.sm) { x.gleich = vermutet.get(String(x.m.ccId)); x.da = fest.get(String(x.m.ccId)); } });
     l = l.concat(zuviel);
-    sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length, tr};
+    sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm && !x.gleich), gleich: l.filter(x => x.gleich).map(x => ({m: x.m, q: x.gleich, imTeam: imTeam.has(x.gleich.smId) || staff.has(x.gleich.smId)})), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length, tr};
   }
   return {l, sx};
 }
@@ -12354,7 +12394,7 @@ function tsMitglieder(t){
   const nrTag = x => { if (!x.sm) return '<span class="muted">–</span>'; const nr = String(x.sm.mitgliedNr || '').trim();
     return !nr ? '<span class="tag eins">leer</span>' : x.m && nr === String(x.m.ccId) ? `<span class="tag pau">${esc(nr)}</span>` : /^N-/i.test(nr) ? `<span class="tag ein">${esc(nr)}</span>` : `<span class="tag eins" title="Nicht die PersonID">${esc(nr)}</span>`; };
   const tun = x => !x.m ? [x.nachNr ? `Neuanmeldung, PersonID ${x.nachNr} bekannt: Mitgliedsnummer nachtragen (Update-Datei)` : x.anm ? `Neuanmeldung vom ${new Date(x.anm.erstellt).toLocaleDateString('de-CH')} läuft, noch nicht in Club Corner` : /^N-/i.test(String(x.sm.mitgliedNr || '')) ? 'N-Nummer ohne offene Neuanmeldung' : 'Zu viel in Sportmember: in Club Corner nicht in diesem Team'] :
-    [x.f.cc ? '' : 'In Club Corner nicht im Team', x.f.sm === false ? 'In Sportmember einladen' : '', x.sm && sx?.upd.includes(x) ? 'Mitgliedsnummer nachtragen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
+    [x.f.cc ? '' : 'In Club Corner nicht im Team', x.gleich ? `Vermutlich in Sportmember als «${x.gleich.nachname} ${x.gleich.vorname}»: unter Importe › Sportmember bestätigen` : x.f.sm === false ? 'In Sportmember einladen' : '', x.sm && sx?.upd.includes(x) ? 'Mitgliedsnummer nachtragen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
   const n = f => l.filter(f).length, ok = n(x => !tun(x).length);
   const z = [[ok, 'überall ok', ''], [n(x => x.m && x.f.sm === false), 'fehlt in Sportmember', 'r'], [sx?.zuviel || 0, 'zu viel in Sportmember', 'r'], [sx?.upd.length || 0, 'ohne Mitgliedsnummer', ''], [n(x => x.f.nds === false), 'fehlt in NDS', 'r'], [n(x => x.m && !x.f.cc), 'nicht im Club-Corner-Team', 'r'], [n(x => x.m && !x.m.foto), 'ohne Foto', 'r']].filter(([v], i) => i === 0 || v);
   const kont = !!ui.ccKontakte;
@@ -12397,8 +12437,9 @@ async function smDatei(art){
 }
 function smZeilen(art, x){
   let ohneMail = 0;
-  const rows = art === 'neu' ? x.neue.map(({m, p}) => { const k = ui.ccKontakte?.get(String(m.ccId)) || {}, c = p ? {email: k.email || p.email, adresse: k.adresse || p.adresse, plz: k.plz || p.plz, ort: k.ort || p.ort, handy: k.handy || p.telefon} : k; if (!c.email) ohneMail++;
-    return [m.vorname, m.nachname, '', '', c.email || '', c.adresse || '', c.ort || '', c.plz || '', c.handy || '', '', smGeb(m.geburtstag || c.geburtstag), String(m.ccId)]; })
+  /* Steht die Person schon in einem anderen Sportmember-Team, kommen Name und E-Mail von dort, sonst legt der Import sie doppelt an */
+  const rows = art === 'neu' ? x.neue.map(({m, p, da}) => { const k = ui.ccKontakte?.get(String(m.ccId)) || {}, c = p ? {email: k.email || p.email, adresse: k.adresse || p.adresse, plz: k.plz || p.plz, ort: k.ort || p.ort, handy: k.handy || p.telefon} : k; const mail = da?.email || c.email || ''; if (!mail) ohneMail++;
+    return [(da || m).vorname, (da || m).nachname, '', '', mail, c.adresse || '', c.ort || '', c.plz || '', c.handy || '', '', smGeb(m.geburtstag || c.geburtstag), String(m.ccId)]; })
     : x.upd.map(({m, sm}) => [sm.vorname, sm.nachname, '', '', sm.email || '', '', '', '', '', '', null, String(m.ccId)]);
   return {rows, ohneMail};
 }
@@ -12417,6 +12458,8 @@ function smUebersicht(){
     <div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Neu für Sportmember</th><th class="ns n">Mitgliedsnr. nachtragen</th><th class="ns n">Zu viel in Sportmember</th><th class="ns"></th></tr></thead><tbody>
     ${teams.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="n">${zahl(x.sx.neue.length, 1)}</td><td class="n">${zahl(x.sx.upd.length)}</td><td class="n">${zahl(x.sx.zuviel, 1)}</td><td><a data-act="tsOpen" data-id="${esc(x.t.id)}">Team-Seite ›</a></td></tr>`).join('')}
     <tr><td><b>Total</b></td><td class="n"><b>${s('neue')}</b></td><td class="n"><b>${s('upd')}</b></td><td class="n"><b>${s('zuviel')}</b></td><td></td></tr></tbody></table></div>
+    ${s('gleich') ? `<div class="notice warn" style="margin-top:10px"><b>Vermutlich die gleiche Person (${s('gleich')})</b><br>Der Name ist in Club Corner und Sportmember nicht genau gleich. Bitte zuerst bestätigen, vorher kommen sie in keine Datei, sonst entstehen Doppelte.
+      ${teams.flatMap(x => x.sx.gleich.map(({m, q, imTeam}) => smGleichZeile(`${m.nachname} ${m.vorname}`, `${x.t.name}, in Sportmember «${q.nachname} ${q.vorname}»${smDat(q.geburtstag) && smDat(q.geburtstag) !== smDat(m.geburtstag) ? ', Geburtstag verschieden' : ''}${imTeam ? '' : ', nicht in diesem Team'}`, m.ccId, q.smId))).join('')}</div>` : ''}
     <h3 style="margin-top:14px">Trainer, ${esc(smTrSaison()?.name || '')} <small class="hint">${trs('neue')} neu, ${trs('upd')} ohne Mitgliedsnummer, ${trs('rolle')} mit falscher Rolle, ${trs('zuviel')} zu viel</small></h3>
     <div class="toolbar" style="margin:0 0 6px"><label>Saison <select onchange="ui.smTrS=this.value;render()">${D.saisons.map(x => `<option value="${esc(x.id)}" ${x.id === smTrSaison()?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
     <p class="hint" style="margin:0 0 6px">Soll sind die Zuordnungen dieser Saison in FCF Staff (Bereiche Trainer und Spezialtrainer). Zu viel heisst: Trainer, Assistent oder 2. Assistent in Sportmember, aber in dieser Saison dem Team nicht zugeordnet. Entfernen geht nur in Sportmember von Hand.</p>
@@ -12813,6 +12856,7 @@ const MG_ACTS = {
   mgCc: id => { const m = ui.mgRows?.find(x => String(x.ccId) === String(id)); if (!m) return; ui.mgAktiv = id; window.open(mgCcBild(m) || mgCcLink(m), '_blank', 'noopener'); render(); },
   mgEinf: id => { ui.mgAktiv = ui.mgAktiv === id ? null : id; render(); if (ui.mgAktiv) toast('Jetzt ⌘V drücken (Ctrl+V)'); },
   mgSpaeter: id => { (ui.mgSpaeter ||= []).push(String(id)); if (ui.mgAktiv === id) ui.mgAktiv = null; render(); },
+  smGleich: id => smGleichSetzen(id, true), smAnders: id => smGleichSetzen(id, false),
   mgFotoWeg: id => mgFotoLoeschen(id),
   mgFotoNeu: id => mgFotoAendern(id),
   mgPerson: id => personDetail(id),
