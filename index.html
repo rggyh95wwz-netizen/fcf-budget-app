@@ -698,7 +698,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 181';
+const APP_VERSION = 'PR 182';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -10841,7 +10841,7 @@ function smCard(){
   const offen = d ? d.teams.filter(t => { const v = tmWert('sm', String(t.smTeamId)); return !v || !(v === TM_AUS || idx.t[v]); }).length : 0;
   return `<h2>Sportmember <small>Teams und Mitglieder, nur lesen</small></h2>
     <p class="hint">Die App lädt Sportmember nach jedem ZIP-Import (Alles aus Club Corner holen) automatisch und hält fest, wer in welchem Team steht. Das zeigt die Team-Seite, Mitglieder und der Mitglieder-Abgleich in Grün und Rot. Gespeichert werden nur die Team-Kürzel und die Sportmember-ID, keine Kontaktdaten.</p>
-    <div class="toolbar" style="flex-wrap:wrap"><button class="btn" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : 'Sportmember jetzt neu laden'}</button>
+    <div class="toolbar" style="flex-wrap:wrap"><button class="btn blau" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : '↻ Sportmember jetzt neu laden'}</button>
       <span class="muted">${d ? `Geladen: ${z.teams} Teams, ${z.personen} Personen` : 'In dieser Sitzung noch nicht geladen'}${stand ? ` · zuletzt abgeglichen ${esc(new Date(stand).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}` : ''}</span></div>
     ${smFehlerHTML(s)}
     ${d?.fehler?.length ? `<p class="hint"><span class="tag red">${d.fehler.length} Teams nicht lesbar</span></p>` : ''}
