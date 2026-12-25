@@ -446,6 +446,7 @@ nav a.on .ico,#apptabs a.on .ico,#appsheet .gr a.on .ico{fill:currentColor;fill-
 td.kurz{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:800px){#main td.kurz{max-width:none;white-space:normal}}
 
+.btn.blau{background:#2563eb;color:#fff;border-color:#2563eb}.btn.blau:hover{background:#1d4ed8}
 .btn.gefahr{background:#b42318;color:#fff;border-color:#b42318}
 nav .navsuche{padding:0 4px 6px} nav .navsuche input{width:100%;font-size:13px}
 html.rail nav .navsuche{display:none}
@@ -697,7 +698,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 177';
+const APP_VERSION = 'PR 178';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -10687,11 +10688,11 @@ function smEinladungOeffnen(a, art){
 }
 function smSchnupperZeile(name, smId, tid, hinweis){
   const s = smSchnuppert(smId), id = esc(smId), d = ui.sm?.data && !ui.sm.data.demo ? ui.sm.data : null, p = d?.personen.find(x => Number(x.smId) === Number(smId));
-  let r = `<button class="btn sm" data-act="smSchnuppern" data-id="${id}">Schnuppert</button>`;
+  let r = `<button class="btn sm blau" data-act="smSchnuppern" data-id="${id}">Schnuppert</button>`;
   if (s) {
     const tag = smSchnupperTag(s);
     r = `<span class="tag ${tag > SCHNUPPER_TAGE ? 'red' : 'ein'}">${tag > SCHNUPPER_TAGE ? `Tag ${tag}, Anmeldung nötig` : `Schnuppert, Tag ${tag} von ${SCHNUPPER_TAGE}`}</span><label class="hint" style="display:inline-flex;gap:4px;align-items:center">seit <input type="date" style="width:auto" value="${esc(s.seit)}" max="${new Date().toLocaleDateString('sv-SE')}" onchange="smSchnupperSeit('${id}',this.value)"></label>
-      ${!d ? `<button class="btn sm" data-act="smLaden" ${ui.sm?.laden ? 'disabled' : ''}>${ui.sm?.laden ? 'Lädt …' : 'Einladen (zuerst Kontakt laden)'}</button>` : !p ? '' : `<button class="btn sm ${tag > SCHNUPPER_TAGE && !s.am ? 'pri' : ''}" onclick="smEinladen('${id}','${esc(tid)}')">Einladen</button>`}
+      ${!d ? `<button class="btn sm" data-act="smLaden" ${ui.sm?.laden ? 'disabled' : ''}>${ui.sm?.laden ? 'Lädt …' : 'Einladen (zuerst Kontakt laden)'}</button>` : !p ? '' : `<button class="btn sm ${tag > SCHNUPPER_TAGE && !s.am ? 'pri' : 'blau'}" onclick="smEinladen('${id}','${esc(tid)}')">Einladen</button>`}
       ${s.am ? `<span class="muted">Einladung ${esc(new Date(s.am).toLocaleDateString('de-CH'))} per ${esc(s.art)}</span>` : ''}<button class="btn sm ghost" title="Markierung entfernen" data-act="smSchnupperWeg" data-id="${id}">✕</button>`;
   }
   return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><span>${esc(name)}${hinweis ? ` <span class="muted">(${esc(hinweis)})</span>` : ''}</span>${r}</div>`;
