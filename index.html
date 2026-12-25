@@ -10644,7 +10644,7 @@ async function nachtLaden(){
   const mail = (await sb('benutzer?select=email,rolle,personId&rolle=in.(admin,geschaeftsstelle)&aktiv=is.true&order=email').catch(() => [])) || [];
   return {...l[0], gut, mail};
 }
-const NACHT_ART = [['gleich', 'Vermutlich die gleiche Person', 0], ['neu', 'Neu für Sportmember', 1], ['nummer', 'Mitgliedsnummer nachtragen', 0], ['zuviel', 'Zu viel in Sportmember', 1], ['angemeldet', 'Anmeldung ist da', 0], ['auch', 'Auch in diesem Team, schon Mitglied', 0], ['tr_neu', 'Trainer neu', 1], ['tr_nummer', 'Trainer, Mitgliedsnummer nachtragen', 0], ['tr_rolle', 'Rolle auf «Trainer» setzen', 0], ['tr_ohne', 'Trainer ohne PersonID in FCF Staff', 1], ['tr_zuviel', 'Trainer zu viel in Sportmember', 1]];
+const NACHT_ART = [['gleich', 'Vermutlich die gleiche Person', 0], ['neu', 'Neu für Sportmember', 1], ['nummer', 'Mitgliedsnummer nachtragen', 0], ['zuviel', 'Zu viel in Sportmember', 1], ['angemeldet', 'Anmeldung ist da', 0], ['tr_neu', 'Trainer neu', 1], ['tr_nummer', 'Trainer, Mitgliedsnummer nachtragen', 0], ['tr_rolle', 'Rolle auf «Trainer» setzen', 0], ['tr_ohne', 'Trainer ohne PersonID in FCF Staff', 1], ['tr_zuviel', 'Trainer zu viel in Sportmember', 1]];
 /* Schnuppern: Wer im Sportmember-Team ist, aber nicht in Club Corner, darf 30 Tage schnuppern, dann braucht es die Anmeldung.
    Gemerkt in einstellungen.smSchnuppert[Sportmember-ID] = {seit, am, art}. Einladung mit E-Mail oder WhatsApp, die Kontakte kommen nur aus der geladenen Sitzung. */
 const SCHNUPPER_TAGE = 30;
@@ -10742,11 +10742,11 @@ function smEinladungOeffnen(a, art){
   a.href = art === 'WhatsApp' ? `https://wa.me/${e.nr}?text=${text}` : `mailto:${encodeURIComponent(e.mail)}?subject=${encodeURIComponent($('#einlBetreff').value.trim())}&body=${text}`;
   setTimeout(() => { $('#dlg').close('cancel'); smSchnupperSetzen(e.id, {am: new Date().toISOString(), art}); }, 300);   // der Link öffnet zuerst
 }
-/* Stand pro Person: offen = braucht einen Entscheid, laeuft = entschieden und wartet (schnuppert, eingeladen, Transfer, Anmeldung erhalten), fertig = keine Massnahme (U-Team, Gruppierung, schon Mitglied).
+/* Stand pro Person: offen = braucht einen Entscheid, laeuft = entschieden und wartet (schnuppert, eingeladen, Transfer, Anmeldung erhalten), fertig = keine Massnahme (U-Team, Gruppierung). Wer schon Mitglied ist, steht nicht in der Liste (extra «auch», nur auf der Team-Seite).
    Eine Einladung ohne Anmeldung ist nach EINLADUNG_TAGE wieder offen, ein Transfer, sobald das Fenster offen ist. */
 const EINLADUNG_TAGE = 14, SM_STAND = {offen: ['Zu entscheiden', 'var(--accent)'], laeuft: ['Läuft', '#2563eb'], fertig: ['Keine Massnahme', 'var(--ok)']};
 function smStufe(name, smId, art){
-  if (art === 'auch' || smGruppe(smId)) return 'fertig';
+  if (smGruppe(smId)) return 'fertig';
   if (smTransfer(smId)) return smFenster().stand === 'zu' ? 'laeuft' : 'offen';
   if (art === 'angemeldet' || smAnmeldung({name})) return 'laeuft';
   const s = smSchnuppert(smId); if (s?.seit && smSchnupperTag(s) <= SCHNUPPER_TAGE) return 'laeuft';
@@ -10756,13 +10756,13 @@ function smStufe(name, smId, art){
 const smAuf = id => (ui.smExAuf ||= new Set()).add(String(id)), smIstAuf = id => !!ui.smExAuf?.has(String(id));
 function smExtraHTML(teams){
   const n = p => `${p.nachname} ${p.vorname}`, f = ui.smExF || 'offen', reihe = Object.keys(SM_STAND);
-  const l = teams.map(x => ({t: x.t, l: x.sx.extra.map(y => ({y, name: n(y.sm), id: y.sm.smId, stand: smStufe(n(y.sm), y.sm.smId, y.extra)})).sort((a, b) => reihe.indexOf(a.stand) - reihe.indexOf(b.stand))})).filter(x => x.l.length);
+  const l = teams.map(x => ({t: x.t, l: x.sx.extra.filter(y => y.extra !== 'auch').map(y => ({y, name: n(y.sm), id: y.sm.smId, stand: smStufe(n(y.sm), y.sm.smId, y.extra)})).sort((a, b) => reihe.indexOf(a.stand) - reihe.indexOf(b.stand))})).filter(x => x.l.length);
   if (!l.length) return '';
   const zahl = k => new Set(l.flatMap(x => x.l).filter(z => k === 'alle' || z.stand === k).map(z => z.id)).size, da = l.map(x => ({t: x.t, l: x.l.filter(z => f === 'alle' || z.stand === f || smIstAuf(z.id))})).filter(x => x.l.length);
   return `<h3 style="margin-top:14px">In Sportmember, aber nicht in Club Corner</h3>
     <div class="toolbar" style="margin:0 0 6px;flex-wrap:wrap"><div class="seg etabs" id="smExFilter">${[...reihe, 'alle'].map(k => `<button class="${f === k ? 'on' : ''}" data-act="smExFilter" data-id="${k}">${k === 'alle' ? '' : smPunkt(k)}${k === 'alle' ? 'Alle' : SM_STAND[k][0]} (${zahl(k)})</button>`).join('')}</div></div>
-    <p class="hint" style="margin:0 0 6px">${{offen: `Hier fehlt noch ein Entscheid: einladen, schnuppert (${SCHNUPPER_TAGE} Tage), wartet auf Transfer oder U-Team / Gruppierung (in Club Corner bei einem anderen Verein).`, laeuft: `Entschieden, es wird gewartet: schnuppert, eingeladen, wartet auf Transfer oder Anmeldung erhalten. Nach ${SCHNUPPER_TAGE} Tagen Schnuppern, ${EINLADUNG_TAGE} Tagen ohne Antwort auf die Einladung oder wenn das Transferfenster öffnet, kommt die Person zurück zu «Zu entscheiden».`, fertig: 'Hier ist nichts zu tun: in Club Corner bei einem anderen Verein (U-Team oder Gruppierung) oder schon Mitglied in einem anderen Team.', alle: 'Rot = zu entscheiden, blau = läuft, grün = keine Massnahme.'}[f]}</p>
-    ${da.length ? `<div class="tw"><table id="smExtra"><tbody>${da.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td style="white-space:normal">${x.l.map(z => z.y.extra === 'auch' ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><span>${smPunkt('fertig')}${esc(z.name)}</span><span class="tag pau">Auch in diesem Team, schon Mitglied</span></div>` : smSchnupperZeile(z.name, z.id, x.t.id, '', z.y.extra)).join('')}</td></tr>`).join('')}</tbody></table></div>` : `<p id="smExtra">${f === 'offen' ? '<span class="tag pau">✓ Alles entschieden</span>' : '<span class="muted">Niemand</span>'}</p>`}
+    <p class="hint" style="margin:0 0 6px">${{offen: `Hier fehlt noch ein Entscheid: einladen, schnuppert (${SCHNUPPER_TAGE} Tage), wartet auf Transfer oder U-Team / Gruppierung (in Club Corner bei einem anderen Verein).`, laeuft: `Entschieden, es wird gewartet: schnuppert, eingeladen, wartet auf Transfer oder Anmeldung erhalten. Nach ${SCHNUPPER_TAGE} Tagen Schnuppern, ${EINLADUNG_TAGE} Tagen ohne Antwort auf die Einladung oder wenn das Transferfenster öffnet, kommt die Person zurück zu «Zu entscheiden».`, fertig: 'Hier ist nichts zu tun: in Club Corner bei einem anderen Verein (U-Team oder Gruppierung).', alle: 'Rot = zu entscheiden, blau = läuft, grün = keine Massnahme.'}[f]}</p>
+    ${da.length ? `<div class="tw"><table id="smExtra"><tbody>${da.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td style="white-space:normal">${x.l.map(z => smSchnupperZeile(z.name, z.id, x.t.id, '', z.y.extra)).join('')}</td></tr>`).join('')}</tbody></table></div>` : `<p id="smExtra">${f === 'offen' ? '<span class="tag pau">✓ Alles entschieden</span>' : '<span class="muted">Niemand</span>'}</p>`}
     ${smSchnupperTextHTML()}`;
 }
 const smPunkt = k => `<span title="${SM_STAND[k][0]}" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${SM_STAND[k][1]};margin-right:7px"></span>`;
