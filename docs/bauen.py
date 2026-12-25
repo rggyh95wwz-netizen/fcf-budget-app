@@ -307,7 +307,7 @@ def kapitel_liste():
             ['162 bis 166', 'Aufstellung, Elternseite, Matchprogramm, Rückennummern, Gäste', '`aufstellung.sql`, `aufstellung/`, `eltern/`, Function `eltern`'],
             ['167 bis 169', 'Trainer-Ansicht mit fest gewähltem Team, Seite «Spiele», Matchprogramm auf der Startseite, ein Team-Filter in der Bewertung', '`trNav()`, `V.spiele()`, `heimspiele?alles=1`, `startseite-widget.js`'],
             ['170', 'Hilfe «Auf einen Blick», PDF «Funktionen im Bild», dieses Handbuch', '`BLICK`, `FUNKTIONEN`, `funktionenHTML()`, `docs/bauen.py`'],
-            ['171', 'Lesezeichen: alle Sportmember-Teams auf einmal importieren', '`smLesezeichenLauf()`, `smAlleZip()`'],
+            ['171', 'Lesezeichen: alle Sportmember-Teams auf einmal importieren, Spieler und Trainer der Saison', '`smLesezeichenLauf()`, `smAlleZip()`, `tsTrainer()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
