@@ -1,11 +1,11 @@
 // Abgleich jede Nacht: liest Sportmember (nur lesen), vergleicht mit Club Corner (mitglieder) und den Zuordnungen in FCF Staff.
 // POST {token}: Schlüssel aus dem Vault (aufraeumen_ok), sonst passiert nichts. verify_jwt ist AUS. Zeitplan und Tabelle: supabase/abgleich.sql.
 // Speichert Sportmember-ID und Teams pro Mitglied und die Liste «Zu tun» (14 Tage). Keine Kontaktdaten. In Sportmember ändert sich nichts.
-// Mail an die in FCF Staff gewählten Empfänger nur bei neuen Punkten oder einem neuen Fehler, mit Zahlen statt Namen.
+// Mail an die in FCF Staff gewählten Empfänger nur bei neuen Punkten, einem neuen Fehler oder einem Termin im Transferfenster, mit Zahlen statt Namen.
 // Secrets: SM_USER, SM_PASS (wie Function «sportmember»), SMTP_* (wie Function «anmeldung»).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import nodemailer from "npm:nodemailer@6.9.16";
-import { neuSeit, saisonId, SmPerson, TeamErgebnis, vergleiche } from "./vergleich.ts";
+import { neuSeit, saisonId, SmPerson, TeamErgebnis, transferTermin, vergleiche } from "./vergleich.ts";
 
 const API = "https://api.holdsport.dk", TAGE = 14;
 const ROLLE: Record<string, string> = { "1": "spieler", "2": "trainer", "3": "assistenz", "4": "verletzt", "5": "inaktiv", "6": "teamleiter", "null": "admin" };
@@ -44,7 +44,7 @@ async function sportmember(ids: Set<string>) {
 }
 
 /* Empfänger: einstellungen.smMail (in FCF Staff unter Importe angehakt), nur aktive Admins und Geschäftsstelle. Ohne Auswahl nur die Geschäftsstelle. */
-async function mail(db: SupabaseClient, verein: any, wahl: string[] | undefined, betreff: string, saetze: string[], liste: string[]) {
+async function mail(db: SupabaseClient, verein: any, wahl: string[] | undefined, betreff: string, saetze: string[], liste: string[], typ = "abgleich", ref?: string) {
   const pass = Deno.env.get("SMTP_PASS"); if (!pass) return "kein Mailversand";
   const { data: ad } = await db.from("benutzer").select("email,rolle").in("rolle", ["admin", "geschaeftsstelle"]).eq("aktiv", true);
   const an = [...new Set((ad || []).filter((b: any) => Array.isArray(wahl) ? wahl.includes(String(b.email).toLowerCase()) : b.rolle === "geschaeftsstelle").map((b: any) => String(b.email).toLowerCase()))].join(", "); if (!an) return "kein Empfänger";
@@ -57,8 +57,21 @@ async function mail(db: SupabaseClient, verein: any, wahl: string[] | undefined,
       text: ["Hallo zusammen", "", ...saetze, ...(liste.length ? ["", ...liste.map((x) => `- ${x}`)] : []), "", `Namen und Liste in FCF Staff: ${link}`].join("\n"),
       html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;max-width:560px"><p>Hallo zusammen</p><p>${saetze.map(esc).join("<br>")}</p>${liste.length ? `<ul>${liste.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}<p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">Liste in FCF Staff öffnen</a></p></div>` });
   } catch (e) { fehler = String((e as Error).message).slice(0, 300); }
-  await db.from("mail_log").insert({ typ: "abgleich", an, betreff, von: "automatisch", ok: !fehler, ...(fehler ? { fehler } : {}) });
+  await db.from("mail_log").insert({ typ, an, betreff, von: "automatisch", ok: !fehler, ...(ref ? { ref } : {}), ...(fehler ? { fehler } : {}) });
   return fehler ? "Mailfehler" : "gesendet";
+}
+
+/* Erinnerung ans Transferfenster, nur wenn jemand wartet. Zahlen statt Namen. */
+async function transferMail(db: SupabaseClient, verein: any, ein: any, e: any) {
+  const n = (e?.transfer?.personen || 0) + (e?.transfer?.anmeldungen || 0), t = transferTermin(ein.smFenster); if (!n || !t) return "nichts fällig";
+  const { data } = await db.from("mail_log").select("id").eq("typ", "transfer").eq("ref", t.ref).eq("ok", true).limit(1); if (data?.length) return "schon gesendet";
+  const d = (s: string) => s.split("-").reverse().join("."), wer = n === 1 ? "1 Person wartet" : `${n} Personen warten`;
+  const [betreff, satz] = t.stand === "vorher" ? [`Transferfenster öffnet am ${d(t.von)}: ${wer}`, "Bitte jetzt vorbereiten: Anmeldung, Unterlagen und alten Verein klären."]
+    : t.stand === "offen" ? [`Jetzt transferieren bis ${d(t.bis)}: ${wer}`, `Das Transferfenster ist offen bis ${d(t.bis)}. Bitte in Club Corner transferieren.`]
+    : [`Transferfenster vorbei: ${wer} noch`, "Bitte in FCF Staff das Datum des nächsten Fensters eintragen, dann kommt die Erinnerung wieder rechtzeitig."];
+  const liste = (e.teams || []).map((x: any) => [x.name, x.punkte.filter((p: any) => p.art === "transfer").length]).filter((x: any) => x[1]).map((x: any) => `${x[0]}: ${x[1]}`);
+  if (e.transfer.anmeldungen) liste.push(`Neuanmeldungen von einem anderen Verein: ${e.transfer.anmeldungen}`);
+  return await mail(db, verein, ein.smMail, betreff, [`${wer} auf den Transfer zu uns.`, satz], liste, "transfer", t.ref);
 }
 
 async function lauf(db: SupabaseClient) {
@@ -78,27 +91,28 @@ async function lauf(db: SupabaseClient) {
       alle(db, "zuordnungen", 'id,"personId","teamId","funktionId"', "id", (q) => q.eq("saisonId", trSaison?.id || "")),
       alle(db, "funktionen", "id,bereich", "id", (q) => q.in("bereich", ["Trainer", "Spezialtrainer"])),
       alle(db, "personen", 'id,vorname,nachname,"ccId",aktiv', "id"),
-      alle(db, "anmeldungen", 'id,"ccNr",vorname,nachname,geburtsdatum,status', "id"),
+      alle(db, "anmeldungen", 'id,"ccNr",vorname,nachname,geburtsdatum,status,transfer:daten->>transfer', "id"),
       sportmember(new Set(Object.keys(teamMap))),
     ]);
     if (!mitglieder.length) throw new Error("Die Mitgliederliste ist leer");
     const pid = new Map(personen.filter((p) => p.aktiv !== false).map((p) => [p.id, p])), fid = new Set(fk.map((f) => f.id));
     const staff = zu.filter((z) => fid.has(z.funktionId) && pid.has(z.personId)).map((z) => ({ geburtsdatum: "", ...pid.get(z.personId), teamId: z.teamId }));
-    const r = vergleiche({ mitglieder, personen: sm.personen, mitgliedschaften: sm.mitgliedschaften, staff, teams, anmeldungen, teamMap, teamSysteme: ein.teamSysteme || {}, verschieden: ein.smVerschieden || [], schnuppert: ein.smSchnuppert || {} });
+    const r = vergleiche({ mitglieder, personen: sm.personen, mitgliedschaften: sm.mitgliedschaften, staff, teams, anmeldungen, teamMap, teamSysteme: ein.teamSysteme || {}, verschieden: ein.smVerschieden || [], schnuppert: ein.smSchnuppert || {}, transfer: ein.smTransfer || {}, fenster: ein.smFenster });
     // Fehlt ein Team ohne Zuordnung, bleiben gemerkte IDs stehen
     const zeilen = sm.vollstaendig ? r.zeilen : r.zeilen.filter((z) => z.smId);
     if (zeilen.length) { const { error } = await db.rpc("mitglieder_sm", { zeilen }); if (error) throw new Error("Sportmember-ID nicht gespeichert: " + error.message); }
     const zugeordnet = ein.teamMap?.[laufend]?.sm || {}, unbekannt = sm.unbekannt.filter((t) => !zugeordnet[t.id] && !/warteliste/i.test(t.name)).map((t) => t.name);
-    const ergebnis = { saison: trSaison?.name || "", ccStand: mitglieder.map((m) => m.zuletztImport || "").sort().pop() || null, verknuepft: r.verknuepft, personenSm: sm.personen.length, unbekannt, teams: r.teams };
+    const ergebnis = { saison: trSaison?.name || "", ccStand: mitglieder.map((m) => m.zuletztImport || "").sort().pop() || null, verknuepft: r.verknuepft, personenSm: sm.personen.length, unbekannt, transfer: r.transfer, teams: r.teams };
     const { error } = await db.from("abgleich").insert({ ok: true, offen: r.offen, ergebnis }); if (error) throw new Error(error.message);
     const neu = neuSeit(r.teams, (letzterGuter?.ergebnis?.teams || []) as TeamErgebnis[]), n = neu.reduce((a, t) => a + t.punkte.length, 0);
     const post = n ? await mail(db, verein, ein.smMail, n === 1 ? "Sportmember: 1 neuer Punkt zu erledigen" : `Sportmember: ${n} neue Punkte zu erledigen`,
       [`Der Abgleich von heute Nacht hat ${n === 1 ? "einen neuen Unterschied" : `${n} neue Unterschiede`} zwischen Club Corner, FCF Staff und Sportmember gefunden. Offen sind insgesamt ${r.offen}.`], neu.map((t) => `${t.name}: ${t.punkte.length}`)) : "nichts Neues";
-    return { ok: true, offen: r.offen, neu: n, nachgefuehrt: zeilen.length, mail: post };
+    return { ok: true, offen: r.offen, neu: n, nachgefuehrt: zeilen.length, mail: post, transfer: await transferMail(db, verein, ein, ergebnis).catch(() => "Fehler") };
   } catch (e) {
     const fehler = String((e as Error).message).slice(0, 300);
     await db.from("abgleich").insert({ ok: false, fehler });
     if (vorher?.ok !== false) await mail(db, verein, ein.smMail, "Sportmember: Abgleich hat nicht geklappt", [`Der Abgleich von heute Nacht ist abgebrochen: ${fehler}.`, "Die nächste Mail kommt erst, wenn es wieder klappt und es etwas Neues gibt."], []);
+    await transferMail(db, verein, ein, letzterGuter?.ergebnis).catch(() => {});
     return { ok: false, fehler };
   } finally {
     await db.from("abgleich").delete().lt("zeit", new Date(Date.now() - TAGE * 864e5).toISOString());

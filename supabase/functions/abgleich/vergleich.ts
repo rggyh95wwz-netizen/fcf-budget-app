@@ -5,11 +5,11 @@ export type SmPerson = { smId: number; vorname: string; nachname: string; geburt
 export type Mitgliedschaft = { smId: number; smTeamId: string; rolle: string };
 export type Staff = { id: string; vorname: string; nachname: string; geburtsdatum: string; ccId: string; teamId: string };
 export type Team = { id: string; name: string; kategorie: string };
-export type Anmeldung = { id: string; ccNr: string | null; vorname?: string; nachname?: string; geburtsdatum?: string | null; status?: string };
-export type Eintrag = { art: string; name: string; nr?: string; hinweis?: string; smId?: number };
+export type Anmeldung = { id: string; ccNr: string | null; vorname?: string; nachname?: string; geburtsdatum?: string | null; status?: string; transfer?: string | null };
+export type Eintrag = { art: string; name: string; nr?: string; hinweis?: string; smId?: number; faellig?: boolean };
 export type TeamErgebnis = { id: string; name: string; hinweis?: string; punkte: Eintrag[] };
 export type Eingabe = { mitglieder: Mitglied[]; personen: SmPerson[]; mitgliedschaften: Mitgliedschaft[]; staff: Staff[]; teams: Team[]; anmeldungen: Anmeldung[];
-  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }>; verschieden?: string[]; schnuppert?: Record<string, { seit: string }>; heute?: string };
+  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }>; verschieden?: string[]; schnuppert?: Record<string, { seit: string }>; transfer?: Record<string, unknown>; fenster?: { von?: string; bis?: string }; heute?: string };
 
 const STAFF = ["trainer", "assistenz", "teamleiter"];
 export const norm = (s: unknown) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
@@ -78,8 +78,10 @@ export function vergleiche(e: Eingabe) {
   const vermutet = vermute(e.mitglieder.filter((m) => link.has(m.ccId) || (m.appTeams || []).some((t) => mitTeam.has(t))), e.personen.filter((p) => !nachCc.has(nummer(p))), link, e.verschieden), vermutetSm = new Set([...vermutet.values()].map((p) => p.smId));
   // Im Team, aber dort weder Spieler noch Trainer (gleich wie smExtra() in index.html)
   const mitglied = new Set([...link.values()].map((p) => p.smId)), heute = Date.parse(e.heute || new Date().toISOString().slice(0, 10));
+  const faellig = tag(e.heute) >= { ...TRANSFER_FENSTER, ...e.fenster }.von;
   const extra = (p: SmPerson) => {
     if (mitglied.has(p.smId)) return "auch";
+    if (e.transfer?.[String(p.smId)]) return "transfer";
     if (e.anmeldungen.some((a) => a.nachname && a.status !== "abgelehnt" && aehnlich({ vorname: a.vorname || "", nachname: a.nachname, geburtstag: a.geburtsdatum || "" }, p))) return "angemeldet";
     const seit = e.schnuppert?.[String(p.smId)]?.seit; return seit && (heute - Date.parse(seit)) / 864e5 <= SCHNUPPER_TAGE ? "schnuppert" : "zuviel";
   };
@@ -121,7 +123,7 @@ export function vergleiche(e: Eingabe) {
     // Zu viel: im Team, aber weder Spieler noch Trainer. N-Nummern gehören zu laufenden Neuanmeldungen.
     [...spieler].map((id) => P.get(id)!).filter((p) => !spielt.has(p.smId) && !erledigt.has(p.smId) && !vermutetSm.has(p.smId)).forEach((p) => {
       const cc = String(anm.get(nummer(p).toUpperCase())?.ccNr || "").trim();
-      if (cc) punkte.push({ art: "nummer", name: voll(p), nr: cc }); else if (!vorlaeufig(p)) punkte.push({ art: extra(p), name: voll(p), smId: Number(p.smId), ...nrOk(p) });
+      if (cc) punkte.push({ art: "nummer", name: voll(p), nr: cc }); else if (!vorlaeufig(p) || e.transfer?.[String(p.smId)]) { const art = extra(p); punkte.push({ art, name: voll(p), smId: Number(p.smId), ...nrOk(p), ...(art === "transfer" ? { faellig } : {}) }); }
     });
     punkte.sort((a, b) => a.art.localeCompare(b.art) || a.name.localeCompare(b.name, "de"));
     return { id: t.id, name: t.name, punkte };
@@ -129,14 +131,30 @@ export function vergleiche(e: Eingabe) {
 
   const zeilen = e.mitglieder.map((m) => { const p = link.get(m.ccId); return { ccId: m.ccId, smId: p ? Number(p.smId) : null, smTeams: p ? [...(teamsVon.get(p.smId) || [])].sort() : [] }; })
     .filter((z) => { const m = nachCc.get(String(z.ccId))!; return Number(m.smId || 0) !== Number(z.smId || 0) || !m.smTeams || JSON.stringify([...m.smTeams].sort()) !== JSON.stringify(z.smTeams); });
-  return { teams, zeilen, offen: teams.reduce((n, t) => n + t.punkte.filter(zaehlt).length, 0), verknuepft: link.size };
+  // Transfers: markierte Personen, dazu Neuanmeldungen mit Vereinswechsel ohne PersonID, die nicht schon markiert sind
+  const wartet = new Set(teams.flatMap((t) => t.punkte.filter((p) => p.art === "transfer").map((p) => p.smId!)));
+  const anmeldungen = e.anmeldungen.filter((a) => a.transfer === "ja" && !String(a.ccNr || "").trim() && a.status !== "abgelehnt" && a.nachname
+    && ![...wartet].some((id) => aehnlich({ vorname: a.vorname || "", nachname: a.nachname!, geburtstag: a.geburtsdatum || "" }, P.get(id)!))).length;
+  return { teams, zeilen, transfer: { personen: wartet.size, anmeldungen }, offen: teams.reduce((n, t) => n + t.punkte.filter(zaehlt).length, 0), verknuepft: link.size };
 }
 
 /* Schnuppern: 30 Tage, danach braucht es die Anmeldung. Nichts zu tun gibt es bei schnuppert, auch (spielt auch hier) und angemeldet. */
 export const SCHNUPPER_TAGE = 30;
-export const zaehlt = (p: Eintrag) => !["schnuppert", "auch", "angemeldet"].includes(p.art);
+export const zaehlt = (p: Eintrag) => !["schnuppert", "auch", "angemeldet"].includes(p.art) && !(p.art === "transfer" && !p.faellig);
 /* Punkte, die im letzten Lauf noch nicht da waren */
 export function neuSeit(jetzt: TeamErgebnis[], vorher: TeamErgebnis[]) {
   const k = (t: TeamErgebnis, p: Eintrag) => [t.id, p.art, p.nr || p.name].join("|"), alt = new Set(vorher.flatMap((t) => t.punkte.map((p) => k(t, p))));
-  return jetzt.map((t) => ({ ...t, punkte: t.punkte.filter((p) => zaehlt(p) && !alt.has(k(t, p))) })).filter((t) => t.punkte.length);
+  return jetzt.map((t) => ({ ...t, punkte: t.punkte.filter((p) => zaehlt(p) && p.art !== "transfer" && !alt.has(k(t, p))) })).filter((t) => t.punkte.length);
+}
+
+/* Transferfenster: ohne Eintrag in einstellungen.smFenster gilt der Standard (gleich wie in index.html) */
+export const TRANSFER_FENSTER = { von: "2027-01-15", bis: "2027-02-28" };
+const tag = (d?: string) => d || new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Zurich" });
+/* Letzter fälliger Termin für die Mail: 7 Tage vorher, am ersten Tag, dann jede Woche, 7 und 2 Tage vor Schluss, am Tag danach.
+   Der Schlüssel steht im mail_log, darum geht jede Mail nur einmal raus, auch wenn ein Lauf ausfällt. */
+export function transferTermin(fenster?: { von?: string; bis?: string }, heute?: string) {
+  const f = { ...TRANSFER_FENSTER, ...fenster }, h = tag(heute), plus = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+  const l = [plus(f.von, -7), f.von, plus(f.bis, -7), plus(f.bis, -2), plus(f.bis, 1)]; for (let d = plus(f.von, 7); d <= plus(f.bis, -10); d = plus(d, 7)) l.push(d);
+  const am = l.filter((d) => d <= h && (d >= f.von || h < f.von) && (d <= f.bis || h > f.bis)).sort().pop();
+  return am ? { ...f, ref: `${f.von}/${f.bis}/${am}`, stand: h < f.von ? "vorher" : h <= f.bis ? "offen" : "vorbei" } : null;
 }

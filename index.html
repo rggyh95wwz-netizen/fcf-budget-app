@@ -698,7 +698,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 178';
+const APP_VERSION = 'PR 179';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5878,8 +5878,12 @@ const HILFE = [
     'Der Abgleich nimmt den letzten Import aus Club Corner. Ist er älter als 7 Tage, steht das bei der Liste. Darum bleibt der wöchentliche ZIP-Import nötig.',
     'Wer ist wer: zuerst zählt die Mitgliedsnummer (PersonID), dann die gemerkte Sportmember-ID, erst zuletzt Name und Geburtstag. Ist jemand einmal erkannt, stimmt die Zuordnung auch nach einer Namensänderung.',
     'Vermutlich die gleiche Person: Oft steht in Club Corner ein zweiter Vorname oder ein Doppelname, in Sportmember nicht. Die App schlägt solche Paare vor. «Gleiche Person» merkt sich die Zuordnung, danach fehlt nur noch die Mitgliedsnummer. «Andere Person» behandelt sie als neu. Bis zum Klick kommen sie in keine Importdatei, damit niemand doppelt angelegt wird.',
-    'Schnuppern: Wer im Sportmember-Team ist, aber nicht in Club Corner, darf 30 Tage schnuppern. Klicke bei der Person auf «Schnuppert» und passe bei Bedarf das Startdatum an. Mit «Einladen» siehst du den fertigen Text mit dem Link zur Anmeldung und kannst ihn vor dem Senden anpassen. Dann «E-Mail öffnen» oder «WhatsApp öffnen», senden tust du dort. Bei Kindern geht es an die Kontaktperson. Die Kontakte kommen aus Sportmember, darum zuerst «Kontakt laden». Ab Tag 31 zählt die Person wieder als zu erledigen. Den Text für alle künftigen Einladungen änderst du unter der Liste bei «Standardtext der Einladung anpassen», getrennt für Kinder und Erwachsene. Sobald die Anmeldung da ist, steht das bei der Person.',
-    'img:hilfe/importe_5_schnuppern.png|Schnuppern markieren und zur Anmeldung einladen (Beispieldaten)',
+    'Einladen: Wer im Sportmember-Team ist, aber nicht in Club Corner, braucht eine Anmeldung. Mit «Einladen» siehst du den fertigen Text mit dem Link zum Formular und kannst ihn vor dem Senden anpassen. Dann «E-Mail öffnen» oder «WhatsApp öffnen», senden tust du dort. Bei Kindern geht es an die Kontaktperson. Die Kontakte holt die App dafür aus Sportmember. Danach steht bei der Person, wann sie eingeladen wurde.',
+    'Anmeldung erhalten: Sobald das Formular ausgefüllt ist, wechselt der Status von selber. Ein Klick auf «Anmeldung erhalten» öffnet die Neuanmeldung. Erkannt wird sie am Namen.',
+    'Schnuppert: Damit gibst du der Person 30 Tage Zeit. So lange zählt sie nicht als zu erledigen, ab Tag 31 steht «Anmeldung nötig». Das Startdatum kannst du anpassen, die Einladung nennt dann die 30 Tage. Die Texte für alle künftigen Einladungen änderst du unter der Liste bei «Standardtext der Einladung anpassen».',
+    'Wartet auf Transfer: Wer von einem anderen Verein kommt, kann in Club Corner erst im Transferfenster gewechselt werden. Klicke bei der Person auf «Wartet auf Transfer». Bis das Fenster öffnet, zählt sie nicht als zu erledigen. Oben steht die Liste aller Wartenden mit dem Datum des Fensters, das du anpassen kannst. Eine Woche vor dem Öffnen, am ersten Tag, danach jede Woche und kurz vor Schluss kommt eine Mail, und auf der Startseite steht die Aufgabe. Neuanmeldungen mit Vereinswechsel ohne PersonID zählen automatisch mit. Nach dem Transfer und dem nächsten Import aus Club Corner verschwindet die Person von selber. Nach dem Fenster trägst du das nächste Datum ein.',
+    'img:hilfe/importe_6_transfer.png|Warten auf das Transferfenster, mit Datum und Liste (Beispieldaten)',
+    'img:hilfe/importe_5_schnuppern.png|Zur Anmeldung einladen, der Text ist vor dem Senden änderbar (Beispieldaten)',
     'AHV-Nummer im Feld Mitgliedsnummer: gehört dort nicht hin. Mit dem Nachtragen der PersonID wird sie ersetzt. Bei Personen, die zu viel sind, in Sportmember von Hand löschen. FCF Staff speichert sie nicht.',
     'img:hilfe/importe_4_nacht.png|Liste aus dem Abgleich der letzten Nacht (Beispieldaten)',
     'Zuerst einmal unter Importe «Alles aus Club Corner holen» und das ZIP hochladen. Danach ist Sportmember geladen, und E-Mail und Adresse aus Club Corner sind in diesem Browser bereit (sie werden nirgends gespeichert und sind nach dem Schliessen weg).',
@@ -7501,6 +7505,8 @@ function zuErledigen(s, x){
   if (!x.start) unbest.forEach(u => z.push(zeile('✎', `Einsätze ${HJk[u.hj]} bestätigt, zur Freigabe (Vorstand)`, u.n, 'go', 'erfassung', `data-hj="${u.hj}"`, entFreiDarf())));
   if (adm) [['H1', x.b1], ['H2', x.b2]].forEach(([hj, b]) => z.push(zeile('₣', `Belege ${HJk[hj]} noch nicht ausbezahlt`, b.n - b.aus, 'go', 'auszahlung', `data-hj="${hj}"`)));
   if (src?.nacht) z.push(zeile('⇄', src.nacht.ok ? 'Sportmember: Unterschiede aus dem Abgleich von heute Nacht' : 'Sportmember: Abgleich in der Nacht hat nicht geklappt', src.nacht.ok ? src.nacht.offen : 1, 'go', 'importe', '', !src.nacht.ok));
+  if (src?.nacht) { const f = smFenster(), n = smTransferListe().length + (src.nacht.gut?.ergebnis?.transfer?.anmeldungen || 0);
+    if (f.stand !== 'zu' || f.bisAuf <= 7) z.push(zeile('⇆', f.stand === 'zu' ? `Transferfenster öffnet am ${smDatTxt(f.von)}, Transfers vorbereiten` : f.stand === 'offen' ? `Jetzt transferieren, Fenster offen bis ${smDatTxt(f.bis)}` : 'Transferfenster vorbei, nächstes Datum eintragen', n, 'go', 'importe', '', f.stand !== 'zu')); }
   if (src?.kind === 'sb' && istAdmin()) z.push(zeile('📝', 'Neuanmeldungen offen', src.anmOffen || 0, 'go', 'anmeldungen', '', true));
   z.push(zeile('🎟', 'Gutscheine läuft in 30 Tagen ab', gsBald.length, 'go', 'ausstattung', '', true));
   z.push(zeile('🎟', 'Gutscheine offen (noch nicht eingelöst)', gs.length, 'go', 'ausstattung'));
@@ -10639,18 +10645,40 @@ const NACHT_ART = [['gleich', 'Vermutlich die gleiche Person', 0], ['neu', 'Neu 
 const SCHNUPPER_TAGE = 30;
 const smSchnuppert = id => (D.einstellungen.smSchnuppert || {})[String(id)];
 const smSchnupperTag = s => Math.round((Date.parse(new Date().toLocaleDateString('sv-SE')) - Date.parse(s.seit)) / 864e5);
-const nachtZaehlt = p => !['auch', 'angemeldet'].includes(p.art) && !(['zuviel', 'schnuppert'].includes(p.art) && smSchnuppert(p.smId) && smSchnupperTag(smSchnuppert(p.smId)) <= SCHNUPPER_TAGE);
+/* Transfer: Wer von einem anderen Verein kommt, kann in Club Corner erst im Transferfenster gewechselt werden.
+   Gemerkt in einstellungen.smTransfer[Sportmember-ID] = {seit}, das Fenster in einstellungen.smFenster {von, bis}. Gleich in vergleich.ts (Function abgleich), dort auch die Mails. */
+const TRANSFER_FENSTER = {von: '2027-01-15', bis: '2027-02-28'}, NACHT_EXTRA = ['zuviel', 'schnuppert', 'transfer', 'angemeldet'];
+const smTransfer = id => (D.einstellungen.smTransfer || {})[String(id)];
+function smFenster(){
+  const f = {...TRANSFER_FENSTER, ...(D.einstellungen.smFenster || {})}, h = new Date().toLocaleDateString('sv-SE'), tage = d => Math.round((Date.parse(d) - Date.parse(h)) / 864e5);
+  return {...f, stand: h < f.von ? 'zu' : h <= f.bis ? 'offen' : 'vorbei', bisAuf: tage(f.von), bisZu: tage(f.bis)};
+}
+const nachtZaehlt = p => p.smId && NACHT_EXTRA.includes(p.art) && smTransfer(p.smId) ? smFenster().stand !== 'zu' : !['auch', 'angemeldet'].includes(p.art) && !(p.smId && ['zuviel', 'schnuppert'].includes(p.art) && smAnmeldung(p)) && !(['zuviel', 'schnuppert'].includes(p.art) && smSchnuppert(p.smId)?.seit && smSchnupperTag(smSchnuppert(p.smId)) <= SCHNUPPER_TAGE);
+/* Neuanmeldung zur Person in Sportmember. Aus der Liste der Nacht kommt nur der Name (Nachname Vorname). */
+const smAnmeldung = p => (ui.tsAnm || []).find(a => a.nachname && a.status !== 'abgelehnt' && smAehnlich({vorname: a.vorname, nachname: a.nachname, geburtstag: a.geburtsdatum}, p.name ? {vorname: '', nachname: p.name, geburtstag: ''} : p));
+/* Neuanmeldungen für die Listen, höchstens jede Minute neu, damit «Anmeldung erhalten» bald erscheint */
+function tsAnmLaden(){
+  if (ui.tsAnmLaedt || Date.now() - (ui.tsAnmZeit || 0) < 6e4) return;
+  ui.tsAnmLaedt = true; ui.tsAnmZeit = Date.now();
+  sb('anmeldungen?select=id,ccNr,vorname,nachname,geburtsdatum,status,erstellt&rolle=eq.mitglied').then(l => { const neu = JSON.stringify(l) !== JSON.stringify(ui.tsAnm); ui.tsAnm = l; if (neu && ['teamseite', 'importe'].includes(ui.view) && !$('#dlg')?.open) render(); }).catch(() => { ui.tsAnm ||= []; }).finally(() => { ui.tsAnmLaedt = false; });
+}
+async function anmOeffnen(id){ ui.view = 'anmeldungen'; render(); window.scrollTo(0, 0); await anmLaden(); if ((ui.anmRows || []).some(a => a.id === id)) anmDetail(id); else toast('Diese Anmeldung gibt es nicht mehr'); }
 /* Gleich wie extra() in supabase/functions/abgleich/vergleich.ts */
 function smExtra(p, d){
   const z = smZuordnung(d); z.mitglied ||= new Set([...z.fest.values()].map(q => q.smId));
   if (z.mitglied.has(p.smId)) return 'auch';
-  if ((ui.tsAnm || []).some(a => a.nachname && a.status !== 'abgelehnt' && smAehnlich({vorname: a.vorname, nachname: a.nachname, geburtstag: a.geburtsdatum}, p))) return 'angemeldet';
-  const s = smSchnuppert(p.smId); return s && smSchnupperTag(s) <= SCHNUPPER_TAGE ? 'schnuppert' : 'zuviel';
+  if (smTransfer(p.smId)) return 'transfer';
+  if (smAnmeldung(p)) return 'angemeldet';
+  const s = smSchnuppert(p.smId); return s?.seit && smSchnupperTag(s) <= SCHNUPPER_TAGE ? 'schnuppert' : 'zuviel';
 }
 /* Text der Einladung: einstellungen.smSchnupperText {betreff, kind, gross}, leer = Standard */
 const SCHNUPPER_TEXT = {betreff: 'Anmeldung beim FC Frauenfeld',
   kind: 'Hallo {Kontaktperson}\n\n{Vorname} schnuppert bei uns im Team {Team}. Schön, dass {Vorname} dabei ist!\n\nNach {Tage} Tagen braucht es eine Anmeldung, damit {Vorname} weiter mittrainieren und spielen kann. Hier geht es zum Formular:\n{Link}\n\nBitte haltet ein Foto und einen Ausweis bereit. Bei Fragen meldet euch einfach.\n\nSportliche Grüsse\nFC Frauenfeld',
   gross: 'Hallo {Vorname}\n\nDu schnupperst bei uns im Team {Team}. Schön, dass du dabei bist!\n\nNach {Tage} Tagen braucht es eine Anmeldung, damit du weiter mittrainieren und spielen kannst. Hier geht es zum Formular:\n{Link}\n\nBitte halte ein Foto und einen Ausweis bereit. Bei Fragen melde dich einfach.\n\nSportliche Grüsse\nFC Frauenfeld'};
+/* Ohne Markierung «Schnuppert»: Aufforderung zur Anmeldung */
+Object.assign(SCHNUPPER_TEXT, {
+  kindA: 'Hallo {Kontaktperson}\n\n{Vorname} trainiert bei uns im Team {Team}. Uns fehlt noch die Anmeldung.\n\nBitte füllt das Formular möglichst bald aus, damit wir {Vorname} beim Verband anmelden können:\n{Link}\n\nBitte haltet ein Foto und einen Ausweis bereit. Bei Fragen meldet euch einfach.\n\nSportliche Grüsse\nFC Frauenfeld',
+  grossA: 'Hallo {Vorname}\n\nDu trainierst bei uns im Team {Team}. Uns fehlt noch deine Anmeldung.\n\nBitte fülle das Formular möglichst bald aus, damit wir dich beim Verband anmelden können:\n{Link}\n\nBitte halte ein Foto und einen Ausweis bereit. Bei Fragen melde dich einfach.\n\nSportliche Grüsse\nFC Frauenfeld'});
 const smSchnupperText = () => ({...SCHNUPPER_TEXT, ...(D.einstellungen.smSchnupperText || {})});
 function smSchnupperTextSetzen(feld, wert){
   const t = {...(D.einstellungen.smSchnupperText || {})}, w = String(wert || '').trim();
@@ -10660,7 +10688,7 @@ function smSchnupperTextSetzen(feld, wert){
 function smSchnupperTextHTML(){
   const t = smSchnupperText(), f = (k, l, z) => `<label style="display:block;margin:8px 0"><span style="display:block;margin-bottom:4px">${l}</span>${z ? `<textarea rows="${z}" style="width:100%" onchange="smSchnupperTextSetzen('${k}',this.value)">${esc(t[k])}</textarea>` : `<input style="width:100%" value="${esc(t[k])}" onchange="smSchnupperTextSetzen('${k}',this.value)">`}</label>`;
   return `<details style="margin-top:8px" ${ui.schnTextAuf ? 'open' : ''} ontoggle="ui.schnTextAuf=this.open"><summary style="cursor:pointer">Standardtext der Einladung anpassen</summary>
-    ${f('kind', 'Kinder und Jugendliche (geht an die Eltern)', 13)}${f('gross', 'Erwachsene', 13)}${f('betreff', 'Betreff der E-Mail')}
+    ${f('kindA', 'Anmeldung fehlt, Kinder und Jugendliche (geht an die Eltern)', 12)}${f('grossA', 'Anmeldung fehlt, Erwachsene', 12)}${f('kind', 'Schnuppert, Kinder und Jugendliche (geht an die Eltern)', 13)}${f('gross', 'Schnuppert, Erwachsene', 13)}${f('betreff', 'Betreff der E-Mail')}
     <p class="hint">Platzhalter: {Kontaktperson}, {Vorname}, {Nachname}, {Team}, {Tage}, {Link}. Fehlt {Link}, hängt die App ihn am Schluss an. Gespeichert wird beim Verlassen des Feldes, für alle.</p>
     ${Object.keys(D.einstellungen.smSchnupperText || {}).length ? '<button class="btn sm" onclick="D.einstellungen.smSchnupperText={};persist();render()">Standardtext wiederherstellen</button>' : ''}</details>`;
 }
@@ -10668,13 +10696,14 @@ function smEinladung(p, tid){
   const j = +String(smDat(p.geburtstag)).slice(0, 4), alter = j ? new Date().getFullYear() - j : 0, gross = j ? alter >= 18 : !/junior|kinder/i.test(tname(tid)), link = anmLink(tid), v = p.vorname;
   const mail = gross ? p.email || p.email2 : p.kontaktEmail || p.email || p.email2, nr = gross ? waNr(p.handy) : waNr(p.kontaktHandy) || waNr(p.handy);
   const w = {Vorname: v, Nachname: p.nachname, Kontaktperson: gross ? v : p.kontaktperson || '', Team: tname(tid), Tage: SCHNUPPER_TAGE, Link: link}, t = smSchnupperText();
-  let text = (gross ? t.gross : t.kind).replace(/\{(\w+)\}/g, (m, k) => w[k] ?? m).replace(/[ \t]+$/gm, '');
+  let text = t[(gross ? 'gross' : 'kind') + (smSchnuppert(p.smId)?.seit ? '' : 'A')].replace(/\{(\w+)\}/g, (m, k) => w[k] ?? m).replace(/[ \t]+$/gm, '');
   if (!text.includes(link)) text += '\n\n' + link;   // ohne Link nützt die Einladung nichts
   return {mail, nr, text, betreff: t.betreff};
 }
 /* Einladung vor dem Senden zeigen und anpassen. Der Knopf öffnet Mail oder WhatsApp mit genau diesem Text, gesendet wird dort. */
-function smEinladen(id, tid){
-  const p = ui.sm?.data?.personen.find(x => Number(x.smId) === Number(id)); if (!p) return;
+async function smEinladen(id, tid){
+  if (!ui.sm?.data || ui.sm.data.demo) { toast('Lade die Kontakte aus Sportmember …'); await smLaden(); if (ui.sm?.fehler) return toast('Sportmember: ' + ui.sm.fehler); }
+  const p = ui.sm?.data?.personen.find(x => Number(x.smId) === Number(id)); if (!p) return toast('Diese Person ist nicht mehr in Sportmember');
   const e = smEinladung(p, tid), knopf = (art, t, da) => da ? `<a class="btn pri" style="text-decoration:none" ${art === 'WhatsApp' ? 'target="_blank" rel="noopener"' : ''} href="#" onclick="smEinladungOeffnen(this,'${art}')">${t}</a>` : '';
   ui.einl = {id: String(id), mail: e.mail, nr: e.nr};
   dialog(`${p.vorname} ${p.nachname} einladen`, `<p class="hint" style="margin-top:0">Geht an ${[e.mail && esc(e.mail), e.nr && esc(waNrTxt(e.nr))].filter(Boolean).join(' oder ') || '<b>niemand: keine Kontaktdaten in Sportmember</b>'}. Änderungen hier gelten nur für diese Einladung.</p>
@@ -10686,16 +10715,42 @@ function smEinladungOeffnen(a, art){
   a.href = art === 'WhatsApp' ? `https://wa.me/${e.nr}?text=${text}` : `mailto:${encodeURIComponent(e.mail)}?subject=${encodeURIComponent($('#einlBetreff').value.trim())}&body=${text}`;
   setTimeout(() => { $('#dlg').close('cancel'); smSchnupperSetzen(e.id, {am: new Date().toISOString(), art}); }, 300);   // der Link öffnet zuerst
 }
-function smSchnupperZeile(name, smId, tid, hinweis){
-  const s = smSchnuppert(smId), id = esc(smId), d = ui.sm?.data && !ui.sm.data.demo ? ui.sm.data : null, p = d?.personen.find(x => Number(x.smId) === Number(smId));
-  let r = `<button class="btn sm blau" data-act="smSchnuppern" data-id="${id}">Schnuppert</button>`;
-  if (s) {
-    const tag = smSchnupperTag(s);
-    r = `<span class="tag ${tag > SCHNUPPER_TAGE ? 'red' : 'ein'}">${tag > SCHNUPPER_TAGE ? `Tag ${tag}, Anmeldung nötig` : `Schnuppert, Tag ${tag} von ${SCHNUPPER_TAGE}`}</span><label class="hint" style="display:inline-flex;gap:4px;align-items:center">seit <input type="date" style="width:auto" value="${esc(s.seit)}" max="${new Date().toLocaleDateString('sv-SE')}" onchange="smSchnupperSeit('${id}',this.value)"></label>
-      ${!d ? `<button class="btn sm" data-act="smLaden" ${ui.sm?.laden ? 'disabled' : ''}>${ui.sm?.laden ? 'Lädt …' : 'Einladen (zuerst Kontakt laden)'}</button>` : !p ? '' : `<button class="btn sm ${tag > SCHNUPPER_TAGE && !s.am ? 'pri' : 'blau'}" onclick="smEinladen('${id}','${esc(tid)}')">Einladen</button>`}
-      ${s.am ? `<span class="muted">Einladung ${esc(new Date(s.am).toLocaleDateString('de-CH'))} per ${esc(s.art)}</span>` : ''}<button class="btn sm ghost" title="Markierung entfernen" data-act="smSchnupperWeg" data-id="${id}">✕</button>`;
-  }
-  return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><span>${esc(name)}${hinweis ? ` <span class="muted">(${esc(hinweis)})</span>` : ''}</span>${r}</div>`;
+function smSchnupperZeile(name, smId, tid, hinweis, art){
+  const kopf = k => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><span>${esc(name)}${hinweis ? ` <span class="muted">(${esc(hinweis)})</span>` : ''}</span>${k}</div>`;
+  const trKnopf = `<button class="btn sm" style="border-color:#2563eb" title="Kommt von einem anderen Verein, Transfer erst im Transferfenster möglich" data-act="smTransferAn" data-id="${esc(smId)}">Wartet auf Transfer</button>`;
+  const id = esc(smId), s = smSchnuppert(smId), a = smAnmeldung({name}), f = smFenster(), tag = s?.seit ? smSchnupperTag(s) : 0, dr = tag > SCHNUPPER_TAGE;
+  const x = (act, titel) => `<button class="btn sm ghost" title="${titel}" data-act="${act}" data-id="${id}">✕</button>`;
+  const anm = a ? `<a class="tag pau" style="text-decoration:none;cursor:pointer" href="#" onclick="event.preventDefault();anmOeffnen('${esc(a.id)}')">✓ Anmeldung erhalten ›</a>` : art === 'angemeldet' ? '<a class="tag pau" data-act="nav" data-v="anmeldungen">✓ Anmeldung erhalten ›</a>' : '';
+  const einl = anm ? '' : `<button class="btn sm ${dr && !s.am ? 'pri' : 'blau'}" ${ui.sm?.laden ? 'disabled' : ''} onclick="smEinladen('${id}','${esc(tid)}')">Einladen</button>${s?.am ? `<span class="muted">Eingeladen ${esc(new Date(s.am).toLocaleDateString('de-CH'))} per ${esc(s.art)}</span>` : ''}`;
+  if (smTransfer(smId)) return kopf(`<span class="tag ${f.stand === 'zu' ? 'ein' : 'red'}">${f.stand === 'zu' ? `Wartet auf Transfer, Fenster ab ${smDatTxt(f.von)}` : f.stand === 'offen' ? `Jetzt transferieren, bis ${smDatTxt(f.bis)}` : 'Transferfenster vorbei, nächstes eintragen'}</span>${x('smTransferWeg', 'Markierung «Wartet auf Transfer» entfernen')}${anm}${einl}`);
+  if (anm) return kopf(anm + trKnopf);
+  if (!s?.seit) return kopf(`${einl}<button class="btn sm" style="border-color:#2563eb" title="30 Tage schnuppern, danach braucht es die Anmeldung" data-act="smSchnuppern" data-id="${id}">Schnuppert</button>${trKnopf}`);
+  return kopf(`<span class="tag ${dr ? 'red' : 'ein'}">${dr ? `Tag ${tag}, Anmeldung nötig` : `Schnuppert, Tag ${tag} von ${SCHNUPPER_TAGE}`}</span><label class="hint" style="display:inline-flex;gap:4px;align-items:center">seit <input type="date" style="width:auto" value="${esc(s.seit)}" max="${new Date().toLocaleDateString('sv-SE')}" onchange="smSchnupperSeit('${id}',this.value)"></label>${x('smSchnupperWeg', 'Markierung «Schnuppert» entfernen')}${einl}${trKnopf}`);
+}
+function smTransferSetzen(id, an){ const a = D.einstellungen.smTransfer ||= {}; if (an) a[id] = {seit: new Date().toLocaleDateString('sv-SE')}; else delete a[id]; persist(); render(); }
+function smFensterSetzen(feld, wert){
+  if (!/^\d{4}-\d\d-\d\d$/.test(wert)) return;
+  const f = {...TRANSFER_FENSTER, ...(D.einstellungen.smFenster || {}), [feld]: wert};
+  if (feld === 'von' && f.bis < f.von) f.bis = f.von;
+  if (f.bis < f.von) { render(); return toast('Das Ende liegt vor dem Beginn'); }
+  D.einstellungen.smFenster = f; persist(); render(); toast('Transferfenster gespeichert');
+}
+/* Alle, die auf das Transferfenster warten, je Person einmal: aus der geladenen Sitzung, sonst aus der Liste der Nacht */
+function smTransferListe(){
+  const l = ui.sm?.data && !ui.sm.data.demo && ui.smUeb ? ui.smUeb.flatMap(x => x.sx.extra.map(y => ({smId: y.sm.smId, name: `${y.sm.nachname} ${y.sm.vorname}`, team: x.t.name})))
+    : (src?.nacht?.gut?.ergebnis?.teams || []).flatMap(t => t.punkte.filter(p => NACHT_EXTRA.includes(p.art)).map(p => ({smId: p.smId, name: p.name, team: t.name})));
+  const o = new Map(); l.filter(p => p.smId && smTransfer(p.smId)).forEach(p => { const a = o.get(String(p.smId)); if (a) a.team += ', ' + p.team; else o.set(String(p.smId), {...p}); });
+  return [...o.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+function smTransferHTML(){
+  const l = smTransferListe(), anm = src?.nacht?.gut?.ergebnis?.transfer?.anmeldungen || 0, f = smFenster(), feld = k => `<input type="date" style="width:auto" value="${esc(f[k])}" onchange="smFensterSetzen('${k}',this.value)">`;
+  if (!l.length && !anm && !(src?.nacht || ui.sm?.data)) return '';
+  const satz = f.stand === 'zu' ? `Öffnet in ${f.bisAuf} ${f.bisAuf === 1 ? 'Tag' : 'Tagen'}.` : f.stand === 'offen' ? `<b class="neg">Ist offen, noch ${f.bisZu + 1} ${f.bisZu ? 'Tage' : 'Tag'}.</b>` : '<b class="neg">Ist vorbei. Bitte das nächste Fenster eintragen.</b>';
+  return `<h3 style="margin-top:14px">Warten auf das Transferfenster <small class="hint">${l.length + anm}</small></h3>
+    <div class="toolbar" style="flex-wrap:wrap;margin:0 0 6px"><label>Fenster von ${feld('von')}</label><label>bis ${feld('bis')}</label><span class="hint">${satz}</span></div>
+    ${l.length ? `<p style="margin:0 0 6px">${l.map(p => `${esc(p.name)} <span class="muted">(${esc(p.team)})</span>`).join(', ')}</p>` : ''}
+    ${anm ? `<p style="margin:0 0 6px"><a data-act="nav" data-v="anmeldungen">${anm} ${anm === 1 ? 'Neuanmeldung kommt' : 'Neuanmeldungen kommen'} von einem anderen Verein ›</a></p>` : ''}
+    <p class="hint">Bei der Person «Wartet auf Transfer» drücken. Die Mail kommt eine Woche vor dem Öffnen, am ersten Tag, danach jede Woche und kurz vor Schluss. Wer transferiert ist, verschwindet nach dem nächsten Import aus Club Corner von selber.</p>`;
 }
 function smSchnupperSetzen(id, neu){ const a = D.einstellungen.smSchnuppert ||= {}; if (neu) a[id] = {...a[id], ...neu}; else delete a[id]; persist(); render(); }
 const smSchnupperSeit = (id, seit) => { if (/^\d{4}-\d\d-\d\d$/.test(seit)) smSchnupperSetzen(id, {seit}); };
@@ -10739,9 +10794,10 @@ async function smGleichSetzen(id, gleich){
   toast(gleich ? 'Gemerkt. Jetzt fehlt nur noch die Mitgliedsnummer' : 'Gemerkt als andere Person'); render();
 }
 function nachtHTML(){
+  if (src?.nacht) tsAnmLaden();
   const n = src?.nacht; if (!n || (ui.sm?.data && !ui.sm.data.demo)) return '';   // frisch geladen: dann gilt der Abgleich darunter
   const wann = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}), g = n.gut, e = g?.ergebnis || {}, teams = e.teams || [];
-  const was = t => t.hinweis ? `<span class="muted">${esc(t.hinweis)}</span>` : NACHT_ART.map(([a, titel, rot]) => { const l = t.punkte.filter(p => p.art === a || (a === 'zuviel' && p.art === 'schnuppert')); if (a === 'zuviel' && l.length && l.every(p => p.smId)) return `<div><b class="neg">${titel}:</b>${l.map(p => smSchnupperZeile(p.name, p.smId, t.id, p.hinweis)).join('')}</div>`; return !l.length ? '' : a === 'gleich' ? `<div><b>${titel}:</b>${l.map(p => smGleichZeile(p.name, p.hinweis, p.nr, p.smId)).join('')}</div>` : `<div><b class="${rot ? 'neg' : ''}">${titel}:</b> ${l.map(p => esc(p.name) + (p.hinweis ? ` <span class="muted">(${esc(p.hinweis)})</span>` : '')).join(', ')}</div>`; }).join('') || '<span class="tag pau">alles ok</span>';
+  const was = t => t.hinweis ? `<span class="muted">${esc(t.hinweis)}</span>` : NACHT_ART.map(([a, titel, rot]) => { const l = t.punkte.filter(p => a === 'zuviel' ? NACHT_EXTRA.includes(p.art) : p.art === a && a !== 'angemeldet'); if (a === 'zuviel' && l.length && l.every(p => p.smId)) return `<div><b class="${l.some(nachtZaehlt) ? 'neg' : ''}">In Sportmember, nicht in Club Corner:</b>${l.map(p => smSchnupperZeile(p.name, p.smId, t.id, p.hinweis, p.art)).join('')}</div>`; return !l.length ? '' : a === 'gleich' ? `<div><b>${titel}:</b>${l.map(p => smGleichZeile(p.name, p.hinweis, p.nr, p.smId)).join('')}</div>` : `<div><b class="${rot ? 'neg' : ''}">${titel}:</b> ${l.map(p => esc(p.name) + (p.hinweis ? ` <span class="muted">(${esc(p.hinweis)})</span>` : '')).join(', ')}</div>`; }).join('') || '<span class="tag pau">alles ok</span>';
   const an = nachtMailAn(), mail = n.mail?.length ? `<details class="hint" style="margin-top:6px"><summary style="cursor:pointer">Mail bei neuen Punkten an: ${an.map(esc).join(', ') || 'niemand'}</summary><div style="display:flex;flex-direction:column;gap:6px;margin:8px 0">${n.mail.map(b => { const m = b.email.toLowerCase(); return `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${an.includes(m) ? 'checked' : ''} onchange="nachtMailSetzen(this.value,this.checked)" value="${esc(m)}"> ${esc(b.email)}${idx.p[b.personId] ? ` (${esc(pname(idx.p[b.personId]))})` : ''}</label>`; }).join('')}</div></details>` : '';
   const tage = e.ccStand ? Math.floor((new Date(g.zeit) - new Date(e.ccStand)) / 864e5) : null;
   const schn = teams.some(t => t.punkte.some(p => ['zuviel', 'schnuppert'].includes(p.art) && p.smId)) ? smSchnupperTextHTML() : '';
@@ -10763,8 +10819,7 @@ function smCard(){
     ${smFehlerHTML(s)}
     ${d?.fehler?.length ? `<p class="hint"><span class="tag red">${d.fehler.length} Teams nicht lesbar</span></p>` : ''}
     ${offen ? `<div class="notice warn" style="margin-top:10px">${offen} Sportmember-Teams sind noch keinem App-Team zugeordnet. <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
-    ${nachtHTML()}
-    ${istAdmin() ? smUebersicht() : ''}
+    ${(u => smTransferHTML() + nachtHTML() + u)(istAdmin() ? smUebersicht() : '')}
     <p class="hint" style="margin-top:10px">Personen und Notizen pro Team: <a data-act="nav" data-v="sportmember">Sportmember-Teams</a> · Wer wo fehlt: <a data-act="nav" data-v="mitgliederabgleich">Mitglieder-Abgleich</a></p>`;
 }
 function smCsv(){
@@ -12421,7 +12476,7 @@ function tsAbgleich(tid){
     const alsStaff = m => { for (const id of staff) { const p = P.get(id); if (p && String(p.mitgliedNr || '').trim() === String(m.ccId)) return p; } return null; };
     const {fest, vermutet} = smZuordnung(d), vermutetSm = new Set([...vermutet.values()].map(p => p.smId));
     l.forEach(x => { x.sm = zu(x.m) || alsStaff(x.m); if (x.sm) x.f = {...x.f, sm: true}; else if (x.f.cc) x.f = {...x.f, sm: false}; });
-    if (!ui.tsAnm && !ui.tsAnmLaedt) { ui.tsAnmLaedt = true; sb('anmeldungen?select=id,ccNr,vorname,nachname,geburtsdatum,status,erstellt&rolle=eq.mitglied').then(r => { ui.tsAnm = r; if (['teamseite', 'importe'].includes(ui.view)) render(); }).catch(() => { ui.tsAnm = []; }); }
+    tsAnmLaden();
     const anmN = new Map((ui.tsAnm || []).map(a => ['N-' + String(a.id).slice(-6).toUpperCase(), a]));
     const mitgl = rolle => new Set(d.mitgliedschaften.filter(x => x.rolle === rolle && tmTeam('sm', String(x.smTeamId)) === tid).map(x => x.smId));
     const tr = tsTrainer(tid, P, staff, frei, mitgl('spieler'), mitgl('admin'), new Set(l.filter(x => x.m && x.f.cc).map(x => String(x.m.ccId))));
@@ -12429,7 +12484,7 @@ function tsAbgleich(tid){
       return {m: null, sm: p, anm: an, nachNr: an?.ccNr ? String(an.ccNr).trim() : '', extra: smExtra(p, d), f: {cc: false, sm: true, nds: null}}; });
     l.forEach(x => { if (x.f.cc && !x.sm) { x.gleich = vermutet.get(String(x.m.ccId)); x.da = fest.get(String(x.m.ccId)); } });
     l = l.concat(zuviel);
-    sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm && !x.gleich), gleich: l.filter(x => x.gleich).map(x => ({m: x.m, q: x.gleich, imTeam: imTeam.has(x.gleich.smId) || staff.has(x.gleich.smId)})), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => x.extra === 'zuviel' && !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length, extra: zuviel.filter(x => !/^N-/i.test(String(x.sm.mitgliedNr || ''))), tr};
+    sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm && !x.gleich), gleich: l.filter(x => x.gleich).map(x => ({m: x.m, q: x.gleich, imTeam: imTeam.has(x.gleich.smId) || staff.has(x.gleich.smId)})), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => (x.extra === 'zuviel' || (x.extra === 'transfer' && smFenster().stand !== 'zu')) && !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length, extra: zuviel.filter(x => smTransfer(x.sm.smId) || !/^N-/i.test(String(x.sm.mitgliedNr || ''))), tr};
   }
   return {l, sx};
 }
@@ -12534,7 +12589,7 @@ function smUebersicht(){
     <tr><td><b>Total</b></td><td class="n"><b>${s('neue')}</b></td><td class="n"><b>${s('upd')}</b></td><td class="n"><b>${s('zuviel')}</b></td><td></td></tr></tbody></table></div>
     ${s('gleich') ? `<div class="notice warn" style="margin-top:10px"><b>Vermutlich die gleiche Person (${s('gleich')})</b><br>Der Name ist in Club Corner und Sportmember nicht genau gleich. Bitte zuerst bestätigen, vorher kommen sie in keine Datei, sonst entstehen Doppelte.
       ${teams.flatMap(x => x.sx.gleich.map(({m, q, imTeam}) => smGleichZeile(`${m.nachname} ${m.vorname}`, `${x.t.name}, in Sportmember «${q.nachname} ${q.vorname}»${smDat(q.geburtstag) && smDat(q.geburtstag) !== smDat(m.geburtstag) ? ', Geburtstag verschieden' : ''}${imTeam ? '' : ', nicht in diesem Team'}`, m.ccId, q.smId))).join('')}</div>` : ''}
-    ${teams.some(x => x.sx.extra.length) ? `<h3 style="margin-top:14px">In Sportmember, aber nicht in Club Corner</h3><p class="hint" style="margin:0 0 6px">Wer schnuppert, markierst du hier. Nach ${SCHNUPPER_TAGE} Tagen braucht es die Anmeldung, einladen kannst du jederzeit mit E-Mail oder WhatsApp.</p><div class="tw"><table><tbody>${teams.filter(x => x.sx.extra.length).map(x => { const l = a => x.sx.extra.filter(y => a.includes(y.extra)).map(y => y.sm), n = p => `${p.nachname} ${p.vorname}`, txt = (a, t) => l([a]).length ? `<div><b>${t}:</b> ${l([a]).map(p => esc(n(p))).join(', ')}</div>` : ''; return `<tr><td><b>${esc(x.t.name)}</b></td><td style="white-space:normal">${l(['zuviel', 'schnuppert']).map(p => smSchnupperZeile(n(p), p.smId, x.t.id)).join('')}${txt('angemeldet', 'Anmeldung ist da')}${txt('auch', 'Spielt auch hier, schon Mitglied')}</td></tr>`; }).join('')}</tbody></table></div>${smSchnupperTextHTML()}` : ''}
+    ${teams.some(x => x.sx.extra.length) ? `<h3 style="margin-top:14px">In Sportmember, aber nicht in Club Corner</h3><p class="hint" style="margin:0 0 6px">«Einladen» fordert mit E-Mail oder WhatsApp zur Anmeldung auf. Ist das Formular ausgefüllt, steht hier «Anmeldung erhalten» mit Link zur Neuanmeldung. Wer schnuppert (${SCHNUPPER_TAGE} Tage) oder auf das Transferfenster wartet, markierst du dazu.</p><div class="tw"><table><tbody>${teams.filter(x => x.sx.extra.length).map(x => { const l = a => x.sx.extra.filter(y => a.includes(y.extra)).map(y => y.sm), n = p => `${p.nachname} ${p.vorname}`, txt = (a, t) => l([a]).length ? `<div><b>${t}:</b> ${l([a]).map(p => esc(n(p))).join(', ')}</div>` : ''; return `<tr><td><b>${esc(x.t.name)}</b></td><td style="white-space:normal">${x.sx.extra.filter(y => NACHT_EXTRA.includes(y.extra)).map(y => smSchnupperZeile(n(y.sm), y.sm.smId, x.t.id, '', y.extra)).join('')}${txt('auch', 'Spielt auch hier, schon Mitglied')}</td></tr>`; }).join('')}</tbody></table></div>${smSchnupperTextHTML()}` : ''}
     <h3 style="margin-top:14px">Trainer, ${esc(smTrSaison()?.name || '')} <small class="hint">${trs('neue')} neu, ${trs('upd')} ohne Mitgliedsnummer, ${trs('rolle')} mit falscher Rolle, ${trs('zuviel')} zu viel</small></h3>
     <div class="toolbar" style="margin:0 0 6px"><label>Saison <select onchange="ui.smTrS=this.value;render()">${D.saisons.map(x => `<option value="${esc(x.id)}" ${x.id === smTrSaison()?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
     <p class="hint" style="margin:0 0 6px">Soll sind die Zuordnungen dieser Saison in FCF Staff (Bereiche Trainer und Spezialtrainer). Zu viel heisst: Trainer, Assistent oder 2. Assistent in Sportmember, aber in dieser Saison dem Team nicht zugeordnet. Entfernen geht nur in Sportmember von Hand.</p>
@@ -12931,7 +12986,8 @@ const MG_ACTS = {
   mgCc: id => { const m = ui.mgRows?.find(x => String(x.ccId) === String(id)); if (!m) return; ui.mgAktiv = id; window.open(mgCcBild(m) || mgCcLink(m), '_blank', 'noopener'); render(); },
   mgEinf: id => { ui.mgAktiv = ui.mgAktiv === id ? null : id; render(); if (ui.mgAktiv) toast('Jetzt ⌘V drücken (Ctrl+V)'); },
   mgSpaeter: id => { (ui.mgSpaeter ||= []).push(String(id)); if (ui.mgAktiv === id) ui.mgAktiv = null; render(); },
-  smSchnuppern: id => smSchnupperSetzen(id, {seit: new Date().toLocaleDateString('sv-SE')}), smSchnupperWeg: id => smSchnupperSetzen(id, null),
+  smTransferAn: id => smTransferSetzen(id, true), smTransferWeg: id => smTransferSetzen(id, false),
+  smSchnuppern: id => smSchnupperSetzen(id, {seit: new Date().toLocaleDateString('sv-SE')}), smSchnupperWeg: id => smSchnupperSetzen(id, smSchnuppert(id)?.am ? {seit: ''} : null),
   smGleich: id => smGleichSetzen(id, true), smAnders: id => smGleichSetzen(id, false),
   mgFotoWeg: id => mgFotoLoeschen(id),
   mgFotoNeu: id => mgFotoAendern(id),
