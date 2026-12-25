@@ -5691,7 +5691,8 @@ const HILFE = [
     '«👤 Als Person übernehmen» legt die Person an. Gibt es sie schon, öffnet sich der Abgleich: Angaben, die in der Anmeldung anders sind (Adresse, Handy, AHV, IBAN, Club-Corner-ID …), stehen nebeneinander, angehakte werden übernommen. Später geht das mit «⇄ Mit Person abgleichen».',
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
-    'Ausweis und Foto löschst du, wenn sie in Club Corner sind. «🗑 Ausweis & Foto löschen» sichert das Foto zuerst unter «Mitglieder», ein Foto, das dort schon liegt, bleibt. Dafür braucht es die PersonID. Fehlt sie, fragt die App nach, bevor sie löscht. Bei abgelehnten Anmeldungen wird nichts gesichert.',
+    'Das Profilfoto übernimmt die App von selber, sobald «Angaben und Ausweis geprüft» abgehakt und die PersonID eingetragen ist. Es erscheint unter «Mitglieder» und bei der Person im Staff. Gibt es schon ein Foto, bleibt es, mit «Dieses Foto nehmen» ersetzt du es. Passt der Name nicht zur PersonID, übernimmt die App nichts und meldet es.',
+    'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Das übernommene Foto unter «Mitglieder» bleibt. Ist es noch nicht übernommen, holt die App das beim Löschen nach oder fragt nach, wenn es nicht geht. Bei abgelehnten Anmeldungen wird kein Foto behalten.',
     'Löschst du sie nicht, löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
     'Früherer Verein: Spielerinnen und Spieler geben an, ob sie schon in einem Verein im In- oder Ausland aktiv waren. Bei «Ja» braucht es letzten Verein und Land, und in der Checkliste erscheint «Transfer mit dem alten Verein geklärt». Bei «Nein» bestätigen sie das ausdrücklich (sonst drohen Bussen).',
     'Mitgliederbeitrag im Formular (nur Spielerinnen und Spieler): feste Jahresbeiträge, Junioren G CHF 300, ab Junioren F und alle Juniorinnen CHF 450, Aktive CHF 500, Senioren CHF 400. Mit gewähltem Team sieht man den genauen Betrag, sonst die Übersicht. Die Person bestätigt den Beitrag, die Anmeldung zeigt den Betrag und das Datum.',
@@ -5847,7 +5848,7 @@ const HILFE = [
     '«Foto ändern» in der Person-Ansicht: Das Original liegt in Club Corner, darum dort ändern (der Link öffnet die Liste gefiltert auf die Person). Dann auch in Sportmember, dort gibt es keinen direkten Link auf die Person. Wer das Foto sofort in der App sehen will, wählt es im selben Fenster oder fügt es mit ⌘V (Ctrl+V) ein. «Club Corner noch nicht abgeglichen» steht beim Foto, bis das neue Foto aus Club Corner geholt ist.',
     'img:hilfe/mitglieder_2_foto.webp|Foto ändern: zuerst Club Corner, dann Sportmember, freiwillig sofort in der App (Beispieldaten)',
     'Ist die Person auch Trainer oder Funktionär, führt «Person ›» zur Person-Seite.',
-    'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt. Beim Löschen von Ausweis und Foto geschieht das von selber, wenn hier noch kein Foto ist.',
+    'Neuanmeldungen: Das Profilfoto aus dem Formular kommt von selber hierher, sobald die Angaben geprüft sind und die PersonID eingetragen ist.',
     'Neue und geänderte Fotos aus Club Corner holt der Admin alle auf einmal unter Importe › «Alles aus Club Corner holen» (ein Lesezeichen, ZIP hochladen).',
     'Spalte CC · SM · NDS: pro Team grün = eingetragen, rot = fehlt, – = nicht nötig oder keine Daten. Filter «Fehlt irgendwo». Sportmember wird nach jedem ZIP-Import automatisch geladen und abgeglichen, die NDS nach jedem NDS-Import. Rot bei Sportmember gibt es nur bei Teams, die mit Sportmember arbeiten (Importe › Team-Zuordnung).',
     'img:hilfe/mitglieder_1_systeme.png|Filter «Fehlt irgendwo»: wer in Club Corner, Sportmember oder der NDS fehlt (Beispieldaten)',
@@ -9452,7 +9453,7 @@ async function anmLaden(){
   const alt = ui.anmRows.filter(a => (a.dateien || []).length && Date.now() - new Date(a.erstellt) > 90 * 864e5);
   for (const a of alt) { await mgFotoSichern(a).catch(() => {}); await anmDateienLoeschen(a, true).catch(() => {}); }   // die Frist gilt, auch wenn das Sichern nicht geht
   if (alt.length) toast(`Ausweis und Foto von ${alt.length} Anmeldung(en) nach 90 Tagen gelöscht`);
-  anmListe();
+  anmListe(); anmFotoAuto(ui.anmRows);
 }
 function anmListe(){
   const el = $('#anmCard'); if (!el) return;
@@ -9479,6 +9480,7 @@ async function anmPatch(a, felder){
   Object.assign(a, neu); a.status = neu.status = felder.status || anmStatusNeu(a);
   await sb(`anmeldungen?id=eq.${encodeURIComponent(a.id)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(neu)});
   src.anmOffen = (ui.anmRows || []).filter(anmOffen).length; renderNav(); anmListe();
+  const el = $(`#dlg[open] [data-fotost="${CSS.escape(a.id)}"]`); anmFotoAuto([a]); if (el) el.innerHTML = anmFotoStand(a);
 }
 const anmSmOffen = () => (ui.anmRows || []).filter(a => anmOffen(a) && anmSmTeam(a) && a.checkliste?.geprueft && !a.checkliste?.sm);   // nur geprüfte
 const anmHaken = (a, key) => ({...(a.checkliste || {}), [key]: {am: new Date().toISOString(), von: src.user}});
@@ -9509,7 +9511,7 @@ function anmDetail(id){
       ${block('Beitrittserklärung', [zeile('Ehrenkodex', d.kodex ? 'akzeptiert ' + new Date(d.kodex).toLocaleDateString('de-CH') : ''), zeile('Mitarbeit 4 Std./Jahr', d.mitarbeit ? 'zugesagt ' + new Date(d.mitarbeit).toLocaleDateString('de-CH') : '')])}
       ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung)])}
     </tbody></table></div>
-    <div><div id="anmUeb">${anmUebertragen(a)}</div><h3>Ausweis und Foto</h3><div class="anmbilder" id="anmBilder">${(a.dateien || []).length ? a.dateien.map(f => `<a class="anmbild" data-pfad="${esc(f.pfad)}" target="_blank" rel="noopener"><span>${f.mime === 'application/pdf' ? '📄' : '⏳'}</span><small>${esc(ANM_DATEI[f.typ]?.[0] || f.typ)}</small></a>`).join('') : `<p class="muted">${a.dateienGeloescht ? 'Gelöscht am ' + esc(new Date(a.dateienGeloescht).toLocaleDateString('de-CH')) : 'Keine Dateien'}</p>`}</div>
+    <div><div id="anmUeb">${anmUebertragen(a)}</div><h3>Ausweis und Foto</h3><div class="anmbilder" id="anmBilder">${(a.dateien || []).length ? a.dateien.map(f => `<a class="anmbild" data-pfad="${esc(f.pfad)}" target="_blank" rel="noopener"><span>${f.mime === 'application/pdf' ? '📄' : '⏳'}</span><small>${esc(ANM_DATEI[f.typ]?.[0] || f.typ)}</small></a>`).join('') : `<p class="muted">${a.dateienGeloescht ? 'Gelöscht am ' + esc(new Date(a.dateienGeloescht).toLocaleDateString('de-CH')) : 'Keine Dateien'}</p>`}</div><p class="hint" data-fotost="${esc(a.id)}">${anmFotoStand(a)}</p>
       <h3>Checkliste</h3><div class="anmcheckl">${anmCheckListe(a).map(([key, l]) => `<label><input type="checkbox" data-haken="${key}" ${ch[key] ? 'checked' : ''} ${key === 'geloescht' && (a.dateien || []).length ? 'disabled' : ''}><span>${esc(l)}${ch[key] ? `<small class="hint"> · ${esc(new Date(ch[key].am).toLocaleDateString('de-CH'))} ${esc(String(ch[key].von || '').split('@')[0])}</small>` : ''}</span></label>`).join('')}</div>
       <div class="form" style="margin-top:12px"><label>Club-Corner-Mitgliedsnummer<input name="ccNr" value="${esc(a.ccNr || '')}" placeholder="nach dem Erfassen"></label>
         ${anmSmTeam(a) ? `<label>Mitgliedsnummer in Sportmember<span style="display:flex;gap:6px;align-items:center"><span class="tag ${a.ccNr ? 'pau' : 'ein'}" id="anmSmNr">${esc(anmSmNr(a))}</span><button type="button" class="btn sm ghost" data-kopie="${esc(anmSmNr(a))}" title="Kopieren">📋</button></span><small class="hint">${a.ccNr ? 'PersonID aus Club Corner.' : 'Vorläufig. Sobald die PersonID eingetragen ist, kommt sie mit dem nächsten Import unter Importe › Sportmember dorthin.'}</small></label>` : ''}
@@ -9519,7 +9521,6 @@ function anmDetail(id){
     `<button type="button" class="btn gefahr" data-ab="loeschen" style="margin-right:auto">Anmeldung löschen</button>
      ${(a.dateien || []).length ? '<button type="button" class="btn" data-ab="dateien">🗑 Ausweis &amp; Foto löschen</button>' : ''}
      <button type="button" class="btn" data-ab="rueckfrage">✉ Rückfrage</button><button type="button" class="btn" data-ab="willkommen">✉ Begrüssung</button>
-     ${a.ccNr && (a.dateien || []).some(f => f.typ === 'foto') ? '<button type="button" class="btn" data-ab="mgfoto" title="Profilfoto als Foto in «Mitglieder» speichern">📷 Foto zu Mitglieder</button>' : ''}
      ${ANM_STAFF.includes(a.rolle) && !a.personId && istAdmin() ? '<button type="button" class="btn" data-ab="person">👤 Als Person übernehmen</button>' : ''}
      ${a.personId && idx.p[a.personId] && istAdmin() ? '<button type="button" class="btn" data-ab="abgleich" title="Angaben der Anmeldung mit der Person vergleichen">⇄ Mit Person abgleichen</button>' : ''}
      <button class="btn pri" value="cancel">Fertig</button>`);
@@ -9530,6 +9531,7 @@ function anmDetail(id){
   B.onclick = async e => {
     const w = e.target.closest('[data-ueb]');
     if (w?.dataset.ueb === 'paket') { w.disabled = true; await anmPaket([a]); await anmLaden(); return anmDetail(a.id); }
+    if (e.target.closest('[data-ab=mgfoto]')) return mgFotoAusAnm(a);
     if (w?.dataset.ueb === 'nr') { try { await anmPatch(a, {ccNr: w.dataset.nr}); } catch(err){ return fehler(err); } return anmDetail(a.id); }
     if (w?.dataset.ueb === 'pruefen') { w.disabled = true; w.textContent = 'Lade Sportmember …'; await smLaden(); await anmLaden(); const x = (ui.anmRows || []).find(y => y.id === a.id) || a, f = anmSmFund(x); toast(ui.sm?.fehler ? 'Sportmember: ' + ui.sm.fehler : f?.art === 'mehrere' ? 'Name mehrmals vorhanden' : f?.art !== 'da' ? 'Noch nicht in Sportmember' : !f.team ? 'In Sportmember, aber nicht im Team' : f.nrOk ? 'Im Team ✓' : 'Ist im Team, aber die Nummer fehlt oder ist anders'); return anmDetail(a.id); }
     const c = e.target.closest('[data-kopie]'); if (c) { navigator.clipboard?.writeText(c.dataset.kopie).then(() => toast('Kopiert: ' + c.dataset.kopie), () => toast('Kopieren nicht möglich')); } };
@@ -9544,7 +9546,6 @@ function anmDetail(id){
   };
   $('#dlgFoot').onclick = async e => {
     const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
-    if (ab === 'mgfoto') { await mgFotoAusAnm(a); return; }
     if (ab === 'dateien') { anmZu(); const f = anmFoto(a) && a.status !== 'abgelehnt';
       if (!await frage(`Ausweis und Foto dieser Anmeldung endgültig löschen? Das geht nicht rückgängig.${f ? ' Das Foto wird zuerst unter «Mitglieder» gesichert, falls dort noch keines ist.' : ''}`, 'Löschen', true)) return anmDetail(a.id);
       let g = ''; try { g = await mgFotoSichern(a); }
@@ -9864,6 +9865,13 @@ function personDetail(id){
   if (src && navErlaubt('person')) { ui.psId = id; ui.psTab = ui.psTab || 'ueber'; ui.view = 'person'; ui.sheet = false; render(); window.scrollTo(0, 0); return; }
   personDialog(id);
 }
+/* Foto der Person aus «Mitglieder», über die PersonID */
+function psFoto(p){
+  if (!p.ccId || !mgDarf()) return '';
+  if (!ui.foRows) { if (!ui.foLaedt) foLaden().then(() => { if (ui.view === 'person') render(); }); return ''; }
+  const m = foM(p.ccId); if (!m?.foto) return '';
+  foUrls([p.ccId]); const u = foUrl(m); return u ? `<img src="${esc(u)}" alt="Foto von ${esc(pname(p))}" style="width:88px;height:88px;object-fit:cover;border-radius:12px;margin:0 0 12px;display:block">` : '';
+}
 V.person = () => {
   const id = ui.psId, p = idx.p[id], s = S(), hj = ui.hj || 'H1';
   if (!p) return pageTop('Person', false) + `<div class="card empty">Keine Person gewählt. <a data-act="nav" data-v="personen" style="cursor:pointer">Zum Staff</a></div>`;
@@ -9892,7 +9900,7 @@ V.person = () => {
     ${readOnly() ? '' : `<div style="margin-top:10px"><button class="btn pri" data-act="personEdit" data-id="${id}">Bearbeiten</button></div>`}</div>`;
   const ueberTab = `<div><div class="card"><h2>Funktionen <small>${esc(s.name)}</small></h2>${zs.length ? `<table class="kv">${zs.map(z => zeile(esc(tname(z.teamId)), `${esc(z.rolle || fname(z.funktionId))} <span class="muted">· CHF ${chf0(budget(z))}</span>`)).join('')}</table>` : '<p class="muted">Keine Funktion in dieser Saison.</p>'}</div>${entTab}</div>`;
   const inhalt = {ueber: ueberTab, fkt: fktTab, ent: entTab, belege: belTab, daten: datTab}[tab] || ueberTab;
-  return pageTop(esc(pname(p)), true, true) + `<p style="margin:-6px 0 12px"><a data-act="nav" data-v="personen" style="cursor:pointer">‹ Staff</a>${p.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}</p>` + kpis + tabs + inhalt;
+  return pageTop(esc(pname(p)), true, true) + `<p style="margin:-6px 0 12px"><a data-act="nav" data-v="personen" style="cursor:pointer">‹ Staff</a>${p.aktiv === false ? ' <span class="tag">inaktiv</span>' : ''}</p>` + psFoto(p) + kpis + tabs + inhalt;
 };
 function personDialog(id){
   const p = idx.p[id];
@@ -12636,7 +12644,7 @@ const foM = id => ui.foMap?.get(String(id));
 const foUrl = m => { const u = m?.foto && ui.mgUrls?.[m.foto]; return u && u !== '-' ? u : ''; };
 const foUrls = ids => mgUrls(ids.map(foM).filter(Boolean));
 function foNeuZeichnen(){
-  if (['mitglieder', 'namen', 'teamseite', 'mein'].includes(ui.view)) render(); else if (ui.view === 'bewertung') bwRender();
+  if (['mitglieder', 'namen', 'teamseite', 'mein', 'person'].includes(ui.view)) render(); else if (ui.view === 'bewertung') bwRender();
   document.querySelectorAll('#dlg [data-foid]').forEach(el => { const u = foUrl(foM(el.dataset.foid)); if (u && el.tagName !== 'IMG') el.outerHTML = `<img class="${el.className}" style="${el.getAttribute('style') || ''}" src="${esc(u)}" alt="">`; });
 }
 const bwIni = p => esc((p.vorname || '?')[0] + (p.nachname || '')[0]);
@@ -12872,18 +12880,21 @@ document.addEventListener('change', e => { const s = e.target.closest?.('select[
 /* Zeile in «mitglieder» zur PersonID der Anmeldung, wird angelegt, wenn sie noch fehlt */
 async function mgZeileAusAnm(a){
   const cc = String(a.ccNr || '').replace(/\s/g, ''), finde = () => ui.mgRows?.find(x => String(x.ccId) === cc);
+  for (let i = 0; ui.mgLaedt && i < 100; i++) await new Promise(f => setTimeout(f, 100));   // mgLaden kehrt sofort zurück, wenn es schon läuft
   await mgLaden(true); if (ui.mgFehler || !ui.mgRows) throw new Error(ui.mgFehler || 'Mitgliederliste nicht geladen');
   if (!finde()) {
     const d = a.daten || {}, row = {ccId: cc, nachname: d.nachname || a.nachname || '', vorname: d.vorname || a.vorname || '', geburtstag: d.geburtsdatum || a.geburtsdatum || '', spieler: a.rolle === 'mitglied', trainer: a.rolle === 'trainer', funktionaer: a.rolle === 'funktionaer'};
     await sbUpsert('mitglieder', [row], ['ccId']); await mgLaden(true);
   }
-  if (!finde()) throw new Error('Mitglied nicht gefunden'); return finde();
+  const m = finde(); if (!m) throw new Error('Mitglied nicht gefunden');
+  if (!anmGleich(a, m) && ccNorm(m.nachname) !== ccNorm(a.daten?.nachname || a.nachname)) throw new Error(`die PersonID ${cc} gehört zu ${m.vorname} ${m.nachname}`);
+  return m;
 }
 const anmFoto = a => (a.dateien || []).find(x => x.typ === 'foto');
 async function anmFotoBlob(a){ const r = await fetch(await anmDateiUrl(anmFoto(a).pfad)); if (!r.ok) throw new Error('Foto nicht geladen'); return r.blob(); }
 async function mgFotoAusAnm(a){
   if (!anmFoto(a) || !String(a.ccNr || '').trim()) return toast('Zuerst die Club-Corner-Nummer eintragen');
-  try { const m = await mgZeileAusAnm(a); await mgFotoSpeichern(m.ccId, await anmFotoBlob(a)); }
+  try { const m = await mgZeileAusAnm(a); await mgFotoHoch(m, await anmFotoBlob(a)); ui.foRows = null; (ui.anmFotoSt ||= {})[anmFotoKey(a)] = {art: 'neu'}; toast('Foto übernommen'); anmDetail(a.id); }
   catch(e){ toast('Foto nicht übernommen: ' + e.message); }
 }
 /* Vor dem Löschen der Dateien: Profilfoto unter «Mitglieder» sichern. Ein Foto, das dort schon liegt, bleibt. '' = nichts zu sichern. */
@@ -12891,7 +12902,28 @@ async function mgFotoSichern(a){
   if (!anmFoto(a) || a.status === 'abgelehnt') return '';
   if (!String(a.ccNr || '').trim()) throw new Error('die PersonID fehlt noch');
   const m = await mgZeileAusAnm(a); if (m.foto) return 'da';
-  await mgFotoHoch(m, await anmFotoBlob(a)); return 'neu';
+  await mgFotoHoch(m, await anmFotoBlob(a)); const fo = foM(m.ccId); if (fo) fo.foto = m.foto; else ui.foRows = null;
+  return 'neu';
+}
+/* Foto von selber übernehmen, sobald die Angaben geprüft sind und die PersonID da ist. Eines nach dem anderen, pro Anmeldung und PersonID einmal. */
+const anmFotoKey = a => `${a.id}|${String(a.ccNr || '').trim()}`;
+function anmFotoAuto(l){
+  if (!anmDarf() || src.mfaSperre) return;
+  const st = ui.anmFotoSt ||= {}, dran = l.filter(a => !anmSp(a) && anmOffen(a) && anmFoto(a) && String(a.ccNr || '').trim() && a.checkliste?.geprueft && !st[anmFotoKey(a)]);
+  dran.forEach(a => { const k = anmFotoKey(a); st[k] = {art: 'laeuft'};
+    ui.anmFotoKette = (ui.anmFotoKette || Promise.resolve()).then(async () => {
+      try { st[k] = {art: await mgFotoSichern(a)}; if (st[k].art === 'neu') toast(`Foto von ${a.vorname} ${a.nachname} übernommen`); }
+      catch(e){ st[k] = {art: 'fehler', text: e.message}; }
+      const el = $(`#dlg[open] [data-fotost="${CSS.escape(a.id)}"]`); if (el) el.innerHTML = anmFotoStand(a); }); });
+}
+function anmFotoStand(a){
+  if (!anmFoto(a) || a.status === 'abgelehnt') return '';
+  const x = ui.anmFotoSt?.[anmFotoKey(a)], anderes = ' <button type="button" class="btn sm" data-ab="mgfoto">Dieses Foto nehmen</button>';
+  if (x?.art === 'neu') return '✓ Das Foto ist übernommen (Mitglieder und Person).';
+  if (x?.art === 'da') return 'Von dieser Person gibt es schon ein Foto, es bleibt.' + anderes;
+  if (x?.art === 'fehler') return `<span class="neg">Foto nicht übernommen: ${esc(x.text)}.</span>`;
+  if (x?.art === 'laeuft') return 'Foto wird übernommen …';
+  return 'Das Foto wird von selber übernommen, sobald «Angaben und Ausweis geprüft» abgehakt und die PersonID eingetragen ist.';
 }
 
 function render(){
