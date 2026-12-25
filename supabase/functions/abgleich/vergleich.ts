@@ -3,7 +3,7 @@
 export type Mitglied = { ccId: string; nachname: string; vorname: string; geburtstag: string; spieler: boolean; trainer: boolean; funktionaer: boolean; appTeams: string[] | null; smTeams: string[] | null; smId: number | null };
 export type SmPerson = { smId: number; vorname: string; nachname: string; geburtstag: string; mitgliedNr: string };
 export type Mitgliedschaft = { smId: number; smTeamId: string; rolle: string };
-export type Staff = { id: string; vorname: string; nachname: string; geburtsdatum: string; ccId: string; teamId: string };
+export type Staff = { id: string; vorname: string; nachname: string; geburtsdatum: string; ccId: string; teamId: string; aushilfe?: boolean };
 export type Team = { id: string; name: string; kategorie: string };
 export type Anmeldung = { id: string; ccNr: string | null; vorname?: string; nachname?: string; geburtsdatum?: string | null; status?: string; transfer?: string | null };
 export type Eintrag = { art: string; name: string; nr?: string; hinweis?: string; smId?: number; faellig?: boolean };
@@ -107,12 +107,16 @@ export function vergleiche(e: Eingabe) {
     });
 
     // Trainer: Soll sind die Zuordnungen der Saison in FCF Staff
-    const erledigt = new Set<number>(), pers = new Map(e.staff.filter((s) => s.teamId === t.id).map((s) => [s.id, s]));
+    const erledigt = new Set<number>(), trainer = e.staff.filter((s) => s.teamId === t.id), pers = new Map(trainer.filter((s) => !s.aushilfe).map((s) => [s.id, s]));
     const kand = [...staff, ...admins, ...spieler].map((id) => P.get(id)!);
-    pers.forEach((s) => {
+    const finde = (s: Staff) => {
       const nr = String(s.ccId || "").trim(), m = nr ? nachCc.get(nr) : undefined;
       const p = (m && link.get(nr) && alle.has(link.get(nr)!.smId) ? link.get(nr) : undefined) || (nr ? kand.find((q) => nummer(q) === nr) : undefined)
         || kand.find((q) => !erledigt.has(q.smId) && !spielt.has(q.smId) && key(q) === key(s) && (!nummer(q) || vorlaeufig(q) || !nachCc.has(nummer(q)) || nummer(q) === nr));
+      return { nr, p };
+    };
+    pers.forEach((s) => {
+      const { nr, p } = finde(s);
       if (p && spielt.has(p.smId)) { erledigt.add(p.smId); return; }
       if (p) erledigt.add(p.smId);
       if (!nr) { punkte.push({ art: "tr_ohne", name: voll(s) }); }
@@ -120,6 +124,8 @@ export function vergleiche(e: Eingabe) {
       else if (nummer(p) !== nr) punkte.push({ art: "tr_nummer", name: voll(s), nr });
       if (p && spieler.has(p.smId)) punkte.push({ art: "tr_rolle", name: voll(s), nr });
     });
+    // Aushilfen müssen nicht in Sportmember sein. Sind sie es trotzdem, zählen sie nicht als «zu viel».
+    trainer.filter((s) => s.aushilfe && !pers.has(s.id)).forEach((s) => { const { p } = finde(s); if (p) erledigt.add(p.smId); });
     [...staff].map((id) => P.get(id)!).filter((p) => !erledigt.has(p.smId) && !spielt.has(p.smId) && !admins.has(p.smId) && !vorlaeufig(p)).forEach((p) => punkte.push({ art: "tr_zuviel", name: voll(p), ...nrOk(p) }));
 
     // Zu viel: im Team, aber weder Spieler noch Trainer. N-Nummern gehören zu laufenden Neuanmeldungen.
