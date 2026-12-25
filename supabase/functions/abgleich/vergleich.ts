@@ -9,7 +9,7 @@ export type Anmeldung = { id: string; ccNr: string | null; vorname?: string; nac
 export type Eintrag = { art: string; name: string; nr?: string; hinweis?: string; smId?: number; faellig?: boolean };
 export type TeamErgebnis = { id: string; name: string; hinweis?: string; punkte: Eintrag[] };
 export type Eingabe = { mitglieder: Mitglied[]; personen: SmPerson[]; mitgliedschaften: Mitgliedschaft[]; staff: Staff[]; teams: Team[]; anmeldungen: Anmeldung[];
-  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }>; verschieden?: string[]; schnuppert?: Record<string, { seit: string }>; transfer?: Record<string, unknown>; fenster?: { von?: string; bis?: string }; heute?: string };
+  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }>; verschieden?: string[]; schnuppert?: Record<string, { seit: string }>; transfer?: Record<string, unknown>; gruppe?: Record<string, unknown>; anderswo?: Record<string, unknown>; fenster?: { von?: string; bis?: string }; heute?: string };
 
 const STAFF = ["trainer", "assistenz", "teamleiter"];
 export const norm = (s: unknown) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
@@ -81,6 +81,7 @@ export function vergleiche(e: Eingabe) {
   const faellig = tag(e.heute) >= { ...TRANSFER_FENSTER, ...e.fenster }.von;
   const extra = (p: SmPerson) => {
     if (mitglied.has(p.smId)) return "auch";
+    if (e.gruppe?.[String(p.smId)]) return "gruppe";
     if (e.transfer?.[String(p.smId)]) return "transfer";
     if (e.anmeldungen.some((a) => a.nachname && a.status !== "abgelehnt" && aehnlich({ vorname: a.vorname || "", nachname: a.nachname, geburtstag: a.geburtsdatum || "" }, p))) return "angemeldet";
     const seit = e.schnuppert?.[String(p.smId)]?.seit; return seit && (heute - Date.parse(seit)) / 864e5 <= SCHNUPPER_TAGE ? "schnuppert" : "zuviel";
@@ -99,6 +100,7 @@ export function vergleiche(e: Eingabe) {
     soll.forEach((m) => {
       const p = link.get(m.ccId), q = p ? undefined : vermutet.get(m.ccId);
       if (q) { const g = datum(q.geburtstag); punkte.push({ art: "gleich", name: voll(m), nr: m.ccId, smId: Number(q.smId), hinweis: `in Sportmember «${voll(q)}»${g && g !== datum(m.geburtstag) ? ", Geburtstag verschieden" : ""}${alle.has(q.smId) ? "" : ", nicht in diesem Team"}` }); return; }
+      if ((!p || !alle.has(p.smId)) && e.anderswo?.[String(m.ccId)]) { punkte.push({ art: "anderswo", name: voll(m), nr: m.ccId }); return; }
       if (!p || !alle.has(p.smId)) { punkte.push({ art: "neu", name: voll(m), nr: m.ccId, ...(p ? { hinweis: "in Sportmember vorhanden, nicht in diesem Team" } : {}) }); return; }
       spielt.add(p.smId);
       if (nummer(p) !== String(m.ccId)) punkte.push({ art: "nummer", name: voll(m), nr: m.ccId });
@@ -138,9 +140,9 @@ export function vergleiche(e: Eingabe) {
   return { teams, zeilen, transfer: { personen: wartet.size, anmeldungen }, offen: teams.reduce((n, t) => n + t.punkte.filter(zaehlt).length, 0), verknuepft: link.size };
 }
 
-/* Schnuppern: 30 Tage, danach braucht es die Anmeldung. Nichts zu tun gibt es bei schnuppert, auch (spielt auch hier) und angemeldet. */
+/* Schnuppern: 30 Tage, danach braucht es die Anmeldung. Nichts zu tun gibt es bei schnuppert, auch (spielt auch hier), angemeldet, gruppe (in Club Corner bei einem Partnerverein) und anderswo (eigenes Mitglied, spielt in einem U-Team oder der Gruppierung). */
 export const SCHNUPPER_TAGE = 30;
-export const zaehlt = (p: Eintrag) => !["schnuppert", "auch", "angemeldet"].includes(p.art) && !(p.art === "transfer" && !p.faellig);
+export const zaehlt = (p: Eintrag) => !["schnuppert", "auch", "angemeldet", "gruppe", "anderswo"].includes(p.art) && !(p.art === "transfer" && !p.faellig);
 /* Punkte, die im letzten Lauf noch nicht da waren */
 export function neuSeit(jetzt: TeamErgebnis[], vorher: TeamErgebnis[]) {
   const k = (t: TeamErgebnis, p: Eintrag) => [t.id, p.art, p.nr || p.name].join("|"), alt = new Set(vorher.flatMap((t) => t.punkte.map((p) => k(t, p))));
