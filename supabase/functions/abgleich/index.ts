@@ -1,7 +1,7 @@
 // Abgleich jede Nacht: liest Sportmember (nur lesen), vergleicht mit Club Corner (mitglieder) und den Zuordnungen in FCF Staff.
 // POST {token}: Schlüssel aus dem Vault (aufraeumen_ok), sonst passiert nichts. verify_jwt ist AUS. Zeitplan und Tabelle: supabase/abgleich.sql.
 // Speichert Sportmember-ID und Teams pro Mitglied und die Liste «Zu tun» (14 Tage). Keine Kontaktdaten. In Sportmember ändert sich nichts.
-// Mail an Admins und Geschäftsstelle nur bei neuen Punkten oder einem neuen Fehler, mit Zahlen statt Namen.
+// Mail an die in FCF Staff gewählten Empfänger nur bei neuen Punkten oder einem neuen Fehler, mit Zahlen statt Namen.
 // Secrets: SM_USER, SM_PASS (wie Function «sportmember»), SMTP_* (wie Function «anmeldung»).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import nodemailer from "npm:nodemailer@6.9.16";
@@ -43,10 +43,11 @@ async function sportmember(ids: Set<string>) {
   return { personen: [...personen.values()], mitgliedschaften, vollstaendig, unbekannt: roh.filter((t) => !ids.has(String(t.id))).map((t) => ({ id: String(t.id), name: txt(t.name) })) };
 }
 
-async function mail(db: SupabaseClient, verein: any, betreff: string, saetze: string[], liste: string[]) {
+/* Empfänger: einstellungen.smMail (in FCF Staff unter Importe angehakt), nur aktive Admins und Geschäftsstelle. Ohne Auswahl nur die Geschäftsstelle. */
+async function mail(db: SupabaseClient, verein: any, wahl: string[] | undefined, betreff: string, saetze: string[], liste: string[]) {
   const pass = Deno.env.get("SMTP_PASS"); if (!pass) return "kein Mailversand";
-  const { data: ad } = await db.from("benutzer").select("email").in("rolle", ["admin", "geschaeftsstelle"]).eq("aktiv", true);
-  const an = [...new Set((ad || []).map((b: any) => String(b.email).toLowerCase()))].join(", "); if (!an) return "kein Admin";
+  const { data: ad } = await db.from("benutzer").select("email,rolle").in("rolle", ["admin", "geschaeftsstelle"]).eq("aktiv", true);
+  const an = [...new Set((ad || []).filter((b: any) => Array.isArray(wahl) ? wahl.includes(String(b.email).toLowerCase()) : b.rolle === "geschaeftsstelle").map((b: any) => String(b.email).toLowerCase()))].join(", "); if (!an) return "kein Empfänger";
   const user = Deno.env.get("SMTP_USER") || "appfcfrauenfeld@gmail.com", port = Deno.env.get("SMTP_PORT") || "465";
   const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +port, secure: port === "465", auth: { user, pass } });
   const link = (Deno.env.get("APP_URL") || "https://rggyh95wwz-netizen.github.io/fcf-budget-app/") + "?v=einstellungen&tab=import";
@@ -83,7 +84,7 @@ async function lauf(db: SupabaseClient) {
     if (!mitglieder.length) throw new Error("Die Mitgliederliste ist leer");
     const pid = new Map(personen.filter((p) => p.aktiv !== false).map((p) => [p.id, p])), fid = new Set(fk.map((f) => f.id));
     const staff = zu.filter((z) => fid.has(z.funktionId) && pid.has(z.personId)).map((z) => ({ geburtsdatum: "", ...pid.get(z.personId), teamId: z.teamId }));
-    const r = vergleiche({ mitglieder, personen: sm.personen, mitgliedschaften: sm.mitgliedschaften, staff, teams, anmeldungen, teamMap, teamSysteme: ein.teamSysteme || {} });
+    const r = vergleiche({ mitglieder, personen: sm.personen, mitgliedschaften: sm.mitgliedschaften, staff, teams, anmeldungen, teamMap, teamSysteme: ein.teamSysteme || {}, verschieden: ein.smVerschieden || [] });
     // Fehlt ein Team ohne Zuordnung, bleiben gemerkte IDs stehen
     const zeilen = sm.vollstaendig ? r.zeilen : r.zeilen.filter((z) => z.smId);
     if (zeilen.length) { const { error } = await db.rpc("mitglieder_sm", { zeilen }); if (error) throw new Error("Sportmember-ID nicht gespeichert: " + error.message); }
@@ -91,13 +92,13 @@ async function lauf(db: SupabaseClient) {
     const ergebnis = { saison: trSaison?.name || "", ccStand: mitglieder.map((m) => m.zuletztImport || "").sort().pop() || null, verknuepft: r.verknuepft, personenSm: sm.personen.length, unbekannt, teams: r.teams };
     const { error } = await db.from("abgleich").insert({ ok: true, offen: r.offen, ergebnis }); if (error) throw new Error(error.message);
     const neu = neuSeit(r.teams, (letzterGuter?.ergebnis?.teams || []) as TeamErgebnis[]), n = neu.reduce((a, t) => a + t.punkte.length, 0);
-    const post = n ? await mail(db, verein, n === 1 ? "Sportmember: 1 neuer Punkt zu erledigen" : `Sportmember: ${n} neue Punkte zu erledigen`,
+    const post = n ? await mail(db, verein, ein.smMail, n === 1 ? "Sportmember: 1 neuer Punkt zu erledigen" : `Sportmember: ${n} neue Punkte zu erledigen`,
       [`Der Abgleich von heute Nacht hat ${n === 1 ? "einen neuen Unterschied" : `${n} neue Unterschiede`} zwischen Club Corner, FCF Staff und Sportmember gefunden. Offen sind insgesamt ${r.offen}.`], neu.map((t) => `${t.name}: ${t.punkte.length}`)) : "nichts Neues";
     return { ok: true, offen: r.offen, neu: n, nachgefuehrt: zeilen.length, mail: post };
   } catch (e) {
     const fehler = String((e as Error).message).slice(0, 300);
     await db.from("abgleich").insert({ ok: false, fehler });
-    if (vorher?.ok !== false) await mail(db, verein, "Sportmember: Abgleich hat nicht geklappt", [`Der Abgleich von heute Nacht ist abgebrochen: ${fehler}.`, "Die nächste Mail kommt erst, wenn es wieder klappt und es etwas Neues gibt."], []);
+    if (vorher?.ok !== false) await mail(db, verein, ein.smMail, "Sportmember: Abgleich hat nicht geklappt", [`Der Abgleich von heute Nacht ist abgebrochen: ${fehler}.`, "Die nächste Mail kommt erst, wenn es wieder klappt und es etwas Neues gibt."], []);
     return { ok: false, fehler };
   } finally {
     await db.from("abgleich").delete().lt("zeit", new Date(Date.now() - TAGE * 864e5).toISOString());
