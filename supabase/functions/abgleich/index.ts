@@ -78,13 +78,13 @@ async function lauf(db: SupabaseClient) {
       alle(db, "zuordnungen", 'id,"personId","teamId","funktionId"', "id", (q) => q.eq("saisonId", trSaison?.id || "")),
       alle(db, "funktionen", "id,bereich", "id", (q) => q.in("bereich", ["Trainer", "Spezialtrainer"])),
       alle(db, "personen", 'id,vorname,nachname,"ccId",aktiv', "id"),
-      alle(db, "anmeldungen", 'id,"ccNr"', "id"),
+      alle(db, "anmeldungen", 'id,"ccNr",vorname,nachname,geburtsdatum,status', "id"),
       sportmember(new Set(Object.keys(teamMap))),
     ]);
     if (!mitglieder.length) throw new Error("Die Mitgliederliste ist leer");
     const pid = new Map(personen.filter((p) => p.aktiv !== false).map((p) => [p.id, p])), fid = new Set(fk.map((f) => f.id));
     const staff = zu.filter((z) => fid.has(z.funktionId) && pid.has(z.personId)).map((z) => ({ geburtsdatum: "", ...pid.get(z.personId), teamId: z.teamId }));
-    const r = vergleiche({ mitglieder, personen: sm.personen, mitgliedschaften: sm.mitgliedschaften, staff, teams, anmeldungen, teamMap, teamSysteme: ein.teamSysteme || {}, verschieden: ein.smVerschieden || [] });
+    const r = vergleiche({ mitglieder, personen: sm.personen, mitgliedschaften: sm.mitgliedschaften, staff, teams, anmeldungen, teamMap, teamSysteme: ein.teamSysteme || {}, verschieden: ein.smVerschieden || [], schnuppert: ein.smSchnuppert || {} });
     // Fehlt ein Team ohne Zuordnung, bleiben gemerkte IDs stehen
     const zeilen = sm.vollstaendig ? r.zeilen : r.zeilen.filter((z) => z.smId);
     if (zeilen.length) { const { error } = await db.rpc("mitglieder_sm", { zeilen }); if (error) throw new Error("Sportmember-ID nicht gespeichert: " + error.message); }
