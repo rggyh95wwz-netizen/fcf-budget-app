@@ -698,7 +698,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 183';
+const APP_VERSION = 'PR 184';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -11028,9 +11028,9 @@ V.teamzuordnung = () => {
       ${vor ? `<button class="btn sm" data-act="tmVorsaison" data-id="${esc(sid + '|' + vor.id)}">Aus ${esc(vor.name)} übernehmen</button>` : ''}</p>
       <div class="tw" style="max-height:none"><table class="tmtab"><thead><tr><th class="ns">Team in der App</th><th class="ns c">Mit Sport&shy;member</th>${TM_SYS.map(([, l]) => `<th class="ns">${l}</th>`).join('')}</tr></thead><tbody>${zeilen}</tbody></table></div></div>
     <div class="card"><h2>Noch nicht zugeordnet <small>${offen.length}</small></h2>
-      ${offen.length ? `<div class="tw"><table><thead><tr><th class="ns">System</th><th class="ns">Name dort</th><th class="ns n">Personen</th><th class="ns">Team in der App</th></tr></thead><tbody>
+      ${offen.length ? `${offen.some(x => x.vorschlag) ? `<p><button class="btn blau" data-act="tmVorschlaege" data-id="${esc(sid)}">Alle Vorschläge übernehmen (${offen.filter(x => x.vorschlag).length})</button></p>` : ''}<div class="tw"><table><thead><tr><th class="ns">System</th><th class="ns">Name dort</th><th class="ns n">Personen</th><th class="ns">Team in der App</th></tr></thead><tbody>
       ${offen.map(x => `<tr><td>${esc(x.l)}</td><td>${esc(x.name)}</td><td class="n">${x.anzahl ?? ''}</td><td><select data-tmsel="${esc(sid + '|' + x.sys + '|' + x.key)}">${opts(tmWert(x.sys, x.key, sid) || '')}</select>${x.vorschlag ? ` <span class="muted">Vorschlag: ${esc(idx.t[x.vorschlag]?.name || x.vorschlag)}</span>` : ''}</td></tr>`).join('')}
-      </tbody></table></div>${offen.some(x => x.vorschlag) ? `<p><button class="btn" data-act="tmVorschlaege" data-id="${esc(sid)}">Alle Vorschläge übernehmen</button></p>` : ''}` : '<p class="muted">Alles zugeordnet.</p>'}
+      </tbody></table></div>` : '<p class="muted">Alles zugeordnet.</p>'}
       <p class="hint">Neue Namen erscheinen hier, sobald ein Import sie bringt: Club Corner (Importe), Sportmember (Sportmember laden), NDS (Anwesenheitslisten importieren). «nicht nötig» heisst: gehört zu keinem App-Team (z. B. Eltern-Gruppen in Sportmember).${src?.kind === 'sb' && !ui.sm?.data ? ' Sportmember ist in dieser Sitzung nicht geladen, darum fehlen neue Sportmember-Teams.' : ''}</p></div>`;
 };
 function tmWahl(id){
@@ -11068,7 +11068,7 @@ const TM_ACTS = {
   tmWahl, tmPlus, tmVerein, smDateiLaden: smDatei, smAlleZip,
   tmOeffnen: () => { ui.view = 'teamzuordnung'; render(); },
   tmKonfliktOk: sid => tmSet(sid, 'konflikte', '', []),
-  tmVorschlaege: sid => { const m = tmM(sid); let n = 0; TM_SYS.forEach(([k]) => tmNamen(k, sid).forEach(x => { const v = m[k][x.key]; if (!v || !(v === TM_AUS || idx.t[v])) { const r = tmRaten(k, x.key, sid); if (r) { m[k][x.key] = r; n++; } } })); persist(); tmGeaendert(); render(); toast(`${n} Vorschläge übernommen`); },
+  tmVorschlaege: async sid => { if (src?.kind === 'sb' && !ui.foRows) await foLaden(); const m = tmM(sid); let n = 0; TM_SYS.forEach(([k]) => tmNamen(k, sid).forEach(x => { const v = m[k][x.key]; if (!v || !(v === TM_AUS || idx.t[v])) { const r = tmRaten(k, x.key, sid); if (r) { m[k][x.key] = r; n++; } } })); persist(); tmGeaendert(); render(); toast(n === 1 ? '1 Vorschlag übernommen' : `${n} Vorschläge übernommen`); },
   tmVorsaison: id => { const [sid, vid] = id.split('|'), q = D.einstellungen.teamMap?.[vid]; if (!q) return;
     if (!confirm(`Zuordnung aus ${D.saisons.find(x => x.id === vid)?.name || vid} übernehmen? Was hier schon steht, wird ergänzt, nicht gelöscht.`)) return;
     const m = tmM(sid); ['cc', 'sm', 'nds', 'smNamen'].forEach(k => Object.entries(q[k] || {}).forEach(([a, b]) => { if (!m[k][a]) m[k][a] = b; }));
@@ -12477,7 +12477,7 @@ async function foLaden(neu = false){
   if (!foDarf()) return [];
   if (ui.foRows && !neu) return ui.foRows; if (ui.foLaedt) return ui.foLaedt;
   const hol = async cols => { const out = []; for (let o = 0; ; o += 1000) { const r = await sb(`mitglieder?select=${cols}&aktiv=is.true&order=nachname,vorname`, {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); out.push(...r); if (r.length < 1000) break; } return out; };
-  ui.foLaedt = (async () => { const r = await hol('*').catch(() => []);
+  ui.foLaedt = (async () => { const r = await hol('*').catch(() => ui.foRows || []);
     ui.foRows = r; ui.foMap = new Map(r.map(m => [String(m.ccId), m])); ui.foLaedt = null; return r; })();
   return ui.foLaedt;
 }
@@ -12516,7 +12516,9 @@ async function mgSystemeNachfuehren(){
       const gr = new Map(); mit.forEach(m => { const z = ziel.get(String(m.ccId)) || [], a = m[col]; if (Array.isArray(a) && JSON.stringify([...a].sort()) === JSON.stringify(z)) return; const k = JSON.stringify(z); gr.set(k, [...(gr.get(k) || []), m.ccId]); });
       for (const [k, ids] of gr) for (let i = 0; i < ids.length; i += 150) await sb(`mitglieder?ccId=in.(${ids.slice(i, i + 150).map(encodeURIComponent).join(',')})`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({[col]: JSON.parse(k)})});
     }
-    ui.foRows = null; ui.mgRows = null; if (['teamseite', 'mitglieder'].includes(ui.view)) render();
+    // In der Team-Zuordnung bleiben die Zeilen stehen, bis die neuen da sind. Sonst fehlen «Alle Vorschläge übernehmen» und ＋ die Namen aus Club Corner.
+    if (ui.view === 'teamzuordnung') foLaden(true); else ui.foRows = null;
+    ui.mgRows = null; if (['teamseite', 'mitglieder'].includes(ui.view)) render();
   } catch(e){ if (!/smTeams|ndsTeams|schema cache/.test(e.message)) toast('Sportmember/NDS bei den Mitgliedern nicht nachgeführt: ' + e.message); }
   finally { ui.mgSysLaeuft = false; if (ui.mgSysNochmal) { ui.mgSysNochmal = false; mgSystemeNachfuehren(); } }
 }
