@@ -319,6 +319,7 @@ def kapitel_liste():
             ['180', 'Knopf «U-Team / Gruppierung» mit Auswahl, Aushilfen müssen nicht in Sportmember sein', '`smGruppeSetzen()`, `smAushilfe()`, `tsTrainer()`, Function `abgleich`'],
             ['181', 'Trainer-Abgleich nutzt die gemerkte Sportmember-ID, wenn der Name anders geschrieben ist', '`tsTrainer()`'],
             ['182', 'Markierung «Pause», Knopf «Sportmember jetzt neu laden» blau, Alter des Abgleichs in Stunden, ab 24 rot, Filter «Zu entscheiden / Läuft / Keine Massnahme»', '`smCard()`, `smAlterHTML()`, `smExtraHTML()`, `smStufe()`'],
+            ['183', 'Team-Zuordnung: Team läuft in Club Corner über einen anderen Verein (Gruppierung)', '`tmVerein()`, `ohneCc()`, Function `abgleich`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

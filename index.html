@@ -698,7 +698,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 182';
+const APP_VERSION = 'PR 183';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5862,6 +5862,7 @@ const HILFE = [
     'Diese eine Zuordnung nutzen Mitglieder (welche Trainer welche Spieler sehen), Spielerbewertung, Namen lernen, NDS-Import und Sportmember-Abgleich.',
     'Namen mit ? sind Vorschläge über den Namen. Tippen zum Festlegen oder Ändern, ＋ fügt einen Namen hinzu. «Noch nicht zugeordnet» zeigt neue Namen aus den Importen. «nicht nötig» heisst: gehört zu keinem App-Team (z. B. Eltern-Gruppen in Sportmember).',
     'Spalte «Mit Sportmember»: Haken bei allen Teams, die ihre Mitglieder in Sportmember führen. Nur diese Teams werden voll abgeglichen (rot, wenn jemand fehlt, Mitgliedsnummer, Dateien für den Import). Ohne Haken zeigt die App bei Sportmember nur –. Derselbe Wert steht auch unter Stammdaten › Teams beim Team.',
+    'Gruppierung unter einem anderen Verein: Führt der andere Verein das Team in Club Corner, klicke in der Spalte Club Corner auf «läuft über anderen Verein» und trage den Verein ein. Die Spielerinnen dieses Teams müssen dann nicht einzeln markiert werden.',
     'img:hilfe/teamzuordnung_1_tabelle.png|Team-Zuordnung mit Schalter «Mit Sportmember» (Beispiel)',
     'Beim Saisonwechsel: neue Saison wählen, «Aus Vorsaison übernehmen», dann die geänderten Namen anpassen (z. B. FF-14 neu 9v9). Die App nutzt immer die Saison, die auf «laufend» steht.']],
   ['importe', '⇆', 'Importe', 'importe', 'Club Corner, Sportmember, Team-Zuordnung (Admin und Geschäftsstelle)', [
@@ -11014,7 +11015,7 @@ V.teamzuordnung = () => {
   const zelle = (sys, tid) => namen[sys].filter(x => tmTeam(sys, x.key, sid) === tid).map(x => chip(sys, x.key, tid)).join('') + `<button class="tmplus" data-act="tmPlus" data-id="${esc(sid + '|' + sys + '|' + tid)}" title="Namen hinzufügen">＋</button>`;
   const relevant = t => t.aktiv !== false && (!/funktion|schiri|schiedsrichter/i.test(t.kategorie || '') || TM_SYS.some(([k]) => namen[k].some(x => tmTeam(k, x.key, sid) === t.id)));
   const teams = D.teams.filter(relevant), kats = [...new Set(teams.map(t => t.kategorie || 'Ohne Kategorie'))];
-  const zeilen = kats.map(k => `<tr class="tmkat"><td colspan="5">${esc(k)}</td></tr>` + teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<tr><td><b>${esc(t.name)}</b><br><span class="muted">${esc(t.id)}</span></td><td class="c"><input type="checkbox" data-tmsm="${esc(t.id)}" ${teamSys(t.id, 'sm') !== false ? 'checked' : ''} title="Arbeitet das Team mit Mitgliedern in Sportmember? Nur dann wird voll abgeglichen."></td>${TM_SYS.map(([k]) => `<td class="tmzelle">${zelle(k, t.id)}</td>`).join('')}</tr>`).join('')).join('');
+  const zeilen = kats.map(k => `<tr class="tmkat"><td colspan="5">${esc(k)}</td></tr>` + teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<tr><td><b>${esc(t.name)}</b><br><span class="muted">${esc(t.id)}</span></td><td class="c"><input type="checkbox" data-tmsm="${esc(t.id)}" ${teamSys(t.id, 'sm') !== false ? 'checked' : ''} title="Arbeitet das Team mit Mitgliedern in Sportmember? Nur dann wird voll abgeglichen."></td>${TM_SYS.map(([k]) => `<td class="tmzelle">${k === 'cc' && ohneCc(t.id) ? `<button class="tag tmchip" data-act="tmVerein" data-id="${esc(t.id)}" title="Tippen zum Ändern">${esc(ohneCcTxt(t.id))}</button>` : zelle(k, t.id) + (k === 'cc' && !namen.cc.some(x => tmTeam('cc', x.key, sid) === t.id) ? ` <button class="btn sm ghost" data-act="tmVerein" data-id="${esc(t.id)}" style="white-space:nowrap;color:var(--muted)">läuft über anderen Verein ›</button>` : '')}</td>`).join('')}</tr>`).join('')).join('');
   const offen = TM_SYS.flatMap(([k, l]) => namen[k].filter(x => { const v = tmWert(k, x.key, sid); return (!v || !(v === TM_AUS || idx.t[v])) && !(k === 'sm' && twSmTeam(x.name)); }).map(x => ({sys: k, l, ...x, vorschlag: tmRaten(k, x.key, sid)})));
   const opts = (v) => `<option value="">– offen –</option><option value="${TM_AUS}" ${v === TM_AUS ? 'selected' : ''}>✕ nicht nötig</option>` + D.teams.filter(t => t.aktiv !== false).map(t => `<option value="${esc(t.id)}" ${v === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   const konf = (m.konflikte || []).filter(x => idx.t[x.mitglieder] && idx.t[x.bewertung]);
@@ -11050,9 +11051,21 @@ function tmPlus(id){
       tmSet(sid, sys, k, tid); toast('Team-Zuordnung gespeichert');
     });
 }
+function tmVerein(tid){
+  const a = D.einstellungen.teamSysteme?.[tid] || {}, alt = [...new Set([...Object.values(D.einstellungen.teamSysteme || {}).map(x => x.ccVerein), ...Object.values(D.einstellungen.smGruppe || {}).filter(x => x.art === 'Gruppierung').map(x => x.verein)].filter(Boolean))].sort();
+  dialog(`${idx.t[tid]?.name || tid}: Club Corner`, `<div class="form"><label class="full">Läuft über diesen Verein<input name="verein" list="tmVereine" autocomplete="off" placeholder="z. B. Verein der Gruppierung" value="${esc(a.ccVerein || '')}"></label></div><datalist id="tmVereine">${alt.map(v => `<option value="${esc(v)}">`).join('')}</datalist>
+    <p class="hint">Für Teams einer Gruppierung, die in Club Corner beim anderen Verein geführt werden. Die App verlangt dann für dieses Team nichts aus Club Corner: Wer in Sportmember im Team steht, muss nicht einzeln markiert werden, und Trainer des anderen Vereins gelten nicht als «zu viel». Das gilt für alle Saisons.</p>`,
+    `${a.cc === false ? '<button class="btn" value="weg" formnovalidate style="margin-right:auto">Läuft wieder bei uns</button>' : ''}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`, (rv, f) => {
+      const v = String(f.verein || '').trim(); if (rv !== 'weg' && (rv !== 'ok' || !v)) return;
+      const ts = D.einstellungen.teamSysteme ||= {}, e = {...(ts[tid] || {})}; delete e.cc; delete e.ccVerein;
+      if (rv === 'ok') { e.cc = false; e.ccVerein = v; }
+      if (Object.keys(e).length) ts[tid] = e; else delete ts[tid];
+      persist(); render(); toast('Team-Zuordnung gespeichert');
+    });
+}
 function tmMerkCc(rows){ const n = new Set(rows.flatMap(r => r.teams || [])); n.forEach(t => tmMerk('cc', t)); if (n.size) persist(); }
 const TM_ACTS = {
-  tmWahl, tmPlus, smDateiLaden: smDatei, smAlleZip,
+  tmWahl, tmPlus, tmVerein, smDateiLaden: smDatei, smAlleZip,
   tmOeffnen: () => { ui.view = 'teamzuordnung'; render(); },
   tmKonfliktOk: sid => tmSet(sid, 'konflikte', '', []),
   tmVorschlaege: sid => { const m = tmM(sid); let n = 0; TM_SYS.forEach(([k]) => tmNamen(k, sid).forEach(x => { const v = m[k][x.key]; if (!v || !(v === TM_AUS || idx.t[v])) { const r = tmRaten(k, x.key, sid); if (r) { m[k][x.key] = r; n++; } } })); persist(); tmGeaendert(); render(); toast(`${n} Vorschläge übernommen`); },
@@ -11408,6 +11421,9 @@ document.addEventListener('change', e => { const el = e.target;
 const TEAM_SYS = [['cc', 'Club Corner', 'alle Teams'], ['js', 'J+S / NDS', 'Kinder- und Juniorenteams'], ['sm', 'Sportmember', 'Juniorinnen und Frauen']];
 const teamSysStd = (t, k) => { const n = `${t?.name || ''} ${t?.kategorie || ''}`; return k === 'cc' ? true : k === 'js' ? /junior|kinderfussball/i.test(n) : /juniorinnen|frauen|damen|\bFF\d/i.test(n); };
 const teamSys = (tid, k) => { const t = idx.t[tid]; if (!t) return null; const v = D.einstellungen.teamSysteme?.[tid]?.[k]; return typeof v === 'boolean' ? v : teamSysStd(t, k); };
+/* Team ohne Spieler in unserem Club Corner, z. B. eine Gruppierung unter einem anderen Verein: teamSysteme[teamId] = {cc: false, ccVerein}.
+   Wer dort in Sportmember steht, braucht nichts in Club Corner, Trainer des anderen Vereins sind nicht «zu viel». Gleich in vergleich.ts. */
+const ohneCc = tid => teamSys(tid, 'cc') === false, ohneCcTxt = tid => { const v = D.einstellungen.teamSysteme?.[tid]?.ccVerein; return v ? `läuft über ${v}` : 'nicht in Club Corner'; };
 const teamSysTags = tid => TEAM_SYS.filter(([k]) => teamSys(tid, k)).map(([k, l]) => `<span class="tag ${k === 'js' ? 'pau' : k === 'cc' ? '' : 'eins'}">${k === 'js' ? 'J+S' : k === 'cc' ? 'CC' : 'SM'}</span>`).join(' ');
 function teamEdit(id){
   const t = id ? idx.t[id] : {id: '', name: '', kategorie: '', aktiv: true};
@@ -11429,7 +11445,7 @@ function teamEdit(id){
         if (!id) D.teams.push(t);
         if (istAdmin() && 'sys_cc' in f) {
           const alle = {...(D.einstellungen.teamSysteme || {})}; delete alle[id || nid];
-          const e = {}; TEAM_SYS.forEach(([k]) => { if (f['sys_' + k] !== '') e[k] = f['sys_' + k] === '1'; });
+          const e = {}, ccV = D.einstellungen.teamSysteme?.[id || nid]?.ccVerein; if (ccV && f.sys_cc === '0') e.ccVerein = ccV; TEAM_SYS.forEach(([k]) => { if (f['sys_' + k] !== '') e[k] = f['sys_' + k] === '1'; });
           if (Object.keys(e).length) alle[nid] = e;
           if (JSON.stringify(alle) !== JSON.stringify(D.einstellungen.teamSysteme || {})) D.einstellungen.teamSysteme = alle;
         }
@@ -12544,7 +12560,7 @@ function tsAbgleich(tid){
     const mitgl = rolle => new Set(d.mitgliedschaften.filter(x => x.rolle === rolle && tmTeam('sm', String(x.smTeamId)) === tid).map(x => x.smId));
     const tr = tsTrainer(tid, P, staff, frei, mitgl('spieler'), mitgl('admin'), new Set(l.filter(x => x.m && x.f.cc).map(x => String(x.m.ccId))), fest);
     const zuviel = [...frei.values()].filter(p => !staff.has(p.smId) && !vermutetSm.has(p.smId)).map(p => { const an = anmN.get(String(p.mitgliedNr || '').trim().toUpperCase());
-      return {m: null, sm: p, anm: an, nachNr: an?.ccNr ? String(an.ccNr).trim() : '', extra: smExtra(p, d), f: {cc: false, sm: true, nds: null}}; });
+      return {m: null, sm: p, anm: an, nachNr: an?.ccNr ? String(an.ccNr).trim() : '', extra: ohneCc(tid) ? 'auch' : smExtra(p, d), f: {cc: false, sm: true, nds: null}}; });
     l.forEach(x => { if (x.f.cc && !x.sm) { x.gleich = vermutet.get(String(x.m.ccId)); x.da = fest.get(String(x.m.ccId)); } });
     l = l.concat(zuviel);
     sx = {neue: l.filter(x => x.m && x.f.cc && !x.sm && !x.gleich && !anderswo(x.m)), gleich: l.filter(x => x.gleich).map(x => ({m: x.m, q: x.gleich, imTeam: imTeam.has(x.gleich.smId) || staff.has(x.gleich.smId)})), upd: [...l.filter(x => x.m && x.sm && String(x.sm.mitgliedNr || '').trim() !== String(x.m.ccId)), ...zuviel.filter(x => x.nachNr).map(x => ({...x, m: {ccId: x.nachNr}}))], zuviel: zuviel.filter(x => (x.extra === 'zuviel' || (x.extra === 'transfer' && smFenster().stand !== 'zu')) && !/^N-/i.test(String(x.sm.mitgliedNr || ''))).length, extra: zuviel.filter(x => smTransfer(x.sm.smId) || !/^N-/i.test(String(x.sm.mitgliedNr || ''))), tr};
@@ -12578,7 +12594,7 @@ function tsTrainer(tid, P, staff, frei, mitgl, admins, spielt, fest){
   });
   /* Aushilfen müssen nicht in Sportmember sein. Sind sie es trotzdem, zählen sie nicht als «zu viel». */
   helfer.forEach(p => finde(p, String(p.ccId || '').trim()));
-  o.zuviel = [...da.values()].filter(q => !admins.has(q.smId) && !/^N-/i.test(String(q.mitgliedNr || ''))).map(q => ({sm: q}));
+  o.zuviel = ohneCc(tid) ? [] : [...da.values()].filter(q => !admins.has(q.smId) && !/^N-/i.test(String(q.mitgliedNr || ''))).map(q => ({sm: q}));
   return o;
 }
 function tsMitglieder(t){
@@ -12591,10 +12607,10 @@ function tsMitglieder(t){
   foUrls(l.filter(x => x.m).map(x => x.m.ccId));
   const nrTag = x => { if (!x.sm) return '<span class="muted">–</span>'; const nr = String(x.sm.mitgliedNr || '').trim();
     return !nr ? '<span class="tag eins">leer</span>' : x.m && nr === String(x.m.ccId) ? `<span class="tag pau">${esc(nr)}</span>` : /^N-/i.test(nr) ? `<span class="tag ein">${esc(nr)}</span>` : `<span class="tag eins" title="Nicht die PersonID">${esc(nr)}</span>`; };
-  const tun = x => !x.m ? [x.nachNr ? `Neuanmeldung, PersonID ${x.nachNr} bekannt: Mitgliedsnummer nachtragen (Update-Datei)` : x.anm ? `Neuanmeldung vom ${new Date(x.anm.erstellt).toLocaleDateString('de-CH')} läuft, noch nicht in Club Corner` : /^N-/i.test(String(x.sm.mitgliedNr || '')) ? 'N-Nummer ohne offene Neuanmeldung' : {auch: 'Auch in diesem Team, in Club Corner in einem anderen', angemeldet: 'Anmeldung ist da, noch nicht in Club Corner', schnuppert: 'Schnuppert', transfer: 'Wartet auf das Transferfenster', gruppe: 'U-Team oder Gruppierung, in Club Corner bei einem anderen Verein', zuviel: 'Zu viel in Sportmember: in Club Corner nicht in diesem Team'}[x.extra]] :
-    [x.f.cc ? '' : 'In Club Corner nicht im Team', x.gleich ? `Vermutlich in Sportmember als «${x.gleich.nachname} ${x.gleich.vorname}»: unter Importe › Sportmember bestätigen` : x.f.sm === false ? 'In Sportmember einladen' : '', x.sm && sx?.upd.includes(x) ? 'Mitgliedsnummer nachtragen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
+  const tun = x => !x.m ? [x.nachNr ? `Neuanmeldung, PersonID ${x.nachNr} bekannt: Mitgliedsnummer nachtragen (Update-Datei)` : x.anm ? `Neuanmeldung vom ${new Date(x.anm.erstellt).toLocaleDateString('de-CH')} läuft, noch nicht in Club Corner` : /^N-/i.test(String(x.sm.mitgliedNr || '')) ? 'N-Nummer ohne offene Neuanmeldung' : {auch: ohneCc(tid) ? 'Nichts zu tun, Team ' + ohneCcTxt(tid) : 'Auch in diesem Team, in Club Corner in einem anderen', angemeldet: 'Anmeldung ist da, noch nicht in Club Corner', schnuppert: 'Schnuppert', transfer: 'Wartet auf das Transferfenster', gruppe: 'U-Team oder Gruppierung, in Club Corner bei einem anderen Verein', zuviel: 'Zu viel in Sportmember: in Club Corner nicht in diesem Team'}[x.extra]] :
+    [x.f.cc || ohneCc(tid) ? '' : 'In Club Corner nicht im Team', x.gleich ? `Vermutlich in Sportmember als «${x.gleich.nachname} ${x.gleich.vorname}»: unter Importe › Sportmember bestätigen` : x.f.sm === false ? 'In Sportmember einladen' : '', x.sm && sx?.upd.includes(x) ? 'Mitgliedsnummer nachtragen' : '', x.f.nds === false ? 'Im NDS-Kurs nachtragen' : '', x.m.foto ? '' : 'Foto fehlt'].filter(Boolean);
   const n = f => l.filter(f).length, ok = n(x => !tun(x).length);
-  const z = [[ok, 'überall ok', ''], [n(x => x.m && x.f.sm === false), 'fehlt in Sportmember', 'r'], [sx?.zuviel || 0, 'zu viel in Sportmember', 'r'], [sx?.upd.length || 0, 'ohne Mitgliedsnummer', ''], [n(x => x.f.nds === false), 'fehlt in NDS', 'r'], [n(x => x.m && !x.f.cc), 'nicht im Club-Corner-Team', 'r'], [n(x => x.m && !x.m.foto), 'ohne Foto', 'r']].filter(([v], i) => i === 0 || v);
+  const z = [[ok, 'überall ok', ''], [n(x => x.m && x.f.sm === false), 'fehlt in Sportmember', 'r'], [sx?.zuviel || 0, 'zu viel in Sportmember', 'r'], [sx?.upd.length || 0, 'ohne Mitgliedsnummer', ''], [n(x => x.f.nds === false), 'fehlt in NDS', 'r'], [ohneCc(tid) ? 0 : n(x => x.m && !x.f.cc), 'nicht im Club-Corner-Team', 'r'], [n(x => x.m && !x.m.foto), 'ohne Foto', 'r']].filter(([v], i) => i === 0 || v);
   const kont = !!ui.ccKontakte;
   const knoepfe = sx ? `<div class="toolbar" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn ${sx.neue.length ? 'pri' : ''}" data-act="smDateiLaden" data-id="neu" ${sx.neue.length && kont ? '' : 'disabled'}>⇩ Sportmember-Datei: ${sx.neue.length} Neue</button><button class="btn" data-act="smDateiLaden" data-id="upd" ${sx.upd.length ? '' : 'disabled'}>⇩ Update-Datei: ${sx.upd.length} Mitgliedsnummern</button>
     <span class="muted">${kont ? 'E-Mail und Adresse aus dem letzten ZIP-Import, nur in diesem Browser.' : 'Die Datei für Neue braucht die Kontaktdaten: zuerst unter Importe den ZIP-Import machen.'}</span></div>` : '';
