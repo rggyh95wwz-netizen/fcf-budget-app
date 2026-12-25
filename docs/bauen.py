@@ -194,7 +194,7 @@ def kapitel_liste():
             (0, 1, 'typ und id, mit JWT'), (1, 2, 'Rolle der Person prüfen (TYPEN[typ].rollen)'), (1, 2, 'Empfänger und Inhalt lesen'), (1, 3, 'senden'), (1, 2, 'mail_log: Art, Empfänger, Fehler'), (1, 0, '~ok oder Fehlertext')]),
         tab(['Funktion', 'Mailarten'], [
             ['mail', 'test, gutschein, einladung, spesen_status, spesen_erinnerung, beleg_info, feedback, material_abgabe, defekt, defekt_erledigt, training_abmeldung, buchung, anmeldung, vereinbarung, vereinbarung_frage'],
-            ['anmeldung', 'Bestätigung an die Familie, Meldung an die Geschäftsstelle, Sponsoring-Anfrage, Team-Warteliste, Erinnerung an den Club-Corner-Import'],
+            ['anmeldung', 'Bestätigung an die Familie, Meldung an die Geschäftsstelle, Sponsoring-Anfrage, Team-Warteliste, Erinnerung an den Club-Corner-Import'], ['abgleich', 'neue Unterschiede zwischen Club Corner, FCF Staff und Sportmember, nur Zahlen'],
             ['bus', 'Erinnerung vor der Fahrt, Rückgabe, Mängel, Führerausweis'], ['fussball', 'Helfereinsatz mit Kalendereintrag, Nachrücken, Entscheide zu Wartelisten']], [26, 0]),
         h2('Mitteilungen aufs Handy (Web Push)'),
         p('Drei Service Worker: `sw.js` (Staff), `fussball/sw.js` (Eltern, Kurse) und `eltern/sw.js` (Spiele). Sie zeigen nur Mitteilungen an und speichern nichts zwischen. Die Adressen der Geräte liegen in `push_abos`, `ff_push` und `au_abos`. Das VAPID-Schlüsselpaar liegt im Vault, `push_schluessel()` erzeugt es beim ersten Gebrauch. Auf dem iPhone geht Push erst, wenn die Seite auf dem Startbildschirm liegt.'),
@@ -258,7 +258,7 @@ def kapitel_liste():
         h2('Fremde Systeme'),
         tab(['System', 'Weg', 'Richtung'], [
             ['Club Corner', 'Lesezeichen holt CSV-Exporte und Fotos als ZIP, Hochladen unter Importe. Keine Schnittstelle', 'herein'], ['NDS (J+S)', 'Excel der Anwesenheitslisten, im Browser gelesen', 'herein'],
-            ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). Änderungen über Excel-Dateien pro Team. Das Lesezeichen `smLesezeichenLauf()` lädt sie mit dem Login der Person über das normale Formular von Sportmember hoch', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
+            ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). `abgleich` vergleicht jede Nacht ohne Browser und speichert die Liste in der Tabelle `abgleich` (Regeln in `vergleich.ts`, gleich wie `tsAbgleich()` und `tsTrainer()` in der App: immer beide ändern). Änderungen über Excel-Dateien pro Team. Das Lesezeichen `smLesezeichenLauf()` lädt sie mit dem Login der Person über das normale Formular von Sportmember hoch', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
             ['TKB', 'Zahlungsdatei pain.001.001.09, Hochladen im E-Banking', 'hinaus'], ['bexio', 'CSV für Buchungen und Rechnungsliste', 'hinaus'], ['Stripe', 'Checkout und Webhook', 'beide']], [30, 0, 22]), kurz='CMS, Widgets, Schnittstellen'))
 
     l.append(kapitel(10, 'Rezepte',
@@ -311,6 +311,7 @@ def kapitel_liste():
             ['172', 'Neuanmeldung: Paket für Sportmember, Haken und PersonID kommen selber zurück', '`anmUebertragen()`, `anmPaket()`, `anmSmPruefen()`, `anmPersonId()`'],
             ['173', 'Neuanmeldung: Personen erkennen, die schon in Sportmember sind, und nur die Nummer nachtragen', '`anmSmFund()`, `anmPaket()`'],
             ['174', 'Neuanmeldung: Foto von selber übernehmen, vor dem Löschen sichern, Foto bei der Person', '`anmFotoAuto()`, `mgFotoSichern()`, `psFoto()`'],
+            ['175', 'Abgleich mit Sportmember jede Nacht, Liste «Zu tun», Sportmember-ID pro Mitglied', '`abgleich.sql`, Function `abgleich`, `nachtHTML()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

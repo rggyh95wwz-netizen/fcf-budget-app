@@ -1,0 +1,108 @@
+// Vergleich Club Corner / FCF Staff mit Sportmember, ohne Datenbank und Netz (mit Node testbar).
+// Gleiche Regeln wie tsAbgleich() und tsTrainer() in index.html: Änderungen immer an beiden Orten.
+export type Mitglied = { ccId: string; nachname: string; vorname: string; geburtstag: string; spieler: boolean; trainer: boolean; funktionaer: boolean; appTeams: string[] | null; smTeams: string[] | null; smId: number | null };
+export type SmPerson = { smId: number; vorname: string; nachname: string; geburtstag: string; mitgliedNr: string };
+export type Mitgliedschaft = { smId: number; smTeamId: string; rolle: string };
+export type Staff = { id: string; vorname: string; nachname: string; geburtsdatum: string; ccId: string; teamId: string };
+export type Team = { id: string; name: string; kategorie: string };
+export type Anmeldung = { id: string; ccNr: string | null };
+export type Eintrag = { art: string; name: string; nr?: string; hinweis?: string };
+export type TeamErgebnis = { id: string; name: string; hinweis?: string; punkte: Eintrag[] };
+export type Eingabe = { mitglieder: Mitglied[]; personen: SmPerson[]; mitgliedschaften: Mitgliedschaft[]; staff: Staff[]; teams: Team[]; anmeldungen: Anmeldung[];
+  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }> };
+
+const STAFF = ["trainer", "assistenz", "teamleiter"];
+export const norm = (s: unknown) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+export const datum = (v: unknown) => {
+  const s = String(v || "").trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : "";
+};
+const key = (p: { nachname: string; vorname: string }) => norm(p.nachname) + "|" + norm(p.vorname);
+const nummer = (p: SmPerson) => String(p.mitgliedNr || "").trim();
+const voll = (p: { nachname: string; vorname: string }) => `${p.nachname} ${p.vorname}`.trim();
+const vorlaeufig = (p: SmPerson) => /^N-/i.test(nummer(p));
+/* Saison nach Datum, ab 1. Juli die neue */
+export const saisonId = (d: Date) => { const j = d.getFullYear() - (d.getMonth() < 6 ? 1 : 0); return `${j}-${String(j + 1).slice(2)}`; };
+const mitSm = (t: Team, sys: Eingabe["teamSysteme"]) => typeof sys[t.id]?.sm === "boolean" ? sys[t.id].sm! : /juniorinnen|frauen|damen|\bFF\d/i.test(`${t.name} ${t.kategorie || ""}`);
+
+/* Wer ist wer: 1. Mitgliedsnummer = PersonID, 2. gemerkte Sportmember-ID, 3. Name und Geburtstag (nur wenn eindeutig).
+   Eine fremde PersonID als Mitgliedsnummer schliesst 2 und 3 aus. */
+export function verknuepfe(mitglieder: Mitglied[], personen: SmPerson[]) {
+  const link = new Map<string, SmPerson>(), frei = new Set(personen), ids = new Set(mitglieder.map((m) => String(m.ccId)));
+  const nimm = (m: Mitglied, p?: SmPerson) => { if (p && frei.has(p) && !link.has(m.ccId)) { link.set(m.ccId, p); frei.delete(p); } };
+  const nachNr = new Map<string, SmPerson>(); personen.forEach((p) => { if (nummer(p) && !nachNr.has(nummer(p))) nachNr.set(nummer(p), p); });
+  mitglieder.forEach((m) => nimm(m, nachNr.get(String(m.ccId))));
+  const offen = (p?: SmPerson) => p && !ids.has(nummer(p)) ? p : undefined;
+  const nachId = new Map(personen.map((p) => [Number(p.smId), p]));
+  mitglieder.forEach((m) => { if (m.smId) nimm(m, offen(nachId.get(Number(m.smId)))); });
+  const nachName = new Map<string, SmPerson[]>(); frei.forEach((p) => { if (offen(p)) nachName.set(key(p), [...(nachName.get(key(p)) || []), p]); });
+  const gleiche = new Map<string, number>(); mitglieder.forEach((m) => gleiche.set(key(m), (gleiche.get(key(m)) || 0) + 1));
+  mitglieder.forEach((m) => {
+    if (link.has(m.ccId)) return;
+    const g = datum(m.geburtstag), l = (nachName.get(key(m)) || []).filter((p) => frei.has(p)), genau = l.filter((p) => g && datum(p.geburtstag) === g);
+    if (genau.length === 1) return nimm(m, genau[0]);
+    const ohne = l.filter((p) => !g || !datum(p.geburtstag)); if (!genau.length && ohne.length === 1 && gleiche.get(key(m)) === 1) nimm(m, ohne[0]);
+  });
+  return link;
+}
+
+export function vergleiche(e: Eingabe) {
+  const P = new Map(e.personen.map((p) => [p.smId, p])), link = verknuepfe(e.mitglieder, e.personen), nachCc = new Map(e.mitglieder.map((m) => [String(m.ccId), m]));
+  const anm = new Map(e.anmeldungen.map((a) => ["N-" + String(a.id).slice(-6).toUpperCase(), a]));
+  const appTeam = (id: string) => { const v = e.teamMap[String(id)]; return v && e.teams.some((t) => t.id === v) ? v : ""; };
+  const imTeam = new Map<string, Mitgliedschaft[]>(), teamsVon = new Map<number, Set<string>>();
+  e.mitgliedschaften.forEach((x) => { const t = appTeam(x.smTeamId); if (!t || !P.has(x.smId)) return; imTeam.set(t, [...(imTeam.get(t) || []), x]); teamsVon.set(x.smId, (teamsVon.get(x.smId) || new Set()).add(t)); });
+
+  const teams: TeamErgebnis[] = e.teams.filter((t) => mitSm(t, e.teamSysteme)).map((t) => {
+    const punkte: Eintrag[] = [], da = imTeam.get(t.id) || [];
+    if (!Object.values(e.teamMap).includes(t.id)) return { id: t.id, name: t.name, hinweis: "Kein Sportmember-Team zugeordnet", punkte };
+    const staff = new Set(da.filter((x) => STAFF.includes(x.rolle)).map((x) => x.smId)), admins = new Set(da.filter((x) => x.rolle === "admin").map((x) => x.smId)), alle = new Set(da.map((x) => x.smId));
+    const spieler = new Set([...alle].filter((id) => !staff.has(id) && !admins.has(id)));
+
+    // Spieler: Soll ist Club Corner. Trainer und Funktionäre über 5 Jahre neben dem Team-Median spielen anderswo.
+    let soll = e.mitglieder.filter((m) => m.spieler && (m.appTeams || []).includes(t.id));
+    const jahr = (m: Mitglied) => +String(m.geburtstag || "").slice(0, 4), jg = soll.filter((m) => !m.trainer && !m.funktionaer).map(jahr).filter(Boolean).sort((a, b) => a - b), med = jg[Math.floor(jg.length / 2)];
+    if (med) soll = soll.filter((m) => !(m.trainer || m.funktionaer) || Math.abs(jahr(m) - med) <= 5);
+    const spielt = new Set<number>();
+    soll.forEach((m) => {
+      const p = link.get(m.ccId);
+      if (!p || !alle.has(p.smId)) { punkte.push({ art: "neu", name: voll(m), nr: m.ccId, ...(p ? { hinweis: "in Sportmember vorhanden, nicht in diesem Team" } : {}) }); return; }
+      spielt.add(p.smId);
+      if (nummer(p) !== String(m.ccId)) punkte.push({ art: "nummer", name: voll(m), nr: m.ccId });
+    });
+
+    // Trainer: Soll sind die Zuordnungen der Saison in FCF Staff
+    const erledigt = new Set<number>(), pers = new Map(e.staff.filter((s) => s.teamId === t.id).map((s) => [s.id, s]));
+    const kand = [...staff, ...admins, ...spieler].map((id) => P.get(id)!);
+    pers.forEach((s) => {
+      const nr = String(s.ccId || "").trim(), m = nr ? nachCc.get(nr) : undefined;
+      const p = (m && link.get(nr) && alle.has(link.get(nr)!.smId) ? link.get(nr) : undefined) || (nr ? kand.find((q) => nummer(q) === nr) : undefined)
+        || kand.find((q) => !erledigt.has(q.smId) && !spielt.has(q.smId) && key(q) === key(s) && (!nummer(q) || vorlaeufig(q) || !nachCc.has(nummer(q)) || nummer(q) === nr));
+      if (p && spielt.has(p.smId)) { erledigt.add(p.smId); return; }
+      if (p) erledigt.add(p.smId);
+      if (!nr) { punkte.push({ art: "tr_ohne", name: voll(s) }); }
+      else if (!p) punkte.push({ art: "tr_neu", name: voll(s), nr });
+      else if (nummer(p) !== nr) punkte.push({ art: "tr_nummer", name: voll(s), nr });
+      if (p && spieler.has(p.smId)) punkte.push({ art: "tr_rolle", name: voll(s), nr });
+    });
+    [...staff].map((id) => P.get(id)!).filter((p) => !erledigt.has(p.smId) && !spielt.has(p.smId) && !admins.has(p.smId) && !vorlaeufig(p)).forEach((p) => punkte.push({ art: "tr_zuviel", name: voll(p), nr: nummer(p) }));
+
+    // Zu viel: im Team, aber weder Spieler noch Trainer. N-Nummern gehören zu laufenden Neuanmeldungen.
+    [...spieler].map((id) => P.get(id)!).filter((p) => !spielt.has(p.smId) && !erledigt.has(p.smId)).forEach((p) => {
+      const cc = String(anm.get(nummer(p).toUpperCase())?.ccNr || "").trim();
+      if (cc) punkte.push({ art: "nummer", name: voll(p), nr: cc }); else if (!vorlaeufig(p)) punkte.push({ art: "zuviel", name: voll(p), nr: nummer(p) });
+    });
+    punkte.sort((a, b) => a.art.localeCompare(b.art) || a.name.localeCompare(b.name, "de"));
+    return { id: t.id, name: t.name, punkte };
+  });
+
+  const zeilen = e.mitglieder.map((m) => { const p = link.get(m.ccId); return { ccId: m.ccId, smId: p ? Number(p.smId) : null, smTeams: p ? [...(teamsVon.get(p.smId) || [])].sort() : [] }; })
+    .filter((z) => { const m = nachCc.get(String(z.ccId))!; return Number(m.smId || 0) !== Number(z.smId || 0) || !m.smTeams || JSON.stringify([...m.smTeams].sort()) !== JSON.stringify(z.smTeams); });
+  return { teams, zeilen, offen: teams.reduce((n, t) => n + t.punkte.length, 0), verknuepft: link.size };
+}
+
+/* Punkte, die im letzten Lauf noch nicht da waren */
+export function neuSeit(jetzt: TeamErgebnis[], vorher: TeamErgebnis[]) {
+  const k = (t: TeamErgebnis, p: Eintrag) => [t.id, p.art, p.nr || p.name].join("|"), alt = new Set(vorher.flatMap((t) => t.punkte.map((p) => k(t, p))));
+  return jetzt.map((t) => ({ ...t, punkte: t.punkte.filter((p) => !alt.has(k(t, p))) })).filter((t) => t.punkte.length);
+}
