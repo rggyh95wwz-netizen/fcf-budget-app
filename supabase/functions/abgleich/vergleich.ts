@@ -5,11 +5,11 @@ export type SmPerson = { smId: number; vorname: string; nachname: string; geburt
 export type Mitgliedschaft = { smId: number; smTeamId: string; rolle: string };
 export type Staff = { id: string; vorname: string; nachname: string; geburtsdatum: string; ccId: string; teamId: string };
 export type Team = { id: string; name: string; kategorie: string };
-export type Anmeldung = { id: string; ccNr: string | null };
+export type Anmeldung = { id: string; ccNr: string | null; vorname?: string; nachname?: string; geburtsdatum?: string | null; status?: string };
 export type Eintrag = { art: string; name: string; nr?: string; hinweis?: string; smId?: number };
 export type TeamErgebnis = { id: string; name: string; hinweis?: string; punkte: Eintrag[] };
 export type Eingabe = { mitglieder: Mitglied[]; personen: SmPerson[]; mitgliedschaften: Mitgliedschaft[]; staff: Staff[]; teams: Team[]; anmeldungen: Anmeldung[];
-  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }>; verschieden?: string[] };
+  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }>; verschieden?: string[]; schnuppert?: Record<string, { seit: string }>; heute?: string };
 
 const STAFF = ["trainer", "assistenz", "teamleiter"];
 export const norm = (s: unknown) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
@@ -76,6 +76,13 @@ export function vergleiche(e: Eingabe) {
 
   const mitTeam = new Set(e.teams.filter((t) => mitSm(t, e.teamSysteme)).map((t) => t.id));
   const vermutet = vermute(e.mitglieder.filter((m) => link.has(m.ccId) || (m.appTeams || []).some((t) => mitTeam.has(t))), e.personen.filter((p) => !nachCc.has(nummer(p))), link, e.verschieden), vermutetSm = new Set([...vermutet.values()].map((p) => p.smId));
+  // Im Team, aber dort weder Spieler noch Trainer (gleich wie smExtra() in index.html)
+  const mitglied = new Set([...link.values()].map((p) => p.smId)), heute = Date.parse(e.heute || new Date().toISOString().slice(0, 10));
+  const extra = (p: SmPerson) => {
+    if (mitglied.has(p.smId)) return "auch";
+    if (e.anmeldungen.some((a) => a.nachname && a.status !== "abgelehnt" && aehnlich({ vorname: a.vorname || "", nachname: a.nachname, geburtstag: a.geburtsdatum || "" }, p))) return "angemeldet";
+    const seit = e.schnuppert?.[String(p.smId)]?.seit; return seit && (heute - Date.parse(seit)) / 864e5 <= SCHNUPPER_TAGE ? "schnuppert" : "zuviel";
+  };
   const teams: TeamErgebnis[] = e.teams.filter((t) => mitSm(t, e.teamSysteme)).map((t) => {
     const punkte: Eintrag[] = [], da = imTeam.get(t.id) || [];
     if (!Object.values(e.teamMap).includes(t.id)) return { id: t.id, name: t.name, hinweis: "Kein Sportmember-Team zugeordnet", punkte };
@@ -114,7 +121,7 @@ export function vergleiche(e: Eingabe) {
     // Zu viel: im Team, aber weder Spieler noch Trainer. N-Nummern gehören zu laufenden Neuanmeldungen.
     [...spieler].map((id) => P.get(id)!).filter((p) => !spielt.has(p.smId) && !erledigt.has(p.smId) && !vermutetSm.has(p.smId)).forEach((p) => {
       const cc = String(anm.get(nummer(p).toUpperCase())?.ccNr || "").trim();
-      if (cc) punkte.push({ art: "nummer", name: voll(p), nr: cc }); else if (!vorlaeufig(p)) punkte.push({ art: "zuviel", name: voll(p), ...nrOk(p) });
+      if (cc) punkte.push({ art: "nummer", name: voll(p), nr: cc }); else if (!vorlaeufig(p)) punkte.push({ art: extra(p), name: voll(p), smId: Number(p.smId), ...nrOk(p) });
     });
     punkte.sort((a, b) => a.art.localeCompare(b.art) || a.name.localeCompare(b.name, "de"));
     return { id: t.id, name: t.name, punkte };
@@ -122,11 +129,14 @@ export function vergleiche(e: Eingabe) {
 
   const zeilen = e.mitglieder.map((m) => { const p = link.get(m.ccId); return { ccId: m.ccId, smId: p ? Number(p.smId) : null, smTeams: p ? [...(teamsVon.get(p.smId) || [])].sort() : [] }; })
     .filter((z) => { const m = nachCc.get(String(z.ccId))!; return Number(m.smId || 0) !== Number(z.smId || 0) || !m.smTeams || JSON.stringify([...m.smTeams].sort()) !== JSON.stringify(z.smTeams); });
-  return { teams, zeilen, offen: teams.reduce((n, t) => n + t.punkte.length, 0), verknuepft: link.size };
+  return { teams, zeilen, offen: teams.reduce((n, t) => n + t.punkte.filter(zaehlt).length, 0), verknuepft: link.size };
 }
 
+/* Schnuppern: 30 Tage, danach braucht es die Anmeldung. Nichts zu tun gibt es bei schnuppert, auch (spielt auch hier) und angemeldet. */
+export const SCHNUPPER_TAGE = 30;
+export const zaehlt = (p: Eintrag) => !["schnuppert", "auch", "angemeldet"].includes(p.art);
 /* Punkte, die im letzten Lauf noch nicht da waren */
 export function neuSeit(jetzt: TeamErgebnis[], vorher: TeamErgebnis[]) {
   const k = (t: TeamErgebnis, p: Eintrag) => [t.id, p.art, p.nr || p.name].join("|"), alt = new Set(vorher.flatMap((t) => t.punkte.map((p) => k(t, p))));
-  return jetzt.map((t) => ({ ...t, punkte: t.punkte.filter((p) => !alt.has(k(t, p))) })).filter((t) => t.punkte.length);
+  return jetzt.map((t) => ({ ...t, punkte: t.punkte.filter((p) => zaehlt(p) && !alt.has(k(t, p))) })).filter((t) => t.punkte.length);
 }
