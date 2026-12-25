@@ -5873,7 +5873,7 @@ const HILFE = [
     'Karte «Sportmember»: «Sportmember jetzt neu laden» liest alle Teams und Mitglieder (nur lesen). Gespeichert werden nur die Team-Kürzel und die Sportmember-ID pro Mitglied, keine Kontaktdaten. Darunter die Liste «Abgleich von heute Nacht» und der Abgleich für Spieler und Trainer, siehe Thema «Sportmember-Abgleich».']],
   ['smabgleich', '⇄', 'Sportmember-Abgleich', 'importe', 'Mitglieder in Sportmember vollständig halten (Admin)', [
     'Ziel: Wer in Club Corner in einem Team spielt, ist auch im Sportmember-Team, mit der PersonID als Mitgliedsnummer. Und wer in FCF Staff in dieser Saison Trainer eines Teams ist, steht dort als Trainer. Das gilt für alle Teams mit Haken «Mit Sportmember» (Importe › Team-Zuordnung).',
-    'Abgleich von heute Nacht: Der Server vergleicht jede Nacht Sportmember mit Club Corner und mit den Trainern in FCF Staff. Unter Importe › Sportmember steht pro Team mit Namen, was zu tun ist, auf der Startseite die Anzahl. Eine Mail mit Zahlen kommt nur, wenn etwas Neues dazukommt oder der Lauf nicht klappt. In Sportmember ändert der Server nichts, das machst du mit dem Lesezeichen.',
+    'Abgleich von heute Nacht: Der Server vergleicht jede Nacht Sportmember mit Club Corner und mit den Trainern in FCF Staff. Unter Importe › Sportmember steht pro Team mit Namen, was zu tun ist, auf der Startseite die Anzahl. Eine Mail mit Zahlen kommt nur, wenn etwas Neues dazukommt oder der Lauf nicht klappt. Wer sie bekommt, hakst du unter der Liste an, ohne Auswahl nur die Geschäftsstelle. In Sportmember ändert der Server nichts, das machst du mit dem Lesezeichen.',
     'Der Abgleich nimmt den letzten Import aus Club Corner. Ist er älter als 7 Tage, steht das bei der Liste. Darum bleibt der wöchentliche ZIP-Import nötig.',
     'Wer ist wer: zuerst zählt die Mitgliedsnummer (PersonID), dann die gemerkte Sportmember-ID, erst zuletzt Name und Geburtstag. Ist jemand einmal erkannt, stimmt die Zuordnung auch nach einer Namensänderung.',
     'Vermutlich die gleiche Person: Oft steht in Club Corner ein zweiter Vorname oder ein Doppelname, in Sportmember nicht. Die App schlägt solche Paare vor. «Gleiche Person» merkt sich die Zuordnung, danach fehlt nur noch die Mitgliedsnummer. «Andere Person» behandelt sie als neu. Bis zum Klick kommen sie in keine Importdatei, damit niemand doppelt angelegt wird.',
@@ -10627,7 +10627,8 @@ function smAbgleich(){
 async function nachtLaden(){
   const l = await sb('abgleich?select=zeit,ok,fehler,offen,ergebnis&order=id.desc&limit=1').catch(() => []); if (!l.length) return null;
   const gut = l[0].ok ? l[0] : (await sb('abgleich?select=zeit,ok,offen,ergebnis&ok=is.true&order=id.desc&limit=1').catch(() => []))[0];
-  return {...l[0], gut};
+  const mail = (await sb('benutzer?select=email,rolle,personId&rolle=in.(admin,geschaeftsstelle)&aktiv=is.true&order=email').catch(() => [])) || [];
+  return {...l[0], gut, mail};
 }
 const NACHT_ART = [['gleich', 'Vermutlich die gleiche Person', 0], ['neu', 'Neu für Sportmember', 1], ['nummer', 'Mitgliedsnummer nachtragen', 0], ['zuviel', 'Zu viel in Sportmember', 1], ['tr_neu', 'Trainer neu', 1], ['tr_nummer', 'Trainer, Mitgliedsnummer nachtragen', 0], ['tr_rolle', 'Rolle auf «Trainer» setzen', 0], ['tr_ohne', 'Trainer ohne PersonID in FCF Staff', 1], ['tr_zuviel', 'Trainer zu viel in Sportmember', 1]];
 /* Vermutlich die gleiche Person (zweiter Vorname, Doppelname, Schreibfehler): nur ein Vorschlag, bestätigt wird mit einem Klick.
@@ -10652,6 +10653,9 @@ function smZuordnung(d){
     if (p) { vermutet.set(String(m.ccId), p); weg.add(p.smId); } });
   return ui.smZu = {d, rows: ui.foRows, v: v.length, fest, vermutet};
 }
+/* Wer die Mail zum Abgleich bekommt: einstellungen.smMail, ohne Auswahl nur die Geschäftsstelle (gleich wie mail() in der Function abgleich) */
+const nachtMailAn = () => { const w = D.einstellungen.smMail; return (src.nacht?.mail || []).filter(b => Array.isArray(w) ? w.includes(b.email.toLowerCase()) : b.rolle === 'geschaeftsstelle').map(b => b.email.toLowerCase()); };
+function nachtMailSetzen(email, an){ D.einstellungen.smMail = [...new Set([...nachtMailAn().filter(x => x !== email), ...(an ? [email] : [])])]; persist(); render(); }
 const smGleichZeile = (name, hinweis, ccId, smId) => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0"><span>${esc(name)} <span class="muted">${esc(hinweis)}</span></span><button class="btn sm pri" data-act="smGleich" data-id="${esc(ccId + '|' + smId)}">Gleiche Person</button><button class="btn sm" data-act="smAnders" data-id="${esc(ccId + '|' + smId)}">Andere Person</button></div>`;
 /* Klick auf «Gleiche Person» merkt die Sportmember-ID, «Andere Person» merkt das Paar als verschieden */
 async function smGleichSetzen(id, gleich){
@@ -10670,6 +10674,7 @@ function nachtHTML(){
   const n = src?.nacht; if (!n || (ui.sm?.data && !ui.sm.data.demo)) return '';   // frisch geladen: dann gilt der Abgleich darunter
   const wann = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}), g = n.gut, e = g?.ergebnis || {}, teams = e.teams || [];
   const was = t => t.hinweis ? `<span class="muted">${esc(t.hinweis)}</span>` : NACHT_ART.map(([a, titel, rot]) => { const l = t.punkte.filter(p => p.art === a); return !l.length ? '' : a === 'gleich' ? `<div><b>${titel}:</b>${l.map(p => smGleichZeile(p.name, p.hinweis, p.nr, p.smId)).join('')}</div>` : `<div><b class="${rot ? 'neg' : ''}">${titel}:</b> ${l.map(p => esc(p.name) + (p.hinweis ? ` <span class="muted">(${esc(p.hinweis)})</span>` : '')).join(', ')}</div>`; }).join('') || '<span class="tag pau">alles ok</span>';
+  const an = nachtMailAn(), mail = n.mail?.length ? `<details class="hint" style="margin-top:6px"><summary style="cursor:pointer">Mail bei neuen Punkten an: ${an.map(esc).join(', ') || 'niemand'}</summary><div style="display:flex;flex-direction:column;gap:6px;margin:8px 0">${n.mail.map(b => { const m = b.email.toLowerCase(); return `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${an.includes(m) ? 'checked' : ''} onchange="nachtMailSetzen(this.value,this.checked)" value="${esc(m)}"> ${esc(b.email)}${idx.p[b.personId] ? ` (${esc(pname(idx.p[b.personId]))})` : ''}</label>`; }).join('')}</div></details>` : '';
   const tage = e.ccStand ? Math.floor((new Date(g.zeit) - new Date(e.ccStand)) / 864e5) : null;
   return `<h3 style="margin-top:14px">Abgleich von heute Nacht <small class="hint">${g ? `${g.offen} zu tun, Stand ${esc(wann(g.zeit))}` : ''}</small></h3>
     ${n.ok ? '' : `<div class="notice warn">Der letzte Lauf (${esc(wann(n.zeit))}) hat nicht geklappt: ${esc(n.fehler)}.${g ? ' Unten steht der letzte gute Stand.' : ''}</div>`}
@@ -10677,7 +10682,7 @@ function nachtHTML(){
     ${e.unbekannt?.length ? `<p class="hint"><span class="tag eins">Ohne App-Team</span> ${e.unbekannt.map(esc).join(', ')}. <a data-act="tmOeffnen">Team-Zuordnung ›</a></p>` : ''}
     ${teams.length ? `<div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Zu tun</th><th class="ns">Was</th></tr></thead><tbody>
     ${teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="n">${t.punkte.length ? `<b>${t.punkte.length}</b>` : '<span class="muted">0</span>'}</td><td style="white-space:normal">${was(t)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="hint">Der Server vergleicht jede Nacht. Zum Erledigen oben «Sportmember jetzt neu laden» drücken, dann «Alle Teams auf einmal importieren».</p>` : ''}`;
+    <p class="hint">Der Server vergleicht jede Nacht. Zum Erledigen oben «Sportmember jetzt neu laden» drücken, dann «Alle Teams auf einmal importieren».</p>` : ''}${mail}`;
 }
 function smCard(){
   const s = ui.sm || {}, d = s.data && !s.data.demo ? s.data : null, z = d?.zusammenfassung, stand = D.einstellungen.smStand;
