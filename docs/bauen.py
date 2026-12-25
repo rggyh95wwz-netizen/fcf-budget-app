@@ -317,6 +317,7 @@ def kapitel_liste():
             ['178', 'Knöpfe «Schnuppert» und «Einladen» blau, im dunklen Design gut sichtbar', '`.btn.blau`'],
             ['179', 'Wartet auf Transfer: markieren, Transferfenster mit Datum, Erinnerung auf dem Start und per Mail. «Einladen» direkt bei jeder Person, Status «Anmeldung erhalten» mit Link. Markierungen «Gruppierung» (Partnerverein) und «Spielt anderswo» (U-Team)', '`smAnmeldung()`, `smTransferHTML()`, `smFenster()`, `transferTermin()` in `vergleich.ts`, `transferMail()` in der Function `abgleich`'],
             ['180', 'Knopf «U-Team / Gruppierung» mit Auswahl, Aushilfen müssen nicht in Sportmember sein', '`smGruppeSetzen()`, `smAushilfe()`, `tsTrainer()`, Function `abgleich`'],
+            ['181', 'Trainer-Abgleich nutzt die gemerkte Sportmember-ID, wenn der Name anders geschrieben ist', '`tsTrainer()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
