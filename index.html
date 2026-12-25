@@ -697,7 +697,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 172';
+const APP_VERSION = 'PR 173';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5684,7 +5684,8 @@ const HILFE = [
     'img:hilfe/anmeldungen_1_sportmember.png|Block «Übertragen» in der Anmeldung (Beispiel)',
     'Sportmember, für Spielerinnen, Spieler und Trainer: «Paket laden» drücken, Sportmember öffnen, dort das Lesezeichen «📦 FCF: Sportmember importieren» klicken und das Paket wählen. Die Person ist damit im Team, Trainer bekommen gleich die Rolle. Das Lesezeichen ziehst du einmalig in die Lesezeichenleiste. Im Paket sind Name, E-Mail, Adresse, Handy und Geburtstag, aber keine AHV, keine IBAN und kein Ausweis.',
     'Mehrere auf einmal: «⇩ Paket Sportmember» über der Liste nimmt alle offenen Anmeldungen mit Haken bei «geprüft», die noch nicht in Sportmember sind. Ohne E-Mail geht es nicht, diese werden weggelassen.',
-    '«Ist die Person drin?» lädt Sportmember neu und setzt den Haken «In Sportmember im Team», wenn die Nummer im richtigen Team steht. Das passiert auch bei «Sportmember jetzt neu laden» unter Importe.',
+    '«In Sportmember nachschauen» lädt die Mitglieder frisch und sucht die Person nach Nummer und Name. In Sportmember ändert das nichts. Stimmen Team und Nummer, setzt die App den Haken «In Sportmember im Team». Das passiert auch bei «Sportmember jetzt neu laden» unter Importe.',
+    'Gibt es die Person dort schon, sagt es der Block: Fehlt nur die Nummer, wird aus dem Paket «Nummer nachtragen». Fehlt das Team, nimmt das Paket Name und E-Mail aus Sportmember, damit niemand doppelt entsteht. Kommt der Name mehrmals vor, geht es nur von Hand.',
     'PersonID: Bis die Person in Club Corner ist, hat sie eine vorläufige Nummer wie N-4K2P9Q. Nach dem nächsten Club-Corner-Import trägt die App die PersonID selber ein und hakt «In Club Corner erfasst» ab, wenn Name und Geburtsdatum genau gleich sind. Danach ersetzt der nächste Import unter Importe › Sportmember die N-Nummer durch die PersonID.',
     'Steht jemand schon in der Mitgliederliste aus Club Corner, meldet das die Anmeldung mit der PersonID. «PersonID übernehmen» trägt sie ein.',
     '«👤 Als Person übernehmen» legt die Person an. Gibt es sie schon, öffnet sich der Abgleich: Angaben, die in der Anmeldung anders sind (Adresse, Handy, AHV, IBAN, Club-Corner-ID …), stehen nebeneinander, angehakte werden übernommen. Später geht das mit «⇄ Mit Person abgleichen».',
@@ -9527,9 +9528,9 @@ function anmDetail(id){
   if (!ui.foRows && foDarf()) foLaden().then(ueb).catch(() => {});
   B.onclick = async e => {
     const w = e.target.closest('[data-ueb]');
-    if (w?.dataset.ueb === 'paket') return anmPaket([a]);
+    if (w?.dataset.ueb === 'paket') { w.disabled = true; await anmPaket([a]); await anmLaden(); return anmDetail(a.id); }
     if (w?.dataset.ueb === 'nr') { try { await anmPatch(a, {ccNr: w.dataset.nr}); } catch(err){ return fehler(err); } return anmDetail(a.id); }
-    if (w?.dataset.ueb === 'pruefen') { w.disabled = true; w.textContent = 'Lade Sportmember …'; await smLaden(); await anmLaden(); const x = (ui.anmRows || []).find(y => y.id === a.id); toast(ui.sm?.fehler ? 'Sportmember: ' + ui.sm.fehler : x?.checkliste?.sm ? 'In Sportmember im Team ✓' : 'Noch nicht im Team gefunden'); return anmDetail(a.id); }
+    if (w?.dataset.ueb === 'pruefen') { w.disabled = true; w.textContent = 'Lade Sportmember …'; await smLaden(); await anmLaden(); const x = (ui.anmRows || []).find(y => y.id === a.id) || a, f = anmSmFund(x); toast(ui.sm?.fehler ? 'Sportmember: ' + ui.sm.fehler : f?.art === 'mehrere' ? 'Name mehrmals vorhanden' : f?.art !== 'da' ? 'Noch nicht in Sportmember' : !f.team ? 'In Sportmember, aber nicht im Team' : f.nrOk ? 'Im Team ✓' : 'Ist im Team, aber die Nummer fehlt oder ist anders'); return anmDetail(a.id); }
     const c = e.target.closest('[data-kopie]'); if (c) { navigator.clipboard?.writeText(c.dataset.kopie).then(() => toast('Kopiert: ' + c.dataset.kopie), () => toast('Kopieren nicht möglich')); } };
   B.onchange = async e => {
     const t = e.target;
@@ -12545,23 +12546,40 @@ const anmSmMail = a => a.daten?.email || a.email || '';
 const anmSmZeile = a => { const d = a.daten || {}; return [d.vorname || a.vorname, d.nachname || a.nachname, '', '', anmSmMail(a), d.adresse || '', d.ort || '', d.plz || '', d.handy || '', d.telefon || '', smGeb(d.geburtsdatum || a.geburtsdatum), anmSmNr(a)]; };
 /* Sportmember-Team zu einem App-Team aus der Team-Zuordnung, ohne Sportmember zu laden. Leer, wenn keines oder mehrere. */
 const anmSmId = tid => { const l = Object.keys(tmS().sm || {}).filter(id => tmTeam('sm', id) === tid); return l.length === 1 ? l[0] : ''; };
+/* Wo steht die Person in Sportmember (zuletzt geladener Stand)? Zuerst nach Nummer, dann nach Name; ein anderes Geburtsdatum schliesst aus.
+   null = noch nicht geladen, sonst {art: 'keine' | 'mehrere' | 'da', p, team, rolle, nrOk} */
+function anmSmFund(a, d = ui.sm?.data){
+  if (!d || d.demo) return null;
+  const z = anmSmZeile(a), nr = [anmSmNr(a), 'N-' + String(a.id).slice(-6)].map(x => x.toUpperCase()), g = String(a.daten?.geburtsdatum || a.geburtsdatum || '').slice(0, 10), nrVon = p => String(p.mitgliedNr || '').trim().toUpperCase();
+  let l = d.personen.filter(p => nrVon(p) && nr.includes(nrVon(p)));
+  const name = l.length ? [] : d.personen.filter(p => ccNorm(p.nachname) === ccNorm(z[1]) && ccNorm(p.vorname) === ccNorm(z[0]));
+  if (!l.length) l = name.filter(p => !g || !p.geburtstag || smDat(p.geburtstag) === g);
+  if (l.length !== 1) return {art: l.length ? 'mehrere' : 'keine', gebAnders: l.length ? '' : smDat(name[0]?.geburtstag)};
+  const p = l[0], m = d.mitgliedschaften.filter(x => x.smId === p.smId && tmTeam('sm', String(x.smTeamId)) === a.teamId);
+  return {art: 'da', p, team: m.length > 0, rolle: m.some(x => ['trainer', 'assistenz', 'teamleiter'].includes(x.rolle)) ? 'staff' : 'spieler', nrOk: nrVon(p) === nr[0]};
+}
 /* Paket für das Lesezeichen «FCF: Sportmember importieren»: eine Datei pro Team und Rolle, gleiches Verzeichnis wie smAlleZip. Ohne AHV, IBAN, Ausweis und Foto. */
 async function anmPaket(l){
-  const ok = l.filter(a => anmSmTeam(a) && anmSmMail(a)); if (!ok.length) return toast('Ohne E-Mail nimmt Sportmember niemanden an');
+  if (!ui.sm?.data || ui.sm.data.demo) { toast('Schaue zuerst nach, wer schon in Sportmember ist …'); await smLaden(); if (ui.sm?.fehler) return toast('Sportmember: ' + ui.sm.fehler + '. Ohne diesen Stand kein Paket, sonst entstehen Doppelte.'); }
+  /* Wer schon da ist, kommt mit Name und E-Mail aus Sportmember in die Datei. So wird die Person erkannt und nicht doppelt angelegt. */
+  const alle = l.filter(anmSmTeam).map(a => ({a, f: anmSmFund(a), trainer: !!ANM_SM_ROLLE[a.rolle]})).filter(x => x.f.art !== 'mehrere').map(x => ({...x, da: x.f.art === 'da', upd: x.f.art === 'da' && x.f.team, mail: x.f.p?.email || (x.f.art === 'da' ? '' : anmSmMail(x.a))}));
+  const rolleFehlt = x => x.trainer && !(x.upd && x.f.rolle === 'staff'), fertig = alle.filter(x => x.upd && x.f.nrOk && !rolleFehlt(x)), ok = alle.filter(x => !fertig.includes(x) && x.mail), weg = l.length - ok.length - fertig.length;
+  if (!ok.length) return toast(fertig.length && !weg ? 'Schon im Team, mit richtiger Nummer' : 'Kein Paket: ohne E-Mail oder mit mehrdeutigem Namen geht es nur von Hand');
   const gr = new Map(), files = [], dateien = [], rollen = [];
-  ok.forEach(a => { const k = a.teamId + (ANM_SM_ROLLE[a.rolle] ? '|t' : ''); gr.set(k, [...(gr.get(k) || []), a]); });
+  ok.filter(x => !(x.upd && x.f.nrOk)).forEach(x => { const k = [x.a.teamId, x.upd ? 'upd' : 'neu', x.trainer ? 't' : ''].join('|'); gr.set(k, [...(gr.get(k) || []), x]); });
+  const zeile = x => { const z = anmSmZeile(x.a); return x.upd ? [x.f.p.vorname, x.f.p.nachname, '', '', x.mail, '', '', '', '', '', null, z[11]] : x.da ? [x.f.p.vorname, x.f.p.nachname, '', '', x.mail, ...z.slice(5)] : z; };
   try {
     for (const [k, x] of gr) {
-      const tid = x[0].teamId, trainer = k.endsWith('|t'), datei = `Sportmember_${zipTeil(tname(tid))}_Anmeldung${trainer ? '_Trainer' : ''}.xlsx`, smId = anmSmId(tid);
-      files.push({name: datei, data: await smXlsxBuf(x.map(anmSmZeile))});
-      dateien.push({datei, team: tname(tid), art: 'neu', trainer, smId, namen: x.map(a => `${anmSmZeile(a)[1]} ${anmSmZeile(a)[0]}`), ohneMail: 0});
-      if (trainer) x.forEach(a => rollen.push({smId, team: tname(tid), vorname: anmSmZeile(a)[0], nachname: anmSmZeile(a)[1], rolle: ANM_SM_ROLLE[a.rolle]}));
+      const [tid, art, t] = k.split('|'), datei = `Sportmember_${zipTeil(tname(tid))}_Anmeldung${t ? '_Trainer' : ''}${art === 'upd' ? '_Mitgliedsnummern' : ''}.xlsx`, rows = x.map(zeile);
+      files.push({name: datei, data: await smXlsxBuf(rows)});
+      dateien.push({datei, team: tname(tid), art, trainer: !!t, smId: anmSmId(tid), namen: rows.map(z => `${z[1]} ${z[0]}`), ohneMail: 0});
     }
   } catch(e){ return toast('Excel nicht möglich: ' + e.message); }
+  ok.filter(rolleFehlt).forEach(x => { const z = zeile(x); rollen.push({smId: anmSmId(x.a.teamId), team: tname(x.a.teamId), vorname: z[0], nachname: z[1], rolle: ANM_SM_ROLLE[x.a.rolle]}); });
   files.push({name: 'fcf-sportmember.json', data: new TextEncoder().encode(JSON.stringify({v: 1, zeit: new Date().toISOString(), saison: '', dateien, rollen}))});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob(files)); a.download = ok.length === 1 ? `Sportmember_Anmeldung_${zipTeil(ok[0].nachname)}.zip` : `Sportmember_Anmeldungen_${new Date().toISOString().slice(0, 10)}.zip`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob(files)); a.download = ok.length === 1 ? `Sportmember_Anmeldung_${zipTeil(ok[0].a.nachname)}.zip` : `Sportmember_Anmeldungen_${new Date().toISOString().slice(0, 10)}.zip`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  toast(`Paket mit ${ok.length} Person${ok.length > 1 ? 'en' : ''}${l.length > ok.length ? `, ${l.length - ok.length} ohne E-Mail weggelassen` : ''}`);
+  toast(`Paket mit ${ok.length} Person${ok.length > 1 ? 'en' : ''}${weg ? `, ${weg} weggelassen (ohne E-Mail oder Name mehrdeutig)` : ''}`);
 }
 const anmGleich = (a, m) => { const d = a.daten || {}, g = String(d.geburtsdatum || a.geburtsdatum || '').slice(0, 10); return !!g && g === String(m.geburtstag || '').slice(0, 10) && ccNorm(d.nachname || a.nachname) === ccNorm(m.nachname) && ccNorm(d.vorname || a.vorname) === ccNorm(m.vorname); };
 /* Nach dem Club-Corner-Import: PersonID in offene Anmeldungen eintragen, nur bei genau einem Treffer mit gleichem Namen und Geburtsdatum */
@@ -12577,11 +12595,10 @@ async function anmPersonId(liste){
 /* Nach dem Laden von Sportmember: Haken «In Sportmember im Team», wenn die Nummer im richtigen Team steht */
 async function anmSmPruefen(d){
   if (!d || d.demo || !anmDarf() || src.mfaSperre) return 0;
-  const nr = new Map(d.personen.filter(p => p.mitgliedNr).map(p => [String(p.mitgliedNr).trim().toUpperCase(), p.smId])), teams = new Map(); let n = 0;
-  d.mitgliedschaften.forEach(m => teams.set(m.smId, (teams.get(m.smId) || new Set()).add(tmTeam('sm', String(m.smTeamId)))));
+  let n = 0;
   try {
     for (const x of (await sb('anmeldungen?select=*')).filter(a => anmOffen(a) && anmSmTeam(a) && !a.checkliste?.sm)) {
-      const id = nr.get(anmSmNr(x).toUpperCase()) ?? nr.get('N-' + String(x.id).slice(-6).toUpperCase()); if (id === undefined || !teams.get(id)?.has(x.teamId)) continue;
+      const f = anmSmFund(x, d); if (f?.art !== 'da' || !f.team || !(f.nrOk || /^N-/i.test(String(f.p.mitgliedNr || '')))) continue;
       const da = (ui.anmRows || []).find(y => y.id === x.id) || x; await anmPatch(da, {checkliste: anmHaken(da, 'sm')}); n++; }
   } catch(e){ toast('Neuanmeldungen nicht nachgeführt: ' + e.message); }
   return n;
@@ -12591,10 +12608,21 @@ function anmUebertragen(a){
   const ch = a.checkliste || {}, sm = anmSmTeam(a), smId = sm && anmSmId(a.teamId), m = !String(a.ccNr || '').trim() && (ui.foRows || []).filter(x => anmGleich(a, x)); let n = 0;
   const st = (ok, t) => ok ? '<span class="tag pau">erledigt</span>' : `<span class="tag eins">${t || 'offen'}</span>`;
   const z = (t, tag, h, k) => `<div class="anmueb"><i>${++n}</i><div><b>${t}</b> ${tag}<p class="hint">${h}</p>${k ? `<div class="toolbar" style="margin:0;flex-wrap:wrap">${k}</div>` : ''}</div></div>`;
+  const f = sm ? anmSmFund(a) : null, da = f?.art === 'da', name = da && `${esc(f.p.vorname)} ${esc(f.p.nachname)}`, alt = da && String(f.p.mitgliedNr || '').trim(), team = esc(a.teamId ? tname(a.teamId) : ''), nr = esc(anmSmNr(a)), rolleFehlt = !!ANM_SM_ROLLE[a.rolle] && !(da && f.team && f.rolle === 'staff');
+  const gut = da && f.team && f.nrOk && !rolleFehlt, mail = da ? f.p.email : anmSmMail(a), lz = 'dort das Lesezeichen «📦 FCF: Sportmember importieren» klicken und das Paket wählen.';
+  const smTag = gut ? st(1) : da && f.team ? st(0, f.nrOk ? 'im Team, Rolle fehlt' : alt ? 'im Team, andere Nummer' : 'im Team, Nummer fehlt') : da ? st(0, 'schon da, nicht im Team') : st(ch.sm);
+  const smText = gut ? `${name} ist im Team ${team}, mit der Nummer ${nr}.`
+    : f?.art === 'mehrere' ? `<b>Den Namen gibt es in Sportmember mehrmals.</b> Bitte dort von Hand die richtige Person im Team ${team} erfassen, mit der Nummer ${nr}.`
+    : !mail ? `Es fehlt eine E-Mail${da ? ' in Sportmember' : ''}. Ohne sie geht der Import nicht, bitte dort von Hand.`
+    : (da && f.team ? `<b>${name} ist schon im Team ${team}.</b> ${f.nrOk ? 'Die Nummer stimmt, es fehlt nur die Rolle.' : `${alt ? `Dort steht die Nummer ${esc(alt)}` : 'Dort fehlt die Mitgliedsnummer'}, das Paket trägt ${nr} ein.`} Es wird niemand neu angelegt. Paket laden, Sportmember öffnen, ${lz}`
+      : da ? `<b>${name} gibt es schon in Sportmember</b>, aber nicht im Team ${team}. Das Paket nimmt Name und E-Mail von dort, damit niemand doppelt entsteht. Paket laden, Sportmember öffnen, ${lz}`
+      : `Paket laden, Sportmember öffnen, ${lz} Das legt die Person im Team ${team} an${ANM_SM_ROLLE[a.rolle] ? ' und setzt die Rolle' : ''}, mit der Nummer ${nr}.${f ? (f.gebAnders ? ` <b>Achtung: In Sportmember gibt es schon jemanden mit diesem Namen, aber mit Geburtsdatum ${anmDatum(f.gebAnders)}.</b> Ist es dieselbe Person, zuerst das Datum korrigieren.` : '') : ' Vorher schaut die App nach, ob es die Person dort schon gibt.'}`)
+      + (smId ? '' : ' <b>Das Team ist in der Team-Zuordnung keinem oder mehreren Sportmember-Teams zugeteilt, darum die Datei aus dem Paket dort von Hand hochladen.</b>');
+  const kannPaket = !gut && f?.art !== 'mehrere' && (mail || !f);
   return `<h3>Übertragen</h3>`
     + (m && m.length === 1 ? `<div class="notice warn">Schon in der Mitgliederliste aus Club Corner: <b>${esc(m[0].vorname)} ${esc(m[0].nachname)}</b>, PersonID ${esc(m[0].ccId)}. Nicht neu erfassen, nur Team oder Funktion ergänzen. <button type="button" class="btn sm" data-ueb="nr" data-nr="${esc(m[0].ccId)}">PersonID übernehmen</button></div>` : '')
-    + (sm ? z('Sportmember', st(ch.sm), !anmSmMail(a) ? 'Es fehlt eine E-Mail. Ohne sie nimmt Sportmember niemanden an.' : `Paket laden, Sportmember öffnen, dort das Lesezeichen «📦 FCF: Sportmember importieren» klicken und das Paket wählen. Das legt die Person im Team ${esc(tname(a.teamId))} an${ANM_SM_ROLLE[a.rolle] ? ' und setzt die Rolle' : ''}, mit der Nummer ${esc(anmSmNr(a))}.${smId ? '' : ' <b>Das Team ist in der Team-Zuordnung keinem oder mehreren Sportmember-Teams zugeteilt, darum die Datei aus dem Paket dort von Hand hochladen.</b>'}`,
-      `<button type="button" class="btn ${ch.sm ? '' : 'pri'}" data-ueb="paket" ${anmSmMail(a) ? '' : 'disabled'}>Paket laden ⇩</button><a class="btn" style="text-decoration:none" href="https://www.sportmember.ch/club/members" target="_blank" rel="noopener">Sportmember öffnen ↗</a><a class="btn" style="text-decoration:none" href="${esc(smLesezeichen())}" onclick="event.preventDefault();toast('Einmalig in die Lesezeichenleiste ziehen, nicht klicken')" draggable="true">📦 FCF: Sportmember importieren</a>${ch.sm ? '' : `<button type="button" class="btn" data-ueb="pruefen" ${ui.sm?.laden ? 'disabled' : ''}>Ist die Person drin?</button>`}`) : '')
+    + (sm ? z('Sportmember', smTag, smText,
+      `${gut ? '' : `<button type="button" class="btn ${ch.sm ? '' : 'pri'}" data-ueb="paket" ${kannPaket ? '' : 'disabled'}>${da && f.team && !f.nrOk ? 'Nummer nachtragen ⇩' : 'Paket laden ⇩'}</button>`}<a class="btn" style="text-decoration:none" href="https://www.sportmember.ch/club/members" target="_blank" rel="noopener">Sportmember öffnen ↗</a>${gut ? '' : `<a class="btn" style="text-decoration:none" href="${esc(smLesezeichen())}" onclick="event.preventDefault();toast('Einmalig in die Lesezeichenleiste ziehen, nicht klicken')" draggable="true">📦 FCF: Sportmember importieren</a>`}<button type="button" class="btn" data-ueb="pruefen" title="Lädt die Mitglieder frisch aus Sportmember und sucht nach Nummer und Name. Ändert dort nichts." ${ui.sm?.laden ? 'disabled' : ''}>In Sportmember nachschauen</button>`) : '')
     + z('Club Corner', st(ch.cc), 'Angaben links mit 📋 kopieren, Ausweis und Foto unten öffnen und dort hochladen. Zuerst suchen, ob es die Person schon gibt.', '<a class="btn" style="text-decoration:none" href="https://www.clubcorner.ch/vereine/1784/mitgliederverzeichnis" target="_blank" rel="noopener">Club Corner öffnen ↗</a>')
     + z('PersonID', a.ccNr ? `<span class="tag pau">${esc(a.ccNr)}</span>` : st(0), `Kommt mit dem nächsten Club-Corner-Import von selber, wenn Name und Geburtsdatum gleich sind. Sonst unten eintragen.${sm ? ' Danach ersetzt der nächste Import unter Importe › Sportmember die vorläufige Nummer.' : ''}`, '');
 }

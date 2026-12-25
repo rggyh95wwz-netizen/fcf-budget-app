@@ -309,6 +309,7 @@ def kapitel_liste():
             ['170', 'Hilfe «Auf einen Blick», PDF «Funktionen im Bild», dieses Handbuch', '`BLICK`, `FUNKTIONEN`, `funktionenHTML()`, `docs/bauen.py`'],
             ['171', 'Lesezeichen: alle Sportmember-Teams auf einmal importieren, Spieler und Trainer der Saison', '`smLesezeichenLauf()`, `smAlleZip()`, `tsTrainer()`'],
             ['172', 'Neuanmeldung: Paket für Sportmember, Haken und PersonID kommen selber zurück', '`anmUebertragen()`, `anmPaket()`, `anmSmPruefen()`, `anmPersonId()`'],
+            ['173', 'Neuanmeldung: Personen erkennen, die schon in Sportmember sind, und nur die Nummer nachtragen', '`anmSmFund()`, `anmPaket()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
