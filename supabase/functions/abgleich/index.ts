@@ -88,7 +88,7 @@ async function lauf(db: SupabaseClient) {
     if (!Object.keys(teamMap).length) throw new Error("In der Team-Zuordnung ist kein Sportmember-Team zugeordnet");
     const [mitglieder, zu, fk, personen, anmeldungen, sm] = await Promise.all([
       alle(db, "mitglieder", '"ccId",nachname,vorname,geburtstag,spieler,trainer,funktionaer,"appTeams","smTeams","smId","zuletztImport"', "ccId", (q) => q.eq("aktiv", true)),
-      alle(db, "zuordnungen", 'id,"personId","teamId","funktionId"', "id", (q) => q.eq("saisonId", trSaison?.id || "")),
+      alle(db, "zuordnungen", 'id,"personId","teamId","funktionId",rolle', "id", (q) => q.eq("saisonId", trSaison?.id || "")),
       alle(db, "funktionen", "id,bereich", "id", (q) => q.in("bereich", ["Trainer", "Spezialtrainer"])),
       alle(db, "personen", 'id,vorname,nachname,"ccId",aktiv', "id"),
       alle(db, "anmeldungen", 'id,"ccNr",vorname,nachname,geburtsdatum,status,transfer:daten->>transfer', "id"),
@@ -96,7 +96,7 @@ async function lauf(db: SupabaseClient) {
     ]);
     if (!mitglieder.length) throw new Error("Die Mitgliederliste ist leer");
     const pid = new Map(personen.filter((p) => p.aktiv !== false).map((p) => [p.id, p])), fid = new Set(fk.map((f) => f.id));
-    const staff = zu.filter((z) => fid.has(z.funktionId) && pid.has(z.personId)).map((z) => ({ geburtsdatum: "", ...pid.get(z.personId), teamId: z.teamId }));
+    const staff = zu.filter((z) => fid.has(z.funktionId) && pid.has(z.personId)).map((z) => ({ geburtsdatum: "", ...pid.get(z.personId), teamId: z.teamId, aushilfe: /^aushilfe/i.test(String(z.rolle || "").trim()) }));
     const r = vergleiche({ mitglieder, personen: sm.personen, mitgliedschaften: sm.mitgliedschaften, staff, teams, anmeldungen, teamMap, teamSysteme: ein.teamSysteme || {}, verschieden: ein.smVerschieden || [], schnuppert: ein.smSchnuppert || {}, transfer: ein.smTransfer || {}, gruppe: ein.smGruppe || {}, anderswo: ein.smAnderswo || {}, fenster: ein.smFenster });
     // Fehlt ein Team ohne Zuordnung, bleiben gemerkte IDs stehen
     const zeilen = sm.vollstaendig ? r.zeilen : r.zeilen.filter((z) => z.smId);
