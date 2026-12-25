@@ -9,7 +9,7 @@ export type Anmeldung = { id: string; ccNr: string | null; vorname?: string; nac
 export type Eintrag = { art: string; name: string; nr?: string; hinweis?: string; smId?: number; faellig?: boolean };
 export type TeamErgebnis = { id: string; name: string; hinweis?: string; punkte: Eintrag[] };
 export type Eingabe = { mitglieder: Mitglied[]; personen: SmPerson[]; mitgliedschaften: Mitgliedschaft[]; staff: Staff[]; teams: Team[]; anmeldungen: Anmeldung[];
-  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean }>; verschieden?: string[]; schnuppert?: Record<string, { seit: string }>; transfer?: Record<string, unknown>; gruppe?: Record<string, unknown>; anderswo?: Record<string, unknown>; fenster?: { von?: string; bis?: string }; heute?: string };
+  teamMap: Record<string, string>; teamSysteme: Record<string, { sm?: boolean; cc?: boolean; ccVerein?: string }>; verschieden?: string[]; schnuppert?: Record<string, { seit: string }>; transfer?: Record<string, unknown>; gruppe?: Record<string, unknown>; anderswo?: Record<string, unknown>; fenster?: { von?: string; bis?: string }; heute?: string };
 
 const STAFF = ["trainer", "assistenz", "teamleiter"];
 export const norm = (s: unknown) => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "");
@@ -87,7 +87,8 @@ export function vergleiche(e: Eingabe) {
     const seit = e.schnuppert?.[String(p.smId)]?.seit; return seit && (heute - Date.parse(seit)) / 864e5 <= SCHNUPPER_TAGE ? "schnuppert" : "zuviel";
   };
   const teams: TeamErgebnis[] = e.teams.filter((t) => mitSm(t, e.teamSysteme)).map((t) => {
-    const punkte: Eintrag[] = [], da = imTeam.get(t.id) || [];
+    // Team läuft in Club Corner über einen anderen Verein (Gruppierung): dort ist niemand «zu viel»
+    const punkte: Eintrag[] = [], da = imTeam.get(t.id) || [], ohneCc = e.teamSysteme[t.id]?.cc === false;
     if (!Object.values(e.teamMap).includes(t.id)) return { id: t.id, name: t.name, hinweis: "Kein Sportmember-Team zugeordnet", punkte };
     const staff = new Set(da.filter((x) => STAFF.includes(x.rolle)).map((x) => x.smId)), admins = new Set(da.filter((x) => x.rolle === "admin").map((x) => x.smId)), alle = new Set(da.map((x) => x.smId));
     const spieler = new Set([...alle].filter((id) => !staff.has(id) && !admins.has(id)));
@@ -126,12 +127,12 @@ export function vergleiche(e: Eingabe) {
     });
     // Aushilfen müssen nicht in Sportmember sein. Sind sie es trotzdem, zählen sie nicht als «zu viel».
     trainer.filter((s) => s.aushilfe && !pers.has(s.id)).forEach((s) => { const { p } = finde(s); if (p) erledigt.add(p.smId); });
-    [...staff].map((id) => P.get(id)!).filter((p) => !erledigt.has(p.smId) && !spielt.has(p.smId) && !admins.has(p.smId) && !vorlaeufig(p)).forEach((p) => punkte.push({ art: "tr_zuviel", name: voll(p), ...nrOk(p) }));
+    if (!ohneCc) [...staff].map((id) => P.get(id)!).filter((p) => !erledigt.has(p.smId) && !spielt.has(p.smId) && !admins.has(p.smId) && !vorlaeufig(p)).forEach((p) => punkte.push({ art: "tr_zuviel", name: voll(p), ...nrOk(p) }));
 
     // Zu viel: im Team, aber weder Spieler noch Trainer. N-Nummern gehören zu laufenden Neuanmeldungen.
     [...spieler].map((id) => P.get(id)!).filter((p) => !spielt.has(p.smId) && !erledigt.has(p.smId) && !vermutetSm.has(p.smId)).forEach((p) => {
       const cc = String(anm.get(nummer(p).toUpperCase())?.ccNr || "").trim();
-      if (cc) punkte.push({ art: "nummer", name: voll(p), nr: cc }); else if (!vorlaeufig(p) || e.transfer?.[String(p.smId)]) { const art = extra(p); punkte.push({ art, name: voll(p), smId: Number(p.smId), ...nrOk(p), ...(art === "transfer" ? { faellig } : {}) }); }
+      if (cc) punkte.push({ art: "nummer", name: voll(p), nr: cc }); else if (!vorlaeufig(p) || e.transfer?.[String(p.smId)]) { const art = ohneCc ? "auch" : extra(p); punkte.push({ art, name: voll(p), smId: Number(p.smId), ...nrOk(p), ...(art === "transfer" ? { faellig } : {}) }); }
     });
     punkte.sort((a, b) => a.art.localeCompare(b.art) || a.name.localeCompare(b.name, "de"));
     return { id: t.id, name: t.name, punkte };
