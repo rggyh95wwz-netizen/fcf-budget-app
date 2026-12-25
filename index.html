@@ -696,7 +696,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 170';
+const APP_VERSION = 'PR 171';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5867,8 +5867,11 @@ const HILFE = [
     'Zuerst einmal unter Importe «Alles aus Club Corner holen» und das ZIP hochladen. Danach ist Sportmember geladen, und E-Mail und Adresse aus Club Corner sind in diesem Browser bereit (sie werden nirgends gespeichert und sind nach dem Schliessen weg).',
     'Unter Importe › Sportmember steht «Abgleich pro Team»: pro Team, wie viele neu in Sportmember gehören, wie vielen die Mitgliedsnummer fehlt und wie viele zu viel sind. «Team-Seite ›» zeigt die Personen.',
     'img:hilfe/importe_1_sportmember.png|Abgleich pro Team mit allen Dateien als ZIP (Beispieldaten)',
-    '«⇩ Alle Dateien als ZIP» lädt pro Team und Art eine Datei: «…_Neue.xlsx» (fehlende Personen mit E-Mail, Adresse, Handy, Geburtstag) und «…_Mitgliedsnummern.xlsx» (nur PersonID nachtragen). Einzelne Dateien gibt es auch auf der Team-Seite.',
-    'In Sportmember: Team öffnen, «Mitglieder importieren», die Datei des Teams hochladen. Das geht nur pro Team, weil die Vorlage von Sportmember keine Team-Spalte hat. Sportmember ergänzt bestehende Mitglieder, wenn Vorname, Nachname und E-Mail gleich sind. Darum stehen in der Update-Datei Name und E-Mail genau wie in Sportmember.',
+    'Alle Teams auf einmal: Einmalig den Knopf «📦 FCF: Sportmember importieren» in die Lesezeichenleiste ziehen. Dann «1 · Alle Dateien als ZIP» herunterladen, «2 · Sportmember öffnen», dort als Vereinsadmin das Lesezeichen klicken und das ZIP wählen (nicht entpacken). Du siehst pro Team, wer kommt, und bestätigst einmal.',
+    'img:hilfe/importe_3_smlesezeichen.png|Das Lesezeichen in Sportmember zeigt pro Team, was hochgeladen wird (Beispieldaten)',
+    'Das Lesezeichen verschickt keine Begrüssungs-E-Mail. Wer schon in einem anderen Sportmember-Team ist, wird mit dem neuen Team verknüpft und nicht doppelt angelegt, wenn Vorname, Nachname und E-Mail gleich sind. Aus einem Team entfernen kann es niemanden.',
+    'Im ZIP liegt pro Team und Art eine Datei: «…_Neue.xlsx» (fehlende Personen mit E-Mail, Adresse, Handy, Geburtstag) und «…_Mitgliedsnummern.xlsx» (nur PersonID nachtragen). Einzelne Dateien gibt es auch auf der Team-Seite.',
+    'Von Hand geht es auch: in Sportmember das Team öffnen, «Mitglieder importieren», die Datei des Teams hochladen. Sportmember selber kann nur ein Team pro Import, weil die Vorlage keine Team-Spalte hat. Sportmember ergänzt bestehende Mitglieder, wenn Vorname, Nachname und E-Mail gleich sind. Darum stehen in der Update-Datei Name und E-Mail genau wie in Sportmember.',
     'Fehlt in der Datei für Neue eine E-Mail, die Zeile in Excel ergänzen, sonst nimmt Sportmember sie nicht.',
     'Danach unter Importe «Sportmember jetzt neu laden». Die Zahlen gehen auf 0, die Team-Seite wird grün.',
     'Zu viel in Sportmember: Die Person ist im Sportmember-Team, aber in Club Corner nicht in diesem Team. Entweder in Club Corner ins Team nehmen oder in Sportmember entfernen. Eine N-Nummer gehört zu einer laufenden Neuanmeldung, das ist in Ordnung, bis sie in Club Corner ist.',
@@ -12325,22 +12328,109 @@ function smUebersicht(){
     <div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Neu für Sportmember</th><th class="ns n">Mitgliedsnr. nachtragen</th><th class="ns n">Zu viel in Sportmember</th><th class="ns"></th></tr></thead><tbody>
     ${teams.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="n">${zahl(x.sx.neue.length, 1)}</td><td class="n">${zahl(x.sx.upd.length)}</td><td class="n">${zahl(x.sx.zuviel, 1)}</td><td><a data-act="tsOpen" data-id="${esc(x.t.id)}">Team-Seite ›</a></td></tr>`).join('')}
     <tr><td><b>Total</b></td><td class="n"><b>${s('neue')}</b></td><td class="n"><b>${s('upd')}</b></td><td class="n"><b>${s('zuviel')}</b></td><td></td></tr></tbody></table></div>
-    <div class="toolbar" style="margin-top:8px;flex-wrap:wrap"><button class="btn pri" data-act="smAlleZip" ${s('upd') || (kont && s('neue')) ? '' : 'disabled'}>⇩ Alle Dateien als ZIP</button>
-      <span class="muted">${kont ? 'Eine Datei pro Team und Art. In Sportmember jede Datei beim passenden Team unter «Mitglieder importieren» hochladen.' : 'Ohne ZIP-Import in dieser Sitzung nur die Update-Dateien (für Neue fehlen E-Mail und Adresse).'}</span></div>`;
+    <h3 style="margin-top:14px">Alle Teams auf einmal importieren</h3>
+    <ol class="hint" style="margin:0 0 10px;padding-left:18px"><li>Einmalig: den Knopf «📦 FCF: Sportmember importieren» in die Lesezeichenleiste ziehen.</li>
+      <li>«1 · Alle Dateien als ZIP» herunterladen. ${kont ? 'Drin ist eine Datei pro Team und Art.' : '<b>Ohne ZIP-Import aus Club Corner in dieser Sitzung sind nur die Mitgliedsnummern drin</b> (für Neue fehlen E-Mail und Adresse).'}</li>
+      <li>«2 · Sportmember öffnen», dort als Vereinsadmin das Lesezeichen klicken und das ZIP wählen. Es zeigt pro Team, was kommt. Nach dem Bestätigen lädt es jede Datei beim richtigen Team hoch, ohne Begrüssungs-E-Mail.</li>
+      <li>Zurück in FCF Staff oben «Sportmember jetzt neu laden».</li></ol>
+    <div class="toolbar" style="margin:0;flex-wrap:wrap"><button class="btn pri" data-act="smAlleZip" ${s('upd') || (kont && s('neue')) ? '' : 'disabled'}>1 · Alle Dateien als ZIP ⇩</button><a class="btn pri" style="text-decoration:none" href="https://www.sportmember.ch/club/members" target="_blank" rel="noopener">2 · Sportmember öffnen ↗</a><a class="btn" style="text-decoration:none" href="${esc(smLesezeichen())}" onclick="event.preventDefault();toast('In die Lesezeichenleiste ziehen, nicht klicken')" draggable="true">📦 FCF: Sportmember importieren</a></div>`;
 }
+const smTeamsZu = tid => (ui.sm?.data?.teams || []).filter(t => tmTeam('sm', String(t.smTeamId)) === tid);
+/* Lesezeichen «FCF: Sportmember importieren»: läuft auf sportmember.ch mit dem eigenen Login. Nimmt das ZIP von smAlleZip (Verzeichnis fcf-sportmember.json),
+   zeigt pro Team, was kommt, und lädt nach dem Bestätigen jede Datei über das normale Formular «Mitglieder importieren» beim richtigen Team hoch.
+   Sportmember hat keinen Import für mehrere Teams, das Formular trägt die Team-Nummer fest in sich (member_import[team_id]).
+   Bestehende Personen (Vorname, Name, E-Mail gleich) werden ergänzt und dem Team zugeteilt, nicht doppelt angelegt (geprüft am 25.12.2026).
+   Läuft allein im Browser auf der fremden Seite: keine Funktionen der App benutzen. */
+async function smLesezeichenLauf(){
+  const HOST = 'https://www.sportmember.ch', ID = 'fcfSmImport';
+  if (location.hostname !== 'www.sportmember.ch') { if (!window.open(HOST + '/club/members', '_blank')) location.href = HOST + '/club/members'; return; }
+  if (document.getElementById(ID)) return;
+  const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
+  const box = el('div', 'position:fixed;top:16px;right:16px;z-index:2147483647;width:460px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:#fff;color:#1a1a1a;border-top:6px solid #d0021b;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.35);padding:16px 18px;font:14px/1.45 sans-serif;text-align:left'); box.id = ID;
+  const inhalt = el('div'), fuss = el('div', 'display:flex;gap:8px;margin-top:14px;flex-wrap:wrap');
+  box.append(el('div', 'font-size:18px;font-weight:700;margin-bottom:8px', 'FCF: Sportmember importieren'), inhalt, fuss); document.body.append(box);
+  const knopf = (text, rot, fn) => { const b = el('button', 'font:600 14px sans-serif;padding:9px 14px;border-radius:7px;cursor:pointer;border:1px solid ' + (rot ? '#d0021b' : '#bbb') + ';background:' + (rot ? '#d0021b' : '#fff') + ';color:' + (rot ? '#fff' : '#1a1a1a'), text); b.type = 'button'; b.onclick = fn; fuss.append(b); return b; };
+  const zeige = (...t) => { inhalt.replaceChildren(...t.map(x => typeof x === 'string' ? el('p', 'margin:0 0 8px', x) : x)); };
+  const ende = (...t) => { zeige(...t); fuss.replaceChildren(); knopf('Schliessen', false, () => box.remove()); };
+  const hole = async pfad => { const r = await fetch(HOST + pfad, {credentials: 'same-origin'}); if (!r.ok) throw new Error('Sportmember antwortet ' + r.status); return new DOMParser().parseFromString(await r.text(), 'text/html'); };
+  zeige('Lese die Teams in Sportmember …');
+  const teams = new Map();
+  try {
+    (await hole('/club/teams/add_player?new=true')).querySelectorAll('a[href*="team_id="]').forEach(a => {
+      const id = (a.getAttribute('href').match(/team_id=(\d+)/) || [])[1], w = a.textContent.trim(); let e = a, n = '';
+      while ((e = e.parentElement) && !n) n = e.textContent.replace(w, '').replace(/\s+/g, ' ').trim();
+      if (id && !teams.has(id)) teams.set(id, n);
+    });
+  } catch(e){ return ende('Das ging nicht: ' + e.message); }
+  if (!teams.size) return ende('Keine Teams gefunden. Bitte zuerst in Sportmember als Vereinsadmin anmelden und das Lesezeichen nochmals klicken.');
+  const wahl = el('input'); wahl.type = 'file'; wahl.accept = '.zip,application/zip'; wahl.style.cssText = 'display:block;margin:4px 0;font:14px sans-serif';
+  zeige('Wähle das ZIP aus FCF Staff (Importe › Sportmember › Alle Dateien als ZIP).', wahl); knopf('Abbrechen', false, () => box.remove());
+  wahl.onchange = async () => {
+    const files = new Map(); let plan;
+    try {
+      const u = new Uint8Array(await wahl.files[0].arrayBuffer()), d = new DataView(u.buffer); let p = 0;
+      while (p + 30 <= u.length && d.getUint32(p, true) === 0x04034b50) {
+        if (d.getUint16(p + 8, true)) throw 0;
+        const g = d.getUint32(p + 18, true), n = d.getUint16(p + 26, true), a = p + 30 + n + d.getUint16(p + 28, true);
+        files.set(new TextDecoder().decode(u.subarray(p + 30, p + 30 + n)), u.slice(a, a + g)); p = a + g;
+      }
+      plan = JSON.parse(new TextDecoder().decode(files.get('fcf-sportmember.json')));
+      if (plan.v !== 1 || !Array.isArray(plan.dateien)) throw 0;
+    } catch(e){ return ende('Das ist kein ZIP aus FCF Staff mit Team-Angaben. Bitte dort «Alle Dateien als ZIP» neu herunterladen und das ZIP nicht entpacken.'); }
+    const bereit = plan.dateien.filter(x => teams.has(x.smId) && files.has(x.datei)), hand = plan.dateien.filter(x => !bereit.includes(x));
+    const zeilen = new Map(), liste = el('div', 'border-top:1px solid #ddd;margin:8px 0');
+    bereit.forEach(x => {
+      const z = el('details', 'border-bottom:1px solid #ddd;padding:7px 0'), k = el('summary', 'cursor:pointer'), st = el('b', 'float:right');
+      k.append(el('b', '', teams.get(x.smId)), ' · ' + x.namen.length + (x.art === 'neu' ? ' neu ins Team' : ' × Mitgliedsnummer') + (x.ohneMail ? ' (' + x.ohneMail + ' ohne E-Mail)' : ''), st);
+      z.append(k, el('div', 'color:#555;padding:4px 0 0 14px', x.namen.join(', '))); liste.append(z); zeilen.set(x, st);
+    });
+    const alt = Math.floor((Date.now() - new Date(plan.zeit)) / 864e5), text = ['ZIP vom ' + new Date(plan.zeit).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}) + (alt >= 1 ? '. Achtung, das ZIP ist nicht von heute.' : '.')];
+    if (bereit.length) text.push(liste); else text.push('Es gibt nichts, was automatisch geht.');
+    if (plan.dateien.some(x => x.ohneMail)) text.push('Personen ohne E-Mail nimmt Sportmember nicht an.');
+    if (hand.length) text.push('Von Hand hochladen, weil das Team in Sportmember nicht eindeutig ist: ' + hand.map(x => x.datei).join(', '));
+    if (!bereit.length) return ende(...text);
+    text.push('Es wird keine Begrüssungs-E-Mail verschickt.'); zeige(...text); fuss.replaceChildren();
+    const los = knopf('Jetzt in ' + new Set(bereit.map(x => x.smId)).size + ' Teams importieren', true, async () => {
+      los.disabled = ab.disabled = true; los.style.opacity = ab.style.opacity = .5; let ok = 0;
+      for (const x of bereit) {
+        const st = zeilen.get(x); st.textContent = '…';
+        try {
+          const f = (await hole('/member_imports/new?admin_function_popup=true&team_id=' + x.smId)).querySelector('form[action="/member_imports"]');
+          if (f?.querySelector('[name="member_import[team_id]"]')?.value !== x.smId || !f.querySelector('[name="member_import[excel_file]"]')) throw new Error('Formular in Sportmember geändert');
+          const fd = new FormData();
+          f.querySelectorAll('input').forEach(i => { if (i.name && !['file', 'submit', 'checkbox'].includes(i.type)) fd.append(i.name, i.value); });
+          fd.set('member_import[send_emails]', '0');
+          fd.append('member_import[excel_file]', new Blob([files.get(x.datei)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), x.datei);
+          const r = await fetch(HOST + '/member_imports', {method: 'POST', body: fd, credentials: 'same-origin'});
+          if (!r.ok || !r.redirected || !/\/members$/.test(new URL(r.url).pathname)) throw new Error('nicht angenommen');
+          ok++; st.textContent = '✓'; st.style.color = '#1a7f37';
+        } catch(e){ st.textContent = '✗ ' + e.message; st.style.color = '#d0021b'; }
+      }
+      fuss.replaceChildren(); knopf('Schliessen', false, () => box.remove());
+      inhalt.append(el('p', 'margin:10px 0 0;font-weight:600', ok + ' von ' + bereit.length + ' Dateien hochgeladen. Sportmember schickt das Ergebnis pro Datei per E-Mail. Danach in FCF Staff «Sportmember jetzt neu laden».'));
+      box.scrollTop = box.scrollHeight;
+    });
+    const ab = knopf('Abbrechen', false, () => box.remove());
+  };
+}
+const smLesezeichen = () => 'javascript:' + encodeURIComponent(`(${smLesezeichenLauf})()`);
 async function smAlleZip(){
-  const teams = ui.smUeb || [], kont = !!ui.ccKontakte, files = []; let ohneMail = 0;
+  const teams = ui.smUeb || [], kont = !!ui.ccKontakte, files = [], liste = []; let ohneMail = 0;
   try {
     for (const x of teams) for (const art of ['neu', 'upd']) {
       if ((art === 'neu' && (!kont || !x.sx.neue.length)) || (art === 'upd' && !x.sx.upd.length)) continue;
       const z = smZeilen(art, {tid: x.t.id, ...x.sx}); ohneMail += z.ohneMail;
-      files.push({name: `Sportmember_${zipTeil(x.t.name)}_${art === 'neu' ? 'Neue' : 'Mitgliedsnummern'}.xlsx`, data: await smXlsxBuf(z.rows)});
+      const name = `Sportmember_${zipTeil(x.t.name)}_${art === 'neu' ? 'Neue' : 'Mitgliedsnummern'}.xlsx`, smT = smTeamsZu(x.t.id);
+      files.push({name, data: await smXlsxBuf(z.rows)});
+      // Mehrere Sportmember-Teams für ein App-Team: nicht automatisch, sonst landen Personen im falschen Team
+      liste.push({datei: name, team: x.t.name, art, smId: smT.length === 1 ? String(smT[0].smTeamId) : '', namen: z.rows.map(r => `${r[1]} ${r[0]}`), ohneMail: z.ohneMail});
     }
   } catch(e){ return toast('Excel nicht möglich: ' + e.message); }
   if (!files.length) return toast('Nichts zu tun');
+  files.push({name: 'fcf-sportmember.json', data: new TextEncoder().encode(JSON.stringify({v: 1, zeit: new Date().toISOString(), dateien: liste}))});
   const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob(files)); a.download = `Sportmember_Import_${new Date().toISOString().slice(0, 10)}.zip`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  toast(`${files.length} Dateien im ZIP${ohneMail ? `, ${ohneMail} Neue ohne E-Mail (in der Datei ergänzen)` : ''}`);
+  toast(`${liste.length} Dateien im ZIP${ohneMail ? `, ${ohneMail} Neue ohne E-Mail (in der Datei ergänzen)` : ''}`);
 }
 /* Neuanmeldung: Mitgliedsnummer für Sportmember = PersonID, bis dahin N-<letzte 6 Zeichen der Anmeldung> */
 const anmSmNr = a => String(a.ccNr || '').trim() || 'N-' + String(a.id).slice(-6).toUpperCase();

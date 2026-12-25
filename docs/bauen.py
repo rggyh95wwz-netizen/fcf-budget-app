@@ -258,7 +258,7 @@ def kapitel_liste():
         h2('Fremde Systeme'),
         tab(['System', 'Weg', 'Richtung'], [
             ['Club Corner', 'Lesezeichen holt CSV-Exporte und Fotos als ZIP, Hochladen unter Importe. Keine Schnittstelle', 'herein'], ['NDS (J+S)', 'Excel der Anwesenheitslisten, im Browser gelesen', 'herein'],
-            ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). Änderungen über Excel-Dateien pro Team', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
+            ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). Änderungen über Excel-Dateien pro Team. Das Lesezeichen `smLesezeichenLauf()` lädt sie mit dem Login der Person über das normale Formular von Sportmember hoch', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
             ['TKB', 'Zahlungsdatei pain.001.001.09, Hochladen im E-Banking', 'hinaus'], ['bexio', 'CSV für Buchungen und Rechnungsliste', 'hinaus'], ['Stripe', 'Checkout und Webhook', 'beide']], [30, 0, 22]), kurz='CMS, Widgets, Schnittstellen'))
 
     l.append(kapitel(10, 'Rezepte',
@@ -307,6 +307,7 @@ def kapitel_liste():
             ['162 bis 166', 'Aufstellung, Elternseite, Matchprogramm, Rückennummern, Gäste', '`aufstellung.sql`, `aufstellung/`, `eltern/`, Function `eltern`'],
             ['167 bis 169', 'Trainer-Ansicht mit fest gewähltem Team, Seite «Spiele», Matchprogramm auf der Startseite, ein Team-Filter in der Bewertung', '`trNav()`, `V.spiele()`, `heimspiele?alles=1`, `startseite-widget.js`'],
             ['170', 'Hilfe «Auf einen Blick», PDF «Funktionen im Bild», dieses Handbuch', '`BLICK`, `FUNKTIONEN`, `funktionenHTML()`, `docs/bauen.py`'],
+            ['171', 'Lesezeichen: alle Sportmember-Teams auf einmal importieren', '`smLesezeichenLauf()`, `smAlleZip()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
