@@ -698,7 +698,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 180';
+const APP_VERSION = 'PR 181';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -12507,7 +12507,7 @@ function tsAbgleich(tid){
     tsAnmLaden();
     const anmN = new Map((ui.tsAnm || []).map(a => ['N-' + String(a.id).slice(-6).toUpperCase(), a]));
     const mitgl = rolle => new Set(d.mitgliedschaften.filter(x => x.rolle === rolle && tmTeam('sm', String(x.smTeamId)) === tid).map(x => x.smId));
-    const tr = tsTrainer(tid, P, staff, frei, mitgl('spieler'), mitgl('admin'), new Set(l.filter(x => x.m && x.f.cc).map(x => String(x.m.ccId))));
+    const tr = tsTrainer(tid, P, staff, frei, mitgl('spieler'), mitgl('admin'), new Set(l.filter(x => x.m && x.f.cc).map(x => String(x.m.ccId))), fest);
     const zuviel = [...frei.values()].filter(p => !staff.has(p.smId) && !vermutetSm.has(p.smId)).map(p => { const an = anmN.get(String(p.mitgliedNr || '').trim().toUpperCase());
       return {m: null, sm: p, anm: an, nachNr: an?.ccNr ? String(an.ccNr).trim() : '', extra: smExtra(p, d), f: {cc: false, sm: true, nds: null}}; });
     l.forEach(x => { if (x.f.cc && !x.sm) { x.gleich = vermutet.get(String(x.m.ccId)); x.da = fest.get(String(x.m.ccId)); } });
@@ -12518,17 +12518,19 @@ function tsAbgleich(tid){
 }
 /* Trainer eines Teams: Soll = Zuordnungen der Saison aus smTrSaison() (Bereiche Trainer und Spezialtrainer), Ist = Sportmember-Team.
    Nimmt gefundene Personen aus «frei», damit ein Trainer mit Rolle «Mitglied» (mitgl) nicht als Spieler «zu viel» zählt.
-   ohneNr = keine PersonID in FCF Staff: nur melden, nicht importieren. spielt = PersonIDs, die im gleichen Team spielen (Rolle bleibt). */
+   ohneNr = keine PersonID in FCF Staff: nur melden, nicht importieren. spielt = PersonIDs, die im gleichen Team spielen (Rolle bleibt). fest = PersonID -> Person in Sportmember. */
 /* Saison für den Trainer-Abgleich: gewählt, sonst nach Datum (ab 1. Juli die neue), weil der Status «laufend» oft erst nach der Abrechnung wechselt */
 const smTrSaison = () => { const d = new Date(), j = d.getFullYear() - (d.getMonth() < 6 ? 1 : 0), id = `${j}-${String(j + 1).slice(2)}`; return D.saisons.find(s => s.id === (ui.smTrS || id)) || D.saisons.find(s => s.id === tmSid()); };
 const SM_TR_BEREICH = ['Trainer', 'Spezialtrainer'];
 const smAushilfe = z => /^aushilfe/i.test(String(z.rolle || '').trim());
-function tsTrainer(tid, P, staff, frei, mitgl, admins, spielt){
+function tsTrainer(tid, P, staff, frei, mitgl, admins, spielt, fest){
   const s = smTrSaison(), pers = new Map(), helfer = new Map();
   (s?.zuordnungen || []).forEach(z => { const p = idx.p[z.personId]; if (z.teamId === tid && p && p.aktiv !== false && SM_TR_BEREICH.includes(idx.f[z.funktionId]?.bereich)) (smAushilfe(z) ? helfer : pers).set(p.id, p); });
   pers.forEach((p, id) => helfer.delete(id));
   const key = p => ccNorm(p.nachname) + '|' + ccNorm(p.vorname), da = new Map([...staff].filter(id => P.has(id)).map(id => [id, P.get(id)])), o = {soll: pers.size, aushilfe: [...helfer.values()].map(p => ({p})), neue: [], upd: [], rolle: [], ohneNr: [], zuviel: []};
-  const finde = (p, nr) => { for (const [liste, ok] of [[da, true], [frei, false]]) for (const f of [q => nr && String(q.mitgliedNr || '').trim() === nr, q => key(q) === key(p)])
+  /* fest (smZuordnung): schon als gleiche Person erkannt oder bestätigt, auch wenn der Name anders geschrieben ist */
+  const finde = (p, nr) => { const f = nr && fest.get(nr); if (f) for (const [liste, ok] of [[da, true], [frei, false]]) if (liste.has(f.smId)) { liste.delete(f.smId); return {q: f, ok}; }
+    for (const [liste, ok] of [[da, true], [frei, false]]) for (const f of [q => nr && String(q.mitgliedNr || '').trim() === nr, q => key(q) === key(p)])
     for (const [id, q] of liste) if (f(q)) { liste.delete(id); return {q, ok}; } return null; };
   pers.forEach(p => {
     const nr = String(p.ccId || '').trim(), m = (nr && ui.foMap?.get(nr)) || {ccId: nr, vorname: p.vorname, nachname: p.nachname, geburtstag: p.geburtsdatum || ''};
