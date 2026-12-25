@@ -697,7 +697,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 173';
+const APP_VERSION = 'PR 174';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5691,7 +5691,8 @@ const HILFE = [
     '«👤 Als Person übernehmen» legt die Person an. Gibt es sie schon, öffnet sich der Abgleich: Angaben, die in der Anmeldung anders sind (Adresse, Handy, AHV, IBAN, Club-Corner-ID …), stehen nebeneinander, angehakte werden übernommen. Später geht das mit «⇄ Mit Person abgleichen».',
     'Rolle «Geschäftsstelle» (unter Benutzer & Einladungen): hat alle Rechte eines Admins und bekommt wie die Admins bei jeder neuen Anmeldung automatisch eine Mail.',
     '«✉ Rückfrage» und «✉ Begrüssung» schicken eine Mail an die Person bzw. die Eltern. Antworten kommen direkt zu dir.',
-    'Ausweis und Foto löschst du, wenn sie in Club Corner sind. Sonst löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
+    'Ausweis und Foto löschst du, wenn sie in Club Corner sind. «🗑 Ausweis & Foto löschen» sichert das Foto zuerst unter «Mitglieder», ein Foto, das dort schon liegt, bleibt. Dafür braucht es die PersonID. Fehlt sie, fragt die App nach, bevor sie löscht. Bei abgelehnten Anmeldungen wird nichts gesichert.',
+    'Löschst du sie nicht, löscht der Server sie automatisch: 90 Tage nach der Anmeldung, bei abgelehnten nach 14 Tagen. Erledigte und abgelehnte Anmeldungen werden 90 Tage nach Abschluss ganz gelöscht.',
     'Früherer Verein: Spielerinnen und Spieler geben an, ob sie schon in einem Verein im In- oder Ausland aktiv waren. Bei «Ja» braucht es letzten Verein und Land, und in der Checkliste erscheint «Transfer mit dem alten Verein geklärt». Bei «Nein» bestätigen sie das ausdrücklich (sonst drohen Bussen).',
     'Mitgliederbeitrag im Formular (nur Spielerinnen und Spieler): feste Jahresbeiträge, Junioren G CHF 300, ab Junioren F und alle Juniorinnen CHF 450, Aktive CHF 500, Senioren CHF 400. Mit gewähltem Team sieht man den genauen Betrag, sonst die Übersicht. Die Person bestätigt den Beitrag, die Anmeldung zeigt den Betrag und das Datum.',
     'Beitrittserklärung im Formular: Alle akzeptieren den Ehrenkodex (PDF). Spielerinnen und Spieler sagen zusätzlich die Mitarbeit im Verein zu (mindestens 4 Stunden pro Jahr). Beides steht mit Datum in der Anmeldung.',
@@ -5846,7 +5847,7 @@ const HILFE = [
     '«Foto ändern» in der Person-Ansicht: Das Original liegt in Club Corner, darum dort ändern (der Link öffnet die Liste gefiltert auf die Person). Dann auch in Sportmember, dort gibt es keinen direkten Link auf die Person. Wer das Foto sofort in der App sehen will, wählt es im selben Fenster oder fügt es mit ⌘V (Ctrl+V) ein. «Club Corner noch nicht abgeglichen» steht beim Foto, bis das neue Foto aus Club Corner geholt ist.',
     'img:hilfe/mitglieder_2_foto.webp|Foto ändern: zuerst Club Corner, dann Sportmember, freiwillig sofort in der App (Beispieldaten)',
     'Ist die Person auch Trainer oder Funktionär, führt «Person ›» zur Person-Seite.',
-    'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt.',
+    'Neuanmeldungen: Ist die Club-Corner-Nummer eingetragen, übernimmt «📷 Foto zu Mitglieder» das Profilfoto aus dem Formular direkt. Beim Löschen von Ausweis und Foto geschieht das von selber, wenn hier noch kein Foto ist.',
     'Neue und geänderte Fotos aus Club Corner holt der Admin alle auf einmal unter Importe › «Alles aus Club Corner holen» (ein Lesezeichen, ZIP hochladen).',
     'Spalte CC · SM · NDS: pro Team grün = eingetragen, rot = fehlt, – = nicht nötig oder keine Daten. Filter «Fehlt irgendwo». Sportmember wird nach jedem ZIP-Import automatisch geladen und abgeglichen, die NDS nach jedem NDS-Import. Rot bei Sportmember gibt es nur bei Teams, die mit Sportmember arbeiten (Importe › Team-Zuordnung).',
     'img:hilfe/mitglieder_1_systeme.png|Filter «Fehlt irgendwo»: wer in Club Corner, Sportmember oder der NDS fehlt (Beispieldaten)',
@@ -9449,7 +9450,7 @@ async function anmLaden(){
   catch(e){ $('#anmCard').innerHTML = `<p class="neg">Konnte nicht geladen werden: ${esc(e.message)}</p>`; return; }
   src.anmOffen = ui.anmRows.filter(anmOffen).length; renderNav();
   const alt = ui.anmRows.filter(a => (a.dateien || []).length && Date.now() - new Date(a.erstellt) > 90 * 864e5);
-  for (const a of alt) await anmDateienLoeschen(a, true).catch(() => {});
+  for (const a of alt) { await mgFotoSichern(a).catch(() => {}); await anmDateienLoeschen(a, true).catch(() => {}); }   // die Frist gilt, auch wenn das Sichern nicht geht
   if (alt.length) toast(`Ausweis und Foto von ${alt.length} Anmeldung(en) nach 90 Tagen gelöscht`);
   anmListe();
 }
@@ -9544,7 +9545,12 @@ function anmDetail(id){
   $('#dlgFoot').onclick = async e => {
     const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
     if (ab === 'mgfoto') { await mgFotoAusAnm(a); return; }
-    if (ab === 'dateien') { anmZu(); if (!await frage('Ausweis und Foto endgültig löschen? Das geht nicht rückgängig.', 'Löschen', true)) return anmDetail(a.id); await anmDateienLoeschen(a).catch(fehler); return anmDetail(a.id); }
+    if (ab === 'dateien') { anmZu(); const f = anmFoto(a) && a.status !== 'abgelehnt';
+      if (!await frage(`Ausweis und Foto dieser Anmeldung endgültig löschen? Das geht nicht rückgängig.${f ? ' Das Foto wird zuerst unter «Mitglieder» gesichert, falls dort noch keines ist.' : ''}`, 'Löschen', true)) return anmDetail(a.id);
+      let g = ''; try { g = await mgFotoSichern(a); }
+      catch(e2){ if (!await frage(`Das Foto ist nicht gesichert: ${e2.message}. Wenn du trotzdem löschst, ist es in der App weg.`, 'Trotzdem löschen', true)) return anmDetail(a.id); }
+      try { await anmDateienLoeschen(a, true); toast(g === 'neu' ? 'Foto unter «Mitglieder» gesichert, Dateien gelöscht' : g === 'da' ? 'Dateien gelöscht, das Foto unter «Mitglieder» bleibt' : 'Ausweis und Foto gelöscht'); } catch(e2){ fehler(e2); }
+      return anmDetail(a.id); }
     if (ab === 'loeschen') { anmZu(); if (!await frage(`Anmeldung von ${a.vorname} ${a.nachname} mit allen Dateien endgültig löschen?`, 'Löschen', true)) return anmDetail(a.id);
       try { if ((a.dateien || []).length) await sbStorage('DELETE', 'object/anmeldungen', JSON.stringify({prefixes: a.dateien.map(f => f.pfad)}), {'Content-Type': 'application/json'}); await sbDelete('anmeldungen', ['id'], {id: a.id}); ui.anmRows = ui.anmRows.filter(x => x !== a); src.anmOffen = ui.anmRows.filter(anmOffen).length; renderNav(); anmListe(); toast('Anmeldung gelöscht'); } catch(err){ toast('Nicht gelöscht: ' + err.message); }
       return; }
@@ -12863,18 +12869,29 @@ V.mitglieder = () => {
 };
 document.addEventListener('change', e => { const s = e.target.closest?.('select[data-mgf]'); if (s) { ui[s.dataset.mgf] = s.value; render(); } if (e.target.matches?.('input[data-mgalle]')) { ui.mgAlleOhne = e.target.checked; render(); } });
 /* Neuanmeldung: Profilfoto direkt als Mitglieder-Foto übernehmen (Club-Corner-Nr. = PersonID) */
+/* Zeile in «mitglieder» zur PersonID der Anmeldung, wird angelegt, wenn sie noch fehlt */
+async function mgZeileAusAnm(a){
+  const cc = String(a.ccNr || '').replace(/\s/g, ''), finde = () => ui.mgRows?.find(x => String(x.ccId) === cc);
+  await mgLaden(true); if (ui.mgFehler || !ui.mgRows) throw new Error(ui.mgFehler || 'Mitgliederliste nicht geladen');
+  if (!finde()) {
+    const d = a.daten || {}, row = {ccId: cc, nachname: d.nachname || a.nachname || '', vorname: d.vorname || a.vorname || '', geburtstag: d.geburtsdatum || a.geburtsdatum || '', spieler: a.rolle === 'mitglied', trainer: a.rolle === 'trainer', funktionaer: a.rolle === 'funktionaer'};
+    await sbUpsert('mitglieder', [row], ['ccId']); await mgLaden(true);
+  }
+  if (!finde()) throw new Error('Mitglied nicht gefunden'); return finde();
+}
+const anmFoto = a => (a.dateien || []).find(x => x.typ === 'foto');
+async function anmFotoBlob(a){ const r = await fetch(await anmDateiUrl(anmFoto(a).pfad)); if (!r.ok) throw new Error('Foto nicht geladen'); return r.blob(); }
 async function mgFotoAusAnm(a){
-  const f = (a.dateien || []).find(x => x.typ === 'foto'), cc = String(a.ccNr || '').replace(/\s/g, '');
-  if (!f || !cc) return toast('Zuerst die Club-Corner-Nummer eintragen');
-  try {
-    if (!ui.mgRows) { await mgLaden(true); }
-    if (!ui.mgRows?.find(x => String(x.ccId) === cc)) {
-      const d = a.daten || {}, row = {ccId: cc, nachname: d.nachname || a.nachname || '', vorname: d.vorname || a.vorname || '', geburtstag: d.geburtsdatum || a.geburtsdatum || '', spieler: a.rolle === 'mitglied', trainer: a.rolle === 'trainer', funktionaer: a.rolle === 'funktionaer'};
-      await sbUpsert('mitglieder', [row], ['ccId']); ui.mgRows = null; await mgLaden(true);
-    }
-    const blob = await (await fetch(await anmDateiUrl(f.pfad))).blob();
-    await mgFotoSpeichern(cc, blob);
-  } catch(e){ toast('Foto nicht übernommen: ' + e.message); }
+  if (!anmFoto(a) || !String(a.ccNr || '').trim()) return toast('Zuerst die Club-Corner-Nummer eintragen');
+  try { const m = await mgZeileAusAnm(a); await mgFotoSpeichern(m.ccId, await anmFotoBlob(a)); }
+  catch(e){ toast('Foto nicht übernommen: ' + e.message); }
+}
+/* Vor dem Löschen der Dateien: Profilfoto unter «Mitglieder» sichern. Ein Foto, das dort schon liegt, bleibt. '' = nichts zu sichern. */
+async function mgFotoSichern(a){
+  if (!anmFoto(a) || a.status === 'abgelehnt') return '';
+  if (!String(a.ccNr || '').trim()) throw new Error('die PersonID fehlt noch');
+  const m = await mgZeileAusAnm(a); if (m.foto) return 'da';
+  await mgFotoHoch(m, await anmFotoBlob(a)); return 'neu';
 }
 
 function render(){
