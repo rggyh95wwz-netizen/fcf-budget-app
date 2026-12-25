@@ -5872,7 +5872,7 @@ const HILFE = [
     'Stand pro Export: Die Tabelle oben unter Importe zeigt pro Datei den letzten Import, wer ihn gemacht hat, die Anzahl Zeilen und den Status (grün mit Alter, rot ab 7 Tagen, «fehlt»). Darunter steht der Verlauf aller Imports mit Zeitpunkt und Abstand zum vorherigen Import.',
     'Alles aus Club Corner holen (Karte unter dem Import): Lesezeichen «📦 FCF: Club Corner holen» in die Lesezeichenleiste ziehen und klicken. In FCF Staff geklickt öffnet es Club Corner in einem neuen Tab, dort nochmals klicken. Dann holt es die 3 CSV-Exporte (Mitgliederverzeichnis, Trainer, Funktionäre) und alle neuen oder geänderten Fotos als ein ZIP. «ZIP hochladen» (nach dem Freischalten): Die CSV gehen in den Import oben zum Abgleich, die Fotos in die Mitgliederliste. Personen, die nicht in der Mitgliederliste sind, werden nur angezeigt.',
     'Wochenregel: Oben in jeder Ansicht steht klein, welcher der drei Exporte der älteste ist und wie viele Stunden er her ist (Worst Case). Ist einer älter als 7 Tage oder fehlt, wird der Balken rot mit «Jetzt importieren», und alle Admins und die Geschäftsstelle bekommen höchstens einmal pro Woche eine Erinnerung per Mail mit Link direkt zum Import. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
-    'Karte «Sportmember»: «Sportmember jetzt neu laden» liest alle Teams und Mitglieder (nur lesen). Gespeichert werden nur die Team-Kürzel und die Sportmember-ID pro Mitglied, keine Kontaktdaten. Darunter die Liste «Abgleich von heute Nacht» und der Abgleich für Spieler und Trainer, siehe Thema «Sportmember-Abgleich».']],
+    'Karte «Sportmember»: «Sportmember jetzt neu laden» liest alle Teams und Mitglieder (nur lesen). Gespeichert werden nur die Team-Kürzel und die Sportmember-ID pro Mitglied, keine Kontaktdaten. Daneben steht, vor wie vielen Stunden zuletzt abgeglichen wurde, von Hand oder in der Nacht. Ab 24 Stunden wird es rot. Darunter die Liste «Abgleich von heute Nacht» und der Abgleich für Spieler und Trainer, siehe Thema «Sportmember-Abgleich».']],
   ['smabgleich', '⇄', 'Sportmember-Abgleich', 'importe', 'Mitglieder in Sportmember vollständig halten (Admin)', [
     'Ziel: Wer in Club Corner in einem Team spielt, ist auch im Sportmember-Team, mit der PersonID als Mitgliedsnummer. Und wer in FCF Staff in dieser Saison Trainer eines Teams ist, steht dort als Trainer. Das gilt für alle Teams mit Haken «Mit Sportmember» (Importe › Team-Zuordnung).',
     'Abgleich von heute Nacht: Der Server vergleicht jede Nacht Sportmember mit Club Corner und mit den Trainern in FCF Staff. Unter Importe › Sportmember steht pro Team mit Namen, was zu tun ist, auf der Startseite die Anzahl. Eine Mail mit Zahlen kommt nur, wenn etwas Neues dazukommt oder der Lauf nicht klappt. Wer sie bekommt, hakst du unter der Liste an, ohne Auswahl nur die Geschäftsstelle. In Sportmember ändert der Server nichts, das machst du mit dem Lesezeichen.',
@@ -10836,13 +10836,20 @@ function nachtHTML(){
     ${teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="n">${t.punkte.filter(nachtZaehlt).length ? `<b>${t.punkte.filter(nachtZaehlt).length}</b>` : '<span class="muted">0</span>'}</td><td style="white-space:normal">${was(t)}</td></tr>`).join('')}</tbody></table></div>
     <p class="hint">Der Server vergleicht jede Nacht. Zum Erledigen oben «Sportmember jetzt neu laden» drücken, dann «Alle Teams auf einmal importieren».</p>` : ''}${schn}${mail}`;
 }
+/* Alter des Abgleichs in Stunden, ab 24 rot. Es zählt der neuere Stand: hier geladen oder letzter guter Lauf in der Nacht */
+function smAlterHTML(){
+  const l = [D.einstellungen.smStand, src?.nacht?.gut?.zeit].map(x => Date.parse(x || '')).filter(Boolean); if (!l.length) return '';
+  const t = Math.max(...l), h = Math.max(0, Math.floor((Date.now() - t) / 36e5));
+  return ` · zuletzt abgeglichen <b class="${h >= 24 ? 'neg' : ''}" title="${esc(new Date(t).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}">vor ${h ? h : 'weniger als 1'} Std.</b>`;
+}
+setInterval(() => { const e = $('#smAlter'); if (e) e.innerHTML = smAlterHTML(); }, 60000);
 function smCard(){
-  const s = ui.sm || {}, d = s.data && !s.data.demo ? s.data : null, z = d?.zusammenfassung, stand = D.einstellungen.smStand;
+  const s = ui.sm || {}, d = s.data && !s.data.demo ? s.data : null, z = d?.zusammenfassung;
   const offen = d ? d.teams.filter(t => { const v = tmWert('sm', String(t.smTeamId)); return !v || !(v === TM_AUS || idx.t[v]); }).length : 0;
   return `<h2>Sportmember <small>Teams und Mitglieder, nur lesen</small></h2>
     <p class="hint">Die App lädt Sportmember nach jedem ZIP-Import (Alles aus Club Corner holen) automatisch und hält fest, wer in welchem Team steht. Das zeigt die Team-Seite, Mitglieder und der Mitglieder-Abgleich in Grün und Rot. Gespeichert werden nur die Team-Kürzel und die Sportmember-ID, keine Kontaktdaten.</p>
     <div class="toolbar" style="flex-wrap:wrap"><button class="btn blau" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : '↻ Sportmember jetzt neu laden'}</button>
-      <span class="muted">${d ? `Geladen: ${z.teams} Teams, ${z.personen} Personen` : 'In dieser Sitzung noch nicht geladen'}${stand ? ` · zuletzt abgeglichen ${esc(new Date(stand).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}` : ''}</span></div>
+      <span class="muted">${d ? `Geladen: ${z.teams} Teams, ${z.personen} Personen` : 'In dieser Sitzung noch nicht geladen'}<span id="smAlter">${smAlterHTML()}</span></span></div>
     ${smFehlerHTML(s)}
     ${d?.fehler?.length ? `<p class="hint"><span class="tag red">${d.fehler.length} Teams nicht lesbar</span></p>` : ''}
     ${offen ? `<div class="notice warn" style="margin-top:10px">${offen} Sportmember-Teams sind noch keinem App-Team zugeordnet. <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
