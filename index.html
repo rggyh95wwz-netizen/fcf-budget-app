@@ -697,7 +697,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 174';
+const APP_VERSION = 'PR 175';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1094,6 +1094,7 @@ async function sbLoad(){
   src.naOk = await sb('erfassung?select=vzArt&limit=1').then(() => true, () => false);   // «Funktion nicht ausgeübt» (nicht_ausgeuebt.sql) eingerichtet?   // Bereich bestätigt, Vorstand gibt frei (freigabe_vorstand.sql) eingerichtet?   // Verzicht auf Auszahlung (verzicht.sql) eingerichtet?   // Ausrüstungsgutschein als Lohnwahl (lohn_gutschein.sql) eingerichtet?
   src.bf = await sb('budget_freigabe?select=*').then(r => Object.fromEntries(r.map(x => [x.saisonId, x])), () => null);   // Budget-Freigabe eingerichtet (budget_protokoll.sql)?
   src.anp = src.bf ? await sb('budget_anpassung?select=*&offen=is.true&order=id.desc').catch(() => []) : [];   // Felder für Nachtrag (belege_nachtrag.sql) vorhanden?   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
+  src.nacht = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? await nachtLaden() : null;   // Abgleich pro Nacht (abgleich.sql) eingerichtet?
   src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -5869,9 +5870,13 @@ const HILFE = [
     'Stand pro Export: Die Tabelle oben unter Importe zeigt pro Datei den letzten Import, wer ihn gemacht hat, die Anzahl Zeilen und den Status (grün mit Alter, rot ab 7 Tagen, «fehlt»). Darunter steht der Verlauf aller Imports mit Zeitpunkt und Abstand zum vorherigen Import.',
     'Alles aus Club Corner holen (Karte unter dem Import): Lesezeichen «📦 FCF: Club Corner holen» in die Lesezeichenleiste ziehen und klicken. In FCF Staff geklickt öffnet es Club Corner in einem neuen Tab, dort nochmals klicken. Dann holt es die 3 CSV-Exporte (Mitgliederverzeichnis, Trainer, Funktionäre) und alle neuen oder geänderten Fotos als ein ZIP. «ZIP hochladen» (nach dem Freischalten): Die CSV gehen in den Import oben zum Abgleich, die Fotos in die Mitgliederliste. Personen, die nicht in der Mitgliederliste sind, werden nur angezeigt.',
     'Wochenregel: Oben in jeder Ansicht steht klein, welcher der drei Exporte der älteste ist und wie viele Stunden er her ist (Worst Case). Ist einer älter als 7 Tage oder fehlt, wird der Balken rot mit «Jetzt importieren», und alle Admins und die Geschäftsstelle bekommen höchstens einmal pro Woche eine Erinnerung per Mail mit Link direkt zum Import. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
-    'Karte «Sportmember»: «Sportmember jetzt neu laden» liest alle Teams und Mitglieder (nur lesen). Gespeichert werden nur die Team-Kürzel pro Mitglied, keine Kontaktdaten. Darunter der Abgleich für Spieler und Trainer, siehe Thema «Sportmember-Abgleich».']],
+    'Karte «Sportmember»: «Sportmember jetzt neu laden» liest alle Teams und Mitglieder (nur lesen). Gespeichert werden nur die Team-Kürzel und die Sportmember-ID pro Mitglied, keine Kontaktdaten. Darunter die Liste «Abgleich von heute Nacht» und der Abgleich für Spieler und Trainer, siehe Thema «Sportmember-Abgleich».']],
   ['smabgleich', '⇄', 'Sportmember-Abgleich', 'importe', 'Mitglieder in Sportmember vollständig halten (Admin)', [
     'Ziel: Wer in Club Corner in einem Team spielt, ist auch im Sportmember-Team, mit der PersonID als Mitgliedsnummer. Und wer in FCF Staff in dieser Saison Trainer eines Teams ist, steht dort als Trainer. Das gilt für alle Teams mit Haken «Mit Sportmember» (Importe › Team-Zuordnung).',
+    'Abgleich von heute Nacht: Der Server vergleicht jede Nacht Sportmember mit Club Corner und mit den Trainern in FCF Staff. Unter Importe › Sportmember steht pro Team mit Namen, was zu tun ist, auf der Startseite die Anzahl. Eine Mail mit Zahlen kommt nur, wenn etwas Neues dazukommt oder der Lauf nicht klappt. In Sportmember ändert der Server nichts, das machst du mit dem Lesezeichen.',
+    'Der Abgleich nimmt den letzten Import aus Club Corner. Ist er älter als 7 Tage, steht das bei der Liste. Darum bleibt der wöchentliche ZIP-Import nötig.',
+    'Wer ist wer: zuerst zählt die Mitgliedsnummer (PersonID), dann die gemerkte Sportmember-ID, erst zuletzt Name und Geburtstag. Ist jemand einmal erkannt, stimmt die Zuordnung auch nach einer Namensänderung.',
+    'img:hilfe/importe_4_nacht.png|Liste aus dem Abgleich der letzten Nacht (Beispieldaten)',
     'Zuerst einmal unter Importe «Alles aus Club Corner holen» und das ZIP hochladen. Danach ist Sportmember geladen, und E-Mail und Adresse aus Club Corner sind in diesem Browser bereit (sie werden nirgends gespeichert und sind nach dem Schliessen weg).',
     'Unter Importe › Sportmember steht «Spielerinnen und Spieler pro Team»: pro Team, wie viele neu in Sportmember gehören, wie vielen die Mitgliedsnummer fehlt und wie viele zu viel sind. «Team-Seite ›» zeigt die Personen.',
     'Darunter «Trainer»: Verglichen werden die Zuordnungen der gewählten Saison in FCF Staff (vorgewählt ist die Saison nach Datum, ab 1. Juli die neue) (Bereiche Trainer und Spezialtrainer) mit den Trainern und Assistenten in Sportmember. Du siehst mit Namen, wer neu ist, wem die Mitgliedsnummer oder die Rolle fehlt und wer zu viel ist. «PersonID fehlt in FCF Staff» heisst: zuerst mit dem Club-Corner-Import verknüpfen, vorher wird die Person nicht importiert.',
@@ -7490,6 +7495,7 @@ function zuErledigen(s, x){
   if (entBestDarf() && !x.start) erf0.forEach(u => z.push(zeile('✎', `Einsätze ${HJk[u.hj]} erfasst, zu bestätigen (Bereich)`, u.n, 'go', 'erfassung', `data-hj="${u.hj}"`)));
   if (!x.start) unbest.forEach(u => z.push(zeile('✎', `Einsätze ${HJk[u.hj]} bestätigt, zur Freigabe (Vorstand)`, u.n, 'go', 'erfassung', `data-hj="${u.hj}"`, entFreiDarf())));
   if (adm) [['H1', x.b1], ['H2', x.b2]].forEach(([hj, b]) => z.push(zeile('₣', `Belege ${HJk[hj]} noch nicht ausbezahlt`, b.n - b.aus, 'go', 'auszahlung', `data-hj="${hj}"`)));
+  if (src?.nacht) z.push(zeile('⇄', src.nacht.ok ? 'Sportmember: Unterschiede aus dem Abgleich von heute Nacht' : 'Sportmember: Abgleich in der Nacht hat nicht geklappt', src.nacht.ok ? src.nacht.offen : 1, 'go', 'importe', '', !src.nacht.ok));
   if (src?.kind === 'sb' && istAdmin()) z.push(zeile('📝', 'Neuanmeldungen offen', src.anmOffen || 0, 'go', 'anmeldungen', '', true));
   z.push(zeile('🎟', 'Gutscheine läuft in 30 Tagen ab', gsBald.length, 'go', 'ausstattung', '', true));
   z.push(zeile('🎟', 'Gutscheine offen (noch nicht eingelöst)', gs.length, 'go', 'ausstattung'));
@@ -10614,16 +10620,38 @@ function smAbgleich(){
 }
 /* Importe › Sportmember: nur Stand und «neu laden». Zuordnung unter Team-Zuordnung, Personen/Notizen unter Sportmember-Teams,
    Abweichungen im Mitglieder-Abgleich, auf der Team-Seite und in Mitglieder. Nach jedem ZIP-Import lädt die App Sportmember selbst. */
+/* Ergebnis des Abgleichs pro Nacht (Function «abgleich», Tabelle abgleich). null = nicht eingerichtet oder noch kein Lauf.
+   Klappt der letzte Lauf nicht, kommt die Liste vom letzten guten. */
+async function nachtLaden(){
+  const l = await sb('abgleich?select=zeit,ok,fehler,offen,ergebnis&order=id.desc&limit=1').catch(() => []); if (!l.length) return null;
+  const gut = l[0].ok ? l[0] : (await sb('abgleich?select=zeit,ok,offen,ergebnis&ok=is.true&order=id.desc&limit=1').catch(() => []))[0];
+  return {...l[0], gut};
+}
+const NACHT_ART = [['neu', 'Neu für Sportmember', 1], ['nummer', 'Mitgliedsnummer nachtragen', 0], ['zuviel', 'Zu viel in Sportmember', 1], ['tr_neu', 'Trainer neu', 1], ['tr_nummer', 'Trainer, Mitgliedsnummer nachtragen', 0], ['tr_rolle', 'Rolle auf «Trainer» setzen', 0], ['tr_ohne', 'Trainer ohne PersonID in FCF Staff', 1], ['tr_zuviel', 'Trainer zu viel in Sportmember', 1]];
+function nachtHTML(){
+  const n = src?.nacht; if (!n || (ui.sm?.data && !ui.sm.data.demo)) return '';   // frisch geladen: dann gilt der Abgleich darunter
+  const wann = z => new Date(z).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}), g = n.gut, e = g?.ergebnis || {}, teams = e.teams || [];
+  const was = t => t.hinweis ? `<span class="muted">${esc(t.hinweis)}</span>` : NACHT_ART.map(([a, titel, rot]) => { const l = t.punkte.filter(p => p.art === a); return l.length ? `<div><b class="${rot ? 'neg' : ''}">${titel}:</b> ${l.map(p => esc(p.name) + (p.hinweis ? ` <span class="muted">(${esc(p.hinweis)})</span>` : '')).join(', ')}</div>` : ''; }).join('') || '<span class="tag pau">alles ok</span>';
+  const tage = e.ccStand ? Math.floor((new Date(g.zeit) - new Date(e.ccStand)) / 864e5) : null;
+  return `<h3 style="margin-top:14px">Abgleich von heute Nacht <small class="hint">${g ? `${g.offen} zu tun, Stand ${esc(wann(g.zeit))}` : ''}</small></h3>
+    ${n.ok ? '' : `<div class="notice warn">Der letzte Lauf (${esc(wann(n.zeit))}) hat nicht geklappt: ${esc(n.fehler)}.${g ? ' Unten steht der letzte gute Stand.' : ''}</div>`}
+    ${tage > 7 ? `<p class="hint"><span class="tag red">Club Corner ist ${tage} Tage alt</span> Neue und ausgetretene Mitglieder fehlen darum im Abgleich.</p>` : ''}
+    ${e.unbekannt?.length ? `<p class="hint"><span class="tag eins">Ohne App-Team</span> ${e.unbekannt.map(esc).join(', ')}. <a data-act="tmOeffnen">Team-Zuordnung ›</a></p>` : ''}
+    ${teams.length ? `<div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Zu tun</th><th class="ns">Was</th></tr></thead><tbody>
+    ${teams.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="n">${t.punkte.length ? `<b>${t.punkte.length}</b>` : '<span class="muted">0</span>'}</td><td style="white-space:normal">${was(t)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">Der Server vergleicht jede Nacht. Zum Erledigen oben «Sportmember jetzt neu laden» drücken, dann «Alle Teams auf einmal importieren».</p>` : ''}`;
+}
 function smCard(){
   const s = ui.sm || {}, d = s.data && !s.data.demo ? s.data : null, z = d?.zusammenfassung, stand = D.einstellungen.smStand;
   const offen = d ? d.teams.filter(t => { const v = tmWert('sm', String(t.smTeamId)); return !v || !(v === TM_AUS || idx.t[v]); }).length : 0;
   return `<h2>Sportmember <small>Teams und Mitglieder, nur lesen</small></h2>
-    <p class="hint">Die App lädt Sportmember nach jedem ZIP-Import (Alles aus Club Corner holen) automatisch und hält fest, wer in welchem Team steht. Das zeigt die Team-Seite, Mitglieder und der Mitglieder-Abgleich in Grün und Rot. Gespeichert werden nur die Team-Kürzel, keine Kontaktdaten.</p>
+    <p class="hint">Die App lädt Sportmember nach jedem ZIP-Import (Alles aus Club Corner holen) automatisch und hält fest, wer in welchem Team steht. Das zeigt die Team-Seite, Mitglieder und der Mitglieder-Abgleich in Grün und Rot. Gespeichert werden nur die Team-Kürzel und die Sportmember-ID, keine Kontaktdaten.</p>
     <div class="toolbar" style="flex-wrap:wrap"><button class="btn" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : 'Sportmember jetzt neu laden'}</button>
       <span class="muted">${d ? `Geladen: ${z.teams} Teams, ${z.personen} Personen` : 'In dieser Sitzung noch nicht geladen'}${stand ? ` · zuletzt abgeglichen ${esc(new Date(stand).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}` : ''}</span></div>
     ${smFehlerHTML(s)}
     ${d?.fehler?.length ? `<p class="hint"><span class="tag red">${d.fehler.length} Teams nicht lesbar</span></p>` : ''}
     ${offen ? `<div class="notice warn" style="margin-top:10px">${offen} Sportmember-Teams sind noch keinem App-Team zugeordnet. <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
+    ${nachtHTML()}
     ${istAdmin() ? smUebersicht() : ''}
     <p class="hint" style="margin-top:10px">Personen und Notizen pro Team: <a data-act="nav" data-v="sportmember">Sportmember-Teams</a> · Wer wo fehlt: <a data-act="nav" data-v="mitgliederabgleich">Mitglieder-Abgleich</a></p>`;
 }
@@ -12203,10 +12231,7 @@ async function foLaden(neu = false){
   if (!foDarf()) return [];
   if (ui.foRows && !neu) return ui.foRows; if (ui.foLaedt) return ui.foLaedt;
   const hol = async cols => { const out = []; for (let o = 0; ; o += 1000) { const r = await sb(`mitglieder?select=${cols}&aktiv=is.true&order=nachname,vorname`, {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); out.push(...r); if (r.length < 1000) break; } return out; };
-  ui.foLaedt = (async () => { let r = [];
-    try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer,appTeams,smTeams,ndsTeams'); }
-    catch(e0){ try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer,appTeams'); }
-    catch(e){ try { r = await hol('ccId,nachname,vorname,geburtstag,foto,teams,spieler,trainer,funktionaer'); } catch(e2){ r = []; } } }
+  ui.foLaedt = (async () => { const r = await hol('*').catch(() => []);
     ui.foRows = r; ui.foMap = new Map(r.map(m => [String(m.ccId), m])); ui.foLaedt = null; return r; })();
   return ui.foLaedt;
 }
@@ -12218,7 +12243,7 @@ async function mgSystemeNachfuehren(){
   if (ui.mgSysLaeuft) { ui.mgSysNochmal = true; return; }
   ui.mgSysLaeuft = true;
   try {
-    const mit = []; for (let o = 0; ; o += 1000) { const r = await sb('mitglieder?select=ccId,nachname,vorname,geburtstag,smTeams,ndsTeams&aktiv=is.true', {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); mit.push(...r); if (r.length < 1000) break; }
+    const mit = []; for (let o = 0; ; o += 1000) { const r = await sb('mitglieder?select=*&aktiv=is.true', {headers: {Range: `${o}-${o + 999}`, 'Range-Unit': 'items'}}); mit.push(...r); if (r.length < 1000) break; }
     if (!mit.length) return;
     const key = (n, v) => ccNorm(n) + '|' + ccNorm(v), byK = new Map(), byKG = new Map();
     mit.forEach(m => { const k = key(m.nachname, m.vorname); byK.set(k, [...(byK.get(k) || []), m]); if (m.geburtstag) byKG.set(k + '|' + String(m.geburtstag).slice(0, 10), m); });
@@ -12230,12 +12255,17 @@ async function mgSystemeNachfuehren(){
       neu.ndsTeams = new Map(mit.map(m => [String(m.ccId), [...(nd.get(String(m.ccId)) || [])].sort()])); }
     // Sportmember: nur wenn in dieser Sitzung echt geladen, alle Rollen (Trainer stehen dort auch im Team)
     const d = ui.sm?.data;
-    if (d && !d.demo) { const P = new Map(d.personen.map(p => [p.smId, p])), sm = new Map();
-      const byId = new Map(mit.map(m => [String(m.ccId), m]));
-      d.mitgliedschaften.forEach(x => { const p = P.get(x.smId), tid = tmTeam('sm', String(x.smTeamId)), m = p && tid && ((p.mitgliedNr && byId.get(String(p.mitgliedNr).trim())) || finde(p.nachname, p.vorname, p.geburtstag));
+    if (d && !d.demo) { const P = new Map(d.personen.map(p => [p.smId, p])), sm = new Map(), smIds = new Map();
+      const byId = new Map(mit.map(m => [String(m.ccId), m])), bySm = new Map(mit.filter(m => m.smId).map(m => [Number(m.smId), m]));
+      const wer = p => { const nr = String(p.mitgliedNr || '').trim(); return byId.get(nr) || bySm.get(Number(p.smId)) || finde(p.nachname, p.vorname, p.geburtstag); };
+      d.personen.forEach(p => { const m = wer(p); if (m && (!smIds.has(String(m.ccId)) || String(p.mitgliedNr || '').trim() === String(m.ccId))) smIds.set(String(m.ccId), p.smId); });
+      d.mitgliedschaften.forEach(x => { const p = P.get(x.smId), tid = tmTeam('sm', String(x.smTeamId)), m = p && tid && wer(p);
         if (m) sm.set(String(m.ccId), (sm.get(String(m.ccId)) || new Set()).add(tid)); });
       neu.smTeams = new Map(mit.map(m => [String(m.ccId), [...(sm.get(String(m.ccId)) || [])].sort()]));
-      D.einstellungen.smStand = new Date().toISOString(); persist(); }
+      D.einstellungen.smStand = new Date().toISOString(); persist();
+      // Sportmember-ID merken (abgleich.sql). Fehlt ein Team in der Antwort, bleiben gemerkte IDs stehen.
+      const z = mit.map(m => ({ccId: m.ccId, smId: smIds.get(String(m.ccId)) || (d.fehler?.length ? m.smId : null) || null, smTeams: neu.smTeams.get(String(m.ccId)), alt: m.smId || null})).filter(x => Number(x.smId || 0) !== Number(x.alt || 0)).map(({alt, ...x}) => x);
+      if (mit[0].smId !== undefined && z.length) await sbRpc('mitglieder_sm', {zeilen: z}); }
     for (const [col, ziel] of Object.entries(neu)) {
       const gr = new Map(); mit.forEach(m => { const z = ziel.get(String(m.ccId)) || [], a = m[col]; if (Array.isArray(a) && JSON.stringify([...a].sort()) === JSON.stringify(z)) return; const k = JSON.stringify(z); gr.set(k, [...(gr.get(k) || []), m.ccId]); });
       for (const [k, ids] of gr) for (let i = 0; i < ids.length; i += 150) await sb(`mitglieder?ccId=in.(${ids.slice(i, i + 150).map(encodeURIComponent).join(',')})`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify({[col]: JSON.parse(k)})});
@@ -12273,6 +12303,7 @@ function tsAbgleich(tid){
     d.mitgliedschaften.forEach(x => { if (tmTeam('sm', String(x.smTeamId)) !== tid) return; if (SM_STAFF.includes(x.rolle) || x.rolle === 'admin') staff.add(x.smId); else if (P.has(x.smId)) imTeam.set(x.smId, P.get(x.smId)); });
     const key = (n, v) => ccNorm(n) + '|' + ccNorm(v), frei = new Map(imTeam);
     const zu = m => { for (const [id, p] of frei) if (String(p.mitgliedNr || '').trim() === String(m.ccId)) { frei.delete(id); return p; }
+      if (m.smId && frei.has(m.smId) && !ui.foMap?.has(String(frei.get(m.smId).mitgliedNr || '').trim())) { const p = frei.get(m.smId); frei.delete(m.smId); return p; }
       for (const [id, p] of frei) if (key(p.nachname, p.vorname) === key(m.nachname, m.vorname) && (!p.geburtstag || !m.geburtstag || String(p.geburtstag).slice(0, 10) === String(m.geburtstag).slice(0, 10))) { frei.delete(id); return p; } return null; };
     // Spielende Trainer stehen in Sportmember als Staff im Team
     const alsStaff = m => { for (const id of staff) { const p = P.get(id); if (p && String(p.mitgliedNr || '').trim() === String(m.ccId)) return p; } return null; };
@@ -12850,7 +12881,7 @@ function mgDetail(m, basis){
     <div class="hint">${m.foto ? `Foto vom ${esc(new Date(m.fotoAm).toLocaleDateString('de-CH'))}${m.fotoVon ? ' · ' + esc(String(m.fotoVon).split('@')[0]) : ''}` : 'Noch kein Foto'}${g ? `<br><span class="tag red">${esc(g)}</span>` : mgNurApp(m) ? '<br><span class="tag eins" title="Verschwindet, sobald das neue Foto aus Club Corner geholt ist">Club Corner noch nicht abgeglichen</span>' : ''}</div>
     <div class="toolbar" style="justify-content:center;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-act="mgFotoNeu" data-id="${esc(m.ccId)}">Foto ändern</button>${m.foto ? `<button class="btn sm ghost" data-act="mgFotoWeg" data-id="${esc(m.ccId)}">Löschen</button>` : ''}</div></div>
   <div><div class="card"><h3 style="margin:0 0 10px;font-size:15px">Stammdaten</h3><div class="mgkv">
-    ${z('PersonID', esc(m.ccId))}${z('Geburtsdatum', esc(mgGebTxt(m.geburtstag)))}${z('Rollen', mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ') || '–')}${z('Teams in Club Corner', esc((m.teams || []).join(', ') || '–'))}
+    ${z('PersonID', esc(m.ccId))}${z('Geburtsdatum', esc(mgGebTxt(m.geburtstag)))}${z('Rollen', mgRollen(m).map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join(' ') || '–')}${z('Teams in Club Corner', esc((m.teams || []).join(', ') || '–'))}${m.smId ? z('Sportmember-ID', esc(m.smId)) : ''}
     ${z('Im Export', m.aktiv ? `ja, zuletzt ${m.zuletztImport ? esc(new Date(m.zuletztImport).toLocaleDateString('de-CH')) : '–'}` : 'nicht mehr im letzten Export')}${z('Erstmals erfasst', esc(new Date(m.erstImport).toLocaleDateString('de-CH')))}
     ${m.spielerSeit ? z('Spieler aktiv seit', esc(new Date(m.spielerSeit).toLocaleDateString('de-CH'))) : ''}</div>
     <p class="hint" style="margin:10px 0 0">Name und Geburtsdatum kommen aus Club Corner und werden dort geändert.</p></div>
