@@ -314,6 +314,7 @@ def kapitel_liste():
             ['175', 'Abgleich mit Sportmember jede Nacht, Liste «Zu tun», Sportmember-ID pro Mitglied', '`abgleich.sql`, Function `abgleich`, `nachtHTML()`'],
             ['176', 'Sportmember: gleiche Person trotz anderem Namen vorschlagen und bestätigen, AHV-Nummern nie speichern', '`smZuordnung()`, `smGleichSetzen()`, `vermute()`'],
             ['177', 'Schnuppern 30 Tage markieren, Einladung zur Anmeldung per E-Mail oder WhatsApp, Text vor dem Senden anpassbar', '`smSchnupperZeile()`, `smEinladen()`, `smSchnupperText()`, `extra()` in `vergleich.ts`'],
+            ['178', 'Knöpfe «Schnuppert» und «Einladen» blau, im dunklen Design gut sichtbar', '`.btn.blau`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
