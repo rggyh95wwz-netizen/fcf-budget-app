@@ -5863,10 +5863,10 @@ const HILFE = [
     'Wochenregel: Oben in jeder Ansicht steht klein, welcher der drei Exporte der älteste ist und wie viele Stunden er her ist (Worst Case). Ist einer älter als 7 Tage oder fehlt, wird der Balken rot mit «Jetzt importieren», und alle Admins und die Geschäftsstelle bekommen höchstens einmal pro Woche eine Erinnerung per Mail mit Link direkt zum Import. Als Import zählt jedes «Übernehmen», auch ohne Änderungen.',
     'Karte «Sportmember»: «Sportmember jetzt neu laden» liest alle Teams und Mitglieder (nur lesen). Gespeichert werden nur die Team-Kürzel pro Mitglied, keine Kontaktdaten. Darunter der Abgleich für Spieler und Trainer, siehe Thema «Sportmember-Abgleich».']],
   ['smabgleich', '⇄', 'Sportmember-Abgleich', 'importe', 'Mitglieder in Sportmember vollständig halten (Admin)', [
-    'Ziel: Wer in Club Corner in einem Team spielt, ist auch im Sportmember-Team, mit der PersonID als Mitgliedsnummer. Und wer in FCF Staff in der laufenden Saison Trainer eines Teams ist, steht dort als Trainer. Das gilt für alle Teams mit Haken «Mit Sportmember» (Importe › Team-Zuordnung).',
+    'Ziel: Wer in Club Corner in einem Team spielt, ist auch im Sportmember-Team, mit der PersonID als Mitgliedsnummer. Und wer in FCF Staff in dieser Saison Trainer eines Teams ist, steht dort als Trainer. Das gilt für alle Teams mit Haken «Mit Sportmember» (Importe › Team-Zuordnung).',
     'Zuerst einmal unter Importe «Alles aus Club Corner holen» und das ZIP hochladen. Danach ist Sportmember geladen, und E-Mail und Adresse aus Club Corner sind in diesem Browser bereit (sie werden nirgends gespeichert und sind nach dem Schliessen weg).',
     'Unter Importe › Sportmember steht «Spielerinnen und Spieler pro Team»: pro Team, wie viele neu in Sportmember gehören, wie vielen die Mitgliedsnummer fehlt und wie viele zu viel sind. «Team-Seite ›» zeigt die Personen.',
-    'Darunter «Trainer»: Verglichen werden die Zuordnungen der laufenden Saison in FCF Staff (Bereiche Trainer und Spezialtrainer) mit den Trainern und Assistenten in Sportmember. Du siehst mit Namen, wer neu ist, wem die Mitgliedsnummer oder die Rolle fehlt und wer zu viel ist. «PersonID fehlt in FCF Staff» heisst: zuerst mit dem Club-Corner-Import verknüpfen, vorher wird die Person nicht importiert.',
+    'Darunter «Trainer»: Verglichen werden die Zuordnungen der gewählten Saison in FCF Staff (vorgewählt ist die Saison nach Datum, ab 1. Juli die neue) (Bereiche Trainer und Spezialtrainer) mit den Trainern und Assistenten in Sportmember. Du siehst mit Namen, wer neu ist, wem die Mitgliedsnummer oder die Rolle fehlt und wer zu viel ist. «PersonID fehlt in FCF Staff» heisst: zuerst mit dem Club-Corner-Import verknüpfen, vorher wird die Person nicht importiert.',
     'img:hilfe/importe_1_sportmember.png|Abgleich für Spieler und Trainer mit allen Dateien als ZIP (Beispieldaten)',
     'Alle Teams auf einmal: Einmalig den Knopf «📦 FCF: Sportmember importieren» in die Lesezeichenleiste ziehen. Dann «1 · Alle Dateien als ZIP» herunterladen, «2 · Sportmember öffnen», dort als Vereinsadmin das Lesezeichen klicken und das ZIP wählen (nicht entpacken). Du siehst pro Team, wer kommt, und bestätigst einmal. Neue Trainer legt der Import als Mitglied an, das Lesezeichen setzt danach die Rolle «Trainer». Dabei das Fenster offen lassen.',
     'img:hilfe/importe_3_smlesezeichen.png|Das Lesezeichen in Sportmember zeigt pro Team, was hochgeladen wird (Beispieldaten)',
@@ -12261,12 +12261,14 @@ function tsAbgleich(tid){
   }
   return {l, sx};
 }
-/* Trainer eines Teams: Soll = Zuordnungen der laufenden Saison (Bereiche Trainer und Spezialtrainer), Ist = Sportmember-Team.
+/* Trainer eines Teams: Soll = Zuordnungen der Saison aus smTrSaison() (Bereiche Trainer und Spezialtrainer), Ist = Sportmember-Team.
    Nimmt gefundene Personen aus «frei», damit ein Trainer mit Rolle «Mitglied» (mitgl) nicht als Spieler «zu viel» zählt.
    ohneNr = keine PersonID in FCF Staff: nur melden, nicht importieren. spielt = PersonIDs, die im gleichen Team spielen (Rolle bleibt). */
+/* Saison für den Trainer-Abgleich: gewählt, sonst nach Datum (ab 1. Juli die neue), weil der Status «laufend» oft erst nach der Abrechnung wechselt */
+const smTrSaison = () => { const d = new Date(), j = d.getFullYear() - (d.getMonth() < 6 ? 1 : 0), id = `${j}-${String(j + 1).slice(2)}`; return D.saisons.find(s => s.id === (ui.smTrS || id)) || D.saisons.find(s => s.id === tmSid()); };
 const SM_TR_BEREICH = ['Trainer', 'Spezialtrainer'];
 function tsTrainer(tid, P, staff, frei, mitgl, admins, spielt){
-  const s = D.saisons.find(x => x.id === tmSid()), pers = new Map();
+  const s = smTrSaison(), pers = new Map();
   (s?.zuordnungen || []).forEach(z => { const p = idx.p[z.personId]; if (z.teamId === tid && p && p.aktiv !== false && SM_TR_BEREICH.includes(idx.f[z.funktionId]?.bereich)) pers.set(p.id, p); });
   const key = p => ccNorm(p.nachname) + '|' + ccNorm(p.vorname), da = new Map([...staff].filter(id => P.has(id)).map(id => [id, P.get(id)])), o = {soll: pers.size, neue: [], upd: [], rolle: [], ohneNr: [], zuviel: []};
   const finde = (p, nr) => { for (const [liste, ok] of [[da, true], [frei, false]]) for (const f of [q => nr && String(q.mitgliedNr || '').trim() === nr, q => key(q) === key(p)])
@@ -12357,8 +12359,9 @@ function smUebersicht(){
     <div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Neu für Sportmember</th><th class="ns n">Mitgliedsnr. nachtragen</th><th class="ns n">Zu viel in Sportmember</th><th class="ns"></th></tr></thead><tbody>
     ${teams.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="n">${zahl(x.sx.neue.length, 1)}</td><td class="n">${zahl(x.sx.upd.length)}</td><td class="n">${zahl(x.sx.zuviel, 1)}</td><td><a data-act="tsOpen" data-id="${esc(x.t.id)}">Team-Seite ›</a></td></tr>`).join('')}
     <tr><td><b>Total</b></td><td class="n"><b>${s('neue')}</b></td><td class="n"><b>${s('upd')}</b></td><td class="n"><b>${s('zuviel')}</b></td><td></td></tr></tbody></table></div>
-    <h3 style="margin-top:14px">Trainer, ${esc(D.saisons.find(x => x.id === tmSid())?.name || tmSid())} <small class="hint">${trs('neue')} neu, ${trs('upd')} ohne Mitgliedsnummer, ${trs('rolle')} mit falscher Rolle, ${trs('zuviel')} zu viel</small></h3>
-    <p class="hint" style="margin:0 0 6px">Soll sind die Zuordnungen in FCF Staff (Bereiche Trainer und Spezialtrainer). Zu viel heisst: Trainer, Assistent oder 2. Assistent in Sportmember, aber diese Saison dem Team nicht zugeordnet. Entfernen geht nur in Sportmember von Hand.</p>
+    <h3 style="margin-top:14px">Trainer, ${esc(smTrSaison()?.name || '')} <small class="hint">${trs('neue')} neu, ${trs('upd')} ohne Mitgliedsnummer, ${trs('rolle')} mit falscher Rolle, ${trs('zuviel')} zu viel</small></h3>
+    <div class="toolbar" style="margin:0 0 6px"><label>Saison <select onchange="ui.smTrS=this.value;render()">${D.saisons.map(x => `<option value="${esc(x.id)}" ${x.id === smTrSaison()?.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
+    <p class="hint" style="margin:0 0 6px">Soll sind die Zuordnungen dieser Saison in FCF Staff (Bereiche Trainer und Spezialtrainer). Zu viel heisst: Trainer, Assistent oder 2. Assistent in Sportmember, aber in dieser Saison dem Team nicht zugeordnet. Entfernen geht nur in Sportmember von Hand.</p>
     <div class="tw"><table><thead><tr><th class="ns">Team</th><th class="ns n">Trainer in FCF Staff</th><th class="ns">Was fehlt in Sportmember</th></tr></thead><tbody>
     ${teams.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="n">${x.sx.tr.soll}</td><td style="white-space:normal">${trWas(x.sx.tr)}</td></tr>`).join('')}</tbody></table></div>
     <h3 style="margin-top:14px">Alle Teams auf einmal importieren</h3>
@@ -12458,7 +12461,7 @@ async function smLesezeichenLauf(){
     const rollen = (plan.rollen || []).filter(x => teams.has(x.smId)), rst = new Map();
     if (rollen.length) {
       const z = el('details', 'border-bottom:1px solid #ddd;padding:7px 0'), k = el('summary', 'cursor:pointer'), st = el('b', 'float:right');
-      k.append(el('b', '', 'Rolle «Trainer» setzen'), ' · ' + rollen.length, st); z.append(k); rst.set('', st);
+      k.append(el('b', '', 'Rolle «Trainer» setzen'), ' · ' + rollen.length + (plan.saison ? ' (' + plan.saison + ')' : ''), st); z.append(k); rst.set('', st);
       rollen.forEach(x => { const d = el('div', 'color:#555;padding:4px 0 0 14px', x.nachname + ' ' + x.vorname + ', ' + teams.get(x.smId)), s = el('b', 'float:right'); d.append(s); z.append(d); rst.set(x, s); }); liste.append(z);
     }
     const alt = Math.floor((Date.now() - new Date(plan.zeit)) / 864e5), text = ['ZIP vom ' + new Date(plan.zeit).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}) + (alt >= 1 ? '. Achtung, das ZIP ist nicht von heute.' : '.')];
@@ -12517,7 +12520,7 @@ async function smAlleZip(){
     }
   } catch(e){ return toast('Excel nicht möglich: ' + e.message); }
   if (!files.length && !rollen.length) return toast('Nichts zu tun');
-  files.push({name: 'fcf-sportmember.json', data: new TextEncoder().encode(JSON.stringify({v: 1, zeit: new Date().toISOString(), dateien: liste, rollen}))});
+  files.push({name: 'fcf-sportmember.json', data: new TextEncoder().encode(JSON.stringify({v: 1, zeit: new Date().toISOString(), saison: smTrSaison()?.name || '', dateien: liste, rollen}))});
   const a = document.createElement('a'); a.href = URL.createObjectURL(zipBlob(files)); a.download = `Sportmember_Import_${new Date().toISOString().slice(0, 10)}.zip`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   toast(`${liste.length} Dateien im ZIP${ohneMail ? `, ${ohneMail} Neue ohne E-Mail (in der Datei ergänzen)` : ''}`);
