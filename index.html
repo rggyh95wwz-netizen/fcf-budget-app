@@ -12374,7 +12374,7 @@ const smTeamsZu = tid => (ui.sm?.data?.teams || []).filter(t => tmTeam('sm', Str
    Sportmember hat keinen Import für mehrere Teams, das Formular trägt die Team-Nummer fest in sich (member_import[team_id]).
    Bestehende Personen (Vorname, Name, E-Mail gleich) werden ergänzt und dem Team zugeteilt, nicht doppelt angelegt (geprüft am 25.12.2026).
    Die Vorlage hat keine Spalte für die Rolle: Neue sind zuerst «Mitglied». Darum setzt rolle() danach pro Trainer die Rolle in der Mitgliederliste
-   (Verein › Mitglieder: suchen, Stift, Rolle, Speichern). Bestehende Trainer behalten beim Nachtragen der Nummer ihre Rolle (geprüft am 25.12.2026).
+   (Verein › Mitglieder, unsichtbar geladen: suchen, Stift, Rolle, Speichern). Bestehende Trainer behalten beim Nachtragen der Nummer ihre Rolle (geprüft am 25.12.2026).
    Läuft allein im Browser auf der fremden Seite: keine Funktionen der App benutzen. */
 async function smLesezeichenLauf(){
   const HOST = 'https://www.sportmember.ch', ID = 'fcfSmImport';
@@ -12388,28 +12388,38 @@ async function smLesezeichenLauf(){
   const zeige = (...t) => { inhalt.replaceChildren(...t.map(x => typeof x === 'string' ? el('p', 'margin:0 0 8px', x) : x)); };
   const ende = (...t) => { zeige(...t); fuss.replaceChildren(); knopf('Schliessen', false, () => box.remove()); };
   const hole = async pfad => { const r = await fetch(HOST + pfad, {credentials: 'same-origin'}); if (!r.ok) throw new Error('Sportmember antwortet ' + r.status); return new DOMParser().parseFromString(await r.text(), 'text/html'); };
-  const warte = async (f, ms) => { for (const ende = Date.now() + ms; Date.now() < ende; await new Promise(r => setTimeout(r, 250))) { const v = f(); if (v) return v; } return null; };
+  const warte = async (f, ms) => { for (let i = 0; i < ms / 250; i++, await new Promise(r => setTimeout(r, 250))) { const v = f(); if (v) return v; } return null; };
   const norm = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  // Eine offene Mitgliederliste zeigt neu Importierte nicht. Darum läuft rolle() in einer eigenen, unsichtbar geladenen Liste, bei Bedarf neu geladen.
+  let rahmen = null; const pause = ms => new Promise(r => setTimeout(r, ms)), dok = () => rahmen.contentDocument;
+  const neueListe = async () => {
+    rahmen?.remove(); rahmen = el('iframe', 'position:fixed;left:-3000px;top:0;width:1300px;height:900px;border:0'); rahmen.src = HOST + '/club/members'; document.body.append(rahmen);
+    if (!await warte(() => dok()?.querySelector('input[name="filter[q]"]') && dok().querySelector('.phx-connected'), 20000)) throw new Error('Mitgliederliste geht nicht auf');
+    await pause(500);
+  };
   const rolle = async x => {
-    const name = norm(x.vorname + ' ' + x.nachname), feld = () => document.querySelector('input[name="filter[q]"]');
-    if (!feld()) throw new Error('Bitte in Sportmember unter Verein › Mitglieder starten');
-    const suche = t => { const i = feld(); i.focus(); i.value = t; i.dispatchEvent(new Event('input', {bubbles: true})); };
-    const treffer = () => [...document.querySelectorAll('tbody tr a[href*="/club/members/"]')].filter(a => /\/club\/members\/\d+$/.test(a.getAttribute('href')) && norm(a.textContent) === name).map(a => a.getAttribute('href').match(/(\d+)$/)[1]).filter((v, i, l) => l.indexOf(v) === i);
+    const name = norm(x.vorname + ' ' + x.nachname);
+    const suche = t => { const i = dok().querySelector('input[name="filter[q]"]'); i.value = t; i.dispatchEvent(new rahmen.contentWindow.Event('input', {bubbles: true})); };
+    const treffer = () => [...dok().querySelectorAll('tbody tr a[href*="/club/members/"]')].filter(a => /\/club\/members\/\d+$/.test(a.getAttribute('href')) && norm(a.textContent) === name).map(a => a.getAttribute('href').match(/(\d+)$/)[1]).filter((v, i, l) => l.indexOf(v) === i);
     let ids = null;
-    for (let i = 0; i < 4 && !ids; i++) { suche(''); await new Promise(r => setTimeout(r, 1200)); suche(x.nachname); ids = await warte(() => { const t = treffer(); return t.length && t; }, 9000); }
+    for (let i = 0; i < 6 && !ids; i++) {
+      if (i || !rahmen) { if (i) await pause(3000); await neueListe(); } else { suche(''); await pause(1500); }
+      suche(x.nachname); ids = await warte(() => { const t = treffer(); return t.length && t; }, 6000);
+    }
     if (!ids) throw new Error('nicht gefunden');
     if (ids.length > 1) throw new Error('Name mehrmals vorhanden, bitte von Hand');
-    const id = ids[0], stift = () => document.getElementById('edit_' + id + '_link')?.closest('a');
-    const team = () => [...document.querySelectorAll('input[name^="member_editor[team_users]"][name$="[teams_id]"]')].find(i => i.value === x.smId && i.form?.querySelector('input[name="' + i.name.replace('[teams_id]', '[users_id]') + '"]')?.value === id);
+    const id = ids[0], stift = () => dok().getElementById('edit_' + id + '_link')?.closest('a');
+    const team = () => [...dok().querySelectorAll('input[name^="member_editor[team_users]"][name$="[teams_id]"]')].find(i => i.value === x.smId && i.form?.querySelector('input[name="' + i.name.replace('[teams_id]', '[users_id]') + '"]')?.value === id);
     if (!stift()) throw new Error('Seite in Sportmember geändert');
     stift().click(); const t = await warte(team, 10000);
     if (!t) throw new Error('Bearbeiten ging nicht auf');
-    if (![...t.form.querySelectorAll('input[name="member_editor[team_ids][]"]')].some(c => c.checked && c.value === x.smId)) { stift()?.click(); throw new Error('noch nicht im Team, später nochmals'); }
+    const zu = async () => { stift()?.click(); await warte(() => !team(), 5000); };
+    if (![...t.form.querySelectorAll('input[name="member_editor[team_ids][]"]')].some(c => c.checked && c.value === x.smId)) { await zu(); throw new Error('nicht im Team'); }
     const wahl = () => team()?.form.elements[t.name.replace('[teams_id]', '[role]')];
     if (!wahl()) throw new Error('Seite in Sportmember geändert');
-    if (['coach', 'assistant', 'team_leader'].includes(wahl().value)) { stift()?.click(); await warte(() => !team(), 5000); return; }
-    if (wahl().value !== 'player') { stift()?.click(); throw new Error('hat eine andere Rolle, bitte von Hand'); }
-    wahl().value = 'coach'; wahl().dispatchEvent(new Event('input', {bubbles: true})); await new Promise(r => setTimeout(r, 1200));
+    if (['coach', 'assistant', 'team_leader'].includes(wahl().value)) return zu();
+    if (wahl().value !== 'player') { await zu(); throw new Error('hat eine andere Rolle, bitte von Hand'); }
+    wahl().value = 'coach'; wahl().dispatchEvent(new rahmen.contentWindow.Event('input', {bubbles: true})); await pause(1200);
     if (wahl()?.value !== 'coach') throw new Error('Rolle nicht angenommen');
     team().form.querySelector('button[type="submit"]').click();
     if (!await warte(() => !team(), 10000)) throw new Error('nicht gespeichert');
@@ -12458,7 +12468,7 @@ async function smLesezeichenLauf(){
     const handR = (plan.rollen || []).filter(x => !rollen.includes(x)); if (handR.length) text.push('Rolle von Hand setzen: ' + handR.map(x => x.vorname + ' ' + x.nachname + ' (' + x.team + ')').join(', '));
     if (!bereit.length && !rollen.length) return ende(...text);
     text.push('Es wird keine Begrüssungs-E-Mail verschickt.'); zeige(...text); fuss.replaceChildren();
-    const los = knopf('Jetzt in ' + new Set([...bereit, ...rollen].map(x => x.smId)).size + ' Teams importieren', true, async () => {
+    const los = knopf('Jetzt in ' + new Set([...bereit, ...rollen].map(x => x.smId)).size + (new Set([...bereit, ...rollen].map(x => x.smId)).size === 1 ? ' Team' : ' Teams') + ' importieren', true, async () => {
       los.disabled = ab.disabled = true; los.style.opacity = ab.style.opacity = .5; let ok = 0;
       for (const x of bereit) {
         const st = zeilen.get(x); st.textContent = '…';
@@ -12482,7 +12492,7 @@ async function smLesezeichenLauf(){
           try { await rolle(x); gesetzt++; st.textContent = '✓'; st.style.color = '#1a7f37'; }
           catch(e){ st.textContent = '✗ ' + e.message; st.style.color = '#d0021b'; }
         }
-        kopf.textContent = gesetzt + ' von ' + rollen.length;
+        kopf.textContent = gesetzt + ' von ' + rollen.length; rahmen?.remove(); rahmen = null;
       }
       fuss.replaceChildren(); knopf('Schliessen', false, () => box.remove());
       inhalt.append(el('p', 'margin:10px 0 0;font-weight:600', ok + ' von ' + bereit.length + ' Dateien hochgeladen' + (rollen.length ? ', ' + gesetzt + ' von ' + rollen.length + ' Rollen gesetzt' : '') + '. Sportmember schickt das Ergebnis pro Datei per E-Mail. Danach in FCF Staff «Sportmember jetzt neu laden».'));
