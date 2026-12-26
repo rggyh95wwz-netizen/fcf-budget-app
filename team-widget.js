@@ -28,7 +28,7 @@
     [/\bherren\b.*\b(2a|4 liga a|2 mannschaft)\b/, 'H2', 'Herren 2a', '40515'], [/\bherren\b.*\b(2b|4 liga b|3 mannschaft)\b/, 'H3', 'Herren 2b', '40514'],
     [/\bherren\b.*\b1 mannschaft\b|\b1 mannschaft\b/, 'H1', 'Herren 1. Mannschaft', '40509']];
   /* Gruppierungen: Vereine mit Logo fürs Band, je Team in FCF Staff */
-  var GRUPPEN = {FRAUEN4: [['FC Frauenfeld', 'logo.png'], ['FC Elgg', 'vereine/elgg.png'], ['FC Wiesendangen', 'vereine/wiesendangen.png']]};
+  var GRUPPE = [['FC Frauenfeld', 'logo.png'], ['FC Elgg', 'vereine/elgg.png'], ['FC Wiesendangen', 'vereine/wiesendangen.png']], GRUPPEN = {FRAUEN4: GRUPPE, DAMEN1: GRUPPE};
   /* Verbandsseite und Höhe des Kopfs im Widget (Banner des Verbands) je Breite, gleich wie im bisherigen Einbau vom 14.12.2026, gültig für 320 bis 575 px */
   var KLUBS = {1784: {mc: 'https://matchcenter.ofv.swiss/default.aspx?oid=9&lng=1&v=1784', kopf: function (w) { return .44 * w - 4; }}, 1472: {mc: 'https://matchcenter.fvrz.ch/default.aspx?oid=11&lng=1&v=1472', kopf: function (w) { return .334 * w + 20.5; }}};
   var NAMEN = {40509: 'Herren 1. Mannschaft', 40515: 'Herren 2a', 40514: 'Herren 2b', 51475: 'Frauen 2. Liga', 70240: 'Frauen 4. Liga', 72451: 'Youth League A', 78195: 'Youth League A Futsal', 40519: 'Youth League B', 40522: 'Youth League C', 62752: 'Junioren Bb', 40524: 'Junioren Cb', 40527: 'Junioren Da', 40528: 'Junioren Db', 74756: 'Junioren Dc', 40526: 'Junioren D-7 a', 42164: 'Junioren D-7 b', 74898: 'Junioren D-7 c',
