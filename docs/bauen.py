@@ -340,6 +340,7 @@ def kapitel_liste():
             ['193', 'Neuanmeldungen: Das Fenster bleibt breit und zeigt alle Angaben, auch nach «Paket laden». Hauptsponsoren in der Fusszeile der Webseite', '`dialog`, `.anmcols`, `fuss-sponsoren.html`, `fuss-motto.png`'],
             ['194', 'Webseite: ein zentrales Aussehen für alle Seiten (Titelband, Zwischentitel, Karten, Knöpfe, Tabellen). Texte bleiben im Editor der Webseite änderbar', '`web.css`, geladen über das style im Fusstext der Webseite'],
             ['195', 'Webseite: weniger Leerraum zwischen den Abschnitten. Leere Bausteine (News, Bild) sieht nur noch, wer die Seite bearbeitet', '`web.css`'],
+            ['196', 'Webseite: Logo der Donatoren im roten Titelband der Seite «Donatoren». Ein Bild im Titeltext steht neu auf jeder Seite rechts neben dem Titel', '`web.css`, `vereine/donatoren-weiss.svg`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
