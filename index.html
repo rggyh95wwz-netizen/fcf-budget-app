@@ -706,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 188';
+const APP_VERSION = 'PR 189';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -936,7 +936,7 @@ const teamErtrag = (s, tid) => D.budgetPositionen.filter(p => p.art === 'ertrag'
    Commit/Push/Pull macht Git (GitHub Desktop oder Obsidian Git). */
 const SCHEMA = {
   personen: {cols: ['id','anrede','vorname','nachname','adresse','plz','ort','email','telefon','iban','ahvNr','ahvPflicht','eintritt','aktiv','notiz','ccId','ccRollen','geburtsdatum','jsBis','jsDiplom'], num: ['eintritt'], bool: ['aktiv'], sort: 'id'},
-  teams: {cols: ['id','name','kategorie','aktiv'], bool: ['aktiv']},
+  teams: {cols: ['id','name','kategorie','aktiv','ccTeamId'], bool: ['aktiv'], nul: ['ccTeamId']},
   funktionen: {cols: ['id','name','bereich','abrechnung','spesenanteil','pauschaleHJ','ansatzEinsatz','bonusAb','bonus'], num: ['spesenanteil','pauschaleHJ','ansatzEinsatz','bonusAb','bonus']},
   budgetpositionen: {cols: ['id','gruppe','art','name']},
   zuordnungen: {cols: ['id','personId','teamId','funktionId','rolle','trainings','spiele','einheitenBudget','grund','js','treue','faktor','pauschaleH1','pauschaleH2','ansatzEinsatz','budgetEinsaetze','budgetManuell','notiz'], num: ['trainings','spiele','einheitenBudget','grund','js','treue','faktor','pauschaleH1','pauschaleH2','ansatzEinsatz','budgetEinsaetze','budgetManuell'], sort: 'id'},
@@ -5331,7 +5331,8 @@ const FF_ACTS = {
    [Titel, was es zeigt, HTML-Element, Script-Datei]. {TEAM} wird durch das gewählte Team ersetzt. */
 const WEB_BASIS = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/', WEB_SPONSORING = 'https://www.holdsport.net/klub/fc-frauenfeld--2/sider/sponsoring';
 const WIDGETS = [
-  ['Teamseite: Spiel, Resultate, Rangliste', 'Startet kompakt und klappt beim Antippen auf. Mit eingeschalteter Elternseite kommen Matchprogramm und Live-Stand dazu. Unter dem Spiel stehen bis zu zwei Teamsponsoren aus den laufenden Verträgen. Auf jeder Teamseite gleich. Das Team wird am Namen der Seite erkannt: Seite kopieren, umbenennen, fertig. Passt der Name nicht, im ersten Teil das Team ergänzen, zum Beispiel <div class="fcf-team" data-team="Juniorinnen FF-17">.', '<div class="fcf-team"></div>', 'team-widget.js'],
+  ['Teamseite komplett, für neue Teams', 'Ein einziger Text für jedes Team, nichts anpassen: Name der Seite im roten Band mit dem nächsten Spiel, Resultate, Rangliste, Staff und Patronate. Zuoberst auf der Seite einbauen, Teamfoto, News und Team bleiben Bausteine der Webseite. Das Team wird am Namen der Seite erkannt, auch ein neues, sobald es in FCF Staff steht, mit Teamnummer und einer Trainerin oder einem Trainer. Die Blöcke «Kontakte Trainer» und «Patronate» braucht es daneben nicht.', '<div class="fcf-team" data-zeigt="spiel resultate rangliste staff patronate"></div>', 'team-widget.js'],
+  ['Teamseite: Spiel, Resultate, Rangliste', 'Startet kompakt und klappt beim Antippen auf. Mit eingeschalteter Elternseite kommen Matchprogramm und Live-Stand dazu. Unter dem Spiel stehen bis zu zwei Teamsponsoren aus den laufenden Verträgen. Auf jeder Teamseite gleich. Das Team wird am Namen der Seite erkannt. Das Widget räumt auch die Seite auf: weniger Leerraum, gleiche Abschnittstitel, leere Bausteine ausgeblendet. Steht es zuoberst, kommt der Name der Seite ins rote Band. Passt der Name nicht, im ersten Teil das Team ergänzen, zum Beispiel <div class="fcf-team" data-team="Juniorinnen FF-17">.', '<div class="fcf-team"></div>', 'team-widget.js'],
   ['Startseite: erste Mannschaften und Wochenende', 'Nächstes Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Bei Heimspielen mit dem Logo des Matchballsponsors aus «Sponsoren». Für das Bild im WhatsApp-Status das Widget «Heimspiele für den WhatsApp-Status» darunter einbauen. Fehlt es, steht am Ende der Liste ein Link dafür. Hat ein Trainer die Elternseite eingeschaltet, steht bei seinem Spiel der Link «Matchprogramm», am Spieltag mit Live-Stand.', '<div class="fcf-start"></div>', 'startseite-widget.js'],
   ['Heimspiele für den WhatsApp-Status', 'Heimspiele am nächsten Wochenende aus dem Vereinsspielplan, als fertiges Bild zum Teilen.', '<div class="fcf-heimspiele"></div>', 'heimspiele-widget.js'],
   ['Werbung FCF Staff', 'Link zur App mit Vorschau auf Mac und iPhone, für Trainer und Funktionäre.', '<div class="fcf-app"></div>', 'app-widget.js'],
@@ -5953,7 +5954,7 @@ const HILFE = [
     'img:hilfe/web_2_teamseite.webp|Teamseite, zugeklappt (Beispieldaten)',
     '«Weitere Spiele» klappt die nächsten Spiele mit Spielort und «Bild für WhatsApp» auf. Darunter öffnen sich Resultate und Rangliste von football.ch.',
     'img:hilfe/web_3_team_offen.webp|Teamseite, aufgeklappt (Beispieldaten)',
-    'Neues Team: eine bestehende Teamseite kopieren und umbenennen, fertig. Das Team wird am Namen der Seite erkannt. Klappt das nicht, steht unter «Widgets für die Webseite», wie du das Team einträgst.',
+    'Neues Team: 1. In FCF Staff unter «Teams › Teamliste» das Team anlegen, mit der Teamnummer beim Verband. 2. Trainerin oder Trainer zuordnen. 3. Auf der neuen Teamseite zuoberst das Widget «Teamseite komplett» einbauen. Der Text ist für jedes Team gleich. Wichtig: Die Seite heisst gleich wie das Team in FCF Staff.',
     'Bild für den WhatsApp-Status: Auf dem Handy «Im WhatsApp-Status teilen» antippen und «Mein Status» wählen. Am Computer «Bild speichern».',
     'img:hilfe/web_4_heimspiele.webp|Alle Heimspiele am Wochenende als fertiges Bild (Beispieldaten)',
     'Welcher Sponsor steht wo? «Matchball» auf der Startseite unter dem Heimspiel. Ein Vertrag mit Team auf der Teamseite und auf dem WhatsApp-Bild dieses Teams. Platin, Gold und Silber im Sponsoren-Block der Startseite. Die Verträge pflegst du unter Sponsoring.',
@@ -7357,12 +7358,14 @@ V.spiele = () => {
   const alle = ui.trAlt || vorbei.length <= 8;
   return top + `${fehler ? '<div class="notice warn">Die gespeicherten Spiele konnten nicht geladen werden. Bitte lade die Seite neu.</div>' : ''}<div class="trg"><div><div class="card mhk"><h2>Kommende</h2>${kommend.map(x => trSpielZeile(x)).join('') || '<p class="muted" style="margin:0">Im Spielplan von football.ch steht noch kein Spiel. Mit «+ Spiel» trägst du selber eines ein.</p>'}</div></div>
     <div><div class="card mhk"><h2>Vergangene${alle ? '' : `<button type="button" data-act="trAlt">Alle ${vorbei.length} ›</button>`}</h2>${(alle ? vorbei : vorbei.slice(0, 8)).map(x => trSpielZeile(x, true)).join('') || '<p class="muted" style="margin:0">Hier erscheinen die Spiele, die du in der App erfasst hast.</p>'}</div>
-    ${TR_FB[t.id] ? `<div class="card mhk"><button type="button" class="trz" style="border:0;padding:0;grid-template-columns:minmax(0,1fr) auto" data-act="trRang"><span><b>Resultate und Rangliste</b><small>Offizielle Resultate von football.ch</small></span><span class="muted">›</span></button></div>` : ''}</div></div>`;
+    ${trNummern(t) ? `<div class="card mhk"><button type="button" class="trz" style="border:0;padding:0;grid-template-columns:minmax(0,1fr) auto" data-act="trRang"><span><b>Resultate und Rangliste</b><small>Offizielle Resultate von football.ch</small></span><span class="muted">›</span></button></div>` : ''}</div></div>`;
 };
 /* Teamnummern bei football.ch, gleich wie in team-widget.js */
 const TR_FB = {FF17: '57961', FF14: '74757', FF11: '51477', DAMEN1: '51475', S30: '40516', S40: '40517', S50: '55320', 'A-Prom': '72451,78195', YLB: '40519', YLC: '40522', B1: '62752', C1: '40524', 'D-Prom': '40527', D9b: '40528,74756', D7: '40526,74898,42164', E: '40529,40531,40532,40530', F: '71636,40533,40534,43770,57959', G: '60520,71431,71432', H1: '40509', H2: '40515', H3: '40514'};
+/* Neue Teams: Nummer aus der Teamliste, ausser das Team läuft über einen anderen Verein */
+const trNummern = t => TR_FB[t?.id] || (t && !D.einstellungen.teamSysteme?.[t.id]?.ccVerein && t.ccTeamId) || '';
 function trRang(){
-  const t = trTeam(), l = (TR_FB[t?.id] || '').split(',').filter(Boolean), u = nr => `https://widget.football.ch/Widgets.aspx/v-1784/t-${nr}/a-trr/`; if (!l.length) return;
+  const t = trTeam(), l = trNummern(t).split(',').filter(Boolean), u = nr => `https://widget.football.ch/Widgets.aspx/v-1784/t-${nr}/a-trr/`; if (!l.length) return;
   dialog('Resultate und Rangliste', `${l.length > 1 ? `<div class="trb" style="margin:0 0 10px">${l.map((nr, i) => `<button type="button" class="btn sm" onclick="this.closest('dialog').querySelector('iframe').src='${u(nr)}'">Mannschaft ${i + 1}</button>`).join('')}</div>` : ''}<iframe src="${u(l[0])}" title="Resultate und Rangliste von football.ch" sandbox="allow-scripts allow-same-origin allow-popups" style="width:100%;height:62vh;border:0;background:#fff;border-radius:8px"></iframe>`, '<button class="btn" value="cancel">Schliessen</button>');
 }
 function aufOeffnen(x){
@@ -11542,7 +11545,8 @@ function teamEdit(id){
   const t = id ? idx.t[id] : {id: '', name: '', kategorie: '', aktiv: true};
   dialog(id ? 'Team bearbeiten' : 'Neues Team', `<div class="form">${ff('id', 'Kürzel (eindeutig)', t.id)}${ff('name', 'Name', t.name, 'text', 'w2')}
     ${listSel('kategorie', 'Kategorie', 'kategorien', t.kategorie)}
-    <label>Status<select name="aktiv"><option value="1">aktiv</option><option value="" ${t.aktiv === false ? 'selected' : ''}>inaktiv</option></select></label></div>
+    <label>Status<select name="aktiv"><option value="1">aktiv</option><option value="" ${t.aktiv === false ? 'selected' : ''}>inaktiv</option></select></label>
+    ${ff('ccTeamId', 'Teamnummer beim Verband', t.ccTeamId, 'text', 'full')}<p class="hint full" style="margin:0">Steht auf football.ch in der Adresse der Teamseite nach «t=». Mehrere Mannschaften mit Komma trennen. Ohne Nummer fehlen auf der Webseite Resultate, Rangliste und Staff.</p></div>
     ${istAdmin() ? `<div style="margin-top:12px"><b>Systeme</b> <span class="hint">Wo die Spielerinnen und Spieler dieses Teams sein müssen. Der Mitglieder-Abgleich prüft nur diese.</span>
       ${TEAM_SYS.map(([k, l, std]) => { const v = D.einstellungen.teamSysteme?.[t.id]?.[k]; return `<label style="display:flex;gap:8px;align-items:center;margin-top:6px">${l}<select name="sys_${k}"><option value="">Regel (${teamSysStd(t, k) ? 'ja' : 'nein'}: ${std})</option><option value="1" ${v === true ? 'selected' : ''}>ja</option><option value="0" ${v === false ? 'selected' : ''}>nein</option></select></label>`; }).join('')}</div>` : ''}`,
     (id ? `<button class="btn" value="del" formnovalidate style="margin-right:auto">Löschen</button>` : '') + `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`,
@@ -11553,8 +11557,9 @@ function teamEdit(id){
       } else {
         const nid = f.id.trim() || f.name.trim().slice(0, 8);
         if (nid !== t.id && idx.t[nid]) { hinweis('Kürzel existiert schon'); return; }
+        const nr = f.ccTeamId.replace(/[\s,;]+/g, ',').replace(/^,|,$/g, ''); if (nr && !/^\d+(,\d+)*$/.test(nr)) { hinweis('Die Teamnummer besteht nur aus Ziffern'); return; }
         if (id && nid !== id) D.saisons.forEach(s => { s.zuordnungen.forEach(z => { if (z.teamId === id) z.teamId = nid; }); if (s.teamBudget[id]) { s.teamBudget[nid] = s.teamBudget[id]; delete s.teamBudget[id]; } if (s.teamEckdaten[id]) { s.teamEckdaten[nid] = s.teamEckdaten[id]; delete s.teamEckdaten[id]; } });
-        Object.assign(t, {id: nid, name: f.name, kategorie: f.kategorie, aktiv: !!f.aktiv});
+        Object.assign(t, {id: nid, name: f.name, kategorie: f.kategorie, aktiv: !!f.aktiv, ccTeamId: nr});
         if (!id) D.teams.push(t);
         if (istAdmin() && 'sys_cc' in f) {
           const alle = {...(D.einstellungen.teamSysteme || {})}; delete alle[id || nid];

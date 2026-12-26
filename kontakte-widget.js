@@ -8,8 +8,9 @@
 (function () {
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN', RED = '#d0312d';
   var MC = 'https://matchcenter.ofv.swiss/default.aspx?v=1784&oid=9&lng=1&a=trr&t=';
+  var MC_ANDERE = {70240: 'https://matchcenter.fvrz.ch/default.aspx?oid=11&lng=1&v=1472&a=trr&t='};   // Gruppierung, läuft beim Verband unter dem Partnerverein
   var KLUB = 'https://www.holdsport.net/klub/fc-frauenfeld--2/';
-  var SEITEN = {DAMEN1: 'hold/gr-frauen-2-liga', FF17: 'hold/fcf-ff17', FF14: 'hold/fcf-ff14', FF11: 'hold/fcf-ff11', H1: 'sider/herren-1-mannschaft'};
+  var SEITEN = {DAMEN1: 'hold/gr-frauen-2-liga', FF17: 'hold/fcf-ff17', FF14: 'hold/fcf-ff14', FF11: 'hold/fcf-ff11', FRAUEN4: 'hold/gr-frauen-4-liga', H1: 'sider/herren-1-mannschaft'};
   var KAT = {'Herren': 'Aktive Herren', 'Juniorinnen und Frauen': 'Frauen und Juniorinnen'}, KAT_ORD = ['Herren', 'Juniorinnen und Frauen', 'Junioren', 'Kinderfussball', 'Senioren'];
   function rang(k) { var i = KAT_ORD.indexOf(k); return i < 0 ? 99 : i; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -56,7 +57,7 @@
         return '<div class="fcf-kon-p"><span>' + esc(k.titel) + '</span> <strong>' + esc(k.name) + '</strong>' + (tel || m ? '<small>' + [tel, m].filter(Boolean).join(' · ') + '</small>' : '') + '</div>';
       }).join('') +
       '<div>' + (seite ? '<a class="fcf-kon-btn" href="' + KLUB + seite + '">Zur Teamseite</a>' : '') +
-      ids.map(function (id, i) { return '<a class="fcf-kon-btn" href="' + MC + encodeURIComponent(id) + '" target="_blank" rel="noopener">' + (ids.length > 1 ? 'Gruppe ' + String.fromCharCode(97 + i) : 'Resultate & Rangliste') + '</a>'; }).join('') +
+      ids.map(function (id, i) { return '<a class="fcf-kon-btn" href="' + (MC_ANDERE[id] || MC) + encodeURIComponent(id) + '" target="_blank" rel="noopener">' + (ids.length > 1 ? 'Gruppe ' + String.fromCharCode(97 + i) : 'Resultate & Rangliste') + '</a>'; }).join('') +
       '</div></div>';
   }
   function laden(box) {
