@@ -41,7 +41,7 @@
   function seitenTitel(box) {
     var h = document.querySelector('.hero_section h1'), a = box.closest('.page_section');
     if (!h || !a || a !== document.querySelector('.page_sections>.page_section')) return '';
-    if (!document.getElementById('fcf-tr-seite')) { var s = document.createElement('style'); s.id = 'fcf-tr-seite'; s.textContent = '.page_wrapper:has(.fcf-tr-h) .hero_section{display:none!important}.page_section:has(.fcf-tr-h) .inner_page_section_wrapper{padding-top:28px!important}.page_section:has(.fcf-tr-h) .content_type_wrapper,.page_section:has(.fcf-tr-h) .content_type_element_wrapper{padding-top:0!important;margin-top:0!important}'; document.head.appendChild(s); }
+    if (!document.getElementById('fcf-tr-seite')) { var s = document.createElement('style'); s.id = 'fcf-tr-seite'; s.textContent = '.page_wrapper:has(.fcf-tr-h) .hero_section{display:none!important}.page_section:has(.fcf-tr-h) .inner_page_section_wrapper{padding-top:28px!important}.page_section:has(.fcf-tr-h):not(:has(.editing)) .content_type_element_wrapper:has(h1>br:only-child),.page_section:has(.fcf-tr-h):not(:has(.editing)) .content_type_element_wrapper:has(h1:empty){display:none}.page_section:has(.fcf-tr-h) .content_type_wrapper,.page_section:has(.fcf-tr-h) .content_type_element_wrapper{padding-top:0!important;margin-top:0!important}'; document.head.appendChild(s); }
     return h.textContent.replace(/\s+/g, ' ').trim();
   }
   var geholt;
