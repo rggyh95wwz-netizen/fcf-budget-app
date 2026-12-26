@@ -96,6 +96,7 @@
   }
   function lade(datei, da) { return new Promise(function (ok, err) { if (da()) return ok(); var s = document.createElement('script'); s.charset = 'utf-8'; s.src = BASIS + datei; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); }
   /* Mannschaft, die der Name der Seite genau nennt («Junioren E b») */
+  function benannt(nr) { return nr.filter(function (n) { return NAMEN[n.trim()]; }); }
   function genaue(t, nr) { return nr.filter(function (n) { return NAMEN[n] && (' ' + t.name + ' ').indexOf(' ' + norm(NAMEN[n]) + ' ') >= 0; }); }
   function klein(iso, monat) { var d = new Date(iso + 'T12:00:00'); return monat ? d.toLocaleDateString('de-CH', {weekday: 'short'}).replace('.', '') + ' ' + d.toLocaleDateString('de-CH', {day: 'numeric', month: 'long'}) : iso.slice(8) + '.' + iso.slice(5, 7) + '.'; }
   function zeit(s) { return s.anstoss === 'offen' ? 'Zeit offen' : s.anstoss; }
@@ -139,7 +140,7 @@
   }
   /* Rotes Band mit dem nächsten Spiel, daheim oder auswärts. «Weitere Spiele» klappt es auf, mit Ort und den Spielen danach. */
   function spiel(el, t, gross, oben) {
-    var name = t.plan || (genaue(t, t.nr.split(','))[0] ? NAMEN[genaue(t, t.nr.split(','))[0]] : NAMEN[t.nr.split(',')[0]].replace(/ a$/, '')), logo = '<img src="' + BASIS + 'logo.png" alt="">';
+    var name = t.plan || (genaue(t, t.nr.split(','))[0] ? NAMEN[genaue(t, t.nr.split(','))[0]] : (benannt(t.nr.split(','))[0] ? NAMEN[benannt(t.nr.split(','))[0]].replace(/ a$/, '') : 'FC Frauenfeld')), logo = '<img src="' + BASIS + 'logo.png" alt="">';
     function leer(text) { el.innerHTML = oben + '<div class="fcf-tm-l">' + logo + '<div>' + (oben ? '' : '<small>' + esc(name) + '</small>') + '<span class="fcf-tm-x">' + text + '</span></div></div>'; el.hidden = false; }
     function helfer() { return lade('heimspiele-widget.js', function () { return window.fcfHeimspiele; }); }
     function sponsoren() { var H = window.fcfHeimspiele; return t.id && H.sponsoren ? H.sponsoren([t.id]) : Promise.resolve([]); }
@@ -198,12 +199,13 @@
   function tabellen(box, t, res, rang, gross) {
     var nr = t.nr.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return /^\d+$/.test(x); }), genau = genaue(t, nr);
     if (genau.length === 1) nr = genau;
+    nr = benannt(nr).concat(nr.filter(function (x) { return !NAMEN[x]; }));   // Nummern ohne Namen zuletzt, sie heissen «Mannschaft 5»
     if (!nr.length || !(res || rang)) return; hoehen();
     var g = box.querySelector('.fcf-tm-g'), jetzt = nr[0], da = false, l = [[res, 'trr', 'Resultate'], [rang, 'tra', 'Rangliste']].filter(function (x) { return x[0]; });
     /* Beide zusammen laden, auch wenn nur eine Tabelle offen ist: die Höhe der Resultate hängt von der Rangliste ab */
     function malen() {
       da = true; l.forEach(function (x) { verband(x[0].querySelector('.fcf-tm-p'), t, jetzt, x[1], x[2], l.length > 1); });
-      if (nr.length > 1) { g.hidden = false; g.innerHTML = nr.map(function (x) { return '<button type="button" aria-pressed="' + (x === jetzt) + '" data-nr="' + x + '">' + esc(NAMEN[x] || 'Team ' + x) + '</button>'; }).join(''); }
+      if (nr.length > 1) { g.hidden = false; g.innerHTML = nr.map(function (x, i) { return '<button type="button" aria-pressed="' + (x === jetzt) + '" data-nr="' + x + '">' + esc(NAMEN[x] || 'Mannschaft ' + (i + 1)) + '</button>'; }).join(''); }
     }
     g.onclick = function (e) { var b = e.target.closest('[data-nr]'); if (b) { jetzt = b.getAttribute('data-nr'); malen(); } };
     l.forEach(function (x) {
