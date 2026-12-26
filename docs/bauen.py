@@ -339,6 +339,7 @@ def kapitel_liste():
             ['192', 'Webseite: Seite «Trainingsbetrieb» nach Team und nach Tag, Zeile «Training» auf jeder Teamseite. Startseite mit einem roten Band für Titel und beide Spiele', '`trainings-widget.js`, `zeile()` in `team-widget.js`, SQL `training_web`, `seitenTitel()` in `startseite-widget.js`'],
             ['193', 'Neuanmeldungen: Das Fenster bleibt breit und zeigt alle Angaben, auch nach «Paket laden». Hauptsponsoren in der Fusszeile der Webseite', '`dialog`, `.anmcols`, `fuss-sponsoren.html`, `fuss-motto.png`'],
             ['194', 'Webseite: ein zentrales Aussehen für alle Seiten (Titelband, Zwischentitel, Karten, Knöpfe, Tabellen). Texte bleiben im Editor der Webseite änderbar', '`web.css`, geladen über das style im Fusstext der Webseite'],
+            ['195', 'Webseite: weniger Leerraum zwischen den Abschnitten. Leere Bausteine (News, Bild) sieht nur noch, wer die Seite bearbeitet', '`web.css`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
