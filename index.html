@@ -233,6 +233,13 @@ dialog footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;ga
 .blbsp{margin:14px 0 0;padding:9px 13px;background:var(--panel2);border-radius:8px;line-height:1.5}
 details.hgenau>summary{cursor:pointer;font-weight:600;padding:9px 0;border-top:1px solid var(--line)}details.hgenau[open]>summary{margin-bottom:6px}
 @media (max-width:640px){.blschritte{grid-template-columns:1fr}}
+.abl{--blau:#1d4ed8;--gruen:#15803d;margin-bottom:10px}.abl h3{margin:22px 0 2px;font-size:17px}.abl p{margin:0 0 8px;color:var(--muted)}
+.ablweg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ablweg div{background:var(--panel2);border-radius:8px;padding:9px 11px;line-height:1.4}.ablweg b,.ablweg em{display:block}.ablweg em{font-style:normal;color:var(--muted);font-size:12px;margin-top:3px}
+.ablz{display:grid;grid-template-columns:minmax(92px,.8fr) repeat(4,minmax(0,1fr));gap:8px;padding:7px 0;border-top:1px solid var(--line);line-height:1.4;font-size:13px}.ablz>b{padding:6px 8px 6px 0}.ablz>div{background:var(--panel2);border-top:3px solid var(--accent);border-radius:0 0 8px 8px;padding:6px 9px 8px;overflow-wrap:break-word;min-width:0}.ablz strong{display:block;color:var(--accent)}
+.ablz>.fam{border-color:var(--blau)}.ablz>.fam strong{color:var(--blau)}.ablz>.auto{border-color:var(--gruen)}.ablz>.auto strong{color:var(--gruen)}.ablz small{display:none}.ablk{font-weight:700;border-top:0}:root[data-theme=dark] #hilfeRoot .abl{--blau:#7ea6ff;--gruen:#5fce8b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #hilfeRoot .abl{--blau:#7ea6ff;--gruen:#5fce8b}}
+#hilfeRoot .abl{container-type:inline-size}
+@container (max-width:700px){#hilfeRoot .ablweg{grid-template-columns:1fr 1fr}#hilfeRoot .ablz{grid-template-columns:1fr;gap:6px;font-size:15px;padding:10px 0}#hilfeRoot .ablz.ablk,#hilfeRoot .ablz>i{display:none}#hilfeRoot .ablz>b{padding:0}#hilfeRoot .ablz>div{order:var(--o)}#hilfeRoot .ablz small{display:block;font-size:12px;color:var(--muted)}}
 .hilfezweck{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px;line-height:1.5}
 .form .formsek{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--text);border-bottom:1px solid var(--line);padding:6px 0 3px;margin-top:4px}.form .formsek:first-child{margin-top:0}
 .form .calc{grid-column:1/-1;background:var(--panel2);border-radius:8px;padding:10px 12px;font-size:13px}
@@ -547,7 +554,7 @@ select.scon{border-color:#c8102e;color:#c8102e;font-weight:600}
 .fib .mk{display:flex;gap:11px;align-items:center;border-bottom:3px solid #c8102e;padding-bottom:9px;margin-bottom:12px}.fib .mk img{width:40px;height:auto}.fib .mk b{font-size:16.5pt;line-height:1.2}.fib .mk span{color:#5b6470}.fib .mk .r{margin-left:auto;text-align:right;font-size:8.2pt;color:#5b6470;white-space:nowrap}.fib .mf{position:absolute;left:15mm;right:15mm;bottom:8mm;display:flex;justify-content:space-between;font-size:8pt;color:#5b6470}
 .fib h4{font-size:11.5pt;margin:11px 0 5px;color:#c8102e}.fib .fwozu{background:#fdf1f2;border-radius:8px;padding:9px 14px;font-size:11.2pt}.fib .fwozu b{display:block;color:#c8102e}.fib .fzwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}.fib ul{margin:0;padding-left:17px}.fib li{margin:3px 0}.fib table{border-collapse:collapse;width:100%}.fib td{white-space:normal;text-align:left;vertical-align:top;border-bottom:1px solid #e3e6ea;padding:5px 8px 5px 0}.fib td:first-child{font-weight:600;white-space:nowrap;padding-right:14px}
 .fib .blschritte{gap:9px 22px}.fib .blk i{background:#c8102e}.fib .blk em{color:#5b6470;font-size:8.8pt}.fib .blbild{aspect-ratio:auto;height:180px;border-color:#d9dde2;border-radius:8px}.fib .blschritte p{font-size:9.6pt;margin-top:6px}.fib .blbsp{background:#f4f5f7;margin-top:10px;padding:8px 13px}.fib .fauch{font-size:9.2pt;color:#4a525c;margin:7px 0 0}
-.hilfepdf .blick{max-width:none}.hilfepdf .blick h4{color:#c8102e}.hilfepdf .blick .hilfezweck,.hilfepdf .blbsp{background:#f3f4f6;border-color:#c8102e}.hilfepdf .blk em{color:#666}.hilfepdf .blbild{border-color:#ddd}.hilfepdf .blbild img{max-width:none}
+.hilfepdf .abl{--accent:#c8102e;--panel2:#f3f4f6;--line:#ddd;--muted:#666;--blau:#1d4ed8;--gruen:#15803d}.hilfepdf .ablz{font-size:12px;padding:5px 0;line-height:1.35;grid-template-columns:105px repeat(4,132px)}.hilfepdf .ablweg{grid-template-columns:repeat(4,minmax(0,1fr));font-size:9.2pt}.hilfepdf .blick{max-width:none}.hilfepdf .blick h4{color:#c8102e}.hilfepdf .blick .hilfezweck,.hilfepdf .blbsp{background:#f3f4f6;border-color:#c8102e}.hilfepdf .blk em{color:#666}.hilfepdf .blbild{border-color:#ddd}.hilfepdf .blbild img{max-width:none}
 .fib .finh{columns:2;column-gap:28px}.fib .finh div{break-inside:avoid;padding-bottom:11px}.fib .finh b{display:block;margin-bottom:2px}.fib .finh span{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e3e6ea}.fib .finh i{font-style:normal;color:#5b6470}
 .fib .fsys{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr);gap:4px;align-items:start;margin-top:6px}.fib .fpf{align-self:center;text-align:center;font-size:16pt;color:#c8102e}
 .fib .fsys>div>div{border:1px solid #d9dde2;border-radius:8px;padding:6px 10px;margin-bottom:6px;font-size:9.2pt;color:#4a525c;line-height:1.35}.fib .fsys>div>div b{display:block;color:#1a1d24;font-size:10.2pt}.fib .fmitte>div{border-color:#c8102e!important;background:#fdf1f2}.fib .fmitte p{margin:4px 0 0;font-size:9.2pt;color:#4a525c;text-align:center}
@@ -699,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 187';
+const APP_VERSION = 'PR 188';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1795,6 +1802,7 @@ ICONS.tagesplan = 'M4 5h16v14H4zM12 5v14M4 9.5h3v5H4M20 9.5h-3v5h3M12 9.8a2.2 2.
 ICONS.webseite = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17';
 ICONS.sponsorenstart = 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20';
 /* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
+ICONS.ablauf = 'M5 6.5a2 2 0 1 0 .01 0M19 17.5a2 2 0 1 0 .01 0M7 6.5h8a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8';
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
 const NAV = [
   ['Start', [['dashboard', '◧', 'Start'], ['statistik', '▤', 'Auswertungen']]],
@@ -5383,6 +5391,15 @@ const HILFE = [
     '«Prüfen ›» öffnet das Team. Entschieden wird immer erst dort, nie direkt auf dem Start. Was bei jemand anderem liegt, steht darunter aufklappbar unter «Wartet auf andere».',
     '«Hinweise»: was sonst noch offen ist, zum Beispiel Personen ohne IBAN, Funktionen ohne Person oder Gutscheine, die bald ablaufen. «öffnen» führt direkt dorthin.',
     '«Budget»: Budget, Ist pro Halbjahr und Rest der Saison. «Budget im Detail» ganz unten klappt den Vergleich nach Bereich und pro Team auf. Mehr Zahlen findest du unter «Auswertungen».']],
+  ['ablauf', '🧭', 'Vom Interesse zum Mitglied', '', 'Wer macht wann was, und wo', [
+    'Alle beginnen am gleichen Ort: auf der Webseite unter «Mitmachen im FCF». Dort wählt die Familie Mädchen oder Junge, den Jahrgang und ob schon in einem anderen Verein gespielt wird. Daraus ergibt sich der Weg. Die Jahrgänge rücken jedes Jahr am 1. Juli von selber nach.',
+    'Mitglied ist jemand erst mit unserem Formular, nicht schon mit der Anmeldung in Sportmember. Ausweis, Foto und AHV-Nummer gehören nur in unser Formular, nie nach Sportmember.',
+    'Neue Personen kommen immer über diese Seite. Trainer laden niemanden selber in Sportmember ein, sonst fehlt der erste Schritt.',
+    'In Sportmember muss der Schalter «Eintritte können ausschliesslich über die Vereinswebseite erfolgen» ausgeschaltet bleiben, sonst öffnen die Knöpfe auf der Webseite keine Anmeldung mehr.',
+    'Der Abgleich in der Nacht beobachtet nur die richtigen Teams, nicht das Team «Warteliste» in Sportmember. Wer sich dort anmeldet, erscheint in FCF Staff erst, wenn die Person in ein richtiges Team wechselt. Schau darum vor jeder Evaluation in Sportmember nach.',
+    'Die 30 Tage Schnuppern beginnen, wenn du «Schnuppert» klickst. Du kannst das Startdatum auf das erste Training zurückstellen. Mehr dazu im Thema «Sportmember-Abgleich».',
+    'Bleibt etwas liegen, holt die App es zurück: nach 30 Tagen Schnuppern, nach 14 Tagen ohne Antwort auf die Einladung und wenn das Transferfenster öffnet, steht die Person wieder bei «Zu entscheiden».',
+    'Was die App löscht: Ausweis und Foto 90 Tage nach der Anmeldung (bei abgelehnten nach 14 Tagen), erledigte Anmeldungen 90 Tage nach dem Abschluss, entschiedene Transferanfragen nach 90 Tagen und offene nach einem Jahr.']],
   ['statistik', '▤', 'Auswertungen', 'statistik', 'Budget und Ist auswerten', [
     'Reiter «Budget Teams»: Summen pro Kategorie (Teams, Spieler, Aufwand, Ertrag, Deckungsbeitrag, Kosten pro Spieler, Anteil am Aufwand), Reiter pro Kategorie mit den einzelnen Teams und «Personalbudget pro Team» (Teambudget Betreuung gegenüber dem Budget der Personen, Ist pro Halbjahr, Ausschöpfung). «CSV exportieren» für Excel. Der Bereichsfilter oben gilt auch hier. Ein Klick auf ein Team öffnet die Budget-Matrix für dieses Team.',
     'img:hilfe/auswertungen_1_teams.webp|Reiter «Budget Teams»: Summen pro Kategorie (Beispieldaten)',
@@ -6009,6 +6026,13 @@ const HILFE_TR = [
     'Hat jemand bei dir ausgeholfen, z. B. ein Trainer aus einem anderen Team? «＋ Aushilfe» tippen, Person wählen und die Einheiten eintragen. Er bekommt das Geld mit seinem normalen Beleg, der Bereich prüft es.',
     'Hast du einen Gutschein für Kleider? Dann siehst du ihn unter «Budget» ganz oben.',
     'Ebenfalls unter «Budget» die Mitglieder deines Teams: grün = eingetragen, rot = fehlt in Club Corner, Sportmember oder im NDS-Kurs. So siehst du, wen du noch einladen oder nachtragen musst.']],
+  ['ablauf', '🧭', 'Neue Spieler im Team', 'teamseite', 'Vom ersten Kontakt bis zur Mitgliedschaft', [
+    'Möchte jemand mitspielen, schick die Familie auf die Webseite zu «Mitmachen im FCF». Lade niemanden selber in Sportmember ein.',
+    'Mädchen und Frauen melden sich direkt für dein Team an. Du siehst sie in Sportmember.',
+    'Jungs kommen zuerst in Sportmember ins Team «Warteliste». Ab den Junioren C lädst du zum Probetraining ein. Passt es, sag es der Geschäftsstelle.',
+    'Kommt jemand von einem anderen Verein, geht die Anfrage zuerst an den Sportchef. Er sagt dir, wer zum Probetraining kommt.',
+    'Schnuppern geht 30 Tage. Danach schickt die Geschäftsstelle den Link zur Anmeldung. Hört jemand vorher auf, sag es der Geschäftsstelle.',
+    'Ausweis, Foto und AHV-Nummer gehören nur in dieses Formular. Nimm sie nicht selber entgegen.']],
   ['spiele', '⚽', 'Spiele', 'spiele', 'Aufstellung, Spieluhr, Resultat und Elternseite für dein Team', [
     '«Kommende» zeigt die nächsten Spiele aus dem Spielplan. Antippen öffnet die Planung. «Vergangene» zeigt Resultat und Torschützen der Spiele, die du in der App erfasst hast. Mit «+ Spiel» trägst du ein eigenes ein, zum Beispiel ein Turnier.',
     'img:hilfe/spiele_1_liste.webp|Kommende und vergangene Spiele (Beispieldaten)',
@@ -6200,6 +6224,7 @@ const HILFE_TR = [
 ];
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
 const HILFE_ZWECK = {
+"ablauf": "Damit alle wissen, wer als Nächstes dran ist: von der ersten Anfrage auf der Webseite bis zum Mitglied, mit Zeitpunkt und Ort.",
 "aufstellung": "Trainer planen das Spiel einmal und haben am Spielfeld alles auf dem Handy. Alle Kinder kommen zu ihrer Spielzeit, und Eltern verfolgen das Spiel live, ohne dass jemand Nachrichten schreiben muss.",
 "fussball": "Kinder kommen für einzelne Nachmittage (FCF Flex) oder einen ganzen Kurs (FCF Play) zum FCF. Eltern melden selber an, die Plätze richten sich nach den Trainern, die mithelfen.",
 "ffkurse": "Einmal angelegt, laufen Termine, Plätze und Anmeldungen von selber. Du siehst früh, wo noch ein Trainer oder ein Helfer fehlt.",
@@ -6259,6 +6284,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
+"ablauf": "Damit niemand vergessen geht: So kommen neue Spielerinnen und Spieler zu dir ins Team.",
 "spiele": "Du planst das Spiel einmal und hast am Spielfeld alles auf dem Handy. Alle kommen zu ihrer Spielzeit, und die Eltern verfolgen das Spiel live.",
 "fussball": "Mit jeder Zusage bekommen mehr Kinder einen Platz. Du siehst sofort, wo ein Trainer fehlt und wer am Nachmittag kommt.",
 "ansicht": "Du siehst immer nur, was zum gewählten Team gehört. So musst du nicht auf jeder Seite neu wählen.",
@@ -6294,7 +6320,7 @@ const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => i
 const HILFE_NUR_FINANZ = ['zahlungen', 'nachtrag', 'lohnausweis', 'belegezip', 'lohngutschein'];
 const hilfeFinanz = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src?.vorschau);
 // Kurse und Wartelisten sieht der Shop nicht
-const hilfeOk = (id, v) => (!['ffkurse', 'ffwarte'].includes(id) || src?.kind !== 'sb' || rolle() !== 'shop') && (id !== 'ansicht' || ansichten().length > 0) && hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
+const hilfeOk = (id, v) => (!['ffkurse', 'ffwarte'].includes(id) || src?.kind !== 'sb' || rolle() !== 'shop') && (id !== 'ansicht' || ansichten().length > 0) && (id !== 'ablauf' || hilfeSichtbar('anmeldungen') || hilfeSichtbar('bewertung')) && hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
 /* Schritt «img:pfad|Bildtext» zeigt ein Bild (antippen = gross) unter dem vorherigen Schritt, ohne eigene Nummer */
 const hilfeListe = schritte => { let h = '', offen = false;
   schritte.forEach(x => { x = String(x);
@@ -6321,7 +6347,7 @@ function hilfePdfHTML(themen){
       else { li += (offen ? '</li>' : '') + `<li class="pdfstelle"><span class="pdfstelle" style="display:block">${esc(x)}</span>`; offen = true; } });
     const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id], bl = themen.length === 1 ? blickZu(id, tr) : [];   // Ablauf in Bildern nur im PDF eines einzelnen Themas
     return `<div class="hilfepdf"><div class="hpkopf"><img src="logo.png" alt=""><div><b>${esc(v.name || 'FCF Staff')}</b><br><span>Hilfe FCF Staff</span></div><div class="hplink">${esc(hilfeUrl(id))}</div></div>
-      <h1>${ic} ${esc(t)}</h1><div class="hpsub">${esc(sub)}</div>${bl.length ? blickHTML(bl, true) + '<h4 class="pdfstelle">Genaue Anleitung</h4>' : z ? `<p class="hpzweck pdfstelle"><b>Wofür?</b> ${esc(z)}</p>` : ''}<ol>${li}${offen ? '</li>' : ''}</ol>
+      <h1>${ic} ${esc(t)}</h1><div class="hpsub">${esc(sub)}</div>${bl.length ? blickHTML(bl, true) + '<h4 class="pdfstelle">Genaue Anleitung</h4>' : z ? `<p class="hpzweck pdfstelle"><b>Wofür?</b> ${esc(z)}</p>` : ''}${id === 'ablauf' && !tr ? ablaufHTML() : ''}<ol>${li}${offen ? '</li>' : ''}</ol>
       <div class="hpfuss">Stand ${esc(new Date().toLocaleDateString('de-CH'))}</div></div>`; }).join('');
 }
 function hilfePdf(id){
@@ -6329,6 +6355,41 @@ function hilfePdf(id){
   if (!themen.length) return toast('Thema nicht gefunden');
   pdfZeigen(hilfePdfHTML(themen), id ? `Hilfe ${themen[0][2]}` : 'Hilfe FCF Staff');
 }
+/* Schema zum Thema «Vom Interesse zum Mitglied»: Zeit von oben nach unten, ein Ort pro Spalte. Am Handy untereinander.
+   Zeile: [Wann, [Spalte, Wer, Was], …], in der Reihenfolge, in der es passiert. Zahlen gleich wie im Code: SCHNUPPER_TAGE, EINLADUNG_TAGE, abgleich.sql, transferTermin(). */
+const ABLAUF_ORT = ['Webseite und E-Mail', 'Sportmember', 'FCF Staff', 'Club Corner'];
+const ABLAUF_WEG = [['Mädchen und Frauen', 'Direkt ins Team', '1'], ['Jungs G bis D', 'Warteliste, bis ein Platz frei ist', '2, dann 1'], ['Jungs C bis A, Männer', 'Probetraining, dann ins Team', '2, dann 1'], ['Wechsel von einem anderen Verein', 'Zuerst zum Sportchef', '3, dann 1']];
+const ABLAUF = [
+  ['1. Vom Team zum Mitglied', 'Für alle gleich, sobald jemand in Sportmember in einem richtigen Team ist.', [
+    ['Tag 0', [0, 'Familie', 'Wählt auf «Mitmachen im FCF» den Jahrgang und klickt «Jetzt anmelden».'], [1, 'Familie', 'Erstellt ein Konto. Das Team ist schon hinterlegt.']],
+    ['In der Nacht darauf, gegen 5 Uhr', [2, 'Automatisch', 'Vergleicht Sportmember mit Club Corner. Die neue Person steht unter Importe › Sportmember bei «Zu entscheiden». Bei Neuem kommt eine E-Mail.']],
+    ['Am nächsten Tag', [2, 'Geschäftsstelle', 'Klickt «Schnuppert». Ab jetzt laufen 30 Tage.']],
+    ['Tag 1 bis 30', [1, 'Trainer', 'Sieht die Person im Team, sie trainiert mit.']],
+    ['Ab Tag 31, auf Wunsch früher', [2, 'Geschäftsstelle', 'Klickt «Einladen» und schickt den Link per E-Mail oder WhatsApp.'], [0, 'Familie', 'Füllt unser Formular aus, mit Ausweis, Foto und AHV-Nummer.']],
+    ['Sofort nach dem Absenden', [0, 'Automatisch', 'Bestätigung an die Familie, E-Mail an Admins und Geschäftsstelle.'], [2, 'Automatisch', 'Die Anmeldung steht unter Neuanmeldungen. Bei der Person steht «Anmeldung erhalten».']],
+    ['In den Tagen danach', [2, 'Geschäftsstelle', 'Prüft Angaben und Ausweis.'], [3, 'Geschäftsstelle', 'Erfasst die Person.']],
+    ['Beim nächsten Import, jede Woche', [3, 'Geschäftsstelle', 'Holt die Daten mit dem Lesezeichen.'], [2, 'Automatisch', 'Trägt die PersonID ein, das ist die Mitgliedsnummer.'], [1, 'Geschäftsstelle', 'Trägt die Nummer mit dem Lesezeichen nach.']],
+    ['Zum Schluss', [2, 'Geschäftsstelle', 'Hakt den Rest ab: Beitrag, Begrüssung, Ausweis gelöscht.']],
+    ['Spätestens nach 90 Tagen', [2, 'Automatisch', 'Löscht Ausweis und Foto aus der Anmeldung.']]]],
+  ['2. Jungs: Warteliste und Probetraining', 'Danach geht es bei Schema 1 weiter.', [
+    ['Tag 0', [0, 'Familie', 'Wählt auf «Mitmachen im FCF» den Jahrgang und klickt «Jetzt anmelden».'], [1, 'Familie', 'Erstellt ein Konto und kommt ins Team «Warteliste».']],
+    ['Bis ein Platz frei ist (G bis D)', [0, 'Familie', 'Bucht FCF Flex oder FCF Play, damit das Kind schon spielen kann.']],
+    ['Jedes halbe Jahr (G bis D)', [1, 'Sportchef', 'Lädt das Team «Warteliste» zum Evaluationstraining ein.'], [2, 'Trainer und Sportchef', 'Bewerten und Rangliste ansehen, rund 22 Plätze pro Jahrgang. «Ins Team» oder «Bleibt auf der Liste».']],
+    ['Gleich nach dem Entscheid (G bis D)', [0, 'Automatisch', 'E-Mail an die Eltern. Bei einem Platz ist der Link zum Formular schon dabei.']],
+    ['In den ersten Wochen (C bis A, Männer)', [1, 'Trainer', 'Nimmt Kontakt auf und lädt zum Probetraining ein.']],
+    ['Wenn es passt', [1, 'Geschäftsstelle', 'Nimmt die Person ins richtige Team. In der Nacht darauf geht es bei Schema 1 weiter.']]]],
+  ['3. Wechsel von einem anderen Verein', 'Zuerst das Gespräch, erst nach der Zusage Sportmember und das Formular.', [
+    ['Tag 0', [0, 'Familie', 'Wählt «Ja, Wechsel zum FCF» und schreibt die Anfrage.'], [2, 'Automatisch', 'Die Anfrage steht unter Spielerbewertung › Transfers.']],
+    ['Sofort', [0, 'Automatisch', 'Bestätigung an die Familie, E-Mail an den zuständigen Sportchef.']],
+    ['In den Tagen danach', [2, 'Sportchef', 'Nimmt Kontakt auf und vereinbart ein Probetraining. Danach «Zusagen» oder «Absagen».']],
+    ['Gleich nach der Zusage', [0, 'Automatisch', 'E-Mail mit zwei Links: Sportmember und Formular.'], [1, 'Familie', 'Erstellt ein Konto, das Team ist hinterlegt.']],
+    ['Wenn das Formular da ist', [2, 'Automatisch', 'Zeigt «Anmeldung erhalten». Die Person wartet auf das Transferfenster.']],
+    ['Eine Woche vor dem Fenster', [2, 'Automatisch', 'E-Mail zur Erinnerung, dann am ersten Tag, jede Woche und kurz vor Schluss.']],
+    ['Im Transferfenster', [3, 'Geschäftsstelle', 'Macht den Transfer. Mit dem nächsten Import geht es bei Schema 1 weiter.']]]]];
+const ablaufHTML = () => `<div class="abl"><div class="ablweg">${ABLAUF_WEG.map(([w, t, n]) => `<div><b>${esc(w)}</b>${esc(t)}<em>Schema ${esc(n)}</em></div>`).join('')}</div>
+  ${ABLAUF.map(([t, x, z]) => `<h3>${esc(t)}</h3><p>${esc(x)}</p><div class="ablz ablk"><span>Wann</span>${ABLAUF_ORT.map(o => `<span>${esc(o)}</span>`).join('')}</div>
+    ${z.map(([wann, ...l]) => `<div class="ablz pdfstelle"><b>${esc(wann)}</b>${ABLAUF_ORT.map((o, i) => { const k = l.findIndex(y => y[0] === i), c = l[k]; return c ? `<div style="--o:${k + 1}" class="${c[1] === 'Automatisch' ? 'auto' : c[1] === 'Familie' ? 'fam' : ''}"><small>${esc(o)}</small><strong>${l.length > 1 ? `${k + 1}. ` : ''}${esc(c[1])}</strong>${esc(c[2])}</div>` : '<i></i>'; }).join('')}</div>`).join('')}`).join('')}
+  <h3>Gut zu wissen</h3></div>`;
 const hilfeZweck = (id, tr) => { const z = (tr ? HILFE_ZWECK_TR : HILFE_ZWECK)[id]; return z ? `<p class="hilfezweck"><b>Wofür?</b> ${esc(z)}</p>` : ''; };
 /* «Auf einen Blick»: Abläufe mit Wozu, Was, vier Bildern und Beispiel. Eine Quelle für die Hilfe und für das PDF «Funktionen im Bild».
    th = Hilfe-Themen (Leitung, Trainer). Schritt: Titel, Wer, Bild, [links, oben, Breite] des Ausschnitts als Anteil des Bildes, Text. bisher, jetzt und auch stehen nur im PDF. */
@@ -6574,7 +6635,7 @@ const blickSchritte = (b, pdf) => `<div class="blschritte">${b.s.map((x, i) => `
 const blickHTML = (l, pdf) => l.map(b => `<div class="blick">${l.length > 1 || pdf ? `<h3>${esc(b.titel)}</h3>` : ''}<p class="hilfezweck"><b>Wozu?</b> ${esc(b.wozu)}</p><h4>Was es macht</h4><ul>${b.was.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
   <h4>Wie es funktioniert</h4>${blickSchritte(b, pdf)}<p class="blbsp"><b>Beispiel.</b> ${esc(b.bsp)}</p></div>`).join('');
 // Karteninhalt: mit «Auf einen Blick» ist die genaue Anleitung zugeklappt, sonst wie bisher
-const hilfeInhalt = (id, tr, ol) => { const l = blickZu(id, tr); return l.length ? `${blickHTML(l)}<details class="hgenau"><summary>Genaue Anleitung</summary>${ol}</details>` : hilfeZweck(id, tr) + ol; };
+const hilfeInhalt = (id, tr, ol) => { const l = blickZu(id, tr); return l.length ? `${blickHTML(l)}<details class="hgenau"><summary>Genaue Anleitung</summary>${ol}</details>` : hilfeZweck(id, tr) + (id === 'ablauf' && !tr ? ablaufHTML() : '') + ol; };
 /* Überblick für Vorstand und Admin: Management Summary der App, zwei A4-Seiten, auch als PDF zum Versenden */
 const ueberblickDarf = () => src?.kind !== 'sb' || istAdmin() || istGS() || istVorstand();
 function ueberblickHTML(){
@@ -12235,13 +12296,16 @@ async function pdfAusHTML(html, quer = false){
       i.src = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(bl); }); await i.decode().catch(() => {}); } catch(e){ i.remove(); } }));
     const doc = new window.jspdf.jsPDF({unit: 'mm', format: 'a4', orientation: quer ? 'landscape' : 'portrait'}), seiten = [...box.children], teile = []; let erste = true;
     for (const el of seiten) {
-      const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794, onclone: pdfSchriftAngleichen,
+      // Schema «Vom Interesse zum Mitglied»: schmale Spalten brechen in der Kopie von html2canvas teils anders um. Darum dort messen, wo gezeichnet wird.
+      let kopie = null; const mass = x => { const o = x.getBoundingClientRect().top, u = q => [...x.querySelectorAll(q)].map(z => z.getBoundingClientRect().bottom - o); return {stelle: u('tr, .pdfstelle'), ende: Math.max(0, ...u('*'))}; };
+      const c = await window.html2canvas(el, {scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: quer ? 1123 : 794, onclone: async (d, x) => { await pdfSchriftAngleichen(d); if (x?.querySelector('.abl')) kopie = mass(x); },
         ...(hilfe ? {ignoreElements: x => x.id === 'app' || (x.parentElement === box && x !== el)} : {})});
       const seiteH = Math.floor(c.width * PH / PW), f = c.width / el.offsetWidth, top0 = el.getBoundingClientRect().top, left0 = el.getBoundingClientRect().left, rand = Math.round(seiteH * 10 / PH);
       // mögliche Umbruchstellen: Ende einer Tabellenzeile, aber nicht direkt nach einer Team-Titelzeile
       const stellen = [...el.querySelectorAll('tr, .pdfstelle')].filter(tr => !tr.classList.contains('kopf') && !(tr.tagName === 'TR' && tr.closest('.vfb'))).map(tr => Math.round((tr.getBoundingClientRect().bottom - top0) * f));
       // Ende des Inhalts (ohne Innenabstand unten): sonst entsteht eine fast leere Seite, wenn der letzte Umbruch genau am Inhaltsende liegt
-      const ende = Math.min(c.height, Math.round(Math.max(0, ...[...el.querySelectorAll('*')].map(x => x.getBoundingClientRect().bottom - top0)) * f) + 4);
+      if (kopie) stellen.splice(0, stellen.length, ...kopie.stelle.map(x => Math.round(x * f)));
+      const ende = Math.min(c.height, Math.round((kopie?.ende ?? Math.max(0, ...[...el.querySelectorAll('*')].map(x => x.getBoundingClientRect().bottom - top0))) * f) + 4);
       let y = 0, folge = false;
       while (y < ende - 8) {
         const platz = seiteH - (folge ? 2 * rand : 0); let h = Math.min(platz, c.height - y);
