@@ -321,6 +321,7 @@ def kapitel_liste():
             ['182', 'Markierung «Pause», Knopf «Sportmember jetzt neu laden» blau, Alter des Abgleichs in Stunden, ab 24 rot, Filter «Zu entscheiden / Läuft / Keine Massnahme»', '`smCard()`, `smAlterHTML()`, `smExtraHTML()`, `smStufe()`'],
             ['183', 'Team-Zuordnung: Team läuft in Club Corner über einen anderen Verein (Gruppierung)', '`tmVerein()`, `ohneCc()`, Function `abgleich`'],
             ['184', 'Team-Zuordnung: «Alle Vorschläge übernehmen» wirkt auch direkt nach einer Änderung von Hand', '`tmVorschlaege`, `mgSystemeNachfuehren()`, `foLaden()`'],
+            ['185', 'Team-Zuordnung gilt nach Datum statt nach Status der Saison, Warteliste zählt nicht als offen', '`tmSid()`, `saisonHeute()`, `smTeamsOffen()`, Function `abgleich` (`zuordnungsSaison()`)'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

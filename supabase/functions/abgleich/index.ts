@@ -5,7 +5,7 @@
 // Secrets: SM_USER, SM_PASS (wie Function «sportmember»), SMTP_* (wie Function «anmeldung»).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import nodemailer from "npm:nodemailer@6.9.16";
-import { neuSeit, saisonId, SmPerson, TeamErgebnis, transferTermin, vergleiche } from "./vergleich.ts";
+import { neuSeit, saisonId, SmPerson, TeamErgebnis, transferTermin, vergleiche, zuordnungsSaison } from "./vergleich.ts";
 
 const API = "https://api.holdsport.dk", TAGE = 14;
 const ROLLE: Record<string, string> = { "1": "spieler", "2": "trainer", "3": "assistenz", "4": "verletzt", "5": "inaktiv", "6": "teamleiter", "null": "admin" };
@@ -84,7 +84,9 @@ async function lauf(db: SupabaseClient) {
     // Trainer-Soll: Saison nach Datum, sonst die laufende (wie smTrSaison() in der App)
     const trSaison = saisons.find((s) => s.id === saisonId(new Date())) || saisons.find((s) => s.id === laufend);
     const teams = (await alle(db, "teams", "id,name,kategorie,aktiv", "id")).filter((t) => t.aktiv !== false);
-    const teamMap: Record<string, string> = Object.fromEntries(Object.entries(ein.teamMap?.[laufend]?.sm || {}).filter(([, v]) => teams.some((t) => t.id === v))) as Record<string, string>;
+    // Team-Zuordnung: Saison nach Datum, sobald dort etwas zugeordnet ist, sonst die laufende (wie tmSid() in der App)
+    const zuSaison = zuordnungsSaison(ein.teamMap, saisons, teams.map((t) => t.id), saisonId(new Date()));
+    const teamMap: Record<string, string> = Object.fromEntries(Object.entries(ein.teamMap?.[zuSaison]?.sm || {}).filter(([, v]) => teams.some((t) => t.id === v))) as Record<string, string>;
     if (!Object.keys(teamMap).length) throw new Error("In der Team-Zuordnung ist kein Sportmember-Team zugeordnet");
     const [mitglieder, zu, fk, personen, anmeldungen, sm] = await Promise.all([
       alle(db, "mitglieder", '"ccId",nachname,vorname,geburtstag,spieler,trainer,funktionaer,"appTeams","smTeams","smId","zuletztImport"', "ccId", (q) => q.eq("aktiv", true)),
@@ -101,7 +103,7 @@ async function lauf(db: SupabaseClient) {
     // Fehlt ein Team ohne Zuordnung, bleiben gemerkte IDs stehen
     const zeilen = sm.vollstaendig ? r.zeilen : r.zeilen.filter((z) => z.smId);
     if (zeilen.length) { const { error } = await db.rpc("mitglieder_sm", { zeilen }); if (error) throw new Error("Sportmember-ID nicht gespeichert: " + error.message); }
-    const zugeordnet = ein.teamMap?.[laufend]?.sm || {}, unbekannt = sm.unbekannt.filter((t) => !zugeordnet[t.id] && !/warteliste/i.test(t.name)).map((t) => t.name);
+    const zugeordnet = ein.teamMap?.[zuSaison]?.sm || {}, unbekannt = sm.unbekannt.filter((t) => !zugeordnet[t.id] && !/warteliste/i.test(t.name)).map((t) => t.name);
     const ergebnis = { saison: trSaison?.name || "", ccStand: mitglieder.map((m) => m.zuletztImport || "").sort().pop() || null, verknuepft: r.verknuepft, personenSm: sm.personen.length, unbekannt, transfer: r.transfer, teams: r.teams };
     const { error } = await db.from("abgleich").insert({ ok: true, offen: r.offen, ergebnis }); if (error) throw new Error(error.message);
     const neu = neuSeit(r.teams, (letzterGuter?.ergebnis?.teams || []) as TeamErgebnis[]), n = neu.reduce((a, t) => a + t.punkte.length, 0);
