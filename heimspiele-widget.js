@@ -21,7 +21,7 @@
   function gegner(s) { return (s.art === 'test' ? 'Testspiel ' : s.art === 'cup' ? 'Cup ' : '') + 'gegen ' + (s.gegner || 'noch offen'); }
   var ALLMEND = 'Kleine Allmend, Frauenfeld';
   function daheim(s) { return s.heim !== false; }
-  function ort(s) { return daheim(s) ? ALLMEND : s.ort || 'Ort noch offen'; }
+  function ort(s) { return daheim(s) && !s.partner ? ALLMEND : s.ort || 'Ort noch offen'; }
   function gruppen(l) { var g = []; l.forEach(function (s) { var x = g[g.length - 1]; if (!x || x.datum !== s.datum) g.push(x = {datum: s.datum, spiele: []}); x.spiele.push(s); }); return g; }
   /* Aufteilung in Bilder: alles auf eines, sonst eines pro Tag (und bei sehr vielen Spielen mehrere pro Tag) */
   function seiten(l, max) {
