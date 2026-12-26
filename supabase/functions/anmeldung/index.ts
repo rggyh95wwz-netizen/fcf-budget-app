@@ -9,6 +9,8 @@
 // POST {aktion: 'warteliste', daten, hp, ms}      → kurzes Formular für die Team-Warteliste (Jungs Junioren G bis D, supabase/teamwarteliste.sql)
 // POST {aktion: 'warteliste_link', schluessel, was} → Link aus der E-Mail: ansehen, 'bleiben' oder 'weg' (austragen)
 // POST {aktion: 'warteliste_mails'}               → verschickt offene E-Mails zur Warteliste, nur für die angemeldete Sportleitung. Der tägliche Lauf holt Liegengebliebenes nach.
+// POST {aktion: 'transfer', daten, hp, ms}        → Transferanfrage aus dem Widget «Mitmachen beim FCF» (supabase/transfer_anfragen.sql): Bestätigung an die Familie, Info an den zuständigen Sportchef
+// POST {aktion: 'transfer_entscheid', id, zusage, team, text} → Entscheid mit Mail an die Familie, nur für die angemeldete Sportleitung. Geht die Mail nicht raus, bleibt die Anfrage offen.
 // Schutz: Honeypot-Feld, Mindest-Ausfüllzeit, max. 5 Anmeldungen pro Stunde und Anschluss, 60 pro Stunde gesamt, Grössen- und Typprüfung.
 // Lesen kann nur die App mit Admin-Login (RLS), diese Funktion gibt keine Anmeldungen zurück (warteliste_link: nur den Vornamen).
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -213,6 +215,66 @@ async function warteliste(db: SupabaseClient, body: Record<string, any>, ip: str
   const { error } = await db.rpc("tw_aufnehmen", { d: o, vonip: ip });
   if (error) { if (error.code === "54000") throw new Fehler(429, error.message); if (error.code === "P0001") throw new Fehler(400, error.message, "geburtsdatum"); console.error("Warteliste", error.message); throw new Fehler(500, "Speichern fehlgeschlagen, bitte nochmals versuchen"); }
   await wartelisteMails(db, basis).catch((e) => console.error("Warteliste-Mail", (e as Error).message));
+  return { ok: true };
+}
+
+// ---------- Transferanfragen (Widget mitmachen-widget.js) ----------
+// Anmeldeseite pro Team in Sportmember. Für alle anderen Teams gibt es dort noch keine Anmeldung, die Kinder kommen zuerst ins Team «Warteliste».
+const SM_TEAM: Record<string, string> = { FF11: "fcf-ff11", FF14: "fcf-ff14", FF17: "fcf-ff17", DAMEN1: "gr-frauen-2-liga", FRAUEN4: "gr-frauen-4-liga" };
+export const smLink = (team: string) => `https://www.holdsport.net/klub/fc-frauenfeld--2/hold/${SM_TEAM[team] || "warteliste"}?scroll_to_team_application=true`;
+type Mail = { typ: string; an: string[]; betreff: string; absaetze: string[]; schritte?: { titel: string; text: string; link: string; knopf: string }[]; schluss?: string; replyTo?: string; ref: string; von: string };
+async function transferMail(db: SupabaseClient, m: Mail) {
+  const pass = Deno.env.get("SMTP_PASS"); if (!pass) throw new Error("SMTP_PASS fehlt");
+  const user = Deno.env.get("SMTP_USER") || "appfcfrauenfeld@gmail.com", port = Deno.env.get("SMTP_PORT") || "465", s = m.schritte || [];
+  const tr = nodemailer.createTransport({ host: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: +port, secure: port === "465", auth: { user, pass } });
+  const log = (ok: boolean, fehler?: string) => db.from("mail_log").insert({ typ: m.typ, an: m.an.join(", "), betreff: m.betreff, von: m.von, ok, fehler: fehler || null, ref: m.ref });
+  const br = (x: string) => esc(x).replace(/\n/g, "<br>");
+  try {
+    await tr.sendMail({ from: `"${Deno.env.get("SMTP_NAME") || "FC Frauenfeld"}" <${user}>`, to: m.an.join(", "), replyTo: m.replyTo, subject: m.betreff,
+      text: [...m.absaetze.flatMap((x) => [x, ""]), ...s.flatMap((x) => [x.titel, ...(x.text ? [x.text] : []), `${x.knopf}: ${x.link}`, ""]), m.schluss || ""].join("\n").trim(),
+      html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111;max-width:560px">${m.absaetze.map((x) => `<p>${br(x)}</p>`).join("")}${s.map((x) => `<div style="border-top:1px solid #ddd;padding:14px 0"><p style="margin:0 0 10px">${x.titel ? `<b>${esc(x.titel)}</b><br>` : ""}${esc(x.text)}</p><a href="${esc(x.link)}" style="display:inline-block;background:#c50c0d;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:bold">${esc(x.knopf)}</a></div>`).join("")}${m.schluss ? `<p>${br(m.schluss)}</p>` : ""}</div>` });
+  } catch (e) { await log(false, String((e as Error).message).slice(0, 300)); throw e; }
+  await log(true);
+}
+// Zuständiger Sportchef laut Einstellungen › Bereiche. Ist niemand eingetragen, bekommen es alle Sportchefs und Admins.
+async function transferChefs(db: SupabaseClient, ein: Record<string, any>, team: string) {
+  const zu = ein.einstellungen?.zustaendig || {}, pid = new Set((team === "H1" ? ["H1", "A-Prom"] : [team]).map((t) => zu[t]).filter(Boolean));   // Männer ab 18: Aktive oder A-Junioren
+  const { data } = await db.from("benutzer").select("email,rolle,personId").eq("aktiv", true), l = (data || []) as { email: string; rolle: string; personId: string | null }[];
+  const da = l.filter((b) => b.personId && pid.has(b.personId)), an = da.length ? da : l.filter((b) => ["admin", "sportchef"].includes(b.rolle));
+  return [...new Set(an.map((b) => String(b.email).toLowerCase()))];
+}
+async function transfer(db: SupabaseClient, body: Record<string, any>, ip: string, basis: string) {
+  const ein = await einstellungen(db); if (ein.einstellungen?.anmeldung?.offen === false) throw new Fehler(403, "Die Online-Anmeldung ist zurzeit geschlossen.");
+  const d = body.daten || {}, o = { geschlecht: d.geschlecht === "w" ? "w" : d.geschlecht === "m" ? "m" : "", jahrgang: Math.trunc(+d.jahrgang) || 0, name: txt(d.name), verein: txt(d.verein), team: txt(d.team, 60), kontakt: txt(d.kontakt) || txt(d.name), email: txt(d.email).toLowerCase(), handy: txt(d.handy, 30), text: txt(d.text, 1000) };
+  for (const [k, l] of [["name", "Vorname und Name"], ["verein", "den bisherigen Verein"], ["team", "das bisherige Team"], ["handy", "die Handynummer"]] as const) if (!o[k]) throw new Fehler(400, `Bitte ${l} angeben`, k);
+  if (!mailOk(o.email)) throw new Fehler(400, "Bitte eine gültige E-Mail angeben", "email");
+  if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
+  const { data, error } = await db.rpc("tr_aufnehmen", { d: o, vonip: ip });
+  if (error) { if (error.code === "54000") throw new Fehler(429, error.message); if (error.code === "P0001") throw new Fehler(400, error.message); console.error("Transferanfrage", error.message); throw new Fehler(500, "Speichern fehlgeschlagen, bitte nochmals versuchen"); }
+  if (!data) return { ok: true };   // gleiche Anfrage nochmals: keine zweite Mail
+  const chefs = await transferChefs(db, ein, data.teamId), jg = o.jahrgang, team = (await teams(db)).find((t) => t.id === data.teamId)?.name || data.teamId;
+  await transferMail(db, { typ: "transfer_bestaetigung", an: [o.email], ref: data.id, von: "formular", replyTo: ein.verein?.email || undefined, betreff: `Anfrage für ${o.name} beim FC Frauenfeld erhalten`,
+    absaetze: [`Hallo ${o.kontakt}`, `Danke für die Anfrage für einen Wechsel von ${o.name} zum FC Frauenfeld. Der zuständige Sportchef meldet sich bei dir und vereinbart ein Probetraining.`, "Bitte melde dich bis dahin noch nicht in Sportmember an. Die Links dafür bekommst du nach einer Zusage von uns.", "Sportliche Grüsse\nFC Frauenfeld"] }).catch((e) => console.error("Transfer-Bestätigung", (e as Error).message));
+  if (chefs.length) await transferMail(db, { typ: "transfer_info", an: chefs, ref: data.id, von: "formular", replyTo: o.email, betreff: `Transferanfrage: ${o.name}, ${o.verein}`,
+    absaetze: [`${o.name} möchte zum FC Frauenfeld wechseln.`, [`Jahrgang: ${jg}, passt zu ${team}`, `Bisher: ${o.verein}, ${o.team}`, `Kontakt: ${o.kontakt}, ${o.handy}, ${o.email}`, ...(o.text ? [`Nachricht: ${o.text}`] : [])].join("\n"), "Bitte melde dich und vereinbare ein Probetraining. Danach drückst du in FCF Staff «Zusagen» oder «Absagen», die Mail geht dann automatisch raus."],
+    schritte: [{ titel: "", text: "", link: `${basis}?v=bewertung&tab=transfer`, knopf: "In FCF Staff öffnen" }] }).catch((e) => console.error("Transfer-Info", (e as Error).message));
+  return { ok: true };
+}
+async function transferEntscheid(db: SupabaseClient, nutzer: SupabaseClient, wer: string, body: Record<string, any>, basis: string) {
+  const zusage = body.zusage === true, text = String(body.text ?? "").replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 4000);
+  if (!text) throw new Fehler(400, "Bitte einen Text für die E-Mail schreiben");
+  const { data: a, error } = await nutzer.rpc("tr_entscheid", { tid: String(body.id || ""), zusage, team: zusage ? String(body.team || "") : null });
+  if (error) { if (["P0001", "42501"].includes(error.code)) throw new Fehler(400, error.message); throw new Error(error.message); }
+  const eigen = !!SM_TEAM[a.teamId];
+  try {
+    await transferMail(db, { typ: zusage ? "transfer_zusage" : "transfer_absage", an: [a.email], ref: a.id, von: wer, replyTo: wer, betreff: zusage ? `Zusage: ${a.name} kann zum FC Frauenfeld wechseln` : `Deine Anfrage für ${a.name} beim FC Frauenfeld`, absaetze: text.split(/\n{2,}/), schluss: zusage ? "Sportliche Grüsse\nFC Frauenfeld" : "",
+      schritte: zusage ? [{ titel: "1. In Sportmember anmelden", text: `Sportmember ist die App unseres Vereins, dort siehst du Trainings und Spiele.${eigen ? "" : " Das Formular heisst «Warteliste», der Platz im Team ist aber sicher. Wir teilen danach das richtige Team zu."}`, link: smLink(a.teamId), knopf: "Zu Sportmember" },
+        { titel: "2. Anmeldung ausfüllen", text: "Halte Ausweis, Foto und AHV-Nummer bereit. Beim früheren Verein wählst du «Ja». Den Transfer erledigen wir, sobald das nächste Transferfenster offen ist.", link: `${basis}?anmeldung=${encodeURIComponent(a.teamId)}&platz=1`, knopf: "Zur Anmeldung" }] : [] });
+  } catch (e) {
+    console.error("Transfer-Entscheid", (e as Error).message);
+    const { error: x } = await db.rpc("tr_zurueck", { tid: a.id, vorher: a.vorher }); if (x) console.error("Transfer-Entscheid zurück", x.message);
+    throw new Fehler(502, "Die E-Mail ging nicht raus, der Entscheid ist nicht gespeichert. Bitte später nochmals versuchen.");
+  }
   return { ok: true };
 }
 
@@ -429,16 +491,18 @@ Deno.serve(async (req) => {
       const { data, error } = await db.rpc("tw_link", { s: String(body.schluessel || ""), was: ["bleiben", "weg"].includes(body.was) ? body.was : "" }); if (error) throw new Fehler(500, "Das hat nicht geklappt, bitte später nochmals versuchen");
       return antwort(200, data);
     }
-    if (body.aktion === "warteliste_mails") {
+    if (["warteliste_mails", "transfer_entscheid"].includes(body.aktion)) {
       const nutzer = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } }), { data: info } = await nutzer.rpc("app_info");
       if (!info?.echt || info.vorschau || !["admin", "sportchef", "geschaeftsstelle"].includes(info.rolle)) throw new Fehler(403, "Keine Berechtigung");
+      if (body.aktion === "transfer_entscheid") return antwort(200, await transferEntscheid(db, nutzer, String(info.echt).toLowerCase(), body, appBasis(req)));
       return antwort(200, { ok: true, mails: await wartelisteMails(db, appBasis(req)) });
     }
-    if (!["senden", "sponsoring", "warteliste"].includes(body.aktion)) throw new Fehler(400, "Unbekannte Aktion");
+    if (!["senden", "sponsoring", "warteliste", "transfer"].includes(body.aktion)) throw new Fehler(400, "Unbekannte Aktion");
     if (body.hp || +body.ms < 3000) return antwort(200, { ok: true });   // Bot: still verwerfen
     const roh = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
     const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(roh + "|" + Deno.env.get("SUPABASE_URL")));
     const ip = [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (body.aktion === "transfer") return antwort(200, await transfer(db, body, ip, appBasis(req)));
     if (body.aktion === "warteliste") return antwort(200, await warteliste(db, body, ip, appBasis(req)));
     return antwort(200, body.aktion === "sponsoring" ? await sponsoringSenden(db, body, ip, appBasis(req)) : await senden(db, body, ip, appBasis(req)));
   } catch (err) {

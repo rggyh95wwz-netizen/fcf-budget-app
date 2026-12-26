@@ -166,7 +166,7 @@ def kapitel_liste():
         h2('Zwei Muster für neue Tabellen'),
         tab(['Muster', 'So geht es', 'Beispiele'], [
             ['Policy pro Rolle', '`enable row level security`, dann Policies für lesen und schreiben, `grant` an `authenticated`', '`personen`, `erfassung`, `sponsoren`, `pp_*`'],
-            ['Gesperrt, nur Funktionen', '`revoke all … from anon, authenticated`. Zugriff nur über Funktionen mit `security definer`, `set search_path = public` und eigener Prüfung', '`ff_*`, `buchungen`, `au_*`, `tw_kinder`'],
+            ['Gesperrt, nur Funktionen', '`revoke all … from anon, authenticated`. Zugriff nur über Funktionen mit `security definer`, `set search_path = public` und eigener Prüfung', '`ff_*`, `buchungen`, `au_*`, `tw_kinder`, `tr_anfragen`'],
         ], [38, 0, 48]),
         p('Nach jeder Funktion gehören `revoke execute … from public, anon` und ein gezieltes `grant execute` dazu. Öffentlich sind nur Funktionen, deren Name auf `_web` endet, und einzelne für Widgets und Elternseite. Sie geben keine Kontaktdaten zurück.'), kurz='OTP, JWT, RLS, TOTP, Muster'))
 
@@ -245,7 +245,9 @@ def kapitel_liste():
             (0, 1, 'pruefen: falls der Webhook fehlt'), (1, 3, 'Stand nachfragen'), (3, 1, '~charge.refunded'), (1, 2, 'ff_kauf_zurueck: Karte ungültig')]),
         p('Schalter `ff_einstellung.onlineKauf`: aus, test, an. Heute steht er auf **test**. Vor «an» braucht es die echten Schlüssel, den Webhook, Impressum und Verkaufsbedingungen.'),
         h2('Team-Warteliste'),
-        p('`tw_kinder` kommt aus dem Anmeldeformular und aus FCF Play. Für die Bewertung stehen die Kinder in `spieler` mit `teamId = FFA`. «Ins Team» schickt den Link zum ganzen Formular. Nach einem Jahr fragt `tw_aufraeumen()` die Eltern, ohne Antwort innert 30 Tagen löscht es.'), kurz='ff_*, Nachrücken, Stripe, Warteliste'))
+        p('`tw_kinder` kommt aus dem Anmeldeformular und aus FCF Play. Für die Bewertung stehen die Kinder in `spieler` mit `teamId = FFA`. «Ins Team» schickt den Link zum ganzen Formular. Nach einem Jahr fragt `tw_aufraeumen()` die Eltern, ohne Antwort innert 30 Tagen löscht es.'),
+        h2('Transferanfragen'),
+        p('`mitmachen-widget.js` schickt die Anfrage an die Function `anmeldung` (Aktion `transfer`), sie landet in `tr_anfragen`. `tr_team()` bestimmt das passende Team nach Jahrgang, `einstellungen.zustaendig` den Sportchef für die Mail. Beim Entscheid (`transfer_entscheid`) speichert `tr_entscheid()` zuerst, dann geht die Mail raus. Scheitert sie, nimmt `tr_zurueck()` den Entscheid zurück. Die Adressen der Teams in Sportmember stehen doppelt: im Widget und in `SM_TEAM` der Function.'), kurz='ff_*, Nachrücken, Stripe, Warteliste'))
 
     l.append(kapitel(9, 'Webseite, Widgets und fremde Systeme',
         p('Die Vereins-Webseite läuft im **Sportmember-CMS (Holdsport)**. Dort steht nur ein leeres `div` und ein Script-Tag. Das Widget holt seine Daten beim Öffnen der Seite, das CMS speichert nichts.'),
@@ -322,6 +324,7 @@ def kapitel_liste():
             ['183', 'Team-Zuordnung: Team läuft in Club Corner über einen anderen Verein (Gruppierung)', '`tmVerein()`, `ohneCc()`, Function `abgleich`'],
             ['184', 'Team-Zuordnung: «Alle Vorschläge übernehmen» wirkt auch direkt nach einer Änderung von Hand', '`tmVorschlaege`, `mgSystemeNachfuehren()`, `foLaden()`'],
             ['185', 'Team-Zuordnung gilt nach Datum statt nach Status der Saison, Warteliste zählt nicht als offen', '`tmSid()`, `saisonHeute()`, `smTeamsOffen()`, Function `abgleich` (`zuordnungsSaison()`)'],
+            ['186', 'Widget «Mitmachen beim FCF» mit eigener Seite, Transferanfragen an den zuständigen Sportchef mit Zusage und Absage', '`mitmachen-widget.js`, `mitmachen.html`, `transfer_anfragen.sql`, Function `anmeldung` (`transfer()`, `transferEntscheid()`), `trListeHTML()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

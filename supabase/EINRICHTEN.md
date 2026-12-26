@@ -66,7 +66,7 @@ In der App als Admin: **Einstellungen & Daten → Benutzer & Rollen**. Sportchef
 Trainer sehen automatisch die Teams, in denen sie eine Zuordnung haben.
 
 ## 7. Weitere Module
-Jedes neuere Modul hat eine eigene SQL-Datei in `supabase/`. Alle lassen sich mehrmals ausführen. Zuerst die Grunddatei, dann die Ergänzungen, zum Beispiel `sponsoren.sql` vor `sponsoren_start.sql`, `mitglieder.sql` vor `mitglieder_systeme.sql`, `mitglieder_trainer.sql` und `abgleich.sql`, `fussball.sql` und `bewertungen.sql` vor `teamwarteliste.sql`.
+Jedes neuere Modul hat eine eigene SQL-Datei in `supabase/`. Alle lassen sich mehrmals ausführen. Zuerst die Grunddatei, dann die Ergänzungen, zum Beispiel `sponsoren.sql` vor `sponsoren_start.sql`, `mitglieder.sql` vor `mitglieder_systeme.sql`, `mitglieder_trainer.sql` und `abgleich.sql`, `fussball.sql` und `bewertungen.sql` vor `teamwarteliste.sql`, `fussball.sql` vor `transfer_anfragen.sql`.
 
 Edge Functions liegen in `supabase/functions/`. **verify_jwt** bleibt an bei `mail` und `sportmember`, aus bei `abgleich`, `anmeldung`, `heimspiele`, `kalender`, `bus`, `eltern`, `fussball` und `zahlung`.
 
