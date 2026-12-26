@@ -219,9 +219,9 @@ async function warteliste(db: SupabaseClient, body: Record<string, any>, ip: str
 }
 
 // ---------- Transferanfragen (Widget mitmachen-widget.js) ----------
-// Anmeldeseite pro Team in Sportmember. Für alle anderen Teams gibt es dort noch keine Anmeldung, die Kinder kommen zuerst ins Team «Warteliste».
-const SM_TEAM: Record<string, string> = { FF11: "fcf-ff11", FF14: "fcf-ff14", FF17: "fcf-ff17", DAMEN1: "gr-frauen-2-liga", FRAUEN4: "gr-frauen-4-liga" };
-export const smLink = (team: string) => `https://www.holdsport.net/klub/fc-frauenfeld--2/hold/${SM_TEAM[team] || "warteliste"}?scroll_to_team_application=true`;
+// Fester Einladungslink pro Team in Sportmember, gleich wie EINLADUNG in mitmachen-widget.js. Alle anderen Teams führen wir dort noch nicht, die Kinder kommen zuerst ins Team «Warteliste».
+const SM_TEAM: Record<string, string> = { FF11: "867780/7cfb4a7f40fe1a7706894e22714f8746bf16e745", FF14: "867781/c424bc3a12325deddf022de79c397737d783b351", FF17: "878931/bb3fc45e1f6d4e75af9562de20c9f5600ca5df8f", DAMEN1: "867602/8af62c94afca10419634d12c337a1b2d532225cb", FRAUEN4: "225989/6ef0ba2c1852aacbb1a9226a9847531771889d9c", WARTE: "979799/7a837f164cb39ced7f1837c378c9468323fb3822" };
+export const smLink = (team: string) => `https://www.sportmember.ch/team_invitation/${SM_TEAM[team] || SM_TEAM.WARTE}`;
 type Mail = { typ: string; an: string[]; betreff: string; absaetze: string[]; schritte?: { titel: string; text: string; link: string; knopf: string }[]; schluss?: string; replyTo?: string; ref: string; von: string };
 async function transferMail(db: SupabaseClient, m: Mail) {
   const pass = Deno.env.get("SMTP_PASS"); if (!pass) throw new Error("SMTP_PASS fehlt");
@@ -268,7 +268,7 @@ async function transferEntscheid(db: SupabaseClient, nutzer: SupabaseClient, wer
   const eigen = !!SM_TEAM[a.teamId];
   try {
     await transferMail(db, { typ: zusage ? "transfer_zusage" : "transfer_absage", an: [a.email], ref: a.id, von: wer, replyTo: wer, betreff: zusage ? `Zusage: ${a.name} kann zum FC Frauenfeld wechseln` : `Deine Anfrage für ${a.name} beim FC Frauenfeld`, absaetze: text.split(/\n{2,}/), schluss: zusage ? "Sportliche Grüsse\nFC Frauenfeld" : "",
-      schritte: zusage ? [{ titel: "1. In Sportmember anmelden", text: `Sportmember ist die App unseres Vereins, dort siehst du Trainings und Spiele.${eigen ? "" : " Das Formular heisst «Warteliste», der Platz im Team ist aber sicher. Wir teilen danach das richtige Team zu."}`, link: smLink(a.teamId), knopf: "Zu Sportmember" },
+      schritte: zusage ? [{ titel: "1. In Sportmember anmelden", text: `Sportmember ist die App unseres Vereins, dort siehst du Trainings und Spiele.${eigen ? "" : " Du kommst dort zuerst ins Team «Warteliste», der Platz im Team ist aber sicher. Wir teilen danach das richtige Team zu."} Erstelle ein Konto mit Name und Geburtsdatum der Person, die spielt.`, link: smLink(a.teamId), knopf: "Zu Sportmember" },
         { titel: "2. Anmeldung ausfüllen", text: "Halte Ausweis, Foto und AHV-Nummer bereit. Beim früheren Verein wählst du «Ja». Den Transfer erledigen wir, sobald das nächste Transferfenster offen ist.", link: `${basis}?anmeldung=${encodeURIComponent(a.teamId)}&platz=1`, knopf: "Zur Anmeldung" }] : [] });
   } catch (e) {
     console.error("Transfer-Entscheid", (e as Error).message);
