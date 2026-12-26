@@ -335,6 +335,7 @@ def kapitel_liste():
             ['188', 'Hilfe «Vom Interesse zum Mitglied»: Schema mit Zeitachse für alle Wege, Kurzfassung für Trainer', '`ABLAUF`, `ablaufHTML()`'],
             ['189', 'Teamseiten: Name im Spielband, weniger Leerraum, gleiche Abschnittstitel, ein Einbau-Text für jedes Team, neue Teams über den Namen in FCF Staff. Seite «Mitmachen» ohne doppelten Titel', '`seite()`, `suchen()`, `abschnitt()` in `team-widget.js`, `mitmachen-widget.js`'],
             ['190', 'Teamseite: Das Widget bricht nicht mehr ab, wenn eine Teamnummer keinen Namen hat (Junioren F). «Alle Teams & Trainer» verlinkt alle Teamseiten', '`benannt()` in `team-widget.js`, `SEITEN` in `kontakte-widget.js`'],
+            ['191', 'Teamseiten Frauen 2. und 4. Liga: Band mit den drei Vereinen der Gruppierung. Die Spiele der 4. Liga kommen aus dem Spielplan des Partnervereins', '`GRUPPEN` in `team-widget.js`, `PARTNER` in `supabase/functions/heimspiele`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
