@@ -26,6 +26,11 @@ const AHV = /^756[.\s]?\d/;
 const nrOk = (p: SmPerson) => AHV.test(nummer(p)) ? { hinweis: "AHV-Nummer im Feld Mitgliedsnummer, bitte löschen" } : { nr: nummer(p) };
 /* Saison nach Datum, ab 1. Juli die neue */
 export const saisonId = (d: Date) => { const j = d.getFullYear() - (d.getMonth() < 6 ? 1 : 0); return `${j}-${String(j + 1).slice(2)}`; };
+/** Welche Team-Zuordnung gilt: die Saison nach Datum, sobald dort ein Team zugeordnet ist, sonst die laufende (gleich wie tmSid() in index.html) */
+export function zuordnungsSaison(teamMap: Record<string, any> | undefined, saisons: { id: string; status: string }[], teams: string[], heute: string) {
+  const belegt = ["cc", "sm"].some((k) => Object.values(teamMap?.[heute]?.[k] || {}).some((v) => teams.includes(String(v))));
+  return saisons.some((s) => s.id === heute) && belegt ? heute : saisons.find((s) => s.status === "laufend")?.id || "";
+}
 const mitSm = (t: Team, sys: Eingabe["teamSysteme"]) => typeof sys[t.id]?.sm === "boolean" ? sys[t.id].sm! : /juniorinnen|frauen|damen|\bFF\d/i.test(`${t.name} ${t.kategorie || ""}`);
 
 /* Wer ist wer: 1. Mitgliedsnummer = PersonID, 2. gemerkte Sportmember-ID, 3. Name und Geburtstag (nur wenn eindeutig).

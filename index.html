@@ -698,7 +698,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 184';
+const APP_VERSION = 'PR 185';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -10874,14 +10874,14 @@ function smAlterHTML(){
 setInterval(() => { const e = $('#smAlter'); if (e) e.innerHTML = smAlterHTML(); }, 60000);
 function smCard(){
   const s = ui.sm || {}, d = s.data && !s.data.demo ? s.data : null, z = d?.zusammenfassung;
-  const offen = d ? d.teams.filter(t => { const v = tmWert('sm', String(t.smTeamId)); return !v || !(v === TM_AUS || idx.t[v]); }).length : 0;
+  const offen = d ? smTeamsOffen(d).length : 0;
   return `<h2>Sportmember <small>Teams und Mitglieder, nur lesen</small></h2>
     <p class="hint">Die App lädt Sportmember nach jedem ZIP-Import (Alles aus Club Corner holen) automatisch und hält fest, wer in welchem Team steht. Das zeigt die Team-Seite, Mitglieder und der Mitglieder-Abgleich in Grün und Rot. Gespeichert werden nur die Team-Kürzel und die Sportmember-ID, keine Kontaktdaten.</p>
     <div class="toolbar" style="flex-wrap:wrap"><button class="btn blau" data-act="smLaden" ${s.laden ? 'disabled' : ''}>${s.laden ? 'Lädt …' : '↻ Sportmember jetzt neu laden'}</button>
       <span class="muted">${d ? `Geladen: ${z.teams} Teams, ${z.personen} Personen` : 'In dieser Sitzung noch nicht geladen'}<span id="smAlter">${smAlterHTML()}</span></span></div>
     ${smFehlerHTML(s)}
     ${d?.fehler?.length ? `<p class="hint"><span class="tag red">${d.fehler.length} Teams nicht lesbar</span></p>` : ''}
-    ${offen ? `<div class="notice warn" style="margin-top:10px">${offen} Sportmember-Teams sind noch keinem App-Team zugeordnet. <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
+    ${offen ? `<div class="notice warn" style="margin-top:10px">${offen === 1 ? '1 Sportmember-Team ist' : offen + ' Sportmember-Teams sind'} noch keinem App-Team zugeordnet. <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
     <datalist id="smVereine">${[...new Set(Object.values(D.einstellungen.smGruppe || {}).map(g => g.verein).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('')}</datalist>
     ${(u => smTransferHTML() + nachtHTML() + u)(istAdmin() ? smUebersicht() : '')}
     <p class="hint" style="margin-top:10px">Personen und Notizen pro Team: <a data-act="nav" data-v="sportmember">Sportmember-Teams</a> · Wer wo fehlt: <a data-act="nav" data-v="mitgliederabgleich">Mitglieder-Abgleich</a></p>`;
@@ -10930,7 +10930,10 @@ const maTn = x => String(x || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLo
    Löst die alten ccAppTeams, bewertung.ccMap und smTeams ab (einmalige Übernahme in tmAlt). */
 const TM_AUS = '__aus';
 const TM_SYS = [['cc', 'Club Corner'], ['sm', 'Sportmember'], ['nds', 'NDS (J+S-Kurs)']];
-const tmSid = () => (D.saisons.find(s => s.status === 'laufend') || S())?.id;
+/* Welche Zuordnung gilt: die Saison nach Datum, sobald dort etwas zugeordnet ist, sonst die laufende. Gleich in functions/abgleich (zuordnungsSaison). */
+const saisonHeute = () => { const d = new Date(), j = d.getFullYear() - (d.getMonth() < 6 ? 1 : 0); return `${j}-${String(j + 1).slice(2)}`; };
+const tmBelegt = id => ['cc', 'sm'].some(k => Object.values(D.einstellungen.teamMap?.[id]?.[k] || {}).some(v => idx.t[v]));
+const tmSid = () => (D.saisons.find(s => s.id === saisonHeute() && tmBelegt(s.id)) || D.saisons.find(s => s.status === 'laufend') || S())?.id;
 function tmAlt(){
   const cc = {...(D.einstellungen.ccAppTeams || {})}, konflikte = [];
   Object.entries(bwCfg().ccMap || {}).forEach(([k, v]) => {
@@ -10971,6 +10974,7 @@ function tmTeam(sys, key, sid){
 }
 /* Das Sportmember-Team «Warteliste» gehört zu keinem App-Team. Abgeglichen wird es in der Spielerbewertung, Reiter «Warteliste». */
 const twSmTeam = name => /warteliste/i.test(name || '');
+const smTeamsOffen = d => d.teams.filter(t => { const v = tmWert('sm', t.smTeamId); return !(v === TM_AUS || idx.t[v]) && !twSmTeam(t.name); });
 const tmLabel = cc => { const t = maAppTeam(cc); return t ? idx.t[t].name : cc; };
 const tmSmLabel = id => { const t = tmTeam('sm', String(id)); return t ? idx.t[t].name : ''; };
 /* Namen merken, den ein Import bringt (erscheint dann unter «Noch nicht zugeordnet») */
@@ -11019,7 +11023,7 @@ V.teamzuordnung = () => {
   const offen = TM_SYS.flatMap(([k, l]) => namen[k].filter(x => { const v = tmWert(k, x.key, sid); return (!v || !(v === TM_AUS || idx.t[v])) && !(k === 'sm' && twSmTeam(x.name)); }).map(x => ({sys: k, l, ...x, vorschlag: tmRaten(k, x.key, sid)})));
   const opts = (v) => `<option value="">– offen –</option><option value="${TM_AUS}" ${v === TM_AUS ? 'selected' : ''}>✕ nicht nötig</option>` + D.teams.filter(t => t.aktiv !== false).map(t => `<option value="${esc(t.id)}" ${v === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   const konf = (m.konflikte || []).filter(x => idx.t[x.mitglieder] && idx.t[x.bewertung]);
-  return top + `${sid !== lauf ? `<div class="notice warn">Die App nutzt im Moment die Zuordnung der laufenden Saison ${esc(D.saisons.find(x => x.id === lauf)?.name || lauf)}. Diese hier gilt, sobald ${esc(s.name)} auf «laufend» steht (Stammdaten › Saisons).</div>` : ''}
+  return top + `${sid !== lauf ? `<div class="notice warn">Die App nutzt im Moment die Zuordnung der ${esc(D.saisons.find(x => x.id === lauf)?.name || lauf)}. ${sid > lauf ? `Diese hier gilt ab dem 1. Juli ${esc(sid.slice(0, 4))}.` : 'Diese hier ist nur noch zum Nachschauen.'}</div>` : ''}
     ${konf.length ? `<div class="card tmkonf"><h2>⚠ ${konf.length === 1 ? '1 Widerspruch' : konf.length + ' Widersprüche'} aus den alten Zuordnungen</h2>
       ${konf.map(x => `<p><b>${esc(x.name)}</b> war in Mitglieder/NDS <b>${esc(idx.t[x.mitglieder].name)}</b>, in der Spielerbewertung <b>${esc(idx.t[x.bewertung].name)}</b>. Übernommen ist <b>${esc(idx.t[x.bewertung].name)}</b>.</p>`).join('')}
       <p class="hint">Ab jetzt gilt nur noch die Tabelle unten. Bitte einmal prüfen. <button class="btn sm" data-act="tmKonfliktOk" data-id="${esc(sid)}">Geprüft, ausblenden</button></p></div>` : ''}
@@ -11066,7 +11070,7 @@ function tmVerein(tid){
 function tmMerkCc(rows){ const n = new Set(rows.flatMap(r => r.teams || [])); n.forEach(t => tmMerk('cc', t)); if (n.size) persist(); }
 const TM_ACTS = {
   tmWahl, tmPlus, tmVerein, smDateiLaden: smDatei, smAlleZip,
-  tmOeffnen: () => { ui.view = 'teamzuordnung'; render(); },
+  tmOeffnen: () => { ui.view = 'teamzuordnung'; const l = tmSid(); if (l) ui.saison = l; render(); },
   tmKonfliktOk: sid => tmSet(sid, 'konflikte', '', []),
   tmVorschlaege: async sid => { if (src?.kind === 'sb' && !ui.foRows) await foLaden(); const m = tmM(sid); let n = 0; TM_SYS.forEach(([k]) => tmNamen(k, sid).forEach(x => { const v = m[k][x.key]; if (!v || !(v === TM_AUS || idx.t[v])) { const r = tmRaten(k, x.key, sid); if (r) { m[k][x.key] = r; n++; } } })); persist(); tmGeaendert(); render(); toast(n === 1 ? '1 Vorschlag übernommen' : `${n} Vorschläge übernommen`); },
   tmVorsaison: id => { const [sid, vid] = id.split('|'), q = D.einstellungen.teamMap?.[vid]; if (!q) return;
@@ -11165,7 +11169,7 @@ function maDaten(){
     });
   });
   rows.sort((x, y) => `${x.nachname} ${x.vorname}`.localeCompare(`${y.nachname} ${y.vorname}`, 'de'));
-  const unzugeordnet = d.teams.filter(t => { const v = tmWert('sm', t.smTeamId); return !v || !(v === TM_AUS || idx.t[v]); }).length;
+  const unzugeordnet = smTeamsOffen(d).length;
   return {rows, unzugeordnet, nds: !!nds, ndsFehler: ui.anw?.fehler || '', ccTeams: [...new Set(s.cc.flatMap(c => [...c.teams]))].sort((a, b) => a.localeCompare(b, 'de')), teams: [...new Set(rows.flatMap(r => [...r.teams]))].sort((x, y) => x.localeCompare(y, 'de'))};
 }
 V.mitgliederabgleich = () => {
@@ -11194,7 +11198,7 @@ V.mitgliederabgleich = () => {
   const tag = r => { const [, l, c] = MA_ST[r.haupt]; return `<span class="tag ${c}">${l}</span>${r.st.length > 1 ? ` <span class="muted" title="${esc(r.st.slice(1).map(k => MA_ST[k][1]).join(', '))}">+${r.st.length - 1}</span>` : ''}`; };
   const MAX = 400;
   return top + `<div class="card">${quelle}</div>
-    ${x.unzugeordnet ? `<div class="notice warn" style="margin-top:12px">${x.unzugeordnet} Sportmember-Teams sind noch keinem App-Team zugeordnet. Ohne Zuordnung wird «Team verschieden» bei diesen Teams nicht geprüft. Teams ohne App-Team (z. B. Eltern-Gruppen) stellst du auf «nicht nötig». <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
+    ${x.unzugeordnet ? `<div class="notice warn" style="margin-top:12px">${x.unzugeordnet === 1 ? '1 Sportmember-Team ist' : x.unzugeordnet + ' Sportmember-Teams sind'} noch keinem App-Team zugeordnet. Ohne Zuordnung wird «Team verschieden» bei diesen Teams nicht geprüft. Teams ohne App-Team (z. B. Eltern-Gruppen) stellst du auf «nicht nötig». <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></div>` : ''}
     <p class="hint" style="margin:10px 0 0">Pro Team zeigen die Flags, wo das Mitglied steht: <span class="maflag ja">CC</span> Club Corner, <span class="maflag ja">SM</span> Sportmember, <span class="maflag ja">NDS</span> J+S-Kurs der aktuellen Saison (aus dem NDS-Import). Rot = fehlt dort, grau = für dieses Team nicht nötig (Systeme pro Team unter Stammdaten → Teams) oder noch kein NDS-Import. ${x.nds ? '' : x.ndsFehler ? `<span class="neg">NDS nicht geladen: ${esc(x.ndsFehler)}</span>` : 'NDS wird geladen …'} <button class="btn sm" data-act="tmOeffnen">Team-Zuordnung</button></p>
     <div class="makacheln">${kacheln}</div>
     <div class="card"><div class="toolbar" style="flex-wrap:wrap;margin-bottom:10px">
@@ -12495,7 +12499,7 @@ async function mgSystemeNachfuehren(){
     mit.forEach(m => { const k = key(m.nachname, m.vorname); byK.set(k, [...(byK.get(k) || []), m]); if (m.geburtstag) byKG.set(k + '|' + String(m.geburtstag).slice(0, 10), m); });
     const finde = (n, v, g) => (g && byKG.get(key(n, v) + '|' + String(g).slice(0, 10))) || (byK.get(key(n, v))?.length === 1 ? byK.get(key(n, v))[0] : null);
     const neu = {};
-    // NDS: Teilnehmende der laufenden Saison (Tabelle anwesenheit, Team aus dem Import)
+    // NDS: Teilnehmende der Saison aus tmSid() (Tabelle anwesenheit, Team aus dem Import)
     const anw = await sb(`anwesenheit?select=nachname,vorname,teamId&saisonId=eq.${encodeURIComponent(tmSid())}`).catch(() => null);
     if (anw) { const nd = new Map(); anw.forEach(r => { const m = r.teamId && finde(r.nachname, r.vorname); if (m) nd.set(String(m.ccId), (nd.get(String(m.ccId)) || new Set()).add(r.teamId)); });
       neu.ndsTeams = new Map(mit.map(m => [String(m.ccId), [...(nd.get(String(m.ccId)) || [])].sort()])); }
@@ -12573,7 +12577,7 @@ function tsAbgleich(tid){
    Nimmt gefundene Personen aus «frei», damit ein Trainer mit Rolle «Mitglied» (mitgl) nicht als Spieler «zu viel» zählt.
    ohneNr = keine PersonID in FCF Staff: nur melden, nicht importieren. spielt = PersonIDs, die im gleichen Team spielen (Rolle bleibt). fest = PersonID -> Person in Sportmember. */
 /* Saison für den Trainer-Abgleich: gewählt, sonst nach Datum (ab 1. Juli die neue), weil der Status «laufend» oft erst nach der Abrechnung wechselt */
-const smTrSaison = () => { const d = new Date(), j = d.getFullYear() - (d.getMonth() < 6 ? 1 : 0), id = `${j}-${String(j + 1).slice(2)}`; return D.saisons.find(s => s.id === (ui.smTrS || id)) || D.saisons.find(s => s.id === tmSid()); };
+const smTrSaison = () => D.saisons.find(s => s.id === (ui.smTrS || saisonHeute())) || D.saisons.find(s => s.id === tmSid());
 const SM_TR_BEREICH = ['Trainer', 'Spezialtrainer'];
 const smAushilfe = z => /^aushilfe/i.test(String(z.rolle || '').trim());
 function tsTrainer(tid, P, staff, frei, mitgl, admins, spielt, fest){
