@@ -10,7 +10,9 @@
   var MC = 'https://matchcenter.ofv.swiss/default.aspx?v=1784&oid=9&lng=1&a=trr&t=';
   var MC_ANDERE = {70240: 'https://matchcenter.fvrz.ch/default.aspx?oid=11&lng=1&v=1472&a=trr&t='};   // Gruppierung, läuft beim Verband unter dem Partnerverein
   var KLUB = 'https://www.holdsport.net/klub/fc-frauenfeld--2/';
-  var SEITEN = {DAMEN1: 'hold/gr-frauen-2-liga', FF17: 'hold/fcf-ff17', FF14: 'hold/fcf-ff14', FF11: 'hold/fcf-ff11', FRAUEN4: 'hold/gr-frauen-4-liga', H1: 'sider/herren-1-mannschaft'};
+  var SEITEN = {DAMEN1: 'hold/gr-frauen-2-liga', FF17: 'hold/fcf-ff17', FF14: 'hold/fcf-ff14', FF11: 'hold/fcf-ff11', FRAUEN4: 'hold/gr-frauen-4-liga', H1: 'sider/herren-1-mannschaft',
+    H2: 'sider/herren-4-liga-a2', H3: 'sider/herren-4-liga-b2', S30: 'sider/senioren-30', S40: 'sider/senioren-40', S50: 'sider/senioren-50', 'A-Prom': 'sider/youth-league-a', YLB: 'sider/youth-league-b', YLC: 'sider/youth-league-c',
+    B1: 'sider/junioren-bb', C1: 'sider/junioren-cb', 'D-Prom': 'sider/junioren-da', D9b: 'sider/junioren-db', D7: 'sider/junioren-d-7er', E: 'sider/junioren-e', F: 'sider/junioren-f', G: 'sider/junioren-g'};
   var KAT = {'Herren': 'Aktive Herren', 'Juniorinnen und Frauen': 'Frauen und Juniorinnen'}, KAT_ORD = ['Herren', 'Juniorinnen und Frauen', 'Junioren', 'Kinderfussball', 'Senioren'];
   function rang(k) { var i = KAT_ORD.indexOf(k); return i < 0 ? 99 : i; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
