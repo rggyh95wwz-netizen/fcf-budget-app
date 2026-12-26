@@ -249,6 +249,7 @@ details.hgenau>summary{cursor:pointer;font-weight:600;padding:9px 0;border-top:1
 .kattabs{flex-wrap:wrap}.kattabs a{white-space:nowrap}.kattabs .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--panel2);color:var(--muted);font-size:11px;text-align:center}.kattabs a.on .cnt{background:var(--accentSoft);color:var(--accent)}
 .katkpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0 0 14px}.katkpi div{background:var(--panel2);border-radius:10px;padding:8px 12px}.katkpi small{display:block;color:var(--muted);font-size:11px}.katkpi b{font-size:16px}
 /* Spielerbewertung */
+.trzeile{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line);line-height:1.6}.trzeile>div:first-child{flex:1 1 320px;min-width:0;overflow-wrap:anywhere}.trkn{display:flex;gap:8px}
 .bwbar{margin-bottom:12px}.bwliste.bwschmal{display:none;padding:0}@media(max-width:800px){.bwbreit:has(table){display:none}.bwliste.bwschmal{display:block}}.bwprog{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:4px}.bwprog i{display:block;height:100%;background:var(--ok)}
 .bwliste{padding:4px 16px}.bwrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;color:inherit;text-decoration:none}.bwrow:first-child{border-top:0}.bwrow:hover .bwpn b{color:var(--accent)}
 .bwav{width:40px;height:40px;object-fit:cover;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:700;color:var(--muted);font-size:12px;flex:none}
@@ -698,7 +699,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 185';
+const APP_VERSION = 'PR 186';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1096,6 +1097,7 @@ async function sbLoad(){
   src.bf = await sb('budget_freigabe?select=*').then(r => Object.fromEntries(r.map(x => [x.saisonId, x])), () => null);   // Budget-Freigabe eingerichtet (budget_protokoll.sql)?
   src.anp = src.bf ? await sb('budget_anpassung?select=*&offen=is.true&order=id.desc').catch(() => []) : [];   // Felder für Nachtrag (belege_nachtrag.sql) vorhanden?   // Spalten für gekürzte Pauschalen (spesen_kuerzen.sql) vorhanden?
   src.nacht = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? await nachtLaden() : null;   // Abgleich pro Nacht (abgleich.sql) eingerichtet?
+  src.trOffen = ['admin', 'geschaeftsstelle', 'sportchef'].includes(info.rolle) && !info.vorschau ? await sbRpc('tr_offen').catch(() => 0) : 0;   // Transferanfragen (transfer_anfragen.sql)
   src.anmOffen = ['admin', 'geschaeftsstelle'].includes(info.rolle) && !info.vorschau ? (await sb('anmeldungen?select=id,status').catch(() => [])).filter(a => !['erledigt', 'abgelehnt'].includes(a.status)).length : 0;
   const priv = Object.fromEntries(res.personen_privat.map(r => [r.id, r]));
   const c = src.cache = {};
@@ -5328,6 +5330,7 @@ const WIDGETS = [
   ['Werbung Sportmember', 'Gleiche Art, für Spieler und Eltern.', '<div class="fcf-app" data-app="sportmember"></div>', 'app-widget.js'],
   ['Werbung NDS und J+S', 'Gleiche Art, für Trainer.', '<div class="fcf-app" data-app="nds"></div>', 'app-widget.js'],
   ['Werbung Eltern-App «Fussball für Alle»', 'Gleiche Art, für Eltern. Mit Knopf zur App und zur Hilfe. Die Kurse selber zeigt das Widget «Fussball für Alle».', '<div class="fcf-app" data-app="fussball"></div>', 'app-widget.js'],
+  ['Mitmachen beim FCF', 'Einstieg für alle, die neu dabei sein möchten. Eltern wählen Mädchen oder Junge, den Jahrgang und ob das Kind schon in einem Verein spielt. Das Widget zeigt den Weg ins Team und öffnet die Anmeldung in Sportmember. Bei einem Wechsel geht die Anfrage an den zuständigen Sportchef, sie steht unter Spielerbewertung › Transfers. Die Jahrgänge rücken jeden 1. Juli von selber nach. In Sportmember muss pro Team das «Anmeldeformular» eingeschaltet sein (Team › Einstellungen der Website).', '<div class="fcf-mitmachen"></div>', 'mitmachen-widget.js'],
   ['Unsere Angebote', 'Kurse und Anlässe mit Preis und freien Plätzen, Anmeldung mit Startcode. Aus Verein › Angebote. Ersetzt den Event-Block von Sportmember.', '<div class="fcf-angebote"></div>', 'angebote-widget.js'],
   ['Fussball für Alle', 'Rotes Band wie bei den Teams, darunter die Kurse mit Auswahl nach Jahrgang, jeder Nachmittag mit freien Plätzen, voll oder abgesagt. Oben steht FCF Flex (pro Nachmittag), darunter FCF Play (ganzer Kurs) mit Preis und Knopf. «folgt» heisst, dass noch kein Trainer zugesagt hat. Ohne freien Platz führt ein Link zur Warteliste. Die Anmeldung öffnet die eigene Seite für Eltern im gleichen Aussehen. Aus Verein › Angebote.', '<div class="fcf-fussball"></div>', 'fussball-widget.js'],
   ['Belegung Kunstrasen', 'Kalender mit freien und belegten Zeiten, ohne Personen.', '<div class="fcf-belegung" data-ansicht="kunstrasen"></div>', 'belegung-widget.js'],
@@ -5415,6 +5418,9 @@ const HILFE = [
     'Team-Warteliste (nur Sportleitung): Der Reiter «Warteliste» zeigt alle Jungs der Junioren G bis D, die ins Team möchten. Sie kommen aus dem Anmeldeformular oder aus FCF Play. «Bewerten» öffnet das gleiche Fenster wie bei den Teams, «Eltern» zeigt den Kontakt. Dort nimmst du ein Kind aus dem Formular auch mit «Von der Liste nehmen» weg, wenn die Eltern es wünschen. Die Trainer von «Fussball für Alle» sehen diese Kinder ebenfalls und bewerten mit.',
     'img:hilfe/bewertung_5_warteliste.webp|Die Team-Warteliste (Beispieldaten)',
     'Evaluationstraining in Sportmember: Lege dort einmal ein Team mit dem Namen «Warteliste» an. «⇩ Datei für Sportmember» enthält die Kinder für «Mitglieder importieren» bei diesem Team. Nach «Mit Sportmember vergleichen» (nur Admin) stehen nur noch die Fehlenden drin. Zum Training lädst du die Kinder in Sportmember mit einem Anlass ein. Der Geburtstag fehlt bei Kindern aus FCF Play, weil Eltern dort nur den Jahrgang angeben.',
+    'Transfers (nur Sportleitung): Wer von einem anderen Verein wechseln möchte, schreibt über «Mitmachen beim FCF» auf der Webseite eine Anfrage. Der Sportchef, der für das passende Team zuständig ist, bekommt eine E-Mail. Nimm Kontakt auf und vereinbare ein Probetraining, danach drückst du «Zusagen» oder «Absagen». Den Text der E-Mail kannst du vorher ändern.',
+    'img:hilfe/bewertung_7_transfers.webp|Offene und entschiedene Transferanfragen (Beispieldaten)',
+    'Bei einer Zusage wählst du das Team. Die Familie bekommt zwei Links: Sportmember und das Anmeldeformular. Sobald das Formular ausgefüllt ist, steht hier «Anmeldung erhalten», und die Person zählt bei den Transfers unter Importe › Sportmember mit. Wer für welches Team zuständig ist, steht unter Einstellungen › Listen & Saisons bei «Bereiche und Verantwortung». Entschiedene Anfragen löscht die App nach 90 Tagen, offene nach einem Jahr.',
     'Rangliste (nur Sportleitung): pro Jahrgang alle Kinder aus Teams und Warteliste nach Note. Die Zahl der Plätze ist auf 22 vorgegeben, Admins können sie ändern. Eine rote Zeile zeigt, wo die Plätze enden. Das ist ein Vorschlag, du entscheidest bei jedem Kind einzeln.',
     'img:hilfe/bewertung_6_rangliste.webp|Rangliste eines Jahrgangs mit der Grenze der Plätze (Beispieldaten)',
     '«Ins Team»: Die Eltern bekommen eine E-Mail mit dem Link zum ganzen Formular. «Bleibt auf der Liste»: Die Eltern erfahren, dass es diesmal nicht gereicht hat, mit dem Hinweis auf FCF Flex und Play. Das Kind ist bei der nächsten Evaluation wieder dabei. Kinder aus FCF Play melden die Eltern für die nächste Evaluation neu.',
@@ -5679,6 +5685,7 @@ const HILFE = [
   ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (Admin und Geschäftsstelle)', [
     'Neue Spieler, Trainer und Funktionäre melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern und Funktionären die IBAN.',
     'Jungs mit Jahrgang der Junioren G bis D kommen zuerst auf die Team-Warteliste. Für sie ist das Formular kurz, ohne Ausweis, AHV und Beitrag, und sie erscheinen nicht hier, sondern unter Spielerbewertung › Warteliste. Bekommt ein Kind dort einen Platz, schickt die App den Eltern den Link zum ganzen Formular.',
+    'Der Einstieg für Neue ist «Mitmachen beim FCF» auf der Webseite: Eltern wählen Mädchen oder Junge und den Jahrgang, dann sehen sie den Weg ins Team. Zuerst melden sie sich in Sportmember an, nach dem Schnuppern bekommen sie den Link zu diesem Formular. Unter «📱 QR-Code & Aushang» gibt es auch dafür einen Code.',
     '«📱 QR-Code & Aushang»: Für Kinder, die schon einen Platz haben, setzt du dort den Haken, dann öffnet der Code das ganze Formular. QR-Code für Eltern, auf Wunsch mit vorgewähltem Team. Als PDF-Aushang (A4) oder Bild für WhatsApp und Elternbrief.',
     'Jede neue Anmeldung kommt per Mail an die Admins. In der Liste öffnest du sie: Angaben in der Reihenfolge von Club Corner mit 📋 zum Kopieren, Ausweis und Foto, Checkliste.',
     'Checkliste: geprüft, in Club Corner erfasst (Mitgliedsnummer eintragen), Spielerpass, bei Spielerinnen und Spielern unter 18 «In NDS-Kurs aufgenommen» (J+S), Trainer informiert, Beitrag, bei Trainern und Funktionären «Als Person übernehmen», Begrüssungsmail, Ausweis gelöscht. Sind alle Haken gesetzt, ist die Anmeldung erledigt.',
@@ -6593,7 +6600,7 @@ function ueberblickHTML(){
     ['Buchungen', 'Testspiele auf dem Kunstrasen und Vereinsbusse anfragen und bestätigen, mit Logbuch und Führerausweis.', 'Trainer, Spiko, Geschäftsstelle'],
     ['Sponsoring', 'Sponsoren, Verträge, Rechnungsliste, Pakete und Patronate. Logos erscheinen automatisch auf der Webseite.', 'Sponsoring, Admin'],
     ['Webseite', 'Spiele mit Matchprogramm und Live-Stand, Teamseiten, Kontakte, Sponsoren und Belegung aktualisieren sich selber. Bild für den WhatsApp-Status.', 'öffentlich'],
-    ['Spielerbewertung', 'Die Trainer G bis D bewerten jedes Halbjahr nach gleichen Kriterien. Dazu Team-Warteliste, Rangliste und Namen lernen.', 'Trainer, Sportchef, Admin'],
+    ['Spielerbewertung', 'Die Trainer G bis D bewerten jedes Halbjahr nach gleichen Kriterien. Dazu Team-Warteliste, Transferanfragen, Rangliste und Namen lernen.', 'Trainer, Sportchef, Admin'],
     ['Fussball für Alle', 'FCF Flex und FCF Play: Eltern buchen selber auf einer eigenen Seite, mit Warteliste. Bälle gibt es als Karte oder online.', 'Eltern, Trainer, Shop, Leitung'],
     ['Mitglieder', 'Online-Anmeldung statt Papier, eine Liste aus Club Corner mit Foto, Abgleich mit Sportmember und NDS.', 'Admin, Geschäftsstelle'],
     ['Hilfe & Rückmeldung', 'Hilfe mit Bildern pro Rolle. Fehler und Ideen gehen aus der App direkt an den Admin.', 'alle']];
@@ -7515,6 +7522,7 @@ function zuErledigen(s, x){
   if (src?.nacht) { const f = smFenster(), n = smTransferListe().length + (src.nacht.gut?.ergebnis?.transfer?.anmeldungen || 0);
     if (f.stand !== 'zu' || f.bisAuf <= 7) z.push(zeile('⇆', f.stand === 'zu' ? `Transferfenster öffnet am ${smDatTxt(f.von)}, Transfers vorbereiten` : f.stand === 'offen' ? `Jetzt transferieren, Fenster offen bis ${smDatTxt(f.bis)}` : 'Transferfenster vorbei, nächstes Datum eintragen', n, 'go', 'importe', '', f.stand !== 'zu')); }
   if (src?.kind === 'sb' && istAdmin()) z.push(zeile('📝', 'Neuanmeldungen offen', src.anmOffen || 0, 'go', 'anmeldungen', '', true));
+  if (src?.trOffen) z.push(zeile('⇆', 'Transferanfragen, Probetraining und Entscheid', src.trOffen, 'go', 'bewertung', 'data-tab="transfer"', true));
   z.push(zeile('🎟', 'Gutscheine läuft in 30 Tagen ab', gsBald.length, 'go', 'ausstattung', '', true));
   z.push(zeile('🎟', 'Gutscheine offen (noch nicht eingelöst)', gs.length, 'go', 'ausstattung'));
   z.push(zeile('☺', 'Funktionen ohne Person', x.offen.length, 'go', 'personenbudget'));
@@ -9731,32 +9739,33 @@ function anmSetup(){
 async function anmQRBild(link, px = 10){ await gsQR(link); const q = window.qrcode(0, 'M'); q.addData(link); q.make(); return {q, url: q.createDataURL(px, 4)}; }
 function anmQR(){
   const teams = D.teams.filter(t => t.aktiv !== false && !istOffen(t.id)), kats = [...new Set(liste('kategorien').concat(teams.map(t => t.kategorie || 'Ohne Kategorie')))].filter(k => teams.some(t => (t.kategorie || 'Ohne Kategorie') === k));
-  dialog('QR-Code & Aushang', `<div class="anmqr"><div><label class="hint">Team vorauswählen (freiwillig)<br><select id="anmQrTeam" style="width:100%;margin-top:4px"><option value="">Kein Team (Eltern wählen selbst)</option>${kats.map(k => `<optgroup label="${esc(k)}">${teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+  dialog('QR-Code & Aushang', `<div class="anmqr"><div><label class="hint">Team vorauswählen (freiwillig)<br><select id="anmQrTeam" style="width:100%;margin-top:4px"><option value="">Kein Team (Eltern wählen selbst)</option><option value="__mm">Einstieg «Mitmachen beim FCF» (empfohlen für Neue)</option>${kats.map(k => `<optgroup label="${esc(k)}">${teams.filter(t => (t.kategorie || 'Ohne Kategorie') === k).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <p class="hint">Eltern scannen den Code mit der Handy-Kamera und kommen direkt aufs Formular, ohne Login. Mit Team-Vorauswahl ist das Team schon eingetragen (z. B. für den Aushang in der Garderobe oder den Elternabend).</p>
-    <label class="anmcheck"><input type="checkbox" id="anmQrPlatz"> Für Kinder, die schon einen Platz im Team haben</label><p class="hint">Ohne Haken kommen Jungs der Junioren G bis D auf die Team-Warteliste.</p>
+    <label class="anmcheck"><input type="checkbox" id="anmQrPlatz"> Für Kinder, die schon einen Platz im Team haben</label><p class="hint">Ohne Haken kommen Jungs der Junioren G bis D auf die Team-Warteliste. Beim Einstieg «Mitmachen beim FCF» zählt der Haken nicht.</p>
     <input id="anmQrLink" readonly style="width:100%;font-size:12px"></div><div id="anmQrBox" class="anmqrbox">⏳</div></div>`,
     `<button type="button" class="btn" data-ab="kopie">🔗 Link kopieren</button><button type="button" class="btn" data-ab="bild">⬇ QR als Bild</button><button type="button" class="btn pri" data-ab="pdf">📄 Aushang als PDF</button><button class="btn" value="cancel">Schliessen</button>`);
-  const zeigen = async () => { const l = anmLink($('#anmQrTeam').value, $('#anmQrPlatz').checked); $('#anmQrLink').value = l; try { $('#anmQrBox').innerHTML = await gsQR(l); } catch(e){ $('#anmQrBox').textContent = e.message; } };
+  const ziel = () => $('#anmQrTeam').value === '__mm' ? WEB_BASIS + 'mitmachen.html' : anmLink($('#anmQrTeam').value, $('#anmQrPlatz').checked);
+  const zeigen = async () => { const l = ziel(); $('#anmQrLink').value = l; try { $('#anmQrBox').innerHTML = await gsQR(l); } catch(e){ $('#anmQrBox').textContent = e.message; } };
   $('#anmQrTeam').onchange = $('#anmQrPlatz').onchange = zeigen; zeigen();
   $('#dlgFoot').onclick = async e => {
     const ab = e.target.closest('[data-ab]')?.dataset.ab; if (!ab) return;
-    const tid = $('#anmQrTeam').value, l = anmLink(tid, $('#anmQrPlatz').checked), nm = 'Anmeldung_QR' + (tid ? '_' + tname(tid) : '');
+    const mm = $('#anmQrTeam').value === '__mm', tid = mm ? '' : $('#anmQrTeam').value, l = ziel(), nm = mm ? 'Mitmachen_QR' : 'Anmeldung_QR' + (tid ? '_' + tname(tid) : '');
     if (ab === 'kopie') return navigator.clipboard?.writeText(l).then(() => toast('Link kopiert'), () => toast('Kopieren nicht möglich'));
     if (ab === 'bild') { const {q} = await anmQRBild(l); const n = q.getModuleCount(), s = 12, r = 4 * s, c = document.createElement('canvas'); c.width = c.height = n * s + 2 * r; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(r + x * s, r + y * s, s, s);
       const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = dateiTeil(nm) + '.png'; document.body.appendChild(a); a.click(); a.remove(); return; }
-    if (ab === 'pdf') { const {url} = await anmQRBild(l); pdfZeigen(anmAushangHTML(url, tid, l), nm); }
+    if (ab === 'pdf') { const {url} = await anmQRBild(l); pdfZeigen(anmAushangHTML(url, tid, l, mm), nm); }
   };
 }
-function anmAushangHTML(qr, tid, link){
+function anmAushangHTML(qr, tid, link, mm){
   // Aushang A4: gross lesbar aus 2–3 m, QR zentral, Schritte darunter
   const schritt = (n, x) => `<div style="display:flex;gap:5mm;align-items:baseline;margin:3.5mm 0"><span class="dlab" style="font-size:30pt;line-height:1;width:12mm">${n}</span><span>${x}</span></div>`;
   return `<div class="fcfdoc" style="width:210mm;height:296mm;box-sizing:border-box;padding:0 18mm 12mm;color:#111;display:flex;flex-direction:column;font-family:Roboto,Arial,sans-serif">
-    <div class="dkopf" style="margin:0 -18mm;padding:12mm 18mm 10mm"><img class="dlogo" src="logo.png" alt="" style="height:34mm"><div class="dt"><h1 style="font-size:inherit"><span class="dd" style="font-size:30pt">Jetzt</span><span class="df" style="font-size:52pt">anmelden</span></h1>
-      <div class="dsub" style="font-size:15pt;margin-top:3mm">${tid ? `<span class="dlab" style="font-size:16pt">${esc(tname(tid))}</span>` : '<span class="dlab" style="font-size:16pt">Spieler/in, Trainer/in, Funktionär/in</span>'}<br>Neu beim FC Frauenfeld? Hier geht es zur Anmeldung.</div></div></div>
+    <div class="dkopf" style="margin:0 -18mm;padding:12mm 18mm 10mm"><img class="dlogo" src="logo.png" alt="" style="height:34mm"><div class="dt"><h1 style="font-size:inherit"><span class="dd" style="font-size:30pt">Jetzt</span><span class="df" style="font-size:52pt">${mm ? 'mitmachen' : 'anmelden'}</span></h1>
+      <div class="dsub" style="font-size:15pt;margin-top:3mm">${tid ? `<span class="dlab" style="font-size:16pt">${esc(tname(tid))}</span>` : '<span class="dlab" style="font-size:16pt">Spieler/in, Trainer/in, Funktionär/in</span>'}<br>Neu beim FC Frauenfeld? Hier ${mm ? 'zeigen wir dir den Weg ins Team' : 'geht es zur Anmeldung'}.</div></div></div>
     <div style="text-align:center;margin-top:12mm"><img src="${qr}" style="width:105mm;height:105mm;image-rendering:pixelated" alt=""></div>
     <div style="margin:8mm auto 0;font-size:17pt;line-height:1.35">
-      ${schritt(1, 'QR-Code mit der Handy-Kamera scannen')}${schritt(2, 'Formular ausfüllen (Eltern für ihr Kind)')}${schritt(3, 'Ausweis und Foto mit dem Handy fotografieren')}</div>
+      ${schritt(1, 'QR-Code mit der Handy-Kamera scannen')}${schritt(2, mm ? 'Mädchen oder Junge und Jahrgang wählen' : 'Formular ausfüllen (Eltern für ihr Kind)')}${schritt(3, mm ? 'Den drei Schritten ins Team folgen' : 'Ausweis und Foto mit dem Handy fotografieren')}</div>
     <div class="dbox" style="margin-top:auto;font-size:13pt;padding:4mm 6mm"><b>Fragen?</b> Das Trainerteam oder die Geschäftsstelle hilft gerne weiter.</div>
     <div style="margin-top:3mm;font-size:8.5pt;color:#777;word-break:break-all">${esc(link)}</div></div>`;
 }
@@ -10075,7 +10084,7 @@ V.bewertung = () => {
 async function bwLaden(neu){
   if (!$('#bwBox')) return;
   if (!ui.bw || neu) {
-    try { const [sp, bew, tw] = await Promise.all([sbAll('spieler'), sbAll('bewertungen'), spLeitung() ? sbRpc('tw_liste').catch(e => ({fehler: e.message})) : null]); ui.bw = {sp, bew, tw: Array.isArray(tw) ? tw : null, twFehler: tw?.fehler || ''}; foLaden().then(() => { if (ui.view === 'bewertung') bwRender(); }); if (!ui.bwSyncOk && spLeitung()) { ui.bwSyncOk = true; bwSync(); } }
+    try { const holen = f => spLeitung() ? sbRpc(f).catch(e => ({fehler: e.message})) : null, [sp, bew, tw, tr] = await Promise.all([sbAll('spieler'), sbAll('bewertungen'), holen('tw_liste'), holen('tr_liste')]); ui.bw = {sp, bew, tw: Array.isArray(tw) ? tw : null, twFehler: tw?.fehler || '', tr: Array.isArray(tr) ? tr : null, trFehler: tr?.fehler || ''}; if (ui.bw.tr) src.trOffen = trNeu().length; foLaden().then(() => { if (ui.view === 'bewertung') bwRender(); }); if (!ui.bwSyncOk && spLeitung()) { ui.bwSyncOk = true; bwSync(); } }
     catch(e){ $('#bwBox').innerHTML = `<div class="card"><p class="neg">Konnte nicht geladen werden: ${esc(e.message)}</p>${/spieler|bewertungen|schema cache|does not exist/i.test(e.message) ? '<p class="hint">Die Tabellen für die Spielerbewertung sind in der Datenbank noch nicht eingerichtet (supabase/schema.sql, Abschnitt Spielerbewertung).</p>' : ''}</div>`; return; }
   }
   bwRender();
@@ -10083,14 +10092,14 @@ async function bwLaden(neu){
 function bwRender(){
   const box = $('#bwBox'); if (!box || !ui.bw) return;
   const lt = spLeitung(), teams = lt ? bwTeams() : bwMeineTeams(), per = bwPer();
-  if (['warteliste', 'rangliste'].includes(ui.einTab)) { ui.bwTab = ui.einTab; ui.einTab = ''; }
-  const tab = lt && ui.bwTab || 'bewerten', reiter = lt ? `<div class="tabs" style="margin-bottom:14px">${[['bewerten', 'Bewerten'], ['warteliste', `Warteliste${ui.bw.tw ? ` (${twOffen().length})` : ''}`], ['rangliste', 'Rangliste']].map(([k, l]) => `<a data-bw="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>` : '';
+  if (['warteliste', 'transfer', 'rangliste'].includes(ui.einTab)) { ui.bwTab = ui.einTab; ui.einTab = ''; }
+  const tab = lt && ui.bwTab || 'bewerten', reiter = lt ? `<div class="tabs" style="margin-bottom:14px">${[['bewerten', 'Bewerten'], ['warteliste', `Warteliste${ui.bw.tw ? ` (${twOffen().length})` : ''}`], ['transfer', `Transfers${ui.bw.tr ? ` (${trNeu().length})` : ''}`], ['rangliste', 'Rangliste']].map(([k, l]) => `<a data-bw="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>` : '';
   if (!ui.bwTeam || (ui.bwTeam !== 'alle' && !teams.some(t => t.id === ui.bwTeam))) ui.bwTeam = lt ? 'alle' : teams[0]?.id;
   const jetzt = `${S().id}|${ui.hj || 'H1'}`, pers = [...new Set(D.saisons.flatMap(s => [`${s.id}|H1`, `${s.id}|H2`]).filter(p => p <= jetzt).concat([per]))].sort().reverse();
   const bar = `<div class="toolbar bwbar"><select data-bw="per" aria-label="Halbjahr">${pers.map(p => `<option value="${esc(p)}" ${p === per ? 'selected' : ''}>${esc(bwPerLabel(p))}</option>`).join('')}</select>
     ${lt ? '<select data-bw="team" aria-label="Team">' : '<select hidden>'}${lt ? `<option value="alle" ${ui.bwTeam === 'alle' ? 'selected' : ''}>Alle Teams</option>` : ''}${teams.map(t => `<option value="${esc(t.id)}" ${ui.bwTeam === t.id ? 'selected' : ''}>${esc(bwTn(t.id))}</option>`).join('')}</select>
     <span class="sp" style="flex:1"></span>${istAdmin() ? '<button class="btn" data-bw="setup">⚙ Teams</button>' : ''}</div>`;
-  if (tab !== 'bewerten') { box.innerHTML = reiter + (tab === 'warteliste' ? twListeHTML() : twRangHTML(per, pers)); return; }
+  if (tab !== 'bewerten') { box.innerHTML = reiter + (tab === 'warteliste' ? twListeHTML() : tab === 'transfer' ? trListeHTML() : twRangHTML(per, pers)); return; }
   box.innerHTML = reiter + bar + (lt ? bwUebersicht(per) : bwTeamListe(ui.bwTeam, per));
 }
 const bwLeer = t => `<div class="card empty">${t.id === 'FFA' ? 'Im Moment ist kein Kind auf der Team-Warteliste. Eltern melden es mit dem Anmeldeformular oder auf der Kursseite von FCF Play.' : `Für ${esc(t.name)} sind noch keine Spielerinnen und Spieler erfasst. ${spLeitung() ? 'Sie kommen mit dem nächsten Club-Corner-Import, wenn das Team unter Importe › Team-Zuordnung eingetragen ist.' : 'Die Sportleitung übernimmt sie aus Club Corner.'}`}</div>`;
@@ -10172,6 +10181,45 @@ function twKontakt(id){
   dialog(`${x.vorname} ${x.nachname}`, `<p style="margin-top:0">${x.geburtsdatum ? `Geboren am ${esc(anmDatum(x.geburtsdatum))}` : `Jahrgang ${x.jahrgang}`}${x.vorVerein ? `<br>Bisher bei ${esc(x.vorVerein)}` : ''}</p><p><b>${esc(x.eltern)}</b><br><a href="tel:${esc(String(x.handy).replace(/[^\d+]/g, ''))}">${esc(x.handy)}</a><br><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></p><p class="hint">Nummer in Sportmember: ${esc(twNr(x))}</p>`,
     `${form ? '<button type="button" class="btn danger" id="twWeg">Von der Liste nehmen</button>' : ''}<button class="btn" value="cancel">Schliessen</button>`);
   if (form) $('#twWeg').onclick = async () => { if (!await frage(`${x.vorname} ${x.nachname} von der Warteliste nehmen? Angaben und Bewertungen werden gelöscht, die Eltern bekommen keine E-Mail.`, 'Löschen', true)) return; try { await sbRpc('tw_weg', {tid: id}); toast('Gelöscht'); if ($('#dlg').open) $('#dlg').close('cancel'); bwLaden(true); } catch(e){ toast(e.message); } };
+}
+/* Transferanfragen aus dem Widget «Mitmachen beim FCF» (tr_liste, supabase/transfer_anfragen.sql). Der Entscheid geht über die Function «anmeldung», sie schickt auch die E-Mail. */
+const trNeu = () => (ui.bw?.tr || []).filter(x => x.status === 'neu'), trTage = x => Math.floor((Date.now() - new Date(x.am)) / 864e5);
+const trChef = x => { const p = idx.p[zustaendig()[x.teamId]]; return p ? pname(p) : ''; };
+function trListeHTML(){
+  if (!ui.bw.tr) return `<div class="card empty">Die Transferanfragen konnten nicht geladen werden${ui.bw.trFehler ? `: ${esc(ui.bw.trFehler)}` : ''}. Ist supabase/transfer_anfragen.sql eingespielt?</div>`;
+  const neu = trNeu(), alt = ui.bw.tr.filter(x => x.status !== 'neu').sort((a, b) => String(b.entschiedenAm).localeCompare(String(a.entschiedenAm))), darf = !src.vorschau;
+  const jg = x => `Jahrgang ${x.jahrgang}${x.erwachsen ? ' oder älter' : ''}`, tel = x => `<a href="tel:${esc(String(x.handy).replace(/[^\d+]/g, ''))}">${esc(x.handy)}</a> · <a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`;
+  const wann = x => trTage(x) < 1 ? 'heute' : trTage(x) === 1 ? 'seit gestern' : `seit ${trTage(x)} Tagen`;
+  return `<div class="card"><h2>Möchten zum FCF wechseln <small>${neu.length === 1 ? '1 Anfrage' : neu.length + ' Anfragen'} offen</small></h2>
+    <p class="hint" style="margin-top:0">Zuerst Kontakt aufnehmen und ein Probetraining vereinbaren. Danach entscheiden, die Familie bekommt eine E-Mail.</p>
+    ${neu.map(x => `<div class="trzeile"><div><b>${esc(x.name)}</b> <span class="muted">${jg(x)}, ${x.geschlecht === 'w' ? 'weiblich' : 'männlich'}</span> <span class="tag ${trTage(x) >= 7 ? 'red' : 'eins'}">${wann(x)}</span>
+      <div>Bisher ${esc(x.verein)}, ${esc(x.team)}. Passt zu <b>${esc(tname(x.teamId))}</b>${trChef(x) ? `, zuständig ${esc(trChef(x))}` : ''}</div>
+      <div>${x.kontakt !== x.name ? esc(x.kontakt) + ' · ' : ''}${tel(x)}</div>${x.text ? `<div class="hint" style="white-space:pre-wrap">«${esc(x.text)}»</div>` : ''}</div>
+      ${darf ? `<div class="trkn"><button class="btn pri" data-bw="trJa" data-id="${esc(x.id)}">Zusagen</button><button class="btn" data-bw="trNein" data-id="${esc(x.id)}">Absagen</button></div>` : ''}</div>`).join('') || '<p class="muted">Im Moment ist keine Anfrage offen. Neue kommen über «Mitmachen beim FCF» auf der Webseite.</p>'}</div>
+    ${alt.length ? `<details class="card" ${alt.some(x => x.status === 'zugesagt' && !x.angemeldet) ? 'open' : ''}><summary>Entschieden (${alt.length})</summary>${alt.map(x => `<div class="trzeile"><div><b>${esc(x.name)}</b> <span class="muted">${jg(x)}</span> ${x.status === 'abgesagt' ? '<span class="tag">Absage</span>' : x.angemeldet ? '<span class="tag pau">Anmeldung erhalten</span>' : '<span class="tag eins">Zusage, Anmeldung fehlt noch</span>'}
+      <div class="hint">${twDat(x.entschiedenAm)}${x.status === 'zugesagt' ? `, ${esc(tname(x.teamId))}` : ''}, bisher ${esc(x.verein)} · ${tel(x)}</div></div>${darf ? `<div class="trkn"><button class="btn sm" data-bw="trWeg" data-id="${esc(x.id)}">Löschen</button></div>` : ''}</div>`).join('')}<p class="hint">Entschiedene Anfragen löscht die App nach 90 Tagen. Ist die Anmeldung da, steht die Person unter Importe › Sportmember bei den Transfers.</p></details>` : ''}`;
+}
+const trText = (x, ja, team) => ja ? `Hallo ${x.kontakt}\n\nWir freuen uns: ${x.name} bekommt einen Platz im Team ${tname(team)}. Herzlich willkommen beim FC Frauenfeld!\n\nJetzt braucht es noch zwei Schritte. Bitte erledige beide.`
+  : `Hallo ${x.kontakt}\n\nDanke für die Anfrage für ${x.name} und das Interesse am FC Frauenfeld. Leider können wir im Moment keinen Platz im Team anbieten.\n\nWir wünschen weiterhin viel Freude am Fussball.\n\nSportliche Grüsse\nFC Frauenfeld`;
+function trDialog(id, ja){
+  const x = ui.bw.tr.find(y => y.id === id); if (!x) return;
+  const teams = D.teams.filter(t => t.aktiv !== false && !istOffen(t.id)); let muster = trText(x, ja, x.teamId);
+  dialog(ja ? 'Zusagen' : 'Absagen', `<p style="margin-top:0"><b>${esc(x.name)}</b>, bisher ${esc(x.verein)}</p><div class="form">${ja ? fs('teamId', 'Team', x.teamId, teams.map(t => [t.id, t.name]), 'full') : ''}
+    <label class="full">E-Mail an ${esc(x.email)}<textarea name="text" rows="${ja ? 8 : 10}">${esc(muster)}</textarea></label></div>
+    <p class="hint">${ja ? 'Unter dem Text stehen automatisch die zwei Knöpfe «Zu Sportmember» und «Zur Anmeldung» für das gewählte Team.' : 'Hier kommen keine Links dazu.'} Antworten gehen an dich. Der Entscheid lässt sich nicht zurücknehmen.</p>`, buKnoepfe(ja ? 'Zusagen und E-Mail senden' : 'Absagen und E-Mail senden'));
+  const feld = $('#dlgBody [name=text]'), wahl = $('#dlgBody [name=teamId]');
+  if (wahl) wahl.onchange = () => { const neu = trText(x, ja, wahl.value); if (feld.value === muster) feld.value = neu; else feld.value = feld.value.replace(tname(wahl.dataset.alt || x.teamId), tname(wahl.value)); muster = neu; wahl.dataset.alt = wahl.value; };
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); if (!feld.value.trim()) return toast('Bitte einen Text schreiben'); e.target.disabled = true;
+    try { await trSenden({aktion: 'transfer_entscheid', id, zusage: ja, team: wahl?.value || '', text: feld.value}); $('#dlg').close('cancel'); toast('Entschieden, die E-Mail ist verschickt'); bwLaden(true); }
+    catch(er){ e.target.disabled = false; toast(er.message); } };
+}
+async function trSenden(body){
+  const c = sbCfg(), r = await fetch(`${c.url}/functions/v1/anmeldung`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${await sbToken()}`, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Das hat nicht geklappt, bitte nochmals versuchen'); return j;
+}
+async function trWeg(id){
+  const x = ui.bw.tr.find(y => y.id === id); if (!x || !await frage(`Anfrage von ${x.name} löschen? Es geht keine E-Mail raus.`, 'Löschen', true)) return;
+  try { await sbRpc('tr_weg', {tid: id}); toast('Gelöscht'); bwLaden(true); } catch(e){ toast(e.message); }
 }
 function twDatei(){
   const sm = twInSm(), l = twOffen().filter(x => !sm || !sm.has(x.id));
@@ -10385,7 +10433,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
   const a = el.dataset.bw;
   if (a === 'open') bwOeffnen(el.dataset.id); else if (a === 'profil') bwProfil(el.dataset.id); else if (a === 'teamWahl') { ui.bwTeam = el.dataset.id; bwRender(); } else if (a === 'setup') bwSetup();
-  else if (a === 'tab') { ui.bwTab = el.dataset.id; bwRender(); } else if (a === 'twJa' || a === 'twNein') twDialog(el.dataset.id, a === 'twJa'); else if (a === 'twKontakt') twKontakt(el.dataset.id); else if (a === 'twDatei') twDatei(); else if (a === 'twAuf') { ui.twAuf = true; bwRender(); } else if (a === 'smLaden') smLaden();
+  else if (a === 'tab') { ui.bwTab = el.dataset.id; bwRender(); } else if (a === 'twJa' || a === 'twNein') twDialog(el.dataset.id, a === 'twJa'); else if (a === 'twKontakt') twKontakt(el.dataset.id); else if (a === 'trJa' || a === 'trNein') trDialog(el.dataset.id, a === 'trJa'); else if (a === 'trWeg') trWeg(el.dataset.id); else if (a === 'twDatei') twDatei(); else if (a === 'twAuf') { ui.twAuf = true; bwRender(); } else if (a === 'smLaden') smLaden();
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('select[data-bw]'); if (!el || !$('#bwBox')?.contains(el)) return;
@@ -13389,7 +13437,7 @@ document.addEventListener('click', e => {
     belegInfo: async () => { if (await frage(`Info-Mail an ${pname(idx.p[id])} schicken (Beleg ${HJ[ui.hj]})?`, 'Senden')) belegInfo([id], true); },
     belegInfoAlle: async () => { const s = S(), l = azExport(s, ui.hj).filter(x => s.belege[ui.hj]?.[x.p.id]?.status === 'ausbezahlt').map(x => x.p.id); if (!l.length) return toast('Noch niemand mit Status «ausbezahlt»'); if (await frage(`Info-Mail an ${l.length} Personen mit Status «ausbezahlt»? Wer die Info schon bekommen hat, wird übersprungen.`, 'Senden')) belegInfo(l); },
     mailSpesenSet: () => { D.einstellungen.mailSpesen = el.checked; persist(); toast('Gespeichert'); },
-    go: () => { ui.view = el.dataset.v; if (el.dataset.hj) ui.hj = el.dataset.hj; if (el.dataset.v === 'spesen') ui.spTeam = ''; render(); window.scrollTo(0, 0); },
+    go: () => { ui.view = el.dataset.v; if (el.dataset.hj) ui.hj = el.dataset.hj; if (el.dataset.v === 'spesen') ui.spTeam = ''; if (el.dataset.tab) ui.einTab = el.dataset.tab; render(); window.scrollTo(0, 0); },
     goIban: () => { ui.view = 'personen'; ui.q.peIban = true; render(); window.scrollTo(0, 0); },
     sort: () => { const t = el.dataset.t, k = el.dataset.k; const cur = ui.sort[t] || {}; ui.sort[t] = {key: k, dir: cur.key === k && cur.dir !== 'desc' ? 'desc' : 'asc'}; render(); },
     stat: () => { ui.stat = el.dataset.v; render(); },
