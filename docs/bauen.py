@@ -325,6 +325,7 @@ def kapitel_liste():
             ['184', 'Team-Zuordnung: «Alle Vorschläge übernehmen» wirkt auch direkt nach einer Änderung von Hand', '`tmVorschlaege`, `mgSystemeNachfuehren()`, `foLaden()`'],
             ['185', 'Team-Zuordnung gilt nach Datum statt nach Status der Saison, Warteliste zählt nicht als offen', '`tmSid()`, `saisonHeute()`, `smTeamsOffen()`, Function `abgleich` (`zuordnungsSaison()`)'],
             ['186', 'Widget «Mitmachen beim FCF» mit eigener Seite, Transferanfragen an den zuständigen Sportchef mit Zusage und Absage', '`mitmachen-widget.js`, `mitmachen.html`, `transfer_anfragen.sql`, Function `anmeldung` (`transfer()`, `transferEntscheid()`), `trListeHTML()`'],
+            ['187', 'Widget «Mitmachen beim FCF» öffnet die normale Anmeldung von Sportmember, das Team ist über den Einladungslink hinterlegt', '`EINLADUNG` in `mitmachen-widget.js`, `SM_TEAM` in der Function `anmeldung`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

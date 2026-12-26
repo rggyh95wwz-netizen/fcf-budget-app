@@ -1,16 +1,17 @@
-/* FCF «Mitmachen beim FCF» für die Vereins-Webseite (Holdsport): Eltern wählen Mädchen oder Junge, den Jahrgang und ob das Kind schon in einem anderen Verein spielt. Das Widget zeigt den Weg ins Team und öffnet das passende Anmeldeformular von Sportmember.
+/* FCF «Mitmachen beim FCF» für die Vereins-Webseite (Holdsport): Eltern wählen Mädchen oder Junge, den Jahrgang und ob das Kind schon in einem anderen Verein spielt. Das Widget zeigt den Weg ins Team und öffnet die normale Anmeldung von Sportmember mit dem passenden Team.
    Einbinden:
    <div class="fcf-mitmachen"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/mitmachen-widget.js"></script>
-   Das Formular erscheint nur, wenn in Sportmember beim Team unter «Einstellungen der Website» das Anmeldeformular aktiv ist.
+   Die Links in EINLADUNG sind die festen Einladungslinks der Teams (Sportmember › Team › Mitglieder › Mehr › Mitglied einladen). Die gleichen stehen in supabase/functions/anmeldung (SM_TEAM), immer beide ändern.
    Bei einem Wechsel von einem anderen Verein geht die Anfrage an die Function «anmeldung» (Aktion transfer) und von dort an den zuständigen Sportchef.
    Die Jahrgänge rücken jede Saison von selber nach (Saison beginnt am 1. Juli). */
 (function () {
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
-  var KLUB = 'https://www.holdsport.net/klub/fc-frauenfeld--2/', SPIELEN = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/fussball/', MAIL = ['geschaeftsstelle', 'fcf.ch'].join('@');
+  var EINLADUNG = {FF11: '867780/7cfb4a7f40fe1a7706894e22714f8746bf16e745', FF14: '867781/c424bc3a12325deddf022de79c397737d783b351', FF17: '878931/bb3fc45e1f6d4e75af9562de20c9f5600ca5df8f', DAMEN1: '867602/8af62c94afca10419634d12c337a1b2d532225cb', FRAUEN4: '225989/6ef0ba2c1852aacbb1a9226a9847531771889d9c', WARTE: '979799/7a837f164cb39ced7f1837c378c9468323fb3822'};
+  var SPIELEN = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/fussball/', MAIL = ['geschaeftsstelle', 'fcf.ch'].join('@');
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
   var heute = new Date(), S = heute.getFullYear() - (heute.getMonth() < 6 ? 1 : 0), JUNG = S - 5, ALT = S - 18, F = '"FCF Mitmachen",Lato,Arial,sans-serif';
-  function form(team) { return KLUB + 'hold/' + team + '?scroll_to_team_application=true'; }
+  function form(team) { return 'https://www.sportmember.ch/team_invitation/' + EINLADUNG[team]; }
   function a(u, k, t) { return '<a class="' + k + '" href="' + u + '" target="_blank" rel="noopener">' + t + '</a>'; }
   if (!document.getElementById('fcf-mm-css')) {
     var st = document.createElement('style'); st.id = 'fcf-mm-css';
@@ -27,7 +28,7 @@
       '@container (max-width:680px){.fcf-mm-o{padding:18px 14px}.fcf-mm-o>div{grid-template-columns:1fr}.fcf-mm-r{display:block;margin-top:0;padding:24px 20px 0}.fcf-mm-r>div{width:auto}.fcf-mitmachen h3{font-size:min(34px,9.4cqw)}.fcf-mm-r p{font-size:16px}.fcf-mitmachen .fcf-mm-j{position:relative;display:block;right:auto;bottom:-12px;width:min(300px,80%);margin:12px auto 0}.fcf-mm-z{padding:28px 16px 18px}.fcf-mitmachen .fcf-mm-e h4{font-size:23px}.fcf-mm-s{grid-template-columns:1fr;gap:14px}.fcf-mm-s li{display:grid;grid-template-columns:40px minmax(0,1fr)}.fcf-mm-s i{grid-row:1/9;font-size:34px}.fcf-mm-s li>:not(i){grid-column:2}.fcf-mitmachen .fcf-mm-w.jg button{padding:10px 13px}.fcf-mitmachen a.fcf-mm-a{text-align:center}}';
     document.head.appendChild(st);
   }
-  /* Weg je nach Wahl: titel, text, teams = [Name, Adresse in Sportmember], s2 und s3 = zweiter und dritter Schritt */
+  /* Weg je nach Wahl: titel, text, teams = [Name, Team in EINLADUNG], s2 und s3 = zweiter und dritter Schritt */
   var DEFINITIV = ['Mitglied werden', 'Gefällt es, bekommst du von uns den Link zur definitiven Anmeldung. Halte Ausweis, Foto und AHV-Nummer bereit. Die Rechnung für den Beitrag kommt erst danach.'];
   /* Transfer: zuerst Sportchef und Probetraining. Erst nach der Zusage kommen Sportmember, Anmeldung und die Liste fürs Transferfenster. */
   function transfer() {
@@ -50,10 +51,10 @@
       var t = alter <= 10 ? 'FF11' : alter <= 13 ? 'FF14' : alter <= 17 ? 'FF17' : '';
       w.titel = t ? 'Das Team: ' + (alter < 8 ? 'FF9' : t) : 'Frauen 2. Liga und 4. Liga';
       w.text = alter < 8 ? 'Hier spielen Mädchen mit Jahrgang ' + (S - 7) + ' und ' + (S - 6) + '. Die FF9 gehört zur FF11, darum läuft die Anmeldung über dieses Team. Schnuppern ist jederzeit möglich, eine Warteliste gibt es nicht.' : t ? 'Hier spielen Mädchen mit Jahrgang ' + (t === 'FF11' ? (S - 10) + ' bis ' + (S - 8) : t === 'FF14' ? (S - 13) + ' bis ' + (S - 11) : (S - 17) + ' bis ' + (S - 14)) + '. Schnuppern ist jederzeit möglich, eine Warteliste gibt es nicht.' : 'Schnuppern ist jederzeit möglich. Wähle das Team, das besser zu dir passt.';
-      w.teams = t ? [['Jetzt anmelden', 'fcf-' + t.toLowerCase()]] : [['Anmelden, 2. Liga', 'gr-frauen-2-liga'], ['Anmelden, 4. Liga', 'gr-frauen-4-liga']];
-      w.s2 = ['30 Tage schnuppern', 'Nach der Aufnahme ins Team bekommst du eine E-Mail von Sportmember mit dem Login. Dort steht, wann und wo trainiert wird. Kommt einfach vorbei.'];
+      w.teams = t ? [['Jetzt anmelden', t]] : [['Anmelden, 2. Liga', 'DAMEN1'], ['Anmelden, 4. Liga', 'FRAUEN4']];
+      w.s2 = ['30 Tage schnuppern', 'Nach der Anmeldung siehst du in Sportmember, wann und wo trainiert wird. ' + (alter > 17 ? 'Komm einfach vorbei.' : 'Kommt einfach vorbei.') + ''];
     } else {
-      w.teams = [['Jetzt anmelden', 'warteliste']];
+      w.teams = [['Jetzt anmelden', 'WARTE']];
       if (alter <= 13) {
         w.titel = 'Warteliste, und bis dahin mitspielen';
         w.text = 'Pro Jahrgang haben wir rund 22 Plätze in den Teams, darum gibt es eine Warteliste. Jedes halbe Jahr schauen wir, wer nachrücken kann. Bis dahin spielt dein Kind bei FCF Flex oder FCF Play mit.';
@@ -74,7 +75,7 @@
     if (z.g && z.jg && z.v) {
       var w = weg(z.g === 'm', z.jg, z.v === 'ja'), erw = z.jg <= ALT;
       e = '<div class="fcf-mm-e" role="status"><h4>' + w.titel + '</h4><p>' + w.text + '</p>' + (w.frueh ? '</div>' : '<ol class="fcf-mm-s">' +
-        schritt(1, w.s1 || ['In Sportmember anmelden', erw ? 'Sportmember ist die App unseres Vereins. Fülle das kurze Formular mit deinen Angaben aus.' : 'Sportmember ist die App unseres Vereins. Trage Name und Geburtsdatum <u>vom Kind</u> ein, dazu E-Mail und Handynummer <u>von dir</u>.'], (w.teams || []).map(function (t) { return a(form(t[1]), 'fcf-mm-a rot', t[0]); }).join('')) + schritt(2, w.s2) + schritt(3, w.s3) + '</ol>' + (z.anfrage && w.s1 ? formular(z.jg) : '') + '</div>');
+        schritt(1, w.s1 || ['In Sportmember anmelden', erw ? 'Sportmember ist die App unseres Vereins. Erstelle ein Konto mit deinen Angaben, das Team ist schon hinterlegt. Hast du schon ein Login, melde dich damit an.' : 'Sportmember ist die App unseres Vereins. Erstelle ein Konto mit Name und Geburtsdatum <u>vom Kind</u>, dazu E-Mail und Handynummer <u>von dir</u>. Das Team ist schon hinterlegt.'], (w.teams || []).map(function (t) { return a(form(t[1]), 'fcf-mm-a rot', t[0]); }).join('')) + schritt(2, w.s2) + schritt(3, w.s3) + '</ol>' + (z.anfrage && w.s1 ? formular(z.jg) : '') + '</div>');
     }
     return '<div class="fcf-mm-r"><div><h3>Mitmachen beim FCF</h3><p>Sag uns, für wen du dich interessierst. Wir zeigen dir den Weg ins Team, in drei Schritten.</p></div><img class="fcf-mm-j" src="' + BASIS + 'fussball/junge.webp" width="1000" height="705" alt=""></div><div class="fcf-mm-z">' +
       '<h4>Wer möchte spielen?</h4><div class="fcf-mm-w">' + knopf('g', 'm', 'Mädchen / Frau', z.g === 'm') + knopf('g', 'j', 'Junge / Mann', z.g === 'j') + '</div><h4>Welcher Jahrgang?</h4><div class="fcf-mm-w jg">' + j + '</div><h4>Schon in einem anderen Verein?</h4><div class="fcf-mm-w">' + knopf('v', 'nein', 'Nein', z.v === 'nein') + knopf('v', 'ja', 'Ja, Wechsel zum FCF', z.v === 'ja') + '</div>' + e +
@@ -82,9 +83,9 @@
         ['Was ist Sportmember?', 'Sportmember ist die App, mit der unsere Teams organisiert sind. Du siehst dort Trainings und Spiele, meldest dein Kind an oder ab und bekommst Nachrichten vom Trainer.'],
         ['Wann ist ein Wechsel von einem anderen Verein möglich?', 'Anfragen kannst du jederzeit. Der Wechsel selber geht nur im Transferfenster. Wir merken uns das und erledigen ihn, sobald das Fenster offen ist.'],
         ['Ist die Anmeldung in Sportmember schon verbindlich?', 'Nein. Damit wissen wir, dass dein Kind mitspielen möchte. Mitglied wird es erst mit der definitiven Anmeldung nach dem Schnuppern.'],
-        ['Wessen Angaben kommen ins Formular?', 'Name und Geburtsdatum vom Kind, E-Mail und Handynummer von dir. An diese Adresse kommt später das Login. Für Geschwister füllst du das Formular nochmals aus.'],
-        ['Ich habe schon ein Login für Sportmember. Was mache ich?', 'Für ein Geschwister füllst du das Formular trotzdem aus, am besten mit der gleichen E-Mail.'],
-        ['Es kommt keine E-Mail. Was nun?', 'Das Login kommt erst, wenn wir die Anmeldung angenommen haben. Schau auch im Spam-Ordner nach. Sonst hilft die Geschäftsstelle: <a href="mailto:' + MAIL + '">' + MAIL + '</a>']
+        ['Wessen Angaben braucht es in Sportmember?', 'Name und Geburtsdatum vom Kind, E-Mail und Handynummer von dir. Benutzername und Passwort wählst du selber. Jedes Kind braucht ein eigenes Profil.'],
+        ['Ich habe schon ein Login für Sportmember. Was mache ich?', 'Melde dich nach dem Klick mit deinem Login an. Dort kannst du ein Profil für dein Kind anlegen oder ein bestehendes wählen. Nimm nicht dein eigenes Profil, sonst stehst du selber im Team.'],
+        ['Die Anmeldung klappt nicht. Was nun?', 'Hast du schon ein Konto und das Passwort vergessen, kannst du es in Sportmember zurücksetzen. Sonst hilft die Geschäftsstelle: <a href="mailto:' + MAIL + '">' + MAIL + '</a>']
       ].map(function (f) { return '<details><summary>' + f[0] + '</summary><p>' + f[1] + '</p></details>'; }).join('') + '</div></div>';
   }
   function start() {
