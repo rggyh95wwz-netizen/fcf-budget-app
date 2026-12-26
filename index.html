@@ -195,14 +195,14 @@ label.anmdatei{position:relative;align-items:center;text-align:center;gap:6px;pa
 .anmdanke{text-align:center;padding:28px 18px}.anmdanke h2{font-size:20px}.anmhinweis{background:var(--accentSoft);border-color:transparent}
 @media (max-width:560px){.anmgrid{grid-template-columns:1fr}.anmdateien{grid-template-columns:1fr 1fr}.anmdatei:last-child{grid-column:1/-1}.anmwahl label{flex:1 1 100%}}
 dialog.breit{width:min(1040px,96vw)}
-.anmcols{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}.anmcols h3{font-size:14px;margin:0 0 8px}.anmcols>div>h3:not(:first-child){margin-top:16px}
+.anmcols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}.anmtab{overflow-wrap:anywhere}.anmcols h3{font-size:14px;margin:0 0 8px}.anmcols>div>h3:not(:first-child){margin-top:16px}
 .anmtab{width:100%;border-collapse:collapse;font-size:13px}.anmtab td{padding:3px 6px;border-bottom:1px solid var(--line);vertical-align:top}.anmtab td:first-child{width:38%}.anmtab td:last-child{width:30px}.anmtab .anmblock{font-weight:700;padding-top:10px;color:var(--text);border-bottom:2px solid var(--line)}
 .anmbilder{display:flex;gap:10px;flex-wrap:wrap}.anmbild{display:flex;flex-direction:column;align-items:center;gap:4px;width:130px;text-decoration:none;color:var(--muted);font-size:12px}
 .anmbild span{display:flex;align-items:center;justify-content:center;width:130px;height:96px;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:30px;background:var(--panel2)}.anmbild img{width:100%;height:100%;object-fit:cover}
 .anmueb{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.anmueb>i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:12px;line-height:24px;text-align:center;font-style:normal}.anmueb p{margin:3px 0 6px}
 .anmcheckl label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;cursor:pointer}.anmcheckl input{width:18px;height:18px;flex:none;accent-color:var(--ok)}
 .anmqr{display:grid;grid-template-columns:1fr 240px;gap:18px;align-items:start}.anmqrbox{background:#fff;padding:8px;border-radius:10px;border:1px solid var(--line)}.anmqrbox svg{display:block;width:100%;height:auto}
-@media (max-width:760px){.anmcols,.anmqr{grid-template-columns:1fr}}
+@media (max-width:760px){.anmcols,.anmqr{grid-template-columns:minmax(0,1fr)}}
 /* Zwei-Faktor */
 .mfaqr{display:block;width:200px;height:200px;background:#fff;padding:8px;border-radius:10px;margin:8px auto;box-sizing:border-box}.mfaqr svg{width:100%;height:100%;display:block}
 .mfakey{font-size:14px;letter-spacing:1px;word-break:break-all;user-select:all}
@@ -706,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 192';
+const APP_VERSION = 'PR 193';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -9624,7 +9624,7 @@ function anmDetail(id){
      ${ANM_STAFF.includes(a.rolle) && !a.personId && istAdmin() ? '<button type="button" class="btn" data-ab="person">👤 Als Person übernehmen</button>' : ''}
      ${a.personId && idx.p[a.personId] && istAdmin() ? '<button type="button" class="btn" data-ab="abgleich" title="Angaben der Anmeldung mit der Person vergleichen">⇄ Mit Person abgleichen</button>' : ''}
      <button class="btn pri" value="cancel">Fertig</button>`);
-  const dlg = $('#dlg'); dlg.classList.add('breit'); dlg.addEventListener('close', () => dlg.classList.remove('breit'), {once: true});
+  $('#dlg').classList.add('breit');
   (a.dateien || []).forEach(async f => { const el = $(`#anmBilder [data-pfad="${CSS.escape(f.pfad)}"]`); try { const u = await anmDateiUrl(f.pfad); el.href = u; if (f.mime !== 'application/pdf') el.querySelector('span').innerHTML = `<img src="${esc(u)}" alt="">`; } catch(e){ el.querySelector('span').textContent = '⚠️'; } });
   const B = $('#dlgBody'), fehler = e => toast('Nicht gespeichert: ' + e.message), ueb = () => { const u = $('#anmUeb'); if (u?.isConnected) u.innerHTML = anmUebertragen(a); };
   if (!ui.foRows && foDarf()) foLaden().then(ueb).catch(() => {});
@@ -9686,7 +9686,7 @@ function anmSpDetail(a){
      ${soDarf() ? `<button type="button" class="btn" data-ab="sponsor">🏢 ${ch.sponsor ? 'Sponsor öffnen' : 'Als Sponsor übernehmen'}</button>` : ''}
      ${spieler && (a.dateien || []).length && ptDarf() ? `<button type="button" class="btn" data-ab="patronat">🤝 ${ch.webseite ? 'Nochmals ins Patronat' : 'Als Patronat übernehmen'}</button>` : ''}
      <button class="btn pri" value="cancel">Fertig</button>`);
-  const dlg = $('#dlg'); dlg.classList.add('breit'); dlg.addEventListener('close', () => dlg.classList.remove('breit'), {once: true});
+  $('#dlg').classList.add('breit');
   (a.dateien || []).forEach(async f => { const el = $(`#anmBilder [data-pfad="${CSS.escape(f.pfad)}"]`); try { const u = await anmDateiUrl(f.pfad); el.href = u; el.querySelector('span').innerHTML = `<img src="${esc(u)}" alt="" style="object-fit:contain;background:#fff">`; } catch(e){ el.querySelector('span').textContent = '⚠️'; } });
   if (d.patronatId && !ui.pt?.l) ptLaden().then(() => { if ($('#dlg').open && $('#dlgBody .anmdetail')) anmSpDetail(a); });
   const B = $('#dlgBody'), fehler = e => toast('Nicht gespeichert: ' + e.message);
@@ -9861,7 +9861,8 @@ function dialog(title, body, buttons, onSubmit){
   $('#dlgFoot').innerHTML = buttons || `<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`;
   const dlg = $('#dlg');
   dlg.onclose = () => { if (dlg.returnValue && dlg.returnValue !== 'cancel' && onSubmit) onSubmit(dlg.returnValue, formData()); };
-  dlg.returnValue = ''; dlg.showModal();
+  /* Breite hier zurücksetzen, nicht beim Schliessen: Das Ereignis «close» kommt erst, wenn das nächste Fenster schon offen ist. Breite Fenster setzen «breit» nach dem Öffnen. */
+  dlg.classList.remove('breit'); dlg.returnValue = ''; dlg.showModal();
 }
 function formData(){ const o = {}; $('#dlgBody').querySelectorAll('[name]').forEach(el => { o[el.name] = el.type === 'checkbox' ? el.checked : el.value; }); return o; }
 const ff = (name, label, val, type = 'text', cls = '') => `<label class="${cls}">${esc(label)}<input name="${name}" type="${type}" ${type === 'number' ? 'step="any"' : ''} value="${esc(val ?? '')}"></label>`;
