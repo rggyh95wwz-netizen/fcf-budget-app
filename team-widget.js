@@ -9,6 +9,7 @@
    Spiele: Edge Function heimspiele (Feld naechste). Resultate und Rangliste: offizielle Widgets von football.ch, Teamnummern aus FCF Staff (Kontakte Webseite), sonst aus TEAMS.
    Hat der Trainer die Elternseite eingeschaltet (FCF Staff, Aufstellung › Programm), kommen im gleichen Band der Knopf «Matchprogramm» und am Spieltag der Live-Stand dazu (Datenbank: au_widget, Minute: eltern/ansicht.js).
    Auf der Vereins-Webseite ordnet das Widget auch die Seite rundherum (SEITE): weniger Leerraum, gleiche Abschnittstitel, leere Bausteine ausgeblendet. Steht es zuoberst, kommt der Name der Seite ins rote Band und das Titelband der Webseite fällt weg.
+   Unter dem Band steht die Zeile «Training» mit Tag, Zeit und Ort aus FCF Staff (trainings-widget.js).
    data-zeigt = was erscheint: spiel resultate rangliste staff patronate (Standard die ersten drei).
    Das Aufräumen ist aus mit data-seite="nein". Nur CSS, weil die Webseite (Phoenix LiveView) Änderungen am HTML wieder überschreibt. */
 (function () {
@@ -257,11 +258,12 @@
     var zeigt = (box.getAttribute('data-zeigt') || 'spiel resultate rangliste').split(/[\s,]+/);
     if (!t) { box.innerHTML = '<p>Team nicht erkannt. Bitte der Seite den Namen des Teams geben oder im Einbau-Text das Team nennen, zum Beispiel data-team="Juniorinnen FF-17".</p>'; return; }
     seite(); var gross = box.getAttribute('data-ansicht') === 'gross', hat = function (x) { return zeigt.indexOf(x) >= 0; };
-    box.innerHTML = '<div class="fcf-tm-r" hidden></div><div class="fcf-tm-g" role="group" aria-label="Mannschaft wählen" hidden></div><div class="fcf-tm-t"><div class="fcf-tm-k" hidden></div><div class="fcf-tm-k" hidden></div></div>';
+    box.innerHTML = '<div class="fcf-tm-r" hidden></div><div data-training hidden></div><div class="fcf-tm-g" role="group" aria-label="Mannschaft wählen" hidden></div><div class="fcf-tm-t"><div class="fcf-tm-k" hidden></div><div class="fcf-tm-k" hidden></div></div>';
     var k = box.querySelectorAll('.fcf-tm-k');
     if (hat('spiel')) {
       var oben = vereine(t, seitenTitel(box)); if (oben) { box.firstChild.innerHTML = oben; box.firstChild.hidden = false; }
       spiel(box.firstChild, t, gross, oben);
+      if (t.id) lade('trainings-widget.js', function () { return window.fcfTraining; }).then(function () { fcfTraining.zeile(box.querySelector('[data-training]'), t.id); }).catch(function () {});
     }
     if (hat('resultate') || hat('rangliste')) nummern(t).then(function () { tabellen(box, t, hat('resultate') && k[0], hat('rangliste') && k[1], gross); });
     if (hat('staff') && t.id) abschnitt(box, 'Staff', 'fcf-kontakte', 'kontakte-widget.js', {'data-team': t.id, 'data-kontakt': 'nein'});
