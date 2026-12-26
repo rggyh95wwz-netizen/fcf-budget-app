@@ -6,6 +6,10 @@
 .hero_section.has_hero_text .inner_page_section_wrapper{padding-top:0!important;padding-bottom:0!important}
 .hero_section.has_hero_text .redactor_output:has(h1){background:linear-gradient(90deg,rgba(196,10,14,.72),rgba(196,10,14,.25)),#d30d0e url(heimspiele/hintergrund.jpg) 50% 42%/cover;border-radius:16px;padding:30px 34px}
 .hero_section.has_hero_text h1{font:800 36px/1.15 "FCF",Lato,sans-serif!important;color:#fff!important;text-align:left!important;margin:0!important;overflow-wrap:anywhere}
+/* Logo im Titelband: Bild im Titeltext, steht rechts neben dem Titel */
+.hero_section.has_hero_text .redactor_output:has(h1):has(img){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
+.hero_section.has_hero_text .redactor_output :is(figure,p):has(img){margin:0!important;width:auto!important;max-width:100%!important;line-height:0}
+.hero_section.has_hero_text .redactor_output img{height:46px!important;width:auto!important;max-width:100%!important;margin:0!important}
 /* Abstand zwischen den Bausteinen, am Baustein selber: ein leerer Abschnitt nimmt so keinen Platz ein */
 .page_sections .inner_page_section_wrapper{padding:0!important}
 .page_sections .page_section .content_type_wrapper{padding-top:14px!important;padding-bottom:14px!important}
@@ -26,4 +30,4 @@
 .page_sections .col-md-4 .redactor_output:has(h3),.page_sections .col-md-6 .redactor_output:has(h3){background:#fff;border:1px solid #dfe2e6;border-top:4px solid #c40a0e;border-radius:10px;padding:20px 22px;height:100%;box-sizing:border-box}
 .page_sections .col-md-4 :has(.redactor_output h3),.page_sections .col-md-6 :has(.redactor_output h3){height:100%}
 .page_sections .redactor_output table{width:100%;border-collapse:collapse;font-size:17px}.page_sections .redactor_output td{border-bottom:1px solid #dfe2e6;padding:11px 4px}.page_sections .redactor_output td:last-child{text-align:right;font-weight:700;white-space:nowrap}
-@media(max-width:800px){.page_sections .redactor_output figure img[src*="/fcf-budget-app/"]{height:52px!important}.page_sections .redactor_output figure:has(img[src*="/fcf-budget-app/"]){margin-right:12px!important}.hero_section.has_hero_text .redactor_output:has(h1){padding:22px 20px}.hero_section.has_hero_text h1{font-size:27px!important}}
+@media(max-width:800px){.page_sections .redactor_output figure img[src*="/fcf-budget-app/"]{height:52px!important}.page_sections .redactor_output figure:has(img[src*="/fcf-budget-app/"]){margin-right:12px!important}.hero_section.has_hero_text .redactor_output:has(h1){padding:22px 20px}.hero_section.has_hero_text h1{font-size:27px!important}.hero_section.has_hero_text .redactor_output img{height:36px!important}}
