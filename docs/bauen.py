@@ -247,7 +247,13 @@ def kapitel_liste():
         h2('Team-Warteliste'),
         p('`tw_kinder` kommt aus dem Anmeldeformular und aus FCF Play. Für die Bewertung stehen die Kinder in `spieler` mit `teamId = FFA`. «Ins Team» schickt den Link zum ganzen Formular. Nach einem Jahr fragt `tw_aufraeumen()` die Eltern, ohne Antwort innert 30 Tagen löscht es.'),
         h2('Transferanfragen'),
-        p('`mitmachen-widget.js` schickt die Anfrage an die Function `anmeldung` (Aktion `transfer`), sie landet in `tr_anfragen`. `tr_team()` bestimmt das passende Team nach Jahrgang, `einstellungen.zustaendig` den Sportchef für die Mail. Beim Entscheid (`transfer_entscheid`) speichert `tr_entscheid()` zuerst, dann geht die Mail raus. Scheitert sie, nimmt `tr_zurueck()` den Entscheid zurück. Die Adressen der Teams in Sportmember stehen doppelt: im Widget und in `SM_TEAM` der Function.'), kurz='ff_*, Nachrücken, Stripe, Warteliste'))
+        p('`mitmachen-widget.js` schickt die Anfrage an die Function `anmeldung` (Aktion `transfer`), sie landet in `tr_anfragen`. `tr_team()` bestimmt das passende Team nach Jahrgang, `einstellungen.zustaendig` den Sportchef für die Mail. Beim Entscheid (`transfer_entscheid`) speichert `tr_entscheid()` zuerst, dann geht die Mail raus. Scheitert sie, nimmt `tr_zurueck()` den Entscheid zurück. Die Adressen der Teams in Sportmember stehen doppelt: im Widget und in `SM_TEAM` der Function.'),
+        h2('Von der Webseite zum Mitglied'),
+        p('Der ganze Weg mit Zeitachse steht in der Hilfe der App (`ABLAUF` in `index.html`). Technisch läuft er so:'),
+        ablauf('Von der Webseite zum Mitglied', [('Widget', 'mitmachen-widget.js', ROT), ('Sportmember', 'Einladungslink pro Team', GELB), ('abgleich', '03:40 UTC, Edge Function', GRUEN), ('FCF Staff', 'Importe, Neuanmeldungen', ROT), ('Club Corner', 'CSV und Lesezeichen', GELB)], [
+            (0, 1, 'team_invitation (EINLADUNG)'), (2, 1, 'Mitglieder der zugeordneten Teams lesen'), (2, 2, 'vergleiche(): neu ist «zuviel»'), (2, 3, 'Tabelle abgleich, Mail nur bei Neuem'), (3, 3, 'smSchnuppert: SCHNUPPER_TAGE = 30'), (3, 3, 'smEinladen(): Link ?anmeldung, offen nach EINLADUNG_TAGE = 14'),
+            (3, 3, 'Function anmeldung: Tabelle anmeldungen, zwei Mails'), (3, 4, 'von Hand erfassen'), (4, 3, 'Import: anmPersonId() setzt die PersonID'), (3, 1, 'smLesezeichenLauf(): Nummer nachtragen')]),
+        p('Das Sportmember-Team «Warteliste» erkennt `twSmTeam()` am Namen. Es ist keinem Team der App zugeordnet, darum lässt `abgleich` es aus.'), kurz='ff_*, Nachrücken, Stripe, Warteliste'))
 
     l.append(kapitel(9, 'Webseite, Widgets und fremde Systeme',
         p('Die Vereins-Webseite läuft im **Sportmember-CMS (Holdsport)**. Dort steht nur ein leeres `div` und ein Script-Tag. Das Widget holt seine Daten beim Öffnen der Seite, das CMS speichert nichts.'),
@@ -326,6 +332,7 @@ def kapitel_liste():
             ['185', 'Team-Zuordnung gilt nach Datum statt nach Status der Saison, Warteliste zählt nicht als offen', '`tmSid()`, `saisonHeute()`, `smTeamsOffen()`, Function `abgleich` (`zuordnungsSaison()`)'],
             ['186', 'Widget «Mitmachen beim FCF» mit eigener Seite, Transferanfragen an den zuständigen Sportchef mit Zusage und Absage', '`mitmachen-widget.js`, `mitmachen.html`, `transfer_anfragen.sql`, Function `anmeldung` (`transfer()`, `transferEntscheid()`), `trListeHTML()`'],
             ['187', 'Widget «Mitmachen beim FCF» öffnet die normale Anmeldung von Sportmember, das Team ist über den Einladungslink hinterlegt', '`EINLADUNG` in `mitmachen-widget.js`, `SM_TEAM` in der Function `anmeldung`'],
+            ['188', 'Hilfe «Vom Interesse zum Mitglied»: Schema mit Zeitachse für alle Wege, Kurzfassung für Trainer', '`ABLAUF`, `ablaufHTML()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
