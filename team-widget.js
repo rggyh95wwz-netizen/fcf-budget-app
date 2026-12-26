@@ -80,8 +80,8 @@
       titel + '{font:800 30px/1.2 "FCF Team",Lato,Arial,sans-serif!important;letter-spacing:-.2px;color:#1c1f23!important;margin:0 0 12px!important;text-align:left!important}' + innen + '{font:inherit!important;color:inherit!important}' +
       /* leeres Titelfeld, Linie unter dem Titel */
       A + '.content_header[data-fcf=leer],' + K + 'p:first-child:has(+hr) br,' + K + 'p:first-child+hr{display:none!important}' +
-      /* Platzhalter der Webseite («Derzeit ist kein Bild verfügbar») und Sponsoren ohne Titel und ohne Logo */
-      A + '[data-content-id]:has(.placeholder_wrapper):not(:has([class^=fcf-])),' + A + '[data-content-id]:has(.fcf-sponsoren):not(:has(.fcf-sponsoren img)):has(.content_header[data-fcf=leer]){display:none!important}' +
+      /* Platzhalter der Webseite («Derzeit ist kein Bild verfügbar», beim Bearbeiten bleiben sie sichtbar) und Sponsoren ohne Titel und ohne Logo */
+      A + '[data-content-id]:has(.placeholder_wrapper):not(:has([class^=fcf-],.editing)),' + A + '[data-content-id]:has(.fcf-sponsoren):not(:has(.fcf-sponsoren img)):has(.content_header[data-fcf=leer]){display:none!important}' +
       /* Titel der Seite: im Band, sonst ruhig auf Weiss */
       W + '.hero_section{background:#fff!important}' + W + '.hero_section .content_type_wrapper{padding:22px 10px 0!important}' + W + '.hero_section h1{font:800 46px/1.1 "FCF Team",Lato,Arial,sans-serif!important;letter-spacing:-.6px;text-align:left!important}' + W + '.hero_section h1,' + W + '.hero_section h1 *{color:#1c1f23!important;font:inherit;text-align:left!important}' +
       '.page_wrapper:has(.fcf-tm-h) .hero_section{display:none!important}' +
