@@ -55,7 +55,7 @@
         e[0].concat(l).forEach(function (x) { namen[ein(x)] = ein(x) === 'verein' ? 'Verein' : x.teamName; });
         var ids = Object.keys(namen).sort(function (a, b) { return a === 'verein' ? 1 : b === 'verein' ? -1 : namen[a].localeCompare(namen[b], 'de'); });
         el.innerHTML = (ids.length > 1 ? '<div class="fcf-ns-f" role="group" aria-label="Nach Team filtern">' + [''].concat(ids).map(function (id) { return '<button type="button" data-t="' + FCFB.esc(id) + '" aria-pressed="' + (id === t) + '">' + (id ? FCFB.esc(namen[id]) : 'Alle') + '</button>'; }).join('') + '</div>' : '') +
-          '<div class="fcf-ns-l">' + (l.map(function (x) { return '<div class="fcf-mb">' + FCFB.karte(Object.assign({}, x, {pin: false}), x.teamName, true) + '</div>'; }).join('') || '<p class="leer">Im Moment gibt es keine News.</p>') + '</div>';
+          '<div class="fcf-ns-l">' + (l.map(function (x) { return '<div class="fcf-mb">' + FCFB.karte(x, x.teamName, true) + '</div>'; }).join('') || '<p class="leer">Im Moment gibt es keine News.</p>') + '</div>';
       });
     }
     el.onclick = function (e) {
