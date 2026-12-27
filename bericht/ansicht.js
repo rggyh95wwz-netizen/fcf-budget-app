@@ -9,7 +9,7 @@
   function tag(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('de-CH', {weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'}).replace('.,', ','); }
   function rpc(name, body) { return fetch(SB + '/rest/v1/rpc/' + name, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function bild(d, name, klein) { return SB + '/storage/v1/object/public/matchberichte/' + encodeURIComponent(d.team) + '/' + d.id + '/' + name + (klein ? '-k' : '') + '.jpg'; }
-  /* Seite «News» der Vereins-Webseite, dort zeigt seite.js die Liste und die einzelnen News. Bei einer neuen Adresse der Webseite nur hier ändern. */
+  /* Seite «News» der Vereins-Webseite, dort zeigt seite.js die Liste und die einzelnen News. Bei einer neuen Adresse der Webseite hier und in bericht/index.html ändern. */
   var SEITE = 'https://www.holdsport.net/klub/fc-frauenfeld--2/sider/news';
   function link(d) { return SEITE + '?b=' + encodeURIComponent(d.id); }
   function liste(team) { return SEITE + (team ? '?t=' + encodeURIComponent(team) : ''); }
