@@ -5,7 +5,7 @@
    Für das Bild im WhatsApp-Status steht darunter weiterhin das Heimspiele-Widget (class="fcf-heimspiele"). Fehlt es auf der Seite, steht hier am Ende der Liste ein Link dafür.
    Matchballsponsor: bei Heimspielen steht unter dem Spiel eine weisse Leiste mit dem Logo aus FCF Staff (Sponsoren, Vertrag «Matchball», SQL-Funktion sponsoren_matchball). Ohne Sponsor keine Leiste.
    Spiele: Edge Function heimspiele, Felder naechste (erste Mannschaften) und alle (Wochenende, Freitag bis Sonntag).
-   Unter dem Band stehen als «News» die neusten Matchberichte aus FCF Staff (bericht/ansicht.js).
+   Unter dem Band stehen als «News» die neusten Matchberichte aus FCF Staff (bericht/ansicht.js), ausser die Seite hat dafür das eigene News-Widget (news-widget.js).
    Hat der Trainer die Elternseite eingeschaltet und das Programm veröffentlicht, steht beim Spiel der Link «Matchprogramm», am Spieltag mit Live-Stand, nie mit Namen (Datenbank: au_widget, Minute: eltern/ansicht.js). */
 (function () {
   if (window.fcfStartWidget) return window.fcfStartWidget();
@@ -105,6 +105,7 @@
   }
   /* News: die neusten Matchberichte aller Teams. Ohne Bericht fehlt der Abschnitt. */
   function berichte(el) {
+    if (document.querySelector('.fcf-news')) return;
     (window.FCFB ? Promise.resolve() : new Promise(function (ok, err) { var s = document.createElement('script'); s.charset = 'utf-8'; s.src = BASIS + 'bericht/ansicht.js'; s.onload = ok; s.onerror = err; document.head.appendChild(s); })).then(function () { return FCFB.news(el); }).catch(function () {});
   }
   function zeigen(el, d) {
