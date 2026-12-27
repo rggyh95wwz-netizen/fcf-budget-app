@@ -1,4 +1,4 @@
-/* Darstellung der News und Matchberichte, gemeinsam für bericht/index.html, news-widget.js, team-widget.js, startseite-widget.js und die Vorschau in FCF Staff (matchberichte.js).
+/* Darstellung der News und Matchberichte, gemeinsam für bericht/seite.js, news-widget.js, team-widget.js, startseite-widget.js und die Vorschau in FCF Staff (matchberichte.js).
    Daten: SQL-Funktionen matchberichte_web (Karten) und matchbericht_web (ganzer Bericht), news = true heisst ohne Spiel, siehe supabase/matchberichte.sql. Nur Text, nie HTML aus der Datenbank. */
 (function () {
   if (window.FCFB) return;
@@ -9,7 +9,10 @@
   function tag(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('de-CH', {weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'}).replace('.,', ','); }
   function rpc(name, body) { return fetch(SB + '/rest/v1/rpc/' + name, {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function bild(d, name, klein) { return SB + '/storage/v1/object/public/matchberichte/' + encodeURIComponent(d.team) + '/' + d.id + '/' + name + (klein ? '-k' : '') + '.jpg'; }
-  function link(d) { return BASIS + 'bericht/?b=' + d.id; }
+  /* Seite «News» der Vereins-Webseite, dort zeigt seite.js die Liste und die einzelnen News. Bei einer neuen Adresse der Webseite nur hier ändern. */
+  var SEITE = 'https://www.holdsport.net/klub/fc-frauenfeld--2/sider/news';
+  function link(d) { return SEITE + '?b=' + encodeURIComponent(d.id); }
+  function liste(team) { return SEITE + (team ? '?t=' + encodeURIComponent(team) : ''); }
   function stand(d) { return d.wir == null || d.sie == null ? '– : –' : d.wir + ' : ' + d.sie; }
   /* «FC Musterdorf 1» heisst in der Zeile neben «Frauenfeld» nur «Musterdorf» */
   function kurz(g) { return String(g || '').replace(/^(FC|SC|SV|FFC) (?=\S{4})/, '').replace(/ \d$/, ''); }
@@ -35,7 +38,7 @@
     return rpc('matchberichte_web', {team: id || null, anzahl: 4}).then(function (l) {
       if (!l.length) return; css(); el.className = 'fcf-mb'; el.style.marginTop = '28px'; var drei = l.slice(0, 3), firmen = {};
       drei.forEach(function (d) { (d.sponsoren || []).forEach(function (s) { firmen[s.firma] = s; }); });
-      el.innerHTML = '<div class="fcf-mb-o"><h2>News</h2>' + (l.length > 3 ? '<a href="' + BASIS + 'bericht/' + (id ? '?t=' + encodeURIComponent(id) : '') + '">Alle News ›</a>' : '') + '</div><div class="fcf-mb-w' + (drei.length < 2 ? ' eins' : '') + '">' + drei.map(function (d) { return karte(d, d.teamName, true); }).join('') + '</div>' +
+      el.innerHTML = '<div class="fcf-mb-o"><h2>News</h2>' + (l.length > 3 ? '<a href="' + liste(id) + '">Alle News ›</a>' : '') + '</div><div class="fcf-mb-w' + (drei.length < 2 ? ' eins' : '') + '">' + drei.map(function (d) { return karte(d, d.teamName, true); }).join('') + '</div>' +
         sponsor({sponsoren: Object.keys(firmen).map(function (f) { return firmen[f]; })}, 'Matchberichte präsentiert von'); el.hidden = false;
     });
   }
@@ -74,8 +77,9 @@
       '.fcf-mb-x{padding:24px 26px 28px;font-size:17px;line-height:1.6}.fcf-mb-x h1{font:800 32px/1.2 ' + F + ';letter-spacing:-.3px;margin:0 0 12px;color:#1c1f23;overflow-wrap:anywhere;text-wrap:balance}.fcf-mb-x h2{font:800 22px ' + F + ';margin:26px 0 12px;color:#1c1f23}.fcf-mb-x p{margin:0 0 14px;overflow-wrap:anywhere}.fcf-mb-x .vor{font-weight:700}.fcf-mb-x .klein{font-size:14px;color:#4a5058;margin:12px 0 0}.fcf-mb-v{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fcf-mb-v button{border-radius:10px;aspect-ratio:4/3}.fcf-mb-v img{width:100%;height:100%;object-fit:cover}' +
       '.fcf-mb-b .fcf-mb-y{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;overflow:hidden;background:#1c1f23;cursor:pointer;margin:4px 0 0}.fcf-mb-y+.klein{margin:6px 0 18px}.fcf-mb-y img{width:100%;height:100%;object-fit:cover;opacity:.72}.fcf-mb-y span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;background:#c50c0d;color:#fff;border-radius:30px;padding:12px 22px 12px 16px;font:700 17px ' + F + ';white-space:nowrap}.fcf-mb-y svg{width:24px;height:24px;fill:currentColor}' +
       '@container (max-width:720px){.fcf-mb-w{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.fcf-mb-w>*{flex:0 0 min(84%,340px);scroll-snap-align:start}.fcf-mb-w.eins>*{flex-basis:100%}.fcf-mb-w+.fcf-mb-s{padding:8px 16px;font-size:13px;gap:8px 12px}.fcf-mb-w+.fcf-mb-s img{height:36px;max-width:120px}}' +
-      '@container (max-width:640px){.fcf-mb-k>a{display:flex;flex-direction:column}.fcf-mb-f{min-height:0;aspect-ratio:16/10}.fcf-mb-t{padding:16px 18px;align-self:stretch}.fcf-mb-t strong{font-size:21px}.fcf-mb-s{padding:8px 18px}.fcf-mb-b header{padding:18px}.fcf-mb-b header div{font-size:16px;gap:10px}.fcf-mb-b header b{font-size:23px;padding:5px 12px}.fcf-mb-x{padding:18px 18px 22px;font-size:16px}.fcf-mb-x h1{font-size:25px}.fcf-mb-v{grid-template-columns:repeat(3,minmax(0,1fr))}}';
+      '@container (max-width:640px){.fcf-mb-k>a{display:flex;flex-direction:column}.fcf-mb-f{min-height:0;aspect-ratio:16/10}.fcf-mb-t{padding:16px 18px;align-self:stretch}.fcf-mb-t strong{font-size:21px}.fcf-mb-s{padding:8px 18px}.fcf-mb-b header{padding:18px}.fcf-mb-b header div{font-size:16px;gap:10px}.fcf-mb-b header b{font-size:23px;padding:5px 12px}.fcf-mb-x{padding:18px 18px 22px;font-size:16px}.fcf-mb-x h1{font-size:25px}.fcf-mb-v{grid-template-columns:repeat(3,minmax(0,1fr))}}' +
+      '@container (max-width:400px){.fcf-mb-b header div{font-size:14px;gap:8px}.fcf-mb-b .fcf-mb-s{font-size:13px;gap:8px 12px}.fcf-mb-b .fcf-mb-s img{height:34px;max-width:120px}}';
     document.head.appendChild(st);
   }
-  window.FCFB = {esc: esc, rpc: rpc, bild: bild, link: link, tag: tag, css: css, karte: karte, seite: seite, news: news, BASIS: BASIS};
+  window.FCFB = {esc: esc, rpc: rpc, bild: bild, link: link, liste: liste, tag: tag, css: css, karte: karte, seite: seite, news: news, BASIS: BASIS};
 })();
