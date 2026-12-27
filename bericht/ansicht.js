@@ -13,6 +13,15 @@
   var SEITE = 'https://www.holdsport.net/klub/fc-frauenfeld--2/sider/news';
   function link(d) { return SEITE + '?b=' + encodeURIComponent(d.id); }
   function liste(team) { return SEITE + (team ? '?t=' + encodeURIComponent(team) : ''); }
+  /* Stift für die Redaktion: ein Link aus FCF Staff mit ?redaktion=1 merkt sich das Gerät, 0 schaltet wieder aus. Besucher sehen nichts. Das ist kein Schutz, ändern kann nur, wer in FCF Staff angemeldet und berechtigt ist. */
+  var merk = 'fcf_redaktion', an = false; try { an = localStorage.getItem(merk) === '1'; } catch (e) {}
+  function redaktion(neu) { if (neu !== undefined) { an = neu; try { if (neu) localStorage.setItem(merk, '1'); else localStorage.removeItem(merk); } catch (e) {} } return an; }
+  (function () {
+    var q = new URLSearchParams(location.search), r = q.get('redaktion'); if (r !== '1' && r !== '0') return; redaktion(r === '1');
+    /* Aus der Adresse einer einzelnen News nehmen, damit sie beim Weitergeben sauber ist. Bei der Liste bleibt der Zusatz, so lässt sie sich vom App-Fenster in Safari öffnen. */
+    if (q.get('b')) { q.delete('redaktion'); history.replaceState(history.state, '', location.pathname + '?' + q + location.hash); }
+  })();
+  function stift(d, klasse, text) { return !an ? '' : '<a class="' + klasse + '" rel="nofollow" title="In FCF Staff bearbeiten" aria-label="' + esc(d.titel) + ' bearbeiten" href="' + BASIS + '?v=berichte&amp;b=' + encodeURIComponent(d.id) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' + (text || '') + '</a>'; }
   function stand(d) { return d.wir == null || d.sie == null ? '– : –' : d.wir + ' : ' + d.sie; }
   /* «FC Musterdorf 1» heisst in der Zeile neben «Frauenfeld» nur «Musterdorf» */
   function kurz(g) { return String(g || '').replace(/^(FC|SC|SV|FFC) (?=\S{4})/, '').replace(/ \d$/, ''); }
@@ -30,7 +39,7 @@
   function foto(d, klein) { return d.bild ? '<img src="' + esc(bild(d, d.bild, klein)) + '"' + fokus(d, d.bild) + ' alt="" loading="lazy">' : '<img class="ohne" src="' + BASIS + 'logo.png" alt="">'; }
   /* Karte mit Bild, Resultat und Kurztext. Der Sponsor steht ausserhalb des Links, er hat einen eigenen. In den News steht er meistens einmal unter allen Karten, siehe news. */
   function karte(d, marke, ohneSponsor, text) {
-    return '<article class="fcf-mb-k"><a href="' + link(d) + '"><div class="fcf-mb-f">' + foto(d) + (d.news ? '' : '<b>' + stand(d) + '</b>') + '</div><div class="fcf-mb-t"><i>' + esc(marke) + '</i><strong>' + esc(d.titel) + '</strong><small>' + tag(d.datum) + (d.news ? '' : ', gegen ' + esc(d.gegner)) + '</small><p>' + esc(d.kurz) + '</p><u>' + (d.news ? 'Mehr lesen' : d.video ? 'Bericht und Video' : d.bilder > 1 ? 'Bericht und Bilder' : 'Zum Bericht') + ' ›</u></div></a>' + (ohneSponsor ? '' : sponsor(d, text || 'Matchbericht präsentiert von')) + '</article>';
+    return '<article class="fcf-mb-k"><a href="' + link(d) + '"><div class="fcf-mb-f">' + foto(d) + (d.news ? '' : '<b>' + stand(d) + '</b>') + '</div><div class="fcf-mb-t"><i>' + esc(marke) + '</i><strong>' + esc(d.titel) + '</strong><small>' + tag(d.datum) + (d.news ? '' : ', gegen ' + esc(d.gegner)) + '</small><p>' + esc(d.kurz) + '</p><u>' + (d.news ? 'Mehr lesen' : d.video ? 'Bericht und Video' : d.bilder > 1 ? 'Bericht und Bilder' : 'Zum Bericht') + ' ›</u></div></a>' + stift(d, 'fcf-mb-r') + (ohneSponsor ? '' : sponsor(d, text || 'Matchbericht präsentiert von')) + '</article>';
   }
   /* News: drei nebeneinander, am Handy zum Wischen. Mit id die neusten dieses Teams, ohne id die Startseite: zuerst die angepinnten, dann die neusten. Der Sponsor steht einmal darunter. Haben die Berichte verschiedene Sponsoren, steht jeder unten in der Karte seines Berichts. Ohne Bericht bleibt der Platz leer. */
   function news(el, id) {
@@ -64,7 +73,8 @@
     if (document.getElementById('fcf-mb-css')) return; var st = document.createElement('style'); st.id = 'fcf-mb-css';
     st.textContent = [600, 700, 800].map(function (w) { return '@font-face{font-family:"FCF Bericht";font-weight:' + w + ';font-display:swap;src:url(' + BASIS + 'fonts/montserrat-latin-' + w + '-normal.woff2) format("woff2")}'; }).join('') +
       '.fcf-mb,.fcf-mb-b{container-type:inline-size;font:16px/1.5 Lato,Roboto,Arial,sans-serif;color:#1c1f23}.fcf-mb *,.fcf-mb-b *{box-sizing:border-box}.fcf-mb img,.fcf-mb-b img{display:block;margin:0}.fcf-mb h2{font:800 24px/1.2 ' + F + ';color:#1c1f23;margin:0 0 14px}' +
-      '.fcf-mb-k{border:1px solid #dfe2e6;border-radius:16px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}.fcf-mb-k>a{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);color:inherit;text-decoration:none;flex:1}.fcf-mb-k>a:focus-visible,.fcf-mb-z:focus-visible{outline:3px solid #1c1f23;outline-offset:-3px}' +
+      '.fcf-mb-k{position:relative;border:1px solid #dfe2e6;border-radius:16px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}.fcf-mb-k>a{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);color:inherit;text-decoration:none;flex:1}.fcf-mb-k>a:focus-visible,.fcf-mb-z:focus-visible{outline:3px solid #1c1f23;outline-offset:-3px}' +
+      '.fcf-mb a.fcf-mb-r{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:#fff;color:#4a5058;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px rgba(0,0,0,.28)}.fcf-mb a.fcf-mb-r:hover{color:#b00d10}.fcf-mb a.fcf-mb-r:focus-visible{outline:3px solid #1c1f23;outline-offset:2px}.fcf-mb-r svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
       '.fcf-mb-f{position:relative;background:#f1f2f4;min-height:200px}.fcf-mb-f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.fcf-mb-f img.ohne{object-fit:contain;padding:36px}.fcf-mb-f b{position:absolute;left:16px;bottom:16px;background:#c50c0d;color:#fff;border-radius:9px;padding:7px 15px;font:800 24px/1.2 ' + F + ';font-variant-numeric:tabular-nums}' +
       '.fcf-mb-b header.news{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px;padding-top:18px;padding-bottom:18px}' +
       '.fcf-mb-t{padding:24px 26px;align-self:center;min-width:0}.fcf-mb-t i{display:inline-block;font:700 12px/1.4 ' + F + ';background:#fdeaea;color:#b00d10;border-radius:20px;padding:4px 12px}.fcf-mb-t strong{display:block;font:800 24px/1.25 ' + F + ';margin:10px 0 6px;color:#1c1f23;overflow-wrap:anywhere;text-wrap:balance}.fcf-mb-t small{display:block;font-size:14px;color:#4a5058}.fcf-mb-t p{margin:10px 0 12px;color:#1c1f23;overflow-wrap:anywhere}.fcf-mb-t u{font:700 15px ' + F + ';color:#b00d10;text-decoration:none}.fcf-mb-k>a:hover u{text-decoration:underline}' +
@@ -80,5 +90,5 @@
       '@container (max-width:400px){.fcf-mb-b header div{font-size:14px;gap:8px}.fcf-mb-b .fcf-mb-s{font-size:13px;gap:8px 12px}.fcf-mb-b .fcf-mb-s img{height:34px;max-width:120px}}';
     document.head.appendChild(st);
   }
-  window.FCFB = {esc: esc, rpc: rpc, bild: bild, link: link, liste: liste, tag: tag, css: css, karte: karte, seite: seite, news: news, BASIS: BASIS};
+  window.FCFB = {esc: esc, rpc: rpc, bild: bild, link: link, liste: liste, tag: tag, css: css, karte: karte, seite: seite, news: news, stift: stift, redaktion: redaktion, BASIS: BASIS};
 })();
