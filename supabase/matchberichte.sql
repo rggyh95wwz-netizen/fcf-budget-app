@@ -2,7 +2,7 @@
 -- Rolle «medien»: sieht nur die Berichte der eigenen Teams. app_rolle() liefert für sie nichts, darum bleiben alle übrigen Tabellen und Funktionen zu. Nur die Funktionen hier lesen "medienTeams" direkt.
 -- Wer schon eine andere Rolle hat (z. B. Trainerin), kann mit "medienTeams" zusätzlich Berichte schreiben.
 -- Öffentlich sind nur veröffentlichte Berichte der laufenden Saison (ab 1. Juli), über matchberichte_web und matchbericht_web. Keine Tabelle ist direkt lesbar.
--- Bilder tragen Tags: q = 'handy' (vorläufig, vom Handy des Teams) oder 'foto' (Fotograf), h = Hauptbild, p = für die Presse. Sobald ein Bild vom Fotografen da ist, ersetzt es auf der Webseite alle vom Handy.
+-- Bilder tragen Tags: q = 'handy' (vorläufig, vom Handy des Teams) oder 'foto' (Fotograf), h = Hauptbild, p = für die Presse, x und y = Bildfokus in Prozent. Sobald ein Bild vom Fotografen da ist, ersetzt es auf der Webseite alle vom Handy.
 -- Dieses Repo ist öffentlich: hier keine Personendaten eintragen.
 alter table benutzer add column if not exists name text;
 alter table benutzer add column if not exists "medienTeams" text[] not null default '{}';
@@ -86,7 +86,7 @@ create or replace function mb_liste(tid text) returns jsonb language plpgsql sta
 declare heute date := (now() at time zone 'Europe/Zurich')::date;
 begin
   if not mb_darf(tid) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
-  return jsonb_build_object('saisonAb', mb_saison_ab(), 'mitVideo', true, 'sponsoren', mb_sponsoren(tid, heute),
+  return jsonb_build_object('saisonAb', mb_saison_ab(), 'mitVideo', true, 'mitFokus', true, 'sponsoren', mb_sponsoren(tid, heute),
     'berichte', (select coalesce(jsonb_agg(to_jsonb(m) || jsonb_build_object('sponsoren', mb_sponsoren(tid, m.datum)) order by m.datum desc, m.geaendert desc), '[]') from (select * from matchberichte where "teamId" = tid order by datum desc limit 80) m),
     'spiele', (select coalesce(jsonb_agg(jsonb_build_object('datum', y.datum, 'zeit', y.zeit, 'gegner', y.gegner, 'heim', y.heim, 'art', y.art) order by y.datum desc), '[]') from (
       select distinct on (x.datum) x.* from (
@@ -112,6 +112,10 @@ $$;
 create or replace function mb_bilder(b jsonb) returns jsonb language sql immutable set search_path = public as $$
   select coalesce(jsonb_agg(x -> 'n' order by coalesce((x ->> 'h')::boolean, false) desc, o), '[]') from jsonb_array_elements(b) with ordinality y(x, o) where x ->> 'q' = 'foto' or not b @> '[{"q": "foto"}]'
 $$;
+-- Bildfokus je Bild: {Name: [x, y]}
+create or replace function mb_fokus(b jsonb) returns jsonb language sql immutable set search_path = public as $$
+  select coalesce(jsonb_object_agg(x ->> 'n', jsonb_build_array(x -> 'x', x -> 'y')), '{}') from jsonb_array_elements(b) x where x ? 'x'
+$$;
 -- Speichern. basis = Stand, auf dem die Änderung beruht: Hat inzwischen jemand anders gespeichert, kommt dessen Stand zurück statt ihn zu überschreiben
 create or replace function mb_speichern(d jsonb, basis timestamptz default null, einverstanden boolean default false) returns jsonb language plpgsql security definer set search_path = public as $$
 declare tid text := d ->> 'teamId'; alt matchberichte; r matchberichte; b jsonb := coalesce(d -> 'bilder', '[]'); da boolean;
@@ -123,7 +127,8 @@ begin
   if not da and basis is not null then raise exception 'Der Bericht wurde gelöscht'; end if;
   if jsonb_typeof(b) <> 'array' or jsonb_array_length(b) > 30 then raise exception 'Höchstens 30 Bilder'; end if;
   if exists (select 1 from jsonb_array_elements(b) x where coalesce(x ->> 'n', '') !~ '^[a-z0-9]{8,24}$' or coalesce(x ->> 'q', '') not in ('handy', 'foto')) then raise exception 'Unbekanntes Bild'; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('n', x ->> 'n', 'q', x ->> 'q', 'h', coalesce((x ->> 'h')::boolean, false), 'p', coalesce((x ->> 'p')::boolean, false)) order by o), '[]') into b from jsonb_array_elements(b) with ordinality y(x, o);
+  select coalesce(jsonb_agg(jsonb_build_object('n', x ->> 'n', 'q', x ->> 'q', 'h', coalesce((x ->> 'h')::boolean, false), 'p', coalesce((x ->> 'p')::boolean, false))
+    || case when jsonb_typeof(x -> 'x') = 'number' and jsonb_typeof(x -> 'y') = 'number' then jsonb_build_object('x', least(greatest(round((x ->> 'x')::numeric), 0), 100), 'y', least(greatest(round((x ->> 'y')::numeric), 0), 100)) else '{}' end order by o), '[]') into b from jsonb_array_elements(b) with ordinality y(x, o);
   if length(d ->> 'text') > 12000 then raise exception 'Der Bericht ist zu lang'; end if;
   insert into matchberichte as m (id, "teamId", datum, zeit, gegner, heim, art, "torWir", "torGegner", titel, kurz, text, bilder, fotograf, video, "geaendertVon")
     values (d ->> 'id', tid, (d ->> 'datum')::date, left(coalesce(d ->> 'zeit', ''), 5), left(trim(d ->> 'gegner'), 60), coalesce((d ->> 'heim')::boolean, true), case when d ->> 'art' in ('test', 'cup') then d ->> 'art' else '' end,
@@ -182,7 +187,7 @@ end $$;
 -- ---------- Webseite, ohne Konto ----------
 create or replace function mb_karte(m matchberichte) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', m.id, 'team', m."teamId", 'teamName', (select name from teams where id = m."teamId"), 'datum', m.datum, 'gegner', m.gegner, 'heim', m.heim, 'art', m.art, 'wir', m."torWir", 'sie', m."torGegner",
-    'titel', m.titel, 'kurz', m.kurz, 'bild', mb_bilder(m.bilder) ->> 0, 'bilder', jsonb_array_length(mb_bilder(m.bilder)), 'video', m.video, 'sponsoren', mb_sponsoren(m."teamId", m.datum))
+    'titel', m.titel, 'kurz', m.kurz, 'bild', mb_bilder(m.bilder) ->> 0, 'bilder', jsonb_array_length(mb_bilder(m.bilder)), 'video', m.video, 'fokus', mb_fokus(m.bilder), 'sponsoren', mb_sponsoren(m."teamId", m.datum))
 $$;
 -- Neuste Berichte der laufenden Saison, mit Team nur dessen Berichte
 create or replace function matchberichte_web(team text default null, anzahl int default 6) returns jsonb language sql stable security definer set search_path = public as $$
@@ -198,6 +203,6 @@ do $$ declare f text; begin
     execute 'revoke all on function ' || f || ' from public, anon'; execute 'grant execute on function ' || f || ' to authenticated'; end loop;
   foreach f in array array['matchberichte_web(text, int)', 'matchbericht_web(text)'] loop
     execute 'revoke all on function ' || f || ' from public'; execute 'grant execute on function ' || f || ' to anon, authenticated'; end loop;
-  foreach f in array array['mb_teams()', 'mb_an(text)', 'mb_darf(text)', 'mb_schreibt(text)', 'mb_ich()', 'mb_sponsoren(text, date)', 'mb_saison_ab()', 'mb_fehlt(matchberichte)', 'mb_bilder(jsonb)', 'mb_karte(matchberichte)'] loop
+  foreach f in array array['mb_teams()', 'mb_an(text)', 'mb_darf(text)', 'mb_schreibt(text)', 'mb_ich()', 'mb_sponsoren(text, date)', 'mb_saison_ab()', 'mb_fehlt(matchberichte)', 'mb_bilder(jsonb)', 'mb_fokus(jsonb)', 'mb_karte(matchberichte)'] loop
     execute 'revoke all on function ' || f || ' from public, anon, authenticated'; end loop;
 end $$;

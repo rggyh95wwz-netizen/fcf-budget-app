@@ -706,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 199';
+const APP_VERSION = 'PR 200';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5972,7 +5972,7 @@ const HILFE = [
     'Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ Bericht».',
     'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',
     'Fotos vom Handy kommen unter «Vom Handy». Kommen später Bilder vom Fotografen, lade sie unter «Vom Fotografen» hoch. Sie ersetzen die Handyfotos auf der Webseite. Den Namen des Fotografen trägst du darunter ein.',
-    'Auf ein Bild tippen: als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
+    'Auf ein Bild tippen: auf die wichtigste Stelle tippen, damit sie beim Zuschneiden sichtbar bleibt, als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
     'Video: Das Highlight-Video von Veo auf den YouTube-Kanal des FCF laden, dort «Teilen» antippen und den Link ins Feld «Video» einfügen. Es lässt sich dann direkt im Bericht abspielen.',
     '«Vorschau» zeigt den Bericht wie auf der Webseite. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
     'Etwas ändern: Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt ihn sofort von der Webseite, er bleibt als Entwurf.',
@@ -6184,7 +6184,7 @@ const HILFE_TR = [
     'Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ Bericht».',
     'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',
     'Fotos vom Handy kommen unter «Vom Handy». Kommen später Bilder vom Fotografen, lade sie unter «Vom Fotografen» hoch. Sie ersetzen die Handyfotos auf der Webseite. Den Namen des Fotografen trägst du darunter ein.',
-    'Auf ein Bild tippen: als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
+    'Auf ein Bild tippen: auf die wichtigste Stelle tippen, damit sie beim Zuschneiden sichtbar bleibt, als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
     'Video: Das Highlight-Video von Veo auf den YouTube-Kanal des FCF laden, dort «Teilen» antippen und den Link ins Feld «Video» einfügen. Es lässt sich dann direkt im Bericht abspielen.',
     '«Vorschau» zeigt den Bericht wie auf der Webseite. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
     'Etwas ändern: Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt ihn sofort von der Webseite, er bleibt als Entwurf.',
