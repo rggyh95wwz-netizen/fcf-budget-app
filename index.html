@@ -706,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 209';
+const APP_VERSION = 'PR 210';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1804,6 +1804,11 @@ ICONS.person = 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4.5 20.5c.9-3.6 3.9-6 7.5-6s6
 ICONS.importe = ICONS.mitgliederabgleich || ICONS.einstellungen;
 ICONS.vereinbarungen = 'M6 3h9l4 4v5M15 3v4h4M9 11h6M9 15h3M6 3v18h6M14 21l.8-2.8 5-5 2 2-5 5z';
 ICONS.berichte = 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8.5h7M7 12h7M7 15.5h4';
+ICONS.newsneu = 'M4 10v4h3l8 4.5v-13L7 10zM18 9.5a3.5 3.5 0 0 1 0 5M8 14.5V19h3v-3';
+ICONS.newsvideo = 'M3 6h12v12H3zM15 10.5l6-3.5v10l-6-3.5M7.5 9.5v5l4-2.5z';
+ICONS.newsweb = 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM3.5 12h17M12 3.5c3 2.6 3 14.4 0 17M12 3.5c-3 2.6-3 14.4 0 17';
+ICONS.medienstart = 'M5 4h14v16H5zM9 8.5h6M9 12h6M9 15.5h3';
+ICONS.newsadmin = ICONS.einstellungen;
 ICONS.whatsapp = 'M4 5h16v11H10l-5 4v-4H4zM8 9.5h8M8 12.5h5';
 ICONS.buchungen = 'M4 6h16v14H4zM4 10h16M8 3.5v4M16 3.5v4M8.5 15l2.3 2.3 4.7-4.6';
 ICONS.fussball = ICONS.angebote = 'M4 4.5h16v15H4zM8 4.5v15M11.5 9h5M11.5 12.5h5M11.5 16h3';
@@ -5388,6 +5393,86 @@ function wdTeamSetzen(v){
 }
 const wdKarte = i => { const [t, was, html] = WIDGETS[i];
   return `<b>${esc(t)}</b><br>${esc(was)}<div class="wdbox"><pre data-wd="${i}">${esc(wdCode(i))}</pre><div class="wdkn">${html.includes('{TEAM}') ? `<select data-wdteam aria-label="Team wählen" onchange="wdTeamSetzen(this.value)">${D.teams.map(x => `<option value="${esc(x.id)}"${x.id === wdTeam() ? ' selected' : ''}>${esc(x.name || x.id)}</option>`).join('')}</select>` : ''}<button class="btn sm" data-act="wdKopieren" data-id="${i}" aria-label="Text für ${esc(t)} kopieren">⧉ Kopieren</button></div></div>`; };
+/* Hilfe zu News, Matchberichten und Video, für alle Rollen dieselben Texte. «medienstart» sieht die Rolle Medien und zum Weitergeben Admin und Geschäftsstelle, «newsadmin» nur Admin und Geschäftsstelle. */
+const HILFE_MEDIEN = ['medienstart', 'berichte', 'newsneu', 'newsvideo', 'newsweb'];
+const HILFE_NEWS = [
+  ['medienstart', '👋', 'So startest du als Medien', 'berichte', 'Für alle mit der Rolle «Medien & Matchberichte»', [
+    'Öffne FCF Staff, gib deine E-Mail ein und dann den Code, den du per Mail bekommst. Ein Passwort brauchst du nicht. Du bleibst angemeldet, solange du die App mindestens alle 30 Tage benutzt.',
+    'Aufs Handy legen: iPhone in Safari «Teilen» und «Zum Home-Bildschirm», Android in Chrome Menü ⋮ und «Zum Startbildschirm hinzufügen».',
+    'Du siehst nur News und diese Hilfe. Löhne, Adressen und Daten von Spielerinnen sind für dich nicht sichtbar.',
+    'img:hilfe/medien_1_start.webp|Deine Startseite: 1 Bericht zum letzten Spiel schreiben, 2 eine News schreiben (Beispieldaten)',
+    '«Bericht fehlt» zeigt das letzte Spiel ohne Bericht. Unter «Entwürfe» liegt, was noch nicht öffentlich ist. Dort kann auch jemand anders aus eurem Team weiterschreiben.',
+    'So läuft es nach einem Spiel: 1. Bericht schreiben, zwei bis drei Handyfotos dazu, veröffentlichen. 2. Ist das Highlight-Video in Veo fertig, den Bericht nochmals öffnen und das Video laden. 3. Kommen Bilder vom Fotografen, fügst du sie dazu. Sie ersetzen die Handyfotos.',
+    'Du veröffentlichst direkt, niemand muss freigeben. Alles lässt sich danach ändern oder zurückziehen.',
+    'Achte bei Bildern darauf, dass alle einverstanden sind, bei Minderjährigen die Eltern. Schreibe fair, auch über den Gegner und die Schiedsrichter.']],
+  ['berichte', '📰', 'Matchbericht schreiben', 'berichte', 'Vom Resultat bis auf die Webseite', [
+    'Nach dem Spiel in «News» auf «Bericht schreiben» tippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht». Matchberichte gibt es heute für die Frauen 2. Liga.',
+    'Resultat, Titel, Kurztext und Bericht eintragen. Die Tore von Frauenfeld stehen immer links, auch auswärts. Der Kurztext steht auf der Karte der Webseite und eignet sich für WhatsApp. Statt zu tippen, kannst du ins Mikrofon der Tastatur sprechen.',
+    'img:hilfe/medien_2_formular.webp|1 Resultat, 2 Titel, 3 Kurztext (Beispieldaten)',
+    'Der Entwurf speichert sich von selbst. Mit «Später weiter» hörst du auf und schreibst später oder an einem anderen Gerät weiter.',
+    'Bilder: Handyfotos kommen unter «Vom Handy». Bilder vom Fotografen kommen unter «Vom Fotografen», mit seinem Namen darunter. Sobald dort eines liegt, zeigt die Webseite nur noch diese. Möglich sind 30 Bilder pro Bericht.',
+    'img:hilfe/medien_3_bilder.webp|1 Bilder vom Handy, 2 Bilder vom Fotografen hinzufügen (Beispieldaten)',
+    'Auf ein Bild tippen und die wichtigste Stelle antippen, zum Beispiel das Gesicht. Sie bleibt beim Zuschneiden überall sichtbar. Im selben Fenster wählst du das Hauptbild, markierst Bilder für die Presse oder löschst ein Bild.',
+    'img:hilfe/medien_4_ausschnitt.webp|1 Wichtigste Stelle antippen, 2 so sieht der Ausschnitt aus (Beispieldaten)',
+    'Video: siehe Thema «Highlight-Video mit Veo und YouTube».',
+    '«Vorschau» zeigt den Bericht wie auf der Webseite, mit Sponsor und bei Heimspielen mit dem Matchballsponsor.',
+    'img:hilfe/medien_7_vorschau.webp|Vorschau am Handy (Beispieldaten)',
+    'Mit «Weiter» legst du fest, bis wann der Bericht sichtbar ist. Vorgeschlagen ist das Ende der Saison. Mit Bildern bestätigst du, dass alle darauf einverstanden sind. Dann «Veröffentlichen».',
+    'img:hilfe/medien_8_veroeffentlichen.webp|1 Sichtbar bis, 2 Einverständnis, 3 Veröffentlichen (Beispieldaten)',
+    'Der Bericht steht sofort auf der Webseite. «Ansehen» öffnet ihn, «Link kopieren» ist für WhatsApp und Social Media. «Startseite» und «Teamseite» führen direkt auf die Webseite.',
+    'img:hilfe/medien_9_fertig.webp|1 Ansehen und teilen, 2 später bearbeiten (Beispieldaten)',
+    'Etwas ändern: Bericht in der Liste öffnen, «Bearbeiten», «Vorschau», «Weiter» und «Änderungen veröffentlichen». Bis dahin bleibt auf der Webseite die alte Fassung.',
+    '«Zurückziehen» nimmt den Bericht sofort von der Webseite, er bleibt als Entwurf. «Löschen» entfernt ihn mit allen Bildern endgültig. Ein Video bleibt auf YouTube.']],
+  ['newsneu', '📣', 'News schreiben', 'berichte', 'Alles ohne Spiel, zum Beispiel ein Turniersieg oder ein Anlass', [
+    '«+ News» antippen und «News» wählen.',
+    'img:hilfe/news_1_wahl.webp|News oder Matchbericht wählen',
+    'Titel und Kurztext schreiben. Text, Bilder und Video sind freiwillig.',
+    '«Wo soll sie erscheinen?»: auf der Startseite, bei einem oder mehreren Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
+    'img:hilfe/news_2_wo.webp|1 Startseite, 2 Teamseiten (Beispieldaten)',
+    'Nach «Vorschau» und «Weiter» wählst du das Datum der News und bis wann sie sichtbar ist. Das Datum darf in der Vergangenheit liegen, die News ordnet sich dort ein.',
+    'Anpinnen (nur Admin und Geschäftsstelle): Bis zu drei Beiträge stehen auf der Startseite fest vorne. Schalter «Auf der Startseite anpinnen» einschalten und wählen, bis wann. Danach verliert der Beitrag den Pin von selbst. Sind schon drei angepinnt, fragt die App, welcher seinen Platz abgibt.',
+    'img:hilfe/news_3_anpinnen.webp|1 Datum der News, 2 sichtbar bis, 3 anpinnen (Beispieldaten)',
+    'Was angepinnt ist, steht in der Übersicht. Bei mehreren änderst du die Reihenfolge mit ↑ und ↓. Besucher der Webseite sehen kein Pin-Zeichen.',
+    'img:hilfe/news_4_pins.webp|Angepinnte News in der Übersicht (Beispieldaten)',
+    'Nach dem Datum «Sichtbar bis» verschwindet der Beitrag von selbst von der Webseite. In der App steht er dann unter «Abgelaufen» und lässt sich mit «Dauer ändern» zurückholen.',
+    'Löschen: News öffnen und «Löschen» antippen. Willst du sie nur vorübergehend weghaben, nimm «Zurückziehen».']],
+  ['newsvideo', '🎬', 'Highlight-Video mit Veo und YouTube', 'berichte', 'Die besten Szenen mit Logo auf der Webseite', [
+    'In Veo die Aufnahme des Spiels öffnen. Sobald sie fertig verarbeitet ist, rechts auf «Highlights» klicken und das Video herunterladen. Veo sucht Tore und Schüsse aufs Tor selber aus, höchstens 20 Szenen. Am einfachsten geht es am Computer.',
+    'In FCF Staff den Matchbericht öffnen. Gegner und Resultat müssen eingetragen sein, sie stehen im Titel auf YouTube. Ist der Bericht schon öffentlich, zuerst «Bearbeiten».',
+    'Bei «Video» auf «Video wählen und auf YouTube laden» tippen und die Datei von Veo wählen. Darunter siehst du vorher, wie das Logo des Sponsors im Video aussieht. Ist es falsch, melde dich bei der Geschäftsstelle.',
+    'img:hilfe/medien_5_video.webp|1 Video wählen, 2 Logo prüfen, 3 oder einen Link zu YouTube einfügen (Beispieldaten)',
+    'FCF Staff setzt das FCF-Logo oben links und den Sponsor oben rechts ein, hängt ein Schlussbild an und lädt das Video auf den YouTube-Kanal des FCF. Ein eigenes Login bei YouTube brauchst du nicht.',
+    'img:hilfe/medien_10_video.webp|Links das Spiel mit beiden Logos, rechts das Schlussbild (Beispieldaten)',
+    'Lass die App offen und das Gerät entsperrt, bis der Balken durch ist. Am Computer dauert das Einsetzen der Logos rund eine Minute, das Hochladen hängt vom Internet ab. Du kannst inzwischen weiterschreiben.',
+    'img:hilfe/medien_6_hochladen.webp|Der Balken zeigt, wie weit es ist (Beispieldaten)',
+    'Wichtig: Das Video ist danach sofort öffentlich auf YouTube, auch wenn der Bericht noch ein Entwurf ist. Schau es dir darum vorher an. Mit Sponsor ist es auf YouTube als bezahlte Werbung gekennzeichnet.',
+    'Den Link trägt FCF Staff selber ein. Bei einem öffentlichen Bericht jetzt noch «Vorschau», «Weiter» und «Änderungen veröffentlichen». YouTube braucht einige Minuten, bis das Video überall läuft.',
+    'Ist ein Video schon auf YouTube, fügst du den Link ein. In diesem Video steht kein Sponsor, die Logos kommen nur beim Hochladen über FCF Staff hinein.',
+    'Klappt das Einsetzen der Logos am Handy nicht, nimm einen Computer mit Chrome.',
+    'Video entfernen: Link im Bericht löschen und die Änderungen veröffentlichen. Auf YouTube selbst löscht es, wer den Kanal verwaltet.']],
+  ['newsweb', '🌐', 'News auf der Webseite', 'berichte', 'Wo die News stehen und wie du sie von dort bearbeitest', [
+    'Auf der Startseite stehen immer drei News nebeneinander, zuerst die angepinnten, dann die neusten aus allen Teams. Auf der Teamseite stehen nur die News dieses Teams. Am Handy wischst du zur Seite.',
+    'img:hilfe/web_7_news.webp|News auf der Startseite. 1 Der Stift ist nur auf deinem Gerät sichtbar (Beispieldaten)',
+    '«Alle News» öffnet die Seite «News» der Webseite. Oben filtern Besucher nach Team.',
+    'img:hilfe/web_8_newsseite.webp|Alle News mit Filter nach Team (Beispieldaten)',
+    'Ein Klick auf eine Karte öffnet den ganzen Beitrag mit eigener Adresse zum Teilen. Unter dem Bild steht der Sponsor der Matchberichte, bei Heimspielen daneben der Matchballsponsor.',
+    'img:hilfe/web_9_bericht.webp|Matchbericht auf der Webseite (Beispieldaten)',
+    'Haben die drei Berichte auf der Startseite verschiedene Sponsoren, steht jeder in der Karte seines Berichts. Sonst steht der Sponsor einmal darunter.',
+    'Stift: In FCF Staff unter «News» ganz unten «Stift einschalten» antippen. Danach hat auf der Webseite jede News einen Stift. Er öffnet sie direkt in FCF Staff zum Bearbeiten. Das gilt nur für dieses Gerät, Besucher sehen den Stift nicht.',
+    'img:hilfe/news_5_youtube.webp|Ganz unten bei «News»: 1 Stift einschalten. Die Karte «YouTube» sehen nur Admin und Geschäftsstelle (Beispieldaten)',
+    'Benutzt du die Webseite in einem anderen Browser, kopiere mit «Link kopieren» die Adresse und öffne sie dort einmal.']],
+  ['newsadmin', '🔑', 'News und Video einrichten', 'berichte', 'Zugang, Sponsor und YouTube-Kanal (Admin und Geschäftsstelle)', [
+    'Zugang: Unter «Benutzer» mit «+ Zugang» die E-Mail erfassen und die Rolle «Medien & Matchberichte» wählen. Dazu den Vornamen und das Team eintragen. Danach «✉ Einladung senden». Diese Rolle hat keine Person und sieht darum weder Löhne noch Kontakte.',
+    'Wer schon eine andere Rolle hat, zum Beispiel Trainer, behält sie. Wähle nur in der Spalte «Matchberichte» das Team.',
+    'img:hilfe/benutzer_2_medien.webp|1 Rolle nur für Medien, 2 Team zusätzlich zu einer anderen Rolle (Beispieldaten)',
+    'Schick der neuen Person den Link zum Thema «So startest du als Medien». Du findest ihn dort mit «🔗 Link».',
+    'Sponsor: Unter «Sponsoring» einen Vertrag mit der Leistung «Matchbericht» und dem Team erfassen. Läuft er am Spieltag, steht das Logo von selbst beim Bericht und im Video.',
+    'img:hilfe/sponsoren_3_matchbericht.webp|Vertrag «Matchbericht» für ein Team (Beispieldaten)',
+    'Logo im Video: Einen Bericht dieses Teams öffnen. Bei «Video» steht, wie der Sponsor aussieht. Mit «Logo ersetzen» wählst du eine Bilddatei, auf der nur dieses eine Logo ist. Sie gilt ab dem nächsten Video.',
+    'YouTube-Kanal: Unter «News» ganz unten «YouTube-Kanal verbinden» antippen, mit dem Google-Konto anmelden, dem der Kanal gehört, und alle Häkchen setzen. Das braucht es einmal. Danach laden alle, die Berichte schreiben, ohne eigenes Login hoch.',
+    'Es gibt drei Meldungen, die beim Verbinden helfen: «kein YouTube-Kanal» heisst, dass zu diesem Google-Konto kein Kanal gehört. «Alle Häkchen setzen» heisst, dass eine Erlaubnis fehlt. «Data API noch nicht aktiviert» heisst, dass die Schnittstelle bei Google noch eingeschaltet werden muss.',
+    'Wechselt der Kanal, zuerst «Trennen» und dann neu verbinden. Gehört der neue Kanal einem anderen Google-Konto, muss auch der Zugang bei Google dort neu angelegt werden, siehe Entwickler-Handbuch. Videos, die schon oben sind, bleiben.',
+    'Anpinnen, Reihenfolge und das Löschen fremder Beiträge: siehe Thema «News schreiben».']]];
 const HILFE = [
   ['start', '🚀', 'Erste Schritte', '', 'Anmelden und zurechtfinden', [
     'Öffne die App und gib deine E-Mail ein. Du bekommst einen 6-stelligen Code per Mail, den gibst du ein. Fertig, kein Passwort nötig.',
@@ -5399,7 +5484,7 @@ const HILFE = [
     'Gespeichert wird automatisch. Unten links siehst du «Gespeichert» oder «Ungespeicherte Änderung …». Arbeiten zwei Leute gleichzeitig, holt «Neu laden» den neusten Stand.',
     'Admin sieht und darf alles. Die Geschäftsstelle hat dieselben Rechte, ihr Menü zeigt aber nur, was sie braucht: Funktionskatalog, Vereinbarungen, Teamspesen, Zahlungslauf, Belege und Lohnausweise, Neuanmeldungen, Sponsoring, Kontakte Webseite, WhatsApp-Versand und Buchungen. Sie bekommt die Mail bei jeder neuen Anmeldung.',
     'Sportchef plant das Budget, bestätigt Entschädigungen und Teamspesen und sieht die Spielerbewertung. Vorstand arbeitet wie ein Sportchef und gibt zusätzlich die Entschädigungen frei, sieht aber keine Spielerbewertung. Beide sehen keine privaten Personendaten (Adresse, IBAN, AHV) und keinen Zahlungslauf.',
-    'Trainer sehen nur ihre Teams und ihre eigenen Beträge, bei den Teams G bis D zusätzlich die Spielerbewertung. Funktionäre (z. B. Koordination, Material) sehen dasselbe ohne Spielerbewertung. Shop sieht «Angebote», um Karten und Startcodes zu verkaufen, und «Gutschein einlösen».',
+    'Trainer sehen nur ihre Teams und ihre eigenen Beträge, bei den Teams G bis D zusätzlich die Spielerbewertung. Funktionäre (z. B. Koordination, Material) sehen dasselbe ohne Spielerbewertung. Shop sieht «Angebote», um Karten und Startcodes zu verkaufen, und «Gutschein einlösen». Medien & Matchberichte sieht nur News, Matchberichte und die Hilfe dazu.',
     'Neben FCF Staff ist Sportmember die zweite Haupt-App des Vereins. Dort sind alle Mitglieder, Eltern und Trainer, und dort laufen die Kommunikation per E-Mail und teamübergreifende Anlässe mit einfachen Aufgaben für Helfer. FCF Staff ist für Trainer und Funktionäre: Budget, Geld, Planung und Bewertung. Eltern brauchen keinen Zugang zu FCF Staff. Für «Fussball für Alle» und für die Spiele ihres Teams (Matchprogramm und Live-Stand) haben sie eigene Seiten.']],
   ['ansicht', '⇄', 'Ansicht wechseln', '', 'Trainer, Sportchef oder Admin', [
     'Hast du mehrere Aufgaben im Verein, fragt die App nach dem Anmelden: «Womit möchtest du starten?». Zur Wahl stehen nur Ansichten, die zu dir passen.',
@@ -5517,7 +5602,7 @@ const HILFE = [
     'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist (unter Staff zuordnen). Der Vorstand sieht die Seite nur.']],
   ['sponsoren', '🏢', 'Sponsoren', 'sponsoren', 'Sponsoren, Verträge, Rechnungsliste für Bexio und Sponsoring-Pakete', [
     'Im Menü «Sponsoring», Reiter «Sponsoren», erfasst du jeden Sponsor mit Kontaktperson, Adresse, E-Mail, Telefon, Webseite, Logo und der Kontakt-Nr. in Bexio. Inaktive Sponsoren erscheinen nie auf der Webseite.',
-    'Verträge: Leistung (z. B. Gold-Sponsor, Matchball), Betrag, Rhythmus (pro Saison, Kalenderjahr, Halbjahr oder einmalig), Beginn und Ende sowie ein oder mehrere Teams. Ohne Team ist es ein Vereinssponsor. «Matchbericht» braucht ein Team, das Logo steht dann bei jedem Bericht dieses Teams.',
+    'Verträge: Leistung (z. B. Gold-Sponsor, Matchball), Betrag, Rhythmus (pro Saison, Kalenderjahr, Halbjahr oder einmalig), Beginn und Ende sowie ein oder mehrere Teams. Ohne Team ist es ein Vereinssponsor. «Matchbericht» braucht ein Team, das Logo steht dann bei jedem Bericht dieses Teams und im Highlight-Video.',
     'Die Liste «Verträge» zeigt den Status: läuft, endet in 90 Tagen, künftig oder abgelaufen. So siehst du rechtzeitig, welche Verträge zu verlängern sind.',
     'img:hilfe/sponsoren_1_vertraege.webp|Verträge mit Laufzeit und Status (Beispieldaten)',
     'Rechnungen: Periode wählen (Saison, Hin- oder Rückrunde, Jahr). «+ fällige Rechnungen erfassen» legt für jeden passenden Vertrag einen Eintrag an. Die Rechnung selbst erstellst du in Bexio; «📒 Liste für Bexio» lädt die Einträge mit Adresse, Text und Betrag als CSV herunter.',
@@ -5964,28 +6049,15 @@ const HILFE = [
     'Bei Sportmember gehen Nachrichten an unter 18-Jährige standardmässig an die Eltern. Gleiche Nummer (Geschwister) wird nur einmal angeschrieben: «Hallo Anna und Ben».',
     'Gesendet wird von deiner eigenen WhatsApp-Nummer, ohne Kosten. Gespeichert werden nur Text, Filter und welche Nummern schon geöffnet sind, und zwar nur auf diesem Gerät.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
-    'Jeder Zugang hat eine E-Mail, eine Rolle und ist mit einer Person verknüpft. Rollen: Trainer, Funktionär, Sportchef, Vorstand (wie Sportchef, gibt zusätzlich frei), Admin, Geschäftsstelle, Shop sowie Medien & Matchberichte (nur News und Matchberichte, ohne Person). Was jede Rolle darf, steht unter «Erste Schritte».',
+    'Jeder Zugang hat eine E-Mail, eine Rolle und ist mit einer Person verknüpft. Rollen: Trainer, Funktionär, Sportchef, Vorstand (wie Sportchef, gibt zusätzlich frei), Admin, Geschäftsstelle, Shop sowie Medien & Matchberichte (nur News und Matchberichte, ohne Person). Was jede Rolle darf, steht unter «Erste Schritte». Wie du Medien einrichtest, steht unter «News und Video einrichten».',
     'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail als Trainer» legt für alle Personen mit E-Mail auf einmal einen Trainer-Zugang an. Funktionäre stellst du danach in der Spalte Rolle von Hand auf «Funktionär» um. Bestehende Zugänge bleiben, wie sie sind.',
     'Status: «drin» = hat sich schon angemeldet, «eingeladen» = Mail verschickt, «noch nie» = weder noch.',
     'img:hilfe/benutzer_1_liste.webp|Zugänge mit Rolle, Status und 2FA (Beispieldaten)',
     'Einladen: mit dem Filter z. B. «Noch nicht eingeladen» wählen, Häkchen setzen, «✉ Einladung senden». Wer schon eingeladen, aber nie angemeldet ist, bekommt automatisch eine «Erinnerung».',
     '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).',
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
-  ['berichte', '📰', 'News und Matchberichte', 'berichte', 'News und Matchberichte schreiben, veröffentlichen und anpinnen', [
-    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Ein Klick öffnet die News auf der Seite «News» der Webseite, dort lassen sie sich nach Team filtern. Mit «Stift einschalten» ganz unten bei den News siehst du auf der Webseite bei jeder News einen Stift, der sie direkt in FCF Staff öffnet. Das gilt nur für dieses Gerät, Besucher sehen den Stift nicht. Matchberichte gibt es heute für die Frauen 2. Liga.',
-    'Normale News, zum Beispiel ein Meistertitel: «+ News» antippen, Titel und Kurztext schreiben, Bilder dazu. Unter «Wo soll sie erscheinen?» wählst du die Startseite, ein oder mehrere Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
-    'Matchbericht: Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht».',
-    'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',
-    'Fotos vom Handy kommen unter «Vom Handy». Kommen später Bilder vom Fotografen, lade sie unter «Vom Fotografen» hoch. Sie ersetzen die Handyfotos auf der Webseite. Den Namen des Fotografen trägst du darunter ein.',
-    'Auf ein Bild tippen: auf die wichtigste Stelle tippen, damit sie beim Zuschneiden sichtbar bleibt, als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
-    'Video: Lade die Highlights in Veo herunter und tippe im Bericht auf «Video wählen und auf YouTube laden». FCF Staff setzt das FCF-Logo oben links und den Sponsor oben rechts ein, hängt ein Schlussbild an und lädt das Video auf den YouTube-Kanal des FCF. Wie das Logo des Sponsors aussieht, steht vorher unter dem Knopf, Admin und Geschäftsstelle können es dort ersetzen. Es ist dort sofort öffentlich. Ein Link zu einem Video, das schon auf YouTube ist, geht auch. Den Kanal verbindet ein Admin einmal unter News ganz unten.',
-    '«Vorschau» zeigt alles wie auf der Webseite. Mit «Weiter» legst du fest, bis wann es sichtbar ist. Vorgeschlagen ist das Ende der Saison. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
-    'Etwas ändern: News oder Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt den Beitrag sofort von der Webseite, er bleibt als Entwurf. «Löschen» entfernt ihn mit allen Bildern endgültig, ein Video auf YouTube bleibt.',
-    'Nach dem Datum «Sichtbar bis» verschwindet der Beitrag von selbst von der Webseite. In der App steht er dann unter «Abgelaufen» und lässt sich mit «Dauer ändern» zurückholen.',
-    'Anpinnen (nur Admin und Geschäftsstelle): Bis zu drei Beiträge stehen auf der Startseite fest vorne. Im letzten Schritt oder später mit «Dauer und Pin ändern» den Schalter «Auf der Startseite anpinnen» einschalten und wählen, bis wann. Danach verliert der Beitrag den Pin von selbst. Sind schon drei angepinnt, fragt die App, welcher seinen Platz abgibt. Die Reihenfolge änderst du in der Übersicht mit ↑ und ↓.',
-    'Sponsor: Unter Sponsoring einen Vertrag mit der Leistung «Matchbericht» und dem Team erfassen. Läuft er am Spieltag, steht das Logo von selbst beim Bericht.',
-    'Zugang: Unter «Benutzer» die Rolle «Medien & Matchberichte» vergeben. Sie sieht nur News und Matchberichte. Wer schon eine andere Rolle hat, bekommt das Team in der Spalte «Matchberichte» dazu.']],
-  ['webseite', '🌐', 'Spiele auf der Webseite', 'hilfe', 'Startseite, Teamseite und Bild für WhatsApp', [
+  ...HILFE_NEWS,
+  ['webseite', '🌐', 'Die Webseite', 'hilfe', 'Startseite, Teamseiten, Spiele, News und Bild für WhatsApp', [
     'Die Spiele kommen automatisch aus dem Vereinsspielplan von football.ch, inklusive Cup und Testspiele. Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff. Von Hand erfassen musst du nichts.',
     'Startseite: oben ein rotes Band mit «FC Frauenfeld» und dem nächsten Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Hat der Trainer die Elternseite eingeschaltet und das Programm veröffentlicht, steht beim Spiel «Matchprogramm», am Spieltag der Stand und «Live verfolgen».',
     'img:hilfe/web_1_startseite.webp|Startseite mit Matchballsponsor (Beispieldaten)',
@@ -6001,7 +6073,11 @@ const HILFE = [
     'Belegung: Kunstrasen und Busse sind öffentlich sichtbar, aber ohne Personen. Trainerinnen und Trainer kommen von dort direkt zur Buchung.',
     'img:hilfe/web_5_belegung.webp|Belegung des Kunstrasens auf der Webseite (Beispieldaten)',
     'Trainingsbetrieb: Die Seite zeigt den Wochenplan nach Team oder nach Tag. Im Winter kommt er aus dem Hallenplan, sobald «Für Trainer und auf der Webseite sichtbar» eingeschaltet ist, im Sommer aus dem Grundplan der Platzplanung. Der Wechsel geht von selber.',
-    'img:hilfe/web_6_training.webp|Trainingsbetrieb nach Team (Beispieldaten)']],
+    'img:hilfe/web_6_training.webp|Trainingsbetrieb nach Team (Beispieldaten)',
+    'News und Matchberichte: Drei Beiträge stehen auf der Startseite und auf jeder Teamseite, alle zusammen auf der Seite «News» mit Filter nach Team. Geschrieben wird in FCF Staff unter «News», siehe die Themen dort.',
+    'img:hilfe/web_7_news.webp|News auf der Startseite. 1 Der Stift ist nur für die Redaktion sichtbar (Beispieldaten)',
+    'Aussehen: Titelband, Karten, Knöpfe und Tabellen sehen auf allen Seiten gleich aus. Texte änderst du weiterhin im Editor der Webseite. Leere Bausteine sieht nur, wer die Seite bearbeitet.',
+    'Fusszeile: Kontakt, Motto und die Hauptsponsoren stehen auf jeder Seite. Die Logos kommen aus Sponsoring › Startseite.']],
   ['widgets', '🧩', 'Widgets für die Webseite', 'hilfe', 'Alle Texte zum Einbauen auf der Vereins-Webseite', [
     'Text mit «⧉ Kopieren» kopieren und auf der Webseite (Holdsport) in einen Einbettungs-Block einfügen. Das braucht es pro Seite nur einmal, der Inhalt aktualisiert sich danach selber.',
     'Bei Widgets für ein Team zuerst das Team wählen, der Text passt sich an.',
@@ -6185,17 +6261,7 @@ const HILFE_TR = [
     'Patron leer = auf der Webseite «Noch frei» mit Knopf «Patronat übernehmen».',
     '«+ Karte» für neue Spielerinnen und Spieler. Bei einem Abgang das Häkchen «Auf der Webseite zeigen» entfernen.',
     'Alles, was du speicherst, ist sofort auf der Webseite sichtbar. Auf der Webseite selbst musst du nichts ändern.']],
-  ['berichte', '📰', 'News und Matchberichte', 'berichte', 'News und Matchberichte für die Webseite', [
-    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Ein Klick öffnet die News auf der Seite «News» der Webseite, dort lassen sie sich nach Team filtern. Mit «Stift einschalten» ganz unten bei den News siehst du auf der Webseite bei jeder News einen Stift, der sie direkt in FCF Staff öffnet. Das gilt nur für dieses Gerät, Besucher sehen den Stift nicht. Matchberichte gibt es heute für die Frauen 2. Liga.',
-    'Normale News, zum Beispiel ein Meistertitel: «+ News» antippen, Titel und Kurztext schreiben, Bilder dazu. Unter «Wo soll sie erscheinen?» wählst du die Startseite, ein oder mehrere Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
-    'Matchbericht: Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht».',
-    'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',
-    'Fotos vom Handy kommen unter «Vom Handy». Kommen später Bilder vom Fotografen, lade sie unter «Vom Fotografen» hoch. Sie ersetzen die Handyfotos auf der Webseite. Den Namen des Fotografen trägst du darunter ein.',
-    'Auf ein Bild tippen: auf die wichtigste Stelle tippen, damit sie beim Zuschneiden sichtbar bleibt, als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
-    'Video: Lade die Highlights in Veo herunter und tippe im Bericht auf «Video wählen und auf YouTube laden». FCF Staff setzt das FCF-Logo oben links und den Sponsor oben rechts ein, hängt ein Schlussbild an und lädt das Video auf den YouTube-Kanal des FCF. Wie das Logo des Sponsors aussieht, steht vorher unter dem Knopf, Admin und Geschäftsstelle können es dort ersetzen. Es ist dort sofort öffentlich. Ein Link zu einem Video, das schon auf YouTube ist, geht auch. Den Kanal verbindet ein Admin einmal unter News ganz unten.',
-    '«Vorschau» zeigt alles wie auf der Webseite. Mit «Weiter» legst du fest, bis wann es sichtbar ist. Vorgeschlagen ist das Ende der Saison. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
-    'Etwas ändern: News oder Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt den Beitrag sofort von der Webseite, er bleibt als Entwurf. «Löschen» entfernt ihn mit allen Bildern endgültig, ein Video auf YouTube bleibt.',
-    'Nach dem Datum «Sichtbar bis» verschwindet der Beitrag von selbst von der Webseite. In der App steht er dann unter «Abgelaufen» und lässt sich mit «Dauer ändern» zurückholen.']],
+  ...HILFE_NEWS.filter(([id]) => !['medienstart', 'newsadmin'].includes(id)),
   ['sponsoren', '🏢', 'Sponsoren', 'sponsoren', 'Für Sponsoring: Sponsoren, Verträge, Rechnungen', [
     '«+ Sponsor»: Firma, Kontaktperson, Adresse, E-Mail, Telefon, Webseite und Logo. Im selben Fenster «+ Vertrag».',
     'Vertrag: Leistung, Betrag, Rhythmus (Saison, Jahr, Halbjahr, einmalig), Beginn und Ende, Teams. Ohne Team = Vereinssponsor.',
@@ -6278,7 +6344,14 @@ const HILFE_TR = [
     'Name, Diplome und Funktionen pflegt der Verein. Stimmt dort etwas nicht? Melde dich bei deiner Bereichsleitung.']],
 ];
 /* «Wofür?»: zuerst in zwei, drei Sätzen, wozu die Funktion da ist, danach die Schritte */
+const HILFE_NEWS_ZWECK = {
+"medienstart": "Du schreibst für die Webseite des Vereins. Hier steht in einer Minute, wie du startest und wie ein Spieltag für dich abläuft.",
+"newsneu": "Was im Verein passiert, sollen alle erfahren. Eine News ist in wenigen Minuten auf der Startseite oder bei den Teams.",
+"newsweb": "Du schreibst einmal in FCF Staff, die Webseite holt sich den Rest. Hier siehst du, wo was erscheint.",
+"newsadmin": "Einmal einrichten, danach arbeiten die Schreibenden selbständig und der Sponsor erscheint von selbst."
+};
 const HILFE_ZWECK = {
+...HILFE_NEWS_ZWECK,
 "ablauf": "Damit alle wissen, wer als Nächstes dran ist: von der ersten Anfrage auf der Webseite bis zum Mitglied, mit Zeitpunkt und Ort.",
 "aufstellung": "Trainer planen das Spiel einmal und haben am Spielfeld alles auf dem Handy. Alle Kinder kommen zu ihrer Spielzeit, und Eltern verfolgen das Spiel live, ohne dass jemand Nachrichten schreiben muss.",
 "fussball": "Kinder kommen für einzelne Nachmittage (FCF Flex) oder einen ganzen Kurs (FCF Play) zum FCF. Eltern melden selber an, die Plätze richten sich nach den Trainern, die mithelfen.",
@@ -6339,6 +6412,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
+...HILFE_NEWS_ZWECK,
 "ablauf": "Damit niemand vergessen geht: So kommen neue Spielerinnen und Spieler zu dir ins Team.",
 "spiele": "Du planst das Spiel einmal und hast am Spielfeld alles auf dem Handy. Alle kommen zu ihrer Spielzeit, und die Eltern verfolgen das Spiel live.",
 "fussball": "Mit jeder Zusage bekommen mehr Kinder einen Platz. Du siehst sofort, wo ein Trainer fehlt und wer am Nachmittag kommt.",
@@ -6371,11 +6445,11 @@ const HILFE_ZWECK_TR = {
 };
 // Hilfe zeigt nur Themen, deren Menüpunkt die Person auch hat
 const hilfeSichtbar = v => !v || navListe().some(([, it]) => it.some(([id]) => id === v));
-// Themen zu Knöpfen, die nur Admin und Geschäftsstelle haben (Zahlungsdatei, Nachtrag, Lohnausweise, ZIP)
-const HILFE_NUR_FINANZ = ['zahlungen', 'nachtrag', 'lohnausweis', 'belegezip', 'lohngutschein'];
+// Themen zu Knöpfen, die nur Admin und Geschäftsstelle haben (Zahlungsdatei, Nachtrag, Lohnausweise, ZIP, News einrichten)
+const HILFE_NUR_FINANZ = ['medienstart', 'newsadmin', 'zahlungen', 'nachtrag', 'lohnausweis', 'belegezip', 'lohngutschein'];
 const hilfeFinanz = () => src?.kind !== 'sb' || ((istAdmin() || istGS()) && !src?.vorschau);
 // Kurse und Wartelisten sieht der Shop nicht
-const hilfeOk = (id, v) => (src?.kind !== 'sb' || rolle() !== 'medien' || id === 'berichte') && (!['ffkurse', 'ffwarte'].includes(id) || src?.kind !== 'sb' || rolle() !== 'shop') && (id !== 'ansicht' || ansichten().length > 0) && (id !== 'ablauf' || hilfeSichtbar('anmeldungen') || hilfeSichtbar('bewertung')) && hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
+const hilfeOk = (id, v) => src?.kind === 'sb' && rolle() === 'medien' ? HILFE_MEDIEN.includes(id) : (!['ffkurse', 'ffwarte'].includes(id) || src?.kind !== 'sb' || rolle() !== 'shop') && (id !== 'ansicht' || ansichten().length > 0) && (id !== 'ablauf' || hilfeSichtbar('anmeldungen') || hilfeSichtbar('bewertung')) && hilfeSichtbar(v) && (!HILFE_NUR_FINANZ.includes(id) || hilfeFinanz()) && (id !== 'sportchef' || src?.kind !== 'sb' || ['admin', 'sportchef'].includes(rolle()));
 /* Schritt «img:pfad|Bildtext» zeigt ein Bild (antippen = gross) unter dem vorherigen Schritt, ohne eigene Nummer */
 const hilfeListe = schritte => { let h = '', offen = false;
   schritte.forEach(x => { x = String(x);
@@ -6659,6 +6733,26 @@ const BLICK = [
     ['Teilen', 'Fans', 'web_4_heimspiele', [0, .04, .78], 'Ein fertiges Bild mit allen Heimspielen für den WhatsApp-Status.']],
   bsp: 'Ein Spiel wird im Spielplan des Verbands von Samstag auf Sonntag verschoben. Kurz danach steht das neue Datum auf der Startseite, der Teamseite und in der App der Trainer. Im Verein muss es niemand abschreiben.',
   auch: 'Kontakte von Vorstand und Trainern, Sponsoren, Werbung für die Apps, Info zur Sportanlage'},
+{th: ['berichte', 'berichte'], titel: 'Matchbericht und News schreiben', bereich: 'Vereins-Webseite',
+  wozu: 'Nach dem Spiel wollen alle wissen, wie es war. Wer dabei war, schreibt den Bericht am Handy, und er steht sofort auf der Webseite, mit Bildern und Sponsor.',
+  was: ['Das letzte Spiel steht schon bereit', 'Bilder vom Handy, später vom Fotografen', 'Erscheint auf der Startseite und der Teamseite', 'Verschwindet von selbst am Ende der Saison'],
+  wer: 'Medien, Geschäftsstelle', bisher: 'Texte per Mail schicken und von Hand einfügen', jetzt: 'Einmal schreiben, überall sichtbar',
+  s: [['Bericht öffnen', 'Medien', 'medien_1_start', [0, 0, 1], 'Das Spiel ohne Bericht steht zuoberst. «+ News» ist für alles ohne Spiel.'],
+    ['Schreiben', 'Medien', 'medien_2_formular', [0, .1, 1], 'Resultat, Titel, Kurztext und Bericht. Der Entwurf speichert sich von selbst.'],
+    ['Bilder wählen', 'Medien', 'medien_4_ausschnitt', [0, .1, 1], 'Die wichtigste Stelle antippen, dann stimmt der Ausschnitt überall.'],
+    ['Veröffentlichen', 'Medien', 'web_7_news', [.665, .075, .33], 'Der Beitrag steht sofort als Karte auf der Webseite, der Sponsor kommt aus dem Vertrag.']],
+  bsp: 'Frauenfeld gewinnt am Sonntag 2:0. Lena Muster schreibt auf der Heimfahrt drei Sätze, lädt zwei Fotos dazu und tippt auf «Veröffentlichen». Am Montag kommen die Bilder der Fotografin Lea Muster und ersetzen die Handyfotos.',
+  auch: 'News ohne Spiel für Verein und Teams, bis zu drei angepinnte News, Filter nach Team, Bearbeiten direkt von der Webseite aus'},
+{th: ['newsvideo', 'newsvideo'], titel: 'Highlight-Video mit Sponsor', bereich: 'Vereins-Webseite',
+  wozu: 'Die Kamera von Veo filmt das ganze Spiel. Das Highlight-Video zeigt die besten Szenen, und der Sponsor ist darin die ganze Zeit sichtbar. Schneiden muss niemand.',
+  was: ['Highlights aus Veo übernehmen', 'Logos und Schlussbild kommen automatisch dazu', 'Hochladen auf YouTube ohne eigenes Login', 'Das Video steht mitten im Matchbericht'],
+  wer: 'Medien', bisher: 'Kein Video oder von Hand schneiden', jetzt: 'Datei wählen, den Rest macht die App',
+  s: [['Video wählen', 'Medien', 'medien_5_video', [0, .02, 1], 'Das Highlight-Video in Veo herunterladen und im Matchbericht auswählen.'],
+    ['Logos einsetzen', 'automatisch', 'medien_10_video', [0, 0, .5], 'FCF-Logo oben links, Sponsor oben rechts, am Schluss ein Bild mit dem Sponsor.'],
+    ['Hochladen', 'automatisch', 'medien_6_hochladen', [0, 0, 1], 'Die App lädt das Video auf den Kanal des FCF und trägt den Link ein.'],
+    ['Ansehen', 'Öffentlichkeit', 'medien_7_vorschau', [0, .5, 1], 'Das Video steht im Matchbericht und lädt erst, wenn man es antippt.']],
+  bsp: 'Am Sonntagabend sind die Highlights in Veo bereit. Mia Skizze lädt sie herunter, wählt die Datei im Matchbericht und schreibt inzwischen den Text fertig. Zwei Minuten später ist das Video mit dem Logo der Muster AG auf YouTube und im Bericht.',
+  auch: 'Link zu einem bestehenden Video einfügen, Logo vorher prüfen und ersetzen, Matchballsponsor bei Heimspielen'},
 {th: ['benutzer', null], titel: 'Zugang, Rollen und Datenschutz', bereich: 'Zugang und Betrieb',
   wozu: 'In der App stehen Löhne, Adressen und Daten von Kindern. Jede Person sieht nur, was sie für ihre Aufgabe braucht, und heikle Daten sind doppelt geschützt.',
   was: ['Anmelden mit Code per E-Mail, ohne Passwort', 'Rollen legen fest, wer was sieht und ändert', 'Zweiter Code für IBAN, AHV-Nummer und Adressen', 'Änderungen werden protokolliert'],
@@ -6679,9 +6773,9 @@ const FUNKTIONEN = [['Saison und Budget', ['Startseite der Leitung mit Saison-Fa
   ['Elternseite zum Spiel', ['Matchprogramm mit Live-Stand|Eltern, Öffentlichkeit', 'Freigabe durch den Trainer: öffentlich, mit PIN oder gar nicht|Trainer', 'Aufstellung mit Namen|Eltern mit PIN', 'Fotos vom Spiel, nach 30 Tagen gelöscht|Eltern mit PIN', 'Namen und Rückennummern lernen|Eltern mit PIN', 'Mitteilungen zu Anpfiff, Toren und Schluss|Eltern']],
   ['Plätze, Hallen und Busse', ['Tagesplan für Plätze und Garderoben|Leitung, Trainer', 'Trainingsplan im Sommer|Leitung', 'Winterplan mit Hallen|Leitung, Trainer', 'Testspiele auf dem Kunstrasen buchen|Trainer, Spielkommission', 'Vereinsbusse buchen, mit Logbuch und Führerausweis|Trainer, Leitung', 'Infoscreen|Besucher', 'Kalender-Link pro Team|Trainer']],
   ['Material', ['Materiallager mit Einkauf und Abgabe|Materialchef', 'Gutscheine für die Trainer-Ausstattung|Materialchef, Trainer', 'Gutschein im Shop einlösen|Shop', 'Defekte melden und bearbeiten|alle im Staff']],
-  ['Sponsoring', ['Sponsoren, Verträge und Rechnungsliste|Sponsoring', 'Sponsoring-Pakete und Online-Anfrage|Sponsoring, Firmen', 'Spieler-Patronate|Sponsoring', 'Logos auf Startseite und Teamseiten, Matchballsponsor|Sponsoring']],
+  ['Sponsoring', ['Sponsoren, Verträge und Rechnungsliste|Sponsoring', 'Sponsoring-Pakete und Online-Anfrage|Sponsoring, Firmen', 'Spieler-Patronate|Sponsoring', 'Logos auf Startseite und Teamseiten, Matchballsponsor|Sponsoring', 'Sponsor bei Matchberichten und im Highlight-Video|Sponsoring']],
   ['Fussball für Alle', ['FCF Flex: einzelne Nachmittage|Eltern', 'FCF Play: ganze Kurse|Eltern', 'Eltern-App mit Anmeldung und QR-Code|Eltern', 'Ballkarten verkaufen, einlösen, verschenken|Shop, Eltern', 'Bälle online kaufen mit Twint oder Karte|Eltern|im Test', 'Zusagen der Trainer|Trainer', 'Helfereinsätze der Eltern|Eltern', 'Warteliste für Kurse und Teams|Eltern, Leitung', 'Absage per Mitteilung aufs Handy|Eltern', 'Ältere Kurse mit Startcode|Eltern, Shop']],
-  ['Vereins-Webseite', ['Spiele auf der Startseite|Öffentlichkeit', 'Teamseiten mit Spielen, Resultaten, Rangliste|Öffentlichkeit', 'Matchprogramm und Live-Stand auf Start- und Teamseiten|Öffentlichkeit', 'Bild der Heimspiele für WhatsApp|Trainer, Fans', 'Kontakte von Vorstand, Staff und Trainern|Öffentlichkeit', 'Belegung von Kunstrasen und Bussen|Öffentlichkeit', 'Info zur Sportanlage|Öffentlichkeit', 'Werbung für die Apps|Öffentlichkeit']],
+  ['Vereins-Webseite', ['Spiele auf der Startseite|Öffentlichkeit', 'Teamseiten mit Spielen, Resultaten, Rangliste|Öffentlichkeit', 'News und Matchberichte schreiben und veröffentlichen|Medien, Leitung', 'News auf der Startseite anpinnen|Admin, Geschäftsstelle', 'Seite «News» mit Filter nach Team|Öffentlichkeit', 'Highlight-Video von Veo mit Sponsor auf YouTube|Medien', 'Trainingsbetrieb: wer trainiert wann und wo|Öffentlichkeit', 'Matchprogramm und Live-Stand auf Start- und Teamseiten|Öffentlichkeit', 'Bild der Heimspiele für WhatsApp|Trainer, Fans', 'Kontakte von Vorstand, Staff und Trainern|Öffentlichkeit', 'Belegung von Kunstrasen und Bussen|Öffentlichkeit', 'Info zur Sportanlage|Öffentlichkeit', 'Werbung für die Apps|Öffentlichkeit']],
   ['Zugang und Betrieb', ['Login mit E-Mail-Code, Zwei-Faktor für Heikles|alle im Staff', 'Rollen und Einladungen|Admin', 'Team oder Ansicht wechseln|Trainer, Leitung', 'Mailversand mit Protokoll|Geschäftsstelle', 'Daten nach Fristen automatisch löschen|automatisch', 'Hilfe mit Bildern und PDF|alle im Staff', 'Fehler und Ideen direkt an den Admin melden|alle im Staff', 'Nächtliche Sicherung|automatisch|noch nicht aktiv']]];
 const blickZu = (id, tr) => BLICK.filter(b => b.th[tr ? 1 : 0] === id);
 const blickBild = ([, , bild, [x, y, w]], pdf) => { const pf = `hilfe/${bild.endsWith('.png') ? bild : bild + '.webp'}`, img = `<img src="${pdf ? esc(new URL(pf, location.href).href) : pf}" alt="" ${pdf ? '' : 'loading="lazy" '}style="width:${100 / w}%;transform:translate(${-x * 100}%,${-y * 100}%)">`;
@@ -6714,15 +6808,15 @@ function ueberblickHTML(){
     ['Elternseite zum Spiel', 'Matchprogramm, Live-Stand und Mitteilungen. Namen, Fotos und Namen lernen nur mit PIN, der Trainer gibt frei.', 'Eltern, öffentlich ohne Namen'],
     ['Platzplanung', 'Grundplan, Tagesplan mit Platz und Garderobe, Winterplan mit Hallen und Infoscreen.', 'Sportchef, Platzwart, Trainer'],
     ['Buchungen', 'Testspiele auf dem Kunstrasen und Vereinsbusse anfragen und bestätigen, mit Logbuch und Führerausweis.', 'Trainer, Spiko, Geschäftsstelle'],
-    ['Sponsoring', 'Sponsoren, Verträge, Rechnungsliste, Pakete und Patronate. Logos erscheinen automatisch auf der Webseite.', 'Sponsoring, Admin'],
-    ['Webseite', 'Spiele mit Matchprogramm und Live-Stand, Teamseiten, Kontakte, Sponsoren und Belegung aktualisieren sich selber. Bild für den WhatsApp-Status.', 'öffentlich'],
+    ['Sponsoring', 'Sponsoren, Verträge, Rechnungsliste, Pakete und Patronate. Logos erscheinen automatisch auf der Webseite und im Video.', 'Sponsoring, Admin'],
+    ['Webseite & News', 'Spiele, Teamseiten, Kontakte und Belegung aktualisieren sich selber. News und Matchberichte mit Bildern und Highlight-Video schreibt man in der App.', 'Medien, öffentlich'],
     ['Spielerbewertung', 'Die Trainer G bis D bewerten jedes Halbjahr nach gleichen Kriterien. Dazu Team-Warteliste, Transferanfragen, Rangliste und Namen lernen.', 'Trainer, Sportchef, Admin'],
     ['Fussball für Alle', 'FCF Flex und FCF Play: Eltern buchen selber auf einer eigenen Seite, mit Warteliste. Bälle gibt es als Karte oder online.', 'Eltern, Trainer, Shop, Leitung'],
     ['Mitglieder', 'Online-Anmeldung statt Papier, eine Liste aus Club Corner mit Foto, Abgleich mit Sportmember und NDS.', 'Admin, Geschäftsstelle'],
     ['Hilfe & Rückmeldung', 'Hilfe mit Bildern pro Rolle. Fehler und Ideen gehen aus der App direkt an den Admin.', 'alle']];
   const rollen = [['Admin', 'Alles: Daten, Benutzer, Einstellungen, Auszahlung.'], ['Geschäftsstelle', 'Wie Admin, Schwerpunkt Neuanmeldungen und Auszahlung.'], ['Sportchef', 'Plant das Budget, bestätigt Entschädigungen und Spesen, Bewertung, Platzplanung.'],
     ['Vorstand', 'Wie Sportchef, gibt zusätzlich die Entschädigungen frei. Ohne IBAN, AHV, Adressen und Bewertungen.'], ['Trainer, Funktionär', 'Ein Team immer gewählt: Spieler, Spiele, Buchungen, Spesen und eigenes Geld. Trainer G bis D auch die Bewertung.'],
-    ['Materialchef, Shop', 'Materialchef: zusätzlich das Materiallager. Shop: Gutscheine einlösen, Karten und Startcodes verkaufen.']];
+    ['Materialchef, Shop, Medien', 'Materialchef: zusätzlich das Materiallager. Shop: Gutscheine einlösen, Karten und Startcodes verkaufen. Medien: nur News und Matchberichte.']];
   const jahr = [['Saisonstart', 'Teams, Personen und Funktionen nachführen, Budget pro Team und Person festlegen.'], ['Laufend', 'Trainer erfassen Teamspesen, der Materialchef bucht Abgaben, Anmeldungen kommen online.'],
     ['Ende Halbjahr', 'Einsätze aus der NDS importieren, Bereich bestätigt, Vorstand gibt frei, Zahlungsdatei hochladen, Belege versenden.'], ['Januar', 'Lohnausweise für das Kalenderjahr erstellen. Trainer laden ihren selbst herunter.']];
   return `<div class="msum">${kopf(1)}<h1>FCF Staff auf einen Blick</h1>
@@ -6825,7 +6919,7 @@ V.hilfe = () => {
       + gr.map(([g, th]) => `<section data-hgrp><h3 class="hgh">${esc(g)}</h3>${th.map(karte).join('')}</section>`).join('') + (feedbackMoeglich() ? `<div class="card" style="font-size:16px"><h2 style="margin:0 0 6px">💬 Fehler gefunden oder eine Idee?</h2><div class="hint" style="margin-bottom:10px">Schreib es direkt aus der App. Die Mail geht an den Admin, er kann dir antworten.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="feedback" data-art="fehler">🐞 Fehler melden</button><button class="btn" data-act="feedback" data-art="vorschlag">💡 Vorschlag senden</button><button class="btn" data-act="feedback" data-art="frage">❓ Frage stellen</button></div></div>` : '<p class="hint">Fragen? Frag deine Bereichsleitung.</p>') + '</div>';
   }
   const l = HILFE.filter(([id, , , v]) => hilfeOk(id, v));
-  const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0">${ico(id, ic, true)} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v && v !== 'hilfe' ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
+  const karte = ([id, ic, t, v, sub, schritte]) => `<div class="card" id="h-${id}" data-hcard="${id}" style="scroll-margin-top:16px"><div class="toolbar" style="margin-bottom:6px;flex-wrap:wrap"><h2 style="margin:0;justify-content:flex-start;column-gap:8px">${ico(id, ic, true)} ${esc(t)} <small>${esc(sub)}</small></h2><span class="sp"></span>${hilfeKnoepfe(id)}${v && v !== 'hilfe' ? `<button class="btn sm" data-act="nav" data-v="${v}">Öffnen →</button>` : ''}</div>
     ${hilfeInhalt(id, false, `<ol style="margin:0;padding-left:20px;line-height:1.6">${hilfeListe(schritte)}</ol>`)}</div>`;
   const gr = hilfeGruppen(l).map(([g, th]) => [g, th.map(x => [x[0], x[1], x[2], karte(x)])]);
   if (ueberblickDarf()) { if (gr[0]?.[0] !== 'Allgemein') gr.unshift(['Allgemein', []]); gr[0][1].unshift(['ueberblick', '📋', 'Auf einen Blick', ueberblickKarte(), 1]); }

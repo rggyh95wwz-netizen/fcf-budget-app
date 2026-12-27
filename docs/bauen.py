@@ -261,13 +261,21 @@ def kapitel_liste():
         tab(['Widget', 'Quelle', 'Steht auf'], [
             ['startseite', 'heimspiele, `au_widget`, `sponsoren_matchball`', 'Startseite: Spiele, Matchprogramm'], ['team', 'heimspiele, `au_widget`, `kontakte_web`, `sponsoren_web`', 'Teamseiten'], ['matchprogramm', '`au_widget`', 'einzeln, wenn kein Team-Widget da ist'], ['heimspiele', 'heimspiele, `sponsoren_web`', 'Bild für WhatsApp'],
             ['sponsoren, patronate, pakete', '`sponsoren_web`, `sponsoren_start`, Tabelle `patronate`, `sponsor_pakete_web`', 'Sponsoring'], ['kontakte', '`kontakte_web`', 'Kontaktseiten'], ['trainings', '`training_web`', 'Trainingsbetrieb, Zeile auf den Teamseiten'], ['belegung', '`belegung_web`', 'Kunstrasen und Busse'],
-            ['fussball, angebote', '`ff_web`, `angebote_web`', 'Fussball für Alle, Kurse'], ['infoscreen', '`pp_infoscreen`', 'Bildschirm vor Ort'], ['app, sportanlage', 'keine Daten', 'Werbung, Info']], [44, 0, 50]),
+            ['news, bericht/seite', '`matchberichte_web`, `matchbericht_web`', 'Startseite, Teamseiten, Seite «News»'], ['fussball, angebote', '`ff_web`, `angebote_web`', 'Fussball für Alle, Kurse'], ['infoscreen', '`pp_infoscreen`', 'Bildschirm vor Ort'], ['app, sportanlage', 'keine Daten', 'Werbung, Info']], [44, 0, 50]),
         p('Widgets laufen auf einer fremden Seite. Alle CSS-Klassen beginnen mit `fcf-`, globale Namen beginnen mit `fcf`, und ein Fehler lässt den Platz leer, statt die Seite zu stören. Einbau-Texte stehen in der Liste `WIDGETS` in `index.html`.'),
+        h2('News, Matchberichte und Video'),
+        ablauf('Matchbericht mit Highlight-Video', [('Medien', 'matchberichte.js', ROT), ('bericht/video.js', 'im Browser', ROT), ('youtube', 'Edge Function', GRUEN), ('YouTube', 'Data API v3', GELB), DB], [
+            (0, 4, 'mb_speichern: Entwurf, mit basis gegen Überschreiben'), (0, 1, 'Datei von Veo und Logo des Sponsors'), (1, 1, 'Logos einsetzen, Schlussbild anhängen (WebCodecs)'), (0, 2, 'sitzung: Titel, Grösse, Sponsor'), (2, 4, 'Token aus yt_konto lesen'), (2, 3, 'Sitzung zum Hochladen öffnen'), (1, 3, 'Video in Stücken, mit Fortsetzen'), (0, 4, 'mb_status: öffentlich')]),
+        ul('**Rechte:** `mb_teams()` liest `benutzer.medienTeams`. Für die Rolle `medien` ist `app_rolle()` leer, damit bleibt alles ausser News zu. Welche Teams zur Wahl stehen, sagt `MB_TEAMS` in `index.html`, heute nur die Frauen 2. Liga.',
+           '**Darstellung:** `bericht/ansicht.js` zeichnet Karte und Bericht für Vorschau, Widgets und Seite. Nur Text, nie HTML aus der Datenbank.',
+           '**Logo im Video:** football.ch gibt Bilder nicht zum Bearbeiten frei. Darum liegt eine Kopie unter `patronate/video-logos/`, hinterlegt von Admin oder Geschäftsstelle.',
+           '**Zeitstempel:** Dateien von Veo haben an den Szenenwechseln doppelte Zeiten. `bearbeiten()` lässt solche Bilder weg.',
+           '**YouTube-Kanal wechseln:** Der Client bei Google läuft im Modus «Personal», freigeben kann nur das Konto, das ihn angelegt hat. Gehört der Kanal einem anderen Konto, dort die YouTube Data API v3 aktivieren, einen Client (Web application, Redirect auf die Function `youtube`) anlegen, die beiden Secrets in Supabase ersetzen und in FCF Staff neu verbinden.'),
         h2('Fremde Systeme'),
         tab(['System', 'Weg', 'Richtung'], [
             ['Club Corner', 'Lesezeichen holt CSV-Exporte und Fotos als ZIP, Hochladen unter Importe. Keine Schnittstelle', 'herein'], ['NDS (J+S)', 'Excel der Anwesenheitslisten, im Browser gelesen', 'herein'],
             ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). `abgleich` vergleicht jede Nacht ohne Browser und speichert die Liste in der Tabelle `abgleich` (Regeln in `vergleich.ts`, gleich wie `tsAbgleich()` und `tsTrainer()` in der App: immer beide ändern). Änderungen über Excel-Dateien pro Team. Das Lesezeichen `smLesezeichenLauf()` lädt sie mit dem Login der Person über das normale Formular von Sportmember hoch', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
-            ['TKB', 'Zahlungsdatei pain.001.001.09, Hochladen im E-Banking', 'hinaus'], ['bexio', 'CSV für Buchungen und Rechnungsliste', 'hinaus'], ['Stripe', 'Checkout und Webhook', 'beide']], [30, 0, 22]), kurz='CMS, Widgets, Schnittstellen'))
+            ['TKB', 'Zahlungsdatei pain.001.001.09, Hochladen im E-Banking', 'hinaus'], ['bexio', 'CSV für Buchungen und Rechnungsliste', 'hinaus'], ['Stripe', 'Checkout und Webhook', 'beide'], ['Veo', 'keine Schnittstelle, das Highlight-Video wird von Hand heruntergeladen', 'herein'], ['YouTube', 'Data API v3, nur Hochladen', 'hinaus']], [30, 0, 22]), kurz='CMS, Widgets, Schnittstellen'))
 
     l.append(kapitel(10, 'Rezepte',
         p('Die häufigsten Änderungen, Schritt für Schritt. Reihenfolge bei Datenbank und App: zuerst SQL (nur ergänzen, nie umbenennen), dann Edge Function, dann App.'),
@@ -282,7 +290,7 @@ def kapitel_liste():
         h2('Neues Widget'),
         ol('`create or replace function xyz_web()` mit nur öffentlichen Angaben, `grant execute … to anon`.', '`xyz-widget.js` im Root, Klassen mit `fcf-`, Fehler still abfangen.', 'In `WIDGETS` eintragen, damit der Einbau-Text in der Hilfe steht.'),
         h2('Hilfe und Bilder'),
-        p('`BLICK` ist die Quelle für «Auf einen Blick» in der Hilfe und für das PDF «Funktionen im Bild». Pro Schritt: Titel, wer, Bild aus `hilfe/`, Ausschnitt als Anteil `[links, oben, Breite]`, Text. Bilder nur mit erfundenen Daten.'), kurz='Spalte, Ansicht, Tabelle, Mail, Widget'))
+        p('`BLICK` ist die Quelle für «Auf einen Blick» in der Hilfe und für das PDF «Funktionen im Bild». Pro Schritt: Titel, wer, Bild aus `hilfe/`, Ausschnitt als Anteil `[links, oben, Breite]`, Text. Bilder nur mit erfundenen Daten. Die Themen zu News und Video stehen einmal in `HILFE_NEWS` und gelten für alle Rollen.'), kurz='Spalte, Ansicht, Tabelle, Mail, Widget'))
 
     l.append(kapitel(11, 'Fallen und was wir daraus gelernt haben',
         tab(['Falle', 'Was passiert', 'So geht es richtig'], [
@@ -302,7 +310,7 @@ def kapitel_liste():
         ul('Syntax aller Script-Blöcke, dann die App als Admin, Vorstand, Sportchef, Trainer und Shop öffnen. Konsole ohne Fehler.', 'Handybreite 390 px und Computer, hell und dunkel. Nichts darf seitlich scrollen.', 'SQL zuerst auf einem Testprojekt oder lokalem Postgres, zweimal hintereinander. Jede Funktion als falsche Rolle aufrufen und eine Ablehnung erwarten.', 'Summen einer Saison vorher und nachher vergleichen, wenn die Berechnung betroffen ist.', 'Hilfe und dieses Handbuch nachführen.'),
         kurz='Fehler und Prüfliste'))
 
-    l.append(kapitel(12, 'Zuletzt geändert (20. bis 24. Dezember 2026)',
+    l.append(kapitel(12, 'Zuletzt geändert (20. bis 27. Dezember 2026)',
         p('Was in diesen Tagen dazugekommen ist und wo es im Code steht. Die Einzelheiten stehen in der Beschreibung des PRs auf GitHub.'),
         tab(['PR', 'Was', 'Wo im Code'], [
             ['75 bis 78', 'Funktionskatalog, Funktionsvereinbarungen, Menü und Start pro Rolle, Person-Seite', '`funktion_beschrieb.sql`, `vereinbarungen.sql`, `navListe()`, `V.person()`'],
@@ -342,6 +350,15 @@ def kapitel_liste():
             ['195', 'Webseite: weniger Leerraum zwischen den Abschnitten. Leere Bausteine (News, Bild) sieht nur noch, wer die Seite bearbeitet', '`web.css`'],
             ['196', 'Webseite: Logo der Donatoren im roten Titelband der Seite «Donatoren». Ein Bild im Titeltext steht neu auf jeder Seite rechts neben dem Titel', '`web.css`, `vereine/donatoren-weiss.svg`'],
             ['197', 'Teamseiten: Die Zeile «Training» zeigt nur noch das Team, ohne Link auf den Trainingsbetrieb des ganzen Vereins', '`zeile()` in `trainings-widget.js`'],
+            ['198', 'Matchberichte: schreiben in FCF Staff, veröffentlichen auf Team- und Startseite. Neue Rolle «Medien & Matchberichte»', '`matchberichte.sql`, `matchberichte.js`, `bericht/ansicht.js`'],
+            ['199, 200', 'Matchberichte: Video von YouTube im Bericht, wichtigste Stelle im Bild antippen', '`video`, `mb_fokus()`, `bildDialog()` in `matchberichte.js`'],
+            ['201, 202', 'Webseite: News mit drei Spalten, auf der Startseite alle Teams, auf Teamseiten nur das eigene', '`news-widget.js`, `news()` in `bericht/ansicht.js`'],
+            ['203', 'News ohne Spiel, für Startseite und Teams, mit Enddatum. Bis zu drei News anpinnen', '`mb_pin()`, `mb_sichtbar()`, `dauer()` in `matchberichte.js`'],
+            ['204, 205', 'News öffnen in der Vereins-Webseite, Filter nach Team, Sponsor in der Karte seines Berichts', '`bericht/seite.js`, Seite /sider/news'],
+            ['206', 'Stift auf der Webseite öffnet die News in FCF Staff, nur auf Geräten der Redaktion', '`redaktion()` und `stift()` in `bericht/ansicht.js`, `zielOeffnen()`'],
+            ['207', 'Matchbericht: Matchballsponsor bei Heimspielen neben dem Berichtsponsor', '`matchball()` in `bericht/ansicht.js`, `sponsoren_matchball`'],
+            ['208, 209', 'Highlight-Video mit Sponsor direkt auf YouTube laden. Links zur Webseite, Sponsorlogo ersetzen, Löschen in einem Schritt', '`bericht/video.js`, `youtube.sql`, Function `youtube`'],
+            ['210', 'Hilfe: eigene Themen für Medien, News, Highlight-Video und deren Einrichtung, mit Bildern', '`HILFE_NEWS`, `HILFE_MEDIEN`, `BLICK`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
