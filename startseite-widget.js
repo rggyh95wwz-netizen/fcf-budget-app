@@ -3,6 +3,7 @@
    <div class="fcf-start"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/startseite-widget.js"></script>
    Für das Bild im WhatsApp-Status steht darunter weiterhin das Heimspiele-Widget (class="fcf-heimspiele"). Fehlt es auf der Seite, steht hier am Ende der Liste ein Link dafür.
+   Soll zwischen Band und Wochenende etwas anderes stehen (News), das Widget zweimal einbauen: data-zeigt="spiele" zeigt nur das rote Band, data-zeigt="wochenende" nur die Liste.
    Matchballsponsor: bei Heimspielen steht unter dem Spiel eine weisse Leiste mit dem Logo aus FCF Staff (Sponsoren, Vertrag «Matchball», SQL-Funktion sponsoren_matchball). Ohne Sponsor keine Leiste.
    Spiele: Edge Function heimspiele, Felder naechste (erste Mannschaften) und alle (Wochenende, Freitag bis Sonntag).
    Unter dem Band stehen als «News» die neusten Matchberichte aus FCF Staff (bericht/ansicht.js), ausser die Seite hat dafür das eigene News-Widget (news-widget.js).
@@ -24,7 +25,7 @@
   if (!document.getElementById('fcf-sta-css')) {
     var st = document.createElement('style'); st.id = 'fcf-sta-css';
     st.textContent = [600, 700, 800].map(function (w) { return '@font-face{font-family:"FCF Start";font-weight:' + w + ';font-display:swap;src:url(' + BASIS + 'fonts/montserrat-latin-' + w + '-normal.woff2) format("woff2")}'; }).join('') +
-      '.fcf-start{container-type:inline-size;font-family:Lato,Arial,sans-serif;color:#1c1f23;font-size:16px;line-height:1.4;max-width:1140px;margin:0 auto}.fcf-start *{box-sizing:border-box}.fcf-start [hidden]{display:none!important}.fcf-start button{font:700 15px "FCF Start",Lato,Arial,sans-serif;cursor:pointer;margin:0}.fcf-start button:focus-visible{outline:3px solid #1c1f23;outline-offset:2px}' +
+      '.fcf-start{container-type:inline-size;font-family:Lato,Arial,sans-serif;color:#1c1f23;font-size:16px;line-height:1.4;max-width:1140px;margin:0 auto}.fcf-start *{box-sizing:border-box}.fcf-start [hidden],.fcf-start.nur-band>:not(.fcf-sta-r),.fcf-start.nur-we>.fcf-sta-r{display:none!important}.fcf-start.nur-we>.fcf-sta-o{margin-top:0}.fcf-start button{font:700 15px "FCF Start",Lato,Arial,sans-serif;cursor:pointer;margin:0}.fcf-start button:focus-visible{outline:3px solid #1c1f23;outline-offset:2px}' +
       '.fcf-sta-e{display:grid;grid-template-columns:1fr 1fr;gap:18px}' +
       /* Rotes Band um beide Spiele, mit dem Namen der Seite, wenn das Widget zuoberst steht */
       '.fcf-sta-r{background:linear-gradient(90deg,rgba(196,10,14,.72),rgba(196,10,14,.25)),#d30d0e url(' + BASIS + 'heimspiele/hintergrund.jpg) 50% 42%/cover;border-radius:16px;padding:30px 32px 32px}.fcf-sta-r .fcf-sta-n{font:800 46px/1.1 "FCF Start",Lato,Arial,sans-serif;letter-spacing:-.6px;color:#fff;margin:0 0 22px;padding:0;text-align:left;overflow-wrap:anywhere}' +
@@ -111,14 +112,15 @@
   function zeigen(el, d) {
     var H = window.fcfHeimspiele, l = d.alle || [], tage = l.map(function (s) { return s.datum; }).filter(function (t, i, a) { return a.indexOf(t) === i; });
     function spiel(n) { return (d.naechste || []).filter(function (s) { return s.team === n[0]; })[0]; }
-    var titel = seitenTitel(el);
+    var teil = el.getAttribute('data-zeigt'), titel = teil === 'wochenende' ? '' : seitenTitel(el);
+    if (teil) el.classList.add(teil === 'wochenende' ? 'nur-we' : 'nur-band');
     el.innerHTML = '<div class="fcf-sta-r">' + (titel ? '<h1 class="fcf-sta-n">' + esc(titel) + '</h1>' : '') + '<div class="fcf-sta-e">' + ERSTE.map(function (n) { return gross(n[0], spiel(n)); }).join('') + '</div></div><div data-news hidden></div>' +
       '<div class="fcf-sta-o"><div class="fcf-sta-t" role="heading" aria-level="2">Spiele am Wochenende<span>' + (l.length ? esc(H.zeitraum(tage)) : 'Zurzeit sind keine Spiele eingetragen.') + '</span></div></div>' +
       '<div class="fcf-sta-f" role="group" aria-label="Spiele filtern" hidden></div><div class="fcf-sta-x" hidden><div class="fcf-sta-l"></div><button type="button" class="fcf-sta-a" hidden></button><div class="fcf-sta-w" hidden><span>Heimspiele weitersagen</span><button type="button">' + TEILEN + 'Bild für WhatsApp</button></div></div>';
-    ERSTE.forEach(function (n, i) { var s = spiel(n); if (s && s.heim) matchball(el.querySelectorAll('.fcf-sta-m')[i], s.datum, n[1]); });
-    berichte(el.querySelector('[data-news]'));
+    if (teil !== 'wochenende') ERSTE.forEach(function (n, i) { var s = spiel(n); if (s && s.heim) matchball(el.querySelectorAll('.fcf-sta-m')[i], s.datum, n[1]); });
+    if (!teil) berichte(el.querySelector('[data-news]'));
     var fuelle = programme(el);
-    if (!l.length) return;
+    if (!l.length || teil === 'spiele') return;
     var f = el.querySelector('.fcf-sta-f'), liste = el.querySelector('.fcf-sta-l'), mehr = el.querySelector('.fcf-sta-a'), wa = el.querySelector('.fcf-sta-w'), wahl = 0, ganz = false;
     /* Nur Filter anbieten, die etwas ändern. Bei wenigen Spielen braucht es keine. */
     var da = FILTER.map(function (x, i) { return i; }).filter(function (i) { var n = l.filter(FILTER[i][1]).length; return !i || (n && n < l.length); });
@@ -140,10 +142,11 @@
       k.onclick = function () { if (teilen) H.teile(b); else H.laden(b); };
     }).catch(function () {});
   }
+  var daten;   // einmal laden, auch wenn das Widget aufgeteilt ist
   function start(el) {
     if (el.getAttribute('data-fertig')) return; el.setAttribute('data-fertig', '1'); el.innerHTML = '<p>Spiele werden geladen …</p>';
-    Promise.all([fetch(SB + '/functions/v1/heimspiele').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), lade()])
-      .then(function (r) { zeigen(el, r[0]); })
+    daten = daten || Promise.all([fetch(SB + '/functions/v1/heimspiele').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), lade()]);
+    daten.then(function (r) { zeigen(el, r[0]); })
       .catch(function () { el.innerHTML = '<p>Die Spiele können gerade nicht geladen werden. Bitte später nochmals versuchen.</p>'; });
   }
   function alle() { Array.prototype.forEach.call(document.querySelectorAll('.fcf-start'), start); }
