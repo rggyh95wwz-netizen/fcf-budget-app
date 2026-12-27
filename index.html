@@ -665,6 +665,10 @@ button.ppst:disabled{cursor:default;opacity:.85}
 .ppgsel{display:flex;flex-wrap:wrap;gap:4px 12px}
 .ausrow{display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)}.ausrow:first-child{border-top:0;padding-top:4px}.ausrow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.ausrow input{color:var(--text);font-size:14px;width:100%}.ausp{flex:1 1 240px;min-width:0}.ausn{flex:0 0 90px}.ausb{flex:1 1 180px}.ausp .hint{margin-top:3px}
 @media (max-width:640px){.ausp{flex-basis:100%}.ausb{flex:1 1 0}}
+.benmb{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.benmb i{font-style:normal;color:var(--muted)}
+.mbr{display:grid;gap:14px}.mbr label{margin:0;cursor:pointer}.mbr .mbrv{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:14px;font-size:16px;color:var(--text)}.mbr .mbrv small{display:block;color:var(--muted);font-size:14px}.mbr .mbrv input{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;border:0;padding:0;margin:0;background:#8a92a3;position:relative;flex:none;cursor:pointer;transition:background .15s}.mbr .mbrv input:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.mbr .mbrv input:checked{background:#1f8a4c}.mbr .mbrv input:checked:before{left:23px}.mbr .mbrv input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mbr fieldset{border:0;border-top:1px solid var(--line);padding:14px 0 0;margin:0;min-width:0}.mbr fieldset:disabled{opacity:.45}.mbr legend{float:left;width:100%;padding:0;font-weight:600}.mbr fieldset small{display:block;clear:both;color:var(--muted);margin:10px 0 6px;font-size:14px}.mbr fieldset div{display:flex;flex-wrap:wrap;gap:8px}
+.mbr fieldset label{position:relative;display:block}.mbr fieldset label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}.mbr fieldset label span{display:block;border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:15px;color:var(--text)}.mbr fieldset input:checked+span{background:var(--text);color:var(--bg);border-color:var(--text)}.mbr fieldset input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}.mbr .hint{margin:0}
 </style>
 </head>
 <body>
@@ -706,7 +710,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 210';
+const APP_VERSION = 'PR 211';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1328,8 +1332,8 @@ async function benutzerLaden(){
         <select data-benf>${BEN_F.map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="sp"></span>
         <button class="btn ${bsel.size ? 'pri' : ''}" data-act="benEinladen" ${bsel.size ? '' : 'disabled'}>✉ Einladung senden${bsel.size ? ` (${bsel.size})` : ''}</button>
         <button class="btn" data-act="benAlle">Alle Personen mit E-Mail als Trainer</button><button class="btn" data-act="benNeu">+ Zugang</button></div>
-      <div class="tw"><table><thead><tr><th class="ns" style="width:30px"><input type="checkbox" data-bselall ${alleSel ? 'checked' : ''} title="Alle in der Liste auswählen"></th><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th>${mb ? '<th class="ns" title="Darf Matchberichte dieses Teams schreiben und veröffentlichen, zusätzlich zur Rolle">Matchberichte</th>' : ''}<th class="ns">Status</th><th class="ns" title="Zwei-Faktor: nach dem Mail-Code zusätzlich der Code aus der Authenticator-App">2FA</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
-      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, ROLLEN_WAHL.filter(([k]) => mb || k !== 'medien'))}</td><td>${r.rolle === 'medien' ? `<input data-ben="name" value="${esc(r.name || '')}" placeholder="Vorname" style="width:140px">` : sel('personId', r.personId, pOpts)}</td>${mb ? `<td><select data-ben="medienTeams">${[['', '–'], ...MB_TEAMS.map(id => [id, tname(id)])].map(([k, l]) => `<option value="${esc(k)}" ${(r.medienTeams?.[0] || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td>` : ''}
+      <div class="tw"><table><thead><tr><th class="ns" style="width:30px"><input type="checkbox" data-bselall ${alleSel ? 'checked' : ''} title="Alle in der Liste auswählen"></th><th class="ns">E-Mail</th><th class="ns">Rolle</th><th class="ns">Person</th>${mb ? '<th class="ns" title="Darf News und Matchberichte schreiben und veröffentlichen, zusätzlich zur Rolle">Schreibt News für</th>' : ''}<th class="ns">Status</th><th class="ns" title="Zwei-Faktor: nach dem Mail-Code zusätzlich der Code aus der Authenticator-App">2FA</th><th class="ns">Aktiv</th><th class="ns"></th></tr></thead><tbody>
+      ${list.map(r => `<tr data-email="${esc(r.email)}"><td>${r.aktiv ? `<input type="checkbox" data-bsel ${bsel.has(r.email) ? 'checked' : ''}>` : ''}</td><td>${esc(r.email)}</td><td>${sel('rolle', r.rolle, ROLLEN_WAHL.filter(([k]) => mb || k !== 'medien'))}</td><td>${r.rolle === 'medien' ? `<input data-ben="name" value="${esc(r.name || '')}" placeholder="Vorname" style="width:140px">` : sel('personId', r.personId, pOpts)}</td>${mb ? `<td>${MB_ROLLEN.includes(r.rolle) ? '<span class="muted">Ganzer Verein<br><small>durch die Rolle</small></span>' : `<button class="btn sm benmb" data-act="benMb" data-id="${esc(r.email)}" title="${esc((r.medienTeams || []).map(mbTeamName).join(', ') || 'Teams wählen')}"><span>${esc(mbWofuer(r))}</span><i aria-hidden="true">✎</i></button>`}</td>` : ''}
         <td style="white-space:nowrap">${status(r)}</td><td style="white-space:nowrap">${['admin', 'geschaeftsstelle'].includes(r.rolle) ? '<input type="checkbox" checked disabled title="Bei Admin und Geschäftsstelle immer verlangt (Rolle)">' : `<input type="checkbox" data-ben="mfa" ${r.mfa ? 'checked' : ''} title="Zwei-Faktor verlangen">`}${r.mfaApp ? ` <span class="tag pau" title="Authenticator-App ist eingerichtet">App ✓</span> <button class="btn sm" data-act="benMfaReset" data-id="${esc(r.email)}" title="Authenticator-App zurücksetzen (z. B. Handy verloren)">↺</button>` : r.mfa ? ' <span class="tag eins" title="Wird bei der nächsten Anmeldung eingerichtet">offen</span>' : ''}</td><td><input type="checkbox" data-ben="aktiv" ${r.aktiv ? 'checked' : ''}></td><td style="white-space:nowrap">${r.aktiv && r.email !== (src.echt || '').toLowerCase() ? `<button class="btn sm" data-act="benAls" data-id="${esc(r.email)}" title="App so anschauen, wie diese Person sie sieht">ansehen als</button> ` : ''}<button class="btn sm" data-act="benDel" data-id="${esc(r.email)}">entfernen</button></td></tr>`).join('')}
       </tbody></table></div><p class="hint">Neue Personen melden sich mit ihrer E-Mail an. Sie sehen nur Daten, wenn sie hier eingetragen und aktiv sind. Trainer sehen die Teams, in denen sie eine Zuordnung haben. «drin» heisst: hat sich schon mindestens einmal angemeldet.</p>`;
   } catch(e){ el.innerHTML = `<h2>Benutzer &amp; Rollen</h2><p class="neg">${esc(e.message)}</p>`; }
@@ -1361,14 +1365,26 @@ function benEinladen(){
 async function benSet(email, patch){
   const selbst = email === (src.echt || '').toLowerCase();
   if (patch.mfa && selbst && !await frage('Zwei-Faktor für deinen eigenen Zugang einschalten? Danach fragt die App nach dem Code aus einer Authenticator-App, sobald du IBAN, AHV-Nummern, Adressen oder Neuanmeldungen öffnest. Ausschalten geht dann nur noch mit diesem Code.')) return benutzerLaden();
-  if ('medienTeams' in patch) patch.medienTeams = patch.medienTeams ? [patch.medienTeams] : [];
   if (patch.rolle === 'medien') {   // Medien haben keine Person: Damit bleiben Löhne und Kontakte sicher zu
-    const r = ui.benRows?.find(x => x.email === email); if (r?.personId && !await frage(`${email} auf «Medien & Matchberichte» umstellen? Der Zugang sieht danach nur noch Matchberichte und ist nicht mehr mit ${pname(idx.p[r.personId])} verknüpft. Soll die Person beides können, lass die Rolle und wähle nur das Team in der Spalte «Matchberichte».`, 'Umstellen')) return benutzerLaden();
-    Object.assign(patch, {personId: null, medienTeams: r?.medienTeams?.length ? r.medienTeams : [MB_TEAMS[0]], name: r?.name || idx.p[r?.personId]?.vorname || null}); }
+    const r = ui.benRows?.find(x => x.email === email); if (r?.personId && !await frage(`${email} auf «Medien & Matchberichte» umstellen? Der Zugang sieht danach nur noch News und Matchberichte und ist nicht mehr mit ${pname(idx.p[r.personId])} verknüpft. Soll die Person beides können, lass die Rolle und wähle nur die Teams in der Spalte «Schreibt News für».`, 'Umstellen')) return benutzerLaden();
+    Object.assign(patch, {personId: null, name: r?.name || idx.p[r?.personId]?.vorname || null}); }
   try { await sb(`benutzer?email=eq.${encodeURIComponent(email)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(patch)}); toast(patch.mfa ? 'Zwei-Faktor eingeschaltet' : 'Gespeichert'); }
   catch(e){ toast(e.message); }
   if ('mfa' in patch && selbst) return openSource({kind: 'sb'}, true);
-  benutzerLaden();
+  await benutzerLaden(); if (patch.rolle === 'medien') benMbFehlt(email);
+}
+/* Für wen jemand News und Matchberichte schreibt: benutzer.medienTeams, ['*'] heisst ganzer Verein. Geprüft wird in der Datenbank (mb_darf, mb_verein). */
+const mbTeamName = id => id === '*' ? 'Ganzer Verein' : tname(id);
+const mbWofuer = r => { const l = r.medienTeams || []; return l.includes('*') ? 'Ganzer Verein' : l.length > 2 ? `${l.length} Teams` : l.map(mbTeamName).join(', ') || (r.rolle === 'medien' ? 'Teams wählen' : '–'); };
+const benMbFehlt = email => { const r = ui.benRows?.find(x => x.email === email); if (r?.rolle === 'medien' && !r.medienTeams?.length) benMb(email); };
+function benMb(email){
+  const r = ui.benRows?.find(x => x.email === email); if (!r) return; const hat = new Set(r.medienTeams || []), name = r.name || (idx.p[r.personId] ? pname(idx.p[r.personId]) : r.email);
+  const l = D.teams.filter(t => hat.has(t.id) || t.aktiv !== false && !['Funktionäre', 'Schiedsrichter'].includes(t.kategorie)), gruppen = [...new Set(l.map(t => t.kategorie || 'Teams'))];
+  dialog(`${name}: News schreiben für`, `<div class="mbr"><label class="mbrv"><span><b>Ganzer Verein</b><small>Startseite und alle Teams, auch News ohne Team</small></span><input type="checkbox" role="switch" name="*" ${hat.has('*') ? 'checked' : ''}></label>
+    <fieldset ${hat.has('*') ? 'disabled' : ''}><legend>Oder nur diese Teams</legend>${gruppen.map(g => `<small>${esc(g)}</small><div>${l.filter(t => (t.kategorie || 'Teams') === g).map(t => `<label><input type="checkbox" name="${esc(t.id)}" ${hat.has(t.id) ? 'checked' : ''}><span>${esc(t.name)}</span></label>`).join('')}</div>`).join('')}</fieldset>
+    <p class="hint">Gilt für News und Matchberichte. Ist ein Team gewählt, schreiben auch seine Trainerinnen und Trainer für dieses Team. Anpinnen können nur Admin und Geschäftsstelle.</p></div>`, null,
+    (v, f) => benSet(email, {medienTeams: f['*'] ? ['*'] : l.filter(t => f[t.id]).map(t => t.id)}));
+  $('#dlgBody [name="*"]').onchange = e => { $('#dlgBody fieldset').disabled = e.target.checked; };
 }
 async function benMfaReset(email){
   if (!await frage(`Authenticator-App von ${email} zurücksetzen? Die Person richtet sie bei der nächsten Anmeldung neu ein.`)) return;
@@ -1377,8 +1393,8 @@ async function benMfaReset(email){
 }
 function benNeu(){
   const mb = (ui.benRows || []).some(r => r.medienTeams);
-  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', ROLLEN_WAHL.filter(([k]) => mb || k !== 'medien'))}${fp('personId', 'Person', '', '', '–')}${mb ? ff('name', 'Vorname (nur bei Medien & Matchberichte)', '') : ''}</div>${mb ? '<p class="hint">Medien & Matchberichte: schreibt und veröffentlicht Matchberichte und sieht sonst nichts aus der App. Die Person bleibt leer.</p>' : ''}`, null,
-    async (rv, f) => { if (!f.email) return; try { await sb('benutzer', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{email: f.email.trim().toLowerCase(), rolle: f.rolle, personId: f.rolle === 'medien' ? null : f.personId || null, aktiv: true, ...(f.rolle === 'medien' ? {name: (f.name || '').trim() || null, medienTeams: [MB_TEAMS[0]]} : {})}])}); toast('Zugang erstellt'); } catch(e){ toast(e.message); } benutzerLaden(); });
+  dialog('Neuer Zugang', `<div class="form">${ff('email', 'E-Mail', '', 'email', 'full')}${fs('rolle', 'Rolle', 'trainer', ROLLEN_WAHL.filter(([k]) => mb || k !== 'medien'))}${fp('personId', 'Person', '', '', '–')}${mb ? ff('name', 'Vorname (nur bei Medien & Matchberichte)', '') : ''}</div>${mb ? '<p class="hint">Medien & Matchberichte: schreibt News und Matchberichte und sieht sonst nichts aus der App. Die Person bleibt leer. Für welche Teams, fragt die App nach dem Speichern.</p>' : ''}`, null,
+    async (rv, f) => { if (!f.email) return; try { await sb('benutzer', {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: JSON.stringify([{email: f.email.trim().toLowerCase(), rolle: f.rolle, personId: f.rolle === 'medien' ? null : f.personId || null, aktiv: true, ...(f.rolle === 'medien' ? {name: (f.name || '').trim() || null} : {})}])}); toast('Zugang erstellt'); } catch(e){ toast(e.message); } await benutzerLaden(); benMbFehlt(f.email.trim().toLowerCase()); });
 }
 async function benAlle(){
   const rows = D.personen.filter(p => p.email && p.aktiv !== false).map(p => ({email: p.email.trim().toLowerCase(), rolle: 'trainer', personId: p.id, aktiv: true}));
@@ -1866,7 +1882,7 @@ function meldenDialog(){
 }
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle', medien: 'Medien & Matchberichte'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle'], ['medien', 'Medien & Matchberichte']];
-const MB_TEAMS = ['DAMEN1'];   // Matchberichte: Phase 1 nur Frauen 2. Liga. Weitere Teams hier ergänzen
+const MB_ROLLEN = ['admin', 'geschaeftsstelle', 'sportchef', 'vorstand'];   // schreiben News für den ganzen Verein, gleich wie mb_leitung() in der Datenbank
 const TRAINER_VIEWS = ['berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Entschädigung', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
 const TRAINER_EDIT = ['berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
@@ -2009,7 +2025,7 @@ const NAV_BEREICH = [
   ['Hilfe', [['hilfe', '?', 'Hilfe']]],
   ['_', [['person', '☺', 'Person'], ['budgetlog', '🕘', 'Budget-Protokoll'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden']]],
 ];
-const mbDarf = () => src?.kind === 'sb' && !!(src.mb?.teams?.length || src.mb?.leitung);
+const mbDarf = () => src?.kind === 'sb' && !!(src.mb?.teams?.length || src.mb?.leitung || src.mb?.verein);
 function navListe(){
   if (src?.kind === 'sb' && rolle() === 'medien') return [['News', [['berichte', '📰', 'News']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
   if (src?.modus === 'sportchef') return NAV_BEREICH;
@@ -2026,13 +2042,13 @@ function trNav(){
     [t ? t.name : 'Mein Team', [['teamseite', '▣', sp ? 'Spieler' : 'Team-Seite'], ...(sp ? [['spiele', '⚽', 'Spiele']] : []), ['buchungen', '📅', 'Buchungen']]],
     ['Kosten', [['spesen', '🧾', 'Teamspesen'], ['erfassung', '✎', 'Meine Entschädigung']]],
     ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []),
-    ['Verein', [['fussball', '⚽', 'Fussball für Alle'], ...(matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])]],
+    ['Verein', [['fussball', '⚽', 'Fussball für Alle'], ...(mbDarf() ? [['berichte', '📰', 'News']] : []), ...(matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])]],
     ['Ich', [['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]],
-    ['_', [...(mbDarf() ? [['berichte', '📰', 'News']] : []), ...(f && sp ? [['aufstellung', '⚽', 'Spiel'], ['namen', '🎓', 'Namen lernen']] : []), ...(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : []), ['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
+    ['_', [...(f && sp ? [['aufstellung', '⚽', 'Spiel'], ['namen', '🎓', 'Namen lernen']] : []), ...(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : []), ['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
 }
 function navListeRoh(){
   if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'News'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['angebote', '🎫', 'Kurse mit Startcode']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen']]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : trNav();
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen'], ...(mbDarf() ? [['berichte', '📰', 'News']] : [])]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : trNav();
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
 const APP_TABS = {trainer: [['mein', 'Start'], ['teamseite', ''], ['spiele', 'Spiele'], ['spesen', 'Kosten']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']], medien: [['berichte', 'News'], ['hilfe', 'Hilfe']]};
@@ -5406,7 +5422,7 @@ const HILFE_NEWS = [
     'Du veröffentlichst direkt, niemand muss freigeben. Alles lässt sich danach ändern oder zurückziehen.',
     'Achte bei Bildern darauf, dass alle einverstanden sind, bei Minderjährigen die Eltern. Schreibe fair, auch über den Gegner und die Schiedsrichter.']],
   ['berichte', '📰', 'Matchbericht schreiben', 'berichte', 'Vom Resultat bis auf die Webseite', [
-    'Nach dem Spiel in «News» auf «Bericht schreiben» tippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht». Matchberichte gibt es heute für die Frauen 2. Liga.',
+    'Nach dem Spiel in «News» auf «Bericht schreiben» tippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht». Schreibst du für mehrere Teams, wählst du dort das Team.',
     'Resultat, Titel, Kurztext und Bericht eintragen. Die Tore von Frauenfeld stehen immer links, auch auswärts. Der Kurztext steht auf der Karte der Webseite und eignet sich für WhatsApp. Statt zu tippen, kannst du ins Mikrofon der Tastatur sprechen.',
     'img:hilfe/medien_2_formular.webp|1 Resultat, 2 Titel, 3 Kurztext (Beispieldaten)',
     'Der Entwurf speichert sich von selbst. Mit «Später weiter» hörst du auf und schreibst später oder an einem anderen Gerät weiter.',
@@ -5427,7 +5443,7 @@ const HILFE_NEWS = [
     '«+ News» antippen und «News» wählen.',
     'img:hilfe/news_1_wahl.webp|News oder Matchbericht wählen',
     'Titel und Kurztext schreiben. Text, Bilder und Video sind freiwillig.',
-    '«Wo soll sie erscheinen?»: auf der Startseite, bei einem oder mehreren Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
+    '«Wo soll sie erscheinen?»: auf der Startseite, bei einem oder mehreren Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben immer für den ganzen Verein. Alle anderen schreiben für den ganzen Verein oder nur für ihre Teams, je nach Zugang.',
     'img:hilfe/news_2_wo.webp|1 Startseite, 2 Teamseiten (Beispieldaten)',
     'Nach «Vorschau» und «Weiter» wählst du das Datum der News und bis wann sie sichtbar ist. Das Datum darf in der Vergangenheit liegen, die News ordnet sich dort ein.',
     'Anpinnen (nur Admin und Geschäftsstelle): Bis zu drei Beiträge stehen auf der Startseite fest vorne. Schalter «Auf der Startseite anpinnen» einschalten und wählen, bis wann. Danach verliert der Beitrag den Pin von selbst. Sind schon drei angepinnt, fragt die App, welcher seinen Platz abgibt.',
@@ -5462,9 +5478,12 @@ const HILFE_NEWS = [
     'img:hilfe/news_5_youtube.webp|Ganz unten bei «News»: 1 Stift einschalten. Die Karte «YouTube» sehen nur Admin und Geschäftsstelle (Beispieldaten)',
     'Benutzt du die Webseite in einem anderen Browser, kopiere mit «Link kopieren» die Adresse und öffne sie dort einmal.']],
   ['newsadmin', '🔑', 'News und Video einrichten', 'berichte', 'Zugang, Sponsor und YouTube-Kanal (Admin und Geschäftsstelle)', [
-    'Zugang: Unter «Benutzer» mit «+ Zugang» die E-Mail erfassen und die Rolle «Medien & Matchberichte» wählen. Dazu den Vornamen und das Team eintragen. Danach «✉ Einladung senden». Diese Rolle hat keine Person und sieht darum weder Löhne noch Kontakte.',
-    'Wer schon eine andere Rolle hat, zum Beispiel Trainer, behält sie. Wähle nur in der Spalte «Matchberichte» das Team.',
-    'img:hilfe/benutzer_2_medien.webp|1 Rolle nur für Medien, 2 Team zusätzlich zu einer anderen Rolle (Beispieldaten)',
+    'Zugang: Unter «Benutzer» mit «+ Zugang» die E-Mail erfassen und die Rolle «Medien & Matchberichte» wählen. Dazu den Vornamen eintragen. Nach dem Speichern fragt die App, für wen die Person schreibt. Danach «✉ Einladung senden». Diese Rolle hat keine Person und sieht darum weder Löhne noch Kontakte.',
+    'Wer schon eine andere Rolle hat, zum Beispiel Trainer, behält sie. Tippe nur in der Spalte «Schreibt News für» auf den Knopf.',
+    'Zur Wahl stehen «Ganzer Verein» (Startseite und alle Teams) oder einzelne Teams, auch mehrere. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben durch ihre Rolle immer für den ganzen Verein.',
+    'Ist ein Team gewählt, können auch seine Trainerinnen und Trainer News und Matchberichte für dieses Team schreiben.',
+    'img:hilfe/benutzer_2_medien.webp|1 Rolle nur für Medien, 2 schreibt zusätzlich zur anderen Rolle (Beispieldaten)',
+    'img:hilfe/benutzer_3_news.webp|1 für den ganzen Verein, 2 nur für einzelne Teams (Beispieldaten)',
     'Schick der neuen Person den Link zum Thema «So startest du als Medien». Du findest ihn dort mit «🔗 Link».',
     'Sponsor: Unter «Sponsoring» einen Vertrag mit der Leistung «Matchbericht» und dem Team erfassen. Läuft er am Spieltag, steht das Logo von selbst beim Bericht und im Video.',
     'img:hilfe/sponsoren_3_matchbericht.webp|Vertrag «Matchbericht» für ein Team (Beispieldaten)',
@@ -13687,7 +13706,7 @@ document.addEventListener('click', e => {
       else { e.ok = true; e.status = 'bestaetigt'; e.statusAm = new Date().toISOString(); e.statusVon = src?.user || ''; }
       persist(); render(); },
     erKorr: () => { ui.erKorr = !el.textContent.includes('ausblenden'); render(); },
-    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, maStatus: () => { (ui.ma ||= {}).status = id; render(); }, maDetail: () => maDetail(id), maCsv, maNdsTeams, maTeams: () => { ui.view = 'importe'; ui.einTab = 'import'; (ui.sm ||= {}).tab = 'teams'; render(); setTimeout(() => $('#smCard')?.scrollIntoView(), 50); }, smTeamWahl: () => { ui.smTeam = +id; render(); }, ...Object.fromEntries(Object.entries(WA_ACTS).map(([k, f]) => [k, () => f(id)])), smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
+    sbSetup: () => { ui.sbSetup = true; render(); }, sbSendCode, sbVerify, mfaVerify, mfaStart: () => { ui.mfa = {laden: true}; render(); mfaStart(); }, mfaFreischalten: () => { ui.mfa = {laden: true}; render(); scrollTo(0, 0); mfaStart(); }, mfaAbbrechen: () => { ui.mfa = null; render(); }, sbBack: () => { ui.sbEmail = null; ui.sbT = null; ui.sbNeu = true; otpMerken(null); render(); }, sbResend, codeEingeben, sbLogout: () => sbLogout(), benNeu, benMb: () => benMb(id), benAlle, benEinladen, benDel: () => benDel(id), ccApply, ccReset: () => { ui.cc = null; render(); }, smLaden: () => smLaden(false), smDemo: () => smLaden(true), smReset: () => { ui.sm = null; render(); }, smTab: () => { ui.sm.tab = id; render(); }, smCsv, maStatus: () => { (ui.ma ||= {}).status = id; render(); }, maDetail: () => maDetail(id), maCsv, maNdsTeams, maTeams: () => { ui.view = 'importe'; ui.einTab = 'import'; (ui.sm ||= {}).tab = 'teams'; render(); setTimeout(() => $('#smCard')?.scrollIntoView(), 50); }, smTeamWahl: () => { ui.smTeam = +id; render(); }, ...Object.fromEntries(Object.entries(WA_ACTS).map(([k, f]) => [k, () => f(id)])), smTeamAuto: () => { const [t, ...w] = id.split('|'); smTeamSetzen(t, w.join('|')); }, benAls: () => benAls(id), benMfaReset: () => benMfaReset(id), ansichtEnde,
     ndsImport, saveNow, ghLogout, ghLogin: () => { const f = $('#ghForm'); ghLogin({token: f.token.value, repo: f.repo.value, merken: f.merken.checked}); }, connect: connectFolder, reconnect, mdExport, reloadData, forceSave: () => saveAll(true),
     import: () => { $('#fileIn').value = ''; $('#fileIn').click(); },
     ...EXP,
