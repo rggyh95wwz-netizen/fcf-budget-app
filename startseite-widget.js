@@ -5,6 +5,7 @@
    Für das Bild im WhatsApp-Status steht darunter weiterhin das Heimspiele-Widget (class="fcf-heimspiele"). Fehlt es auf der Seite, steht hier am Ende der Liste ein Link dafür.
    Matchballsponsor: bei Heimspielen steht unter dem Spiel eine weisse Leiste mit dem Logo aus FCF Staff (Sponsoren, Vertrag «Matchball», SQL-Funktion sponsoren_matchball). Ohne Sponsor keine Leiste.
    Spiele: Edge Function heimspiele, Felder naechste (erste Mannschaften) und alle (Wochenende, Freitag bis Sonntag).
+   Unter dem Band stehen als «News» die neusten Matchberichte aus FCF Staff (bericht/ansicht.js).
    Hat der Trainer die Elternseite eingeschaltet und das Programm veröffentlicht, steht beim Spiel der Link «Matchprogramm», am Spieltag mit Live-Stand, nie mit Namen (Datenbank: au_widget, Minute: eltern/ansicht.js). */
 (function () {
   if (window.fcfStartWidget) return window.fcfStartWidget();
@@ -102,14 +103,19 @@
     tick(); setInterval(function () { if (Object.keys(spiele).some(function (k) { return spiele[k].u; })) fuelle(); }, 1000);
     return fuelle;
   }
+  /* News: die neusten Matchberichte aller Teams. Ohne Bericht fehlt der Abschnitt. */
+  function berichte(el) {
+    (window.FCFB ? Promise.resolve() : new Promise(function (ok, err) { var s = document.createElement('script'); s.charset = 'utf-8'; s.src = BASIS + 'bericht/ansicht.js'; s.onload = ok; s.onerror = err; document.head.appendChild(s); })).then(function () { return FCFB.news(el); }).catch(function () {});
+  }
   function zeigen(el, d) {
     var H = window.fcfHeimspiele, l = d.alle || [], tage = l.map(function (s) { return s.datum; }).filter(function (t, i, a) { return a.indexOf(t) === i; });
     function spiel(n) { return (d.naechste || []).filter(function (s) { return s.team === n[0]; })[0]; }
     var titel = seitenTitel(el);
-    el.innerHTML = '<div class="fcf-sta-r">' + (titel ? '<h1 class="fcf-sta-n">' + esc(titel) + '</h1>' : '') + '<div class="fcf-sta-e">' + ERSTE.map(function (n) { return gross(n[0], spiel(n)); }).join('') + '</div></div>' +
+    el.innerHTML = '<div class="fcf-sta-r">' + (titel ? '<h1 class="fcf-sta-n">' + esc(titel) + '</h1>' : '') + '<div class="fcf-sta-e">' + ERSTE.map(function (n) { return gross(n[0], spiel(n)); }).join('') + '</div></div><div data-news hidden></div>' +
       '<div class="fcf-sta-o"><div class="fcf-sta-t" role="heading" aria-level="2">Spiele am Wochenende<span>' + (l.length ? esc(H.zeitraum(tage)) : 'Zurzeit sind keine Spiele eingetragen.') + '</span></div></div>' +
       '<div class="fcf-sta-f" role="group" aria-label="Spiele filtern" hidden></div><div class="fcf-sta-x" hidden><div class="fcf-sta-l"></div><button type="button" class="fcf-sta-a" hidden></button><div class="fcf-sta-w" hidden><span>Heimspiele weitersagen</span><button type="button">' + TEILEN + 'Bild für WhatsApp</button></div></div>';
     ERSTE.forEach(function (n, i) { var s = spiel(n); if (s && s.heim) matchball(el.querySelectorAll('.fcf-sta-m')[i], s.datum, n[1]); });
+    berichte(el.querySelector('[data-news]'));
     var fuelle = programme(el);
     if (!l.length) return;
     var f = el.querySelector('.fcf-sta-f'), liste = el.querySelector('.fcf-sta-l'), mehr = el.querySelector('.fcf-sta-a'), wa = el.querySelector('.fcf-sta-w'), wahl = 0, ganz = false;
