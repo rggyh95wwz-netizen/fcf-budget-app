@@ -109,7 +109,7 @@ function formular(){
     <div class="mbfuss">${pub ? '<button class="btn" data-act="mbVerwerfen">Verwerfen</button>' : '<button class="btn" data-act="mbZurueck">Später weiter</button>'}<button class="btn pri" data-act="mbVorschau">Vorschau</button></div></div>`;
 }
 const web = f => { const p = f.bilder.some(b => b.q === 'foto'), l = f.bilder.filter(b => !p || b.q === 'foto'), alle = [...l.filter(b => b.h), ...l.filter(b => !b.h)].map(b => b.n);
-  return {id: f.id, news: f.news, team: ordner(f), teams: f.news ? f.teams : [f.teamId], teamName: teamText(f), datum: f.datum, gegner: f.gegner, heim: f.heim, art: f.art, wir: f.torWir === '' ? null : f.torWir, sie: f.torGegner === '' ? null : f.torGegner, titel: f.titel, kurz: f.kurz, text: f.text, bild: alle[0], alle, fotograf: f.fotograf, fokus: Object.fromEntries(l.filter(b => b.x != null).map(b => [b.n, [b.x, b.y]])), video: ytId(f.video), sponsoren: f.sponsoren}; };
+  return {id: f.id, news: f.news, team: ordner(f), teams: f.news ? f.teams : [f.teamId], teamName: teamText(f), datum: f.datum, gegner: f.gegner, heim: f.heim, art: f.art, wir: f.torWir === '' ? null : f.torWir, sie: f.torGegner === '' ? null : f.torGegner, titel: f.titel, kurz: f.kurz, text: f.text, bild: alle[0], alle, fotograf: f.fotograf, fokus: Object.fromEntries(l.filter(b => b.x != null).map(b => [b.n, [b.x, b.y]])), video: ytId(f.video), sponsoren: f.sponsoren, matchball: B.matchball}; };
 const fehlt = f => !f.news && !f.gegner ? 'Der Gegner fehlt' : !f.news && (f.torWir === '' || f.torGegner === '') ? 'Das Resultat fehlt' : !f.titel.trim() ? 'Der Titel fehlt' : !f.kurz.trim() ? 'Der Kurztext fehlt' : f.video.trim() && !ytId(f.video) ? 'Der Link zum Video ist kein Link von YouTube' : f.news && !f.startseite && !f.teams.length ? 'Wähle, wo die News erscheinen soll' : '';
 const fragtBild = f => f.bilder.length > 0 && (!oeffentlich() || f.bilder.some(b => !f.alt.includes(b.n)));
 function vorschau(){
@@ -253,7 +253,7 @@ const acts = {
   mbDauer: () => { B.von = B.sicht; if (B.f.bis < heute()) B.f.bis = B.d.saisonBis; zeige('dauer'); },
   mbDauerZu: async () => { if (B.von === 'fertig') return acts.mbVerwerfen(); if (!oeffentlich() && !nurLesen() && !await sichern()) return; zeige('vorschau'); },
   mbOeffnen: id => { const r = B.d.berichte.find(x => x.id === id); if (!r) return; B.f = kopie(r); merkeRoh(); B.ja = false; stand('Gespeichert'); zeige(r.status === 'oeffentlich' ? 'fertig' : 'form'); },
-  mbForm: () => zeige('form'), mbVorschau: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (!oeffentlich() && !nurLesen() && !await sichern()) return B.f.news || B.f.gegner.trim() ? null : toast('Bitte den Gegner eintragen'); zeige('vorschau'); },
+  mbForm: () => zeige('form'), mbVorschau: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (!oeffentlich() && !nurLesen() && !await sichern()) return B.f.news || B.f.gegner.trim() ? null : toast('Bitte den Gegner eintragen'); B.matchball = await FCFB.matchball(web(B.f)); zeige('vorschau'); },
   mbZurueck: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (oeffentlich()) return acts.mbVerwerfen();
     if ((B.f.news || B.f.gegner.trim()) && (B.f.geaendert || geaendert() && (B.f.titel || B.f.kurz || B.f.text || B.f.torWir !== '')) && !nurLesen() && !await sichern()) return; acts.mbListe(); },
   mbListe: () => { clearTimeout(B.timer); B.timer = 0; B.f = null; B.zeit = 0; zeige('liste'); },

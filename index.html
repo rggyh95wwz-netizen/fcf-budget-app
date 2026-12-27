@@ -706,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 206';
+const APP_VERSION = 'PR 207';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4537,7 +4537,7 @@ function soVDialog(v){
     <label>Rhythmus<select name="rhythmus">${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${v.rhythmus === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label class="chk"><input type="checkbox" name="aufWebseite" ${v.aufWebseite !== false ? 'checked' : ''}> Logo auf der Webseite zeigen</label>
     ${ff('beginn', 'Beginn', v.beginn, 'date')}${ff('ende', 'Ende (leer = unbefristet)', v.ende, 'date')}
-    <p class="full hint" id="soMatchball" style="margin:0" hidden>Matchball: Für ein einzelnes Spiel Rhythmus «einmalig» und als Beginn das Spieldatum wählen. Das Logo erscheint dann auf der Startseite der Webseite beim nächsten Heimspiel. Ohne Team gilt es für die Herren 1. Mannschaft, für die Frauen das Team wählen.</p>
+    <p class="full hint" id="soMatchball" style="margin:0" hidden>Matchball: Für ein einzelnes Spiel Rhythmus «einmalig» und als Beginn das Spieldatum wählen. Das Logo erscheint dann auf der Startseite der Webseite beim nächsten Heimspiel und danach im Matchbericht. Ohne Team gilt es für die Herren 1. Mannschaft, für die Frauen das Team wählen.</p>
     <p class="full hint" id="soMatchbericht" style="margin:0" hidden>Matchbericht: Das Logo steht bei jedem Matchbericht des gewählten Teams mit «präsentiert von», auf der Teamseite, der Startseite und im Bericht. Es zählt der Vertrag am Spieltag. Ohne Team erscheint nichts.</p>
     <div class="full"><b style="font-size:13px">Teams</b> <span class="hint">keins gewählt = Vereinssponsor (Seite «Sponsoren»)</span>
       <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px">${tids.map(id => `<label class="chk" style="margin:0"><input type="checkbox" data-soteam="${esc(id)}" ${(v.teams || []).includes(id) ? 'checked' : ''}> ${esc(tname(id))}</label>`).join('')}</div></div>
@@ -5524,7 +5524,7 @@ const HILFE = [
     'Danach Bexio-Rechnungsnummer eintragen und den Status auf «In Bexio erstellt» bzw. «Bezahlt» setzen.',
     'Webseite: Logos von Sponsoren mit laufendem Vertrag und «Logo auf der Webseite» erscheinen sofort im Sponsoren-Block der Teamseite bzw. bei den Vereinssponsoren. Kontaktdaten und Beträge sind nie öffentlich.',
     'Teamsponsoren: Bis zu zwei Sponsoren mit laufendem Vertrag für ein Team stehen auf der Teamseite unter dem nächsten Spiel und auf dem Bild für den WhatsApp-Status. Fürs Bild muss das Logo hier hochgeladen sein, sonst erscheint der Name.',
-    'Matchball: Das Logo erscheint auf der Startseite der Webseite unter dem nächsten Heimspiel. Für ein einzelnes Spiel Rhythmus «einmalig» und als Beginn das Spieldatum setzen, bei Halbjahr oder Saison die Laufzeit. Ohne Team gilt der Vertrag für die Herren 1. Mannschaft, für die Frauen das Team wählen.',
+    'Matchball: Das Logo erscheint auf der Startseite der Webseite unter dem nächsten Heimspiel und nach dem Spiel oben im Matchbericht. Für ein einzelnes Spiel Rhythmus «einmalig» und als Beginn das Spieldatum setzen, bei Halbjahr oder Saison die Laufzeit. Ohne Team gilt der Vertrag für die Herren 1. Mannschaft, für die Frauen das Team wählen.',
     'img:hilfe/sponsoren_2_matchball.webp|Matchball für ein einzelnes Spiel: «einmalig», Beginn = Spieldatum (Beispieldaten)',
     'Sponsoring-Anfragen aus dem Formular: In «Neuanmeldungen» legt «🏢 Als Sponsor übernehmen» den Sponsor mit Logo und Vertragsentwürfen an. Betrag, Rhythmus und Laufzeit danach prüfen.',
     'Sponsoring-Pakete (Prospekt, WhatsApp-Post, Buchung über die Webseite): siehe Abschnitt «Sponsoring-Pakete».',
