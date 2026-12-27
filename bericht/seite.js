@@ -34,6 +34,8 @@
   }
   function einzeln(el, id) {
     return FCFB.rpc('matchbericht_web', {bid: id}).then(function (d) {
+      return !d || !FCFB.matchball ? d : FCFB.matchball(d).then(function (m) { d.matchball = m; return d; });
+    }).then(function (d) {
       if (!d) { el.innerHTML = '<div class="fcf-ns-e"><p>Diese News ist nicht mehr online.</p><a class="fcf-ns-z" href="' + FCFB.liste() + '">Alle News ›</a></div>'; return; }
       var ein = (d.teams || [d.team]).length === 1 && (d.teams || [d.team])[0]; document.title = d.titel + ', FC Frauenfeld';
       el.innerHTML = '<div class="fcf-ns-e"><div class="fcf-ns-o"><a class="fcf-ns-z" href="' + FCFB.liste() + '">‹ Alle News</a>' + FCFB.stift(d, 'fcf-ns-s', 'Bearbeiten') + '</div>' + FCFB.seite(d) + '<div class="fcf-ns-n"><button type="button">' + (d.news ? 'News' : 'Bericht') + ' teilen</button>' + (ein ? '<a href="' + FCFB.liste(ein) + '">Alle News ' + FCFB.esc(d.teamName) + '</a>' : '') + '</div></div>';
