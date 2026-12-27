@@ -74,11 +74,11 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
   // Einladung in die App an einen eingetragenen Zugang (nur Admin)
   einladung: { rollen: ["admin"], bauen: async ({ db, info, body, verein, origin }) => {
     const email = String(body.email || "").trim().toLowerCase(); if (!email) throw new Fehler(400, "E-Mail fehlt");
-    const { data: b, error } = await db.from("benutzer").select("email,rolle,personId,aktiv").eq("email", email).maybeSingle();
+    const { data: b, error } = await db.from("benutzer").select("*").eq("email", email).maybeSingle();
     if (error) throw new Fehler(500, "Datenbank: " + error.message);
     if (!b) throw new Fehler(404, "Kein Zugang für " + email);
     if (!b.aktiv) throw new Fehler(409, "Zugang ist nicht aktiv");
-    const { data: p } = b.personId ? await db.from("personen").select("vorname").eq("id", b.personId).maybeSingle() : { data: null };
+    const { data: p } = b.personId ? await db.from("personen").select("vorname").eq("id", b.personId).maybeSingle() : { data: b.name ? { vorname: b.name } : null };
     const link = origin;
     const was: Record<string, string[]> = {
       trainer: ["dein Team, den Staff und das Teambudget sehen", "Teamspesen mit Foto der Quittung erfassen", "bei den Teams G bis D deine Spielerinnen und Spieler pro Halbjahr bewerten", "deine Einsätze, dein Budget und deine Belege pro Halbjahr ansehen", "Gutscheine für die Trainer-Ausstattung erhalten"],
@@ -88,15 +88,17 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       admin: ["alles verwalten, inklusive Auszahlungen und Benutzer"],
       shop: ["Gutscheine der Trainer prüfen und als bezogen markieren"],
       geschaeftsstelle: ["alles verwalten wie ein Admin, inklusive Auszahlungen und Benutzer", "neue Mitglieder-Anmeldungen bearbeiten (bei jeder Anmeldung bekommst du eine Mail)"],
+      medien: ["Matchberichte mit Bildern schreiben", "sie direkt auf der Webseite des Vereins veröffentlichen"],
     };
+    const wozu = b.rolle === "medien" ? "für Matchberichte und die Arbeit rund ums Team" : "für Budget, Spesen und Auszahlungen der Trainer und Funktionäre";
     const punkte = was[b.rolle] || was.trainer;
     const notiz = String(body.notiz || "").trim().slice(0, 1000), ab = String(body.absender || info.email);
     const schritte = ["App öffnen: " + link, "Deine E-Mail-Adresse eingeben (" + email + ")", "Du bekommst einen Code per Mail. Code eingeben, fertig. Ein Passwort brauchst du nicht."];
     const erinn = !!body.erinnerung;
     return { an: email, personId: b.personId || undefined, ref: email, betreff: erinn ? `Erinnerung: Einladung zur App FCF Staff` : `Einladung zur App FCF Staff`,
-      text: [`Hallo ${p?.vorname || ""}`.trim(), "", erinn ? "Kurze Erinnerung: Du hast dich noch nicht in der App angemeldet." : null, erinn ? "" : null, notiz, notiz ? "" : null, `Der ${verein} hat mit «FCF Staff» eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.`, "", "Damit kannst du:", ...punkte.map((x) => "- " + x), "", "So meldest du dich an:", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", "Tipp: Auf dem Handy die Seite «Zum Home-Bildschirm» hinzufügen, dann ist sie wie eine App.", "In der App findest du unter «Hilfe» eine kurze Anleitung.", "", "Sportliche Grüsse", ab].filter((x) => x !== null).join("\n"),
+      text: [`Hallo ${p?.vorname || ""}`.trim(), "", erinn ? "Kurze Erinnerung: Du hast dich noch nicht in der App angemeldet." : null, erinn ? "" : null, notiz, notiz ? "" : null, `Der ${verein} hat mit «FCF Staff» eine eigene App ${wozu}. Du hast jetzt einen Zugang.`, "", "Damit kannst du:", ...punkte.map((x) => "- " + x), "", "So meldest du dich an:", ...schritte.map((x, i) => `${i + 1}. ${x}`), "", "Tipp: Auf dem Handy die Seite «Zum Home-Bildschirm» hinzufügen, dann ist sie wie eine App.", "In der App findest du unter «Hilfe» eine kurze Anleitung.", "", "Sportliche Grüsse", ab].filter((x) => x !== null).join("\n"),
       html: rahmen(`<p>Hallo ${esc(p?.vorname || "")}</p>${erinn ? "<p><b>Kurze Erinnerung:</b> Du hast dich noch nicht in der App angemeldet.</p>" : ""}${notiz ? `<p>${esc(notiz).replace(/\n/g, "<br>")}</p>` : ""}
-        <p>Der ${esc(verein)} hat mit «FCF Staff» eine eigene App für Budget, Spesen und Auszahlungen der Trainer und Funktionäre. Du hast jetzt einen Zugang.</p>
+        <p>Der ${esc(verein)} hat mit «FCF Staff» eine eigene App ${wozu}. Du hast jetzt einen Zugang.</p>
         <p style="margin-bottom:4px"><b>Damit kannst du:</b></p><ul style="margin-top:0">${punkte.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
         <p style="margin:18px 0"><a href="${esc(link)}" style="background:#d61f2c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Zur App</a></p>
         <p style="margin-bottom:4px"><b>So meldest du dich an:</b></p><ol style="margin-top:0"><li>App öffnen (Knopf oben)</li><li>Deine E-Mail-Adresse eingeben: <b>${esc(email)}</b></li><li>Du bekommst einen Code per Mail. Code eingeben, fertig. Ein Passwort brauchst du nicht.</li></ol>
