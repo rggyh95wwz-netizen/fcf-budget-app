@@ -77,11 +77,12 @@ function liste(){
     ${B.d.pin ? '' : pinKarte}
     ${bald.length ? `<div class="card mhk"><h2>Nächste Spiele</h2>${bald.slice(0, 3).map(x => spiel(x)).join('')}</div>` : ''}
     ${alt.length ? `<details class="card mhk mbalt"><summary><b>Abgelaufen</b><small>${alt.length} News, nicht mehr auf der Webseite</small></summary>${alt.map(r => zeile(r, r => `${woText(r)} · bis ${tagJahr(r.bis)}`)).join('')}</details>` : ''}
+    ${rw && ytAdmin() ? `<div class="card mhk"><h2>YouTube</h2><p class="muted" style="margin:0 0 12px">${Y.stand.verbunden ? `Verbunden mit dem Kanal «${esc(Y.stand.kanal)}». Wer Berichte schreibt, lädt Videos direkt hoch, ohne eigenes Login bei YouTube.` : 'Einmal verbinden, danach laden alle, die Berichte schreiben, Videos direkt auf den Kanal des FCF.'}</p>${Y.stand.verbunden ? '<button class="btn" data-act="mbYtWeg">Trennen</button>' : '<button class="btn pri" data-act="mbYtAn">YouTube-Kanal verbinden</button>'}</div>` : ''}
     ${rw ? `<div class="card mhk"><h2>Stift auf der Webseite</h2><p class="muted" style="margin:0 0 12px">Auf diesem Gerät zeigt die Webseite bei jeder News einen Stift. Er öffnet sie direkt hier zum Bearbeiten. Besucher sehen ihn nicht.</p><div class="trb"><a class="btn" style="text-decoration:none" href="${esc(FCFB.liste())}?redaktion=1" target="_blank" rel="noopener">Stift einschalten</a><button class="btn" data-act="mbStift">Link kopieren</button></div></div>` : ''}</div>`;
 }
 
 /* ---------- Schreiben ---------- */
-const videoText = f => !f.video.trim() ? `${f.news ? 'Freiwillig. ' : ''}Lade das ${f.news ? 'Video' : 'Highlight-Video'} auf den YouTube-Kanal des FCF, tippe dort auf «Teilen» und füge den Link hier ein. «Nicht gelistet» geht auch, «Privat» nicht.` : ytId(f.video) ? '✓ Video erkannt. In der Vorschau kannst du sehen, wo es steht.' : 'Das ist kein Link zu einem Video auf YouTube.';
+const videoText = f => !f.video.trim() ? Y.stand?.verbunden ? 'Ist das Video schon auf YouTube, füge hier den Link ein.' : `${f.news ? 'Freiwillig. ' : ''}Lade das ${f.news ? 'Video' : 'Highlight-Video'} auf den YouTube-Kanal des FCF, tippe dort auf «Teilen» und füge den Link hier ein. «Nicht gelistet» geht auch, «Privat» nicht.` : ytId(f.video) ? '✓ Video erkannt. In der Vorschau kannst du sehen, wo es steht.' : 'Das ist kein Link zu einem Video auf YouTube.';
 /* Wo die News erscheint. Ohne Leitung nur bei den eigenen Teams, mindestens eines bleibt gewählt */
 function woKarte(f){
   const ro = nurLesen() ? 'disabled' : '', frei = teams().filter(t => !f.teams.includes(t.id));
@@ -103,7 +104,7 @@ function formular(){
       <label><span class="mbl">Kurztext für News und WhatsApp <i id="mbZahl">${(f.kurz || '').length} von 300</i></span><textarea data-mb="kurz" rows="3" maxlength="300" ${ro}>${esc(f.kurz)}</textarea></label>
       <label>${N ? 'Text, freiwillig' : 'Bericht'}<textarea data-mb="text" rows="8" maxlength="12000" placeholder="Schreiben oder ins Mikrofon der Tastatur sprechen. Eine leere Zeile macht einen neuen Absatz." ${ro}>${esc(f.text)}</textarea></label></div>
     <div class="card"><h2>Bilder <small>${f.bilder.length} von 30</small></h2>${N ? '' : bilder('handy')}${bilder('foto')}${feld('fotograf', 'Name des Fotografen (erscheint unter den Bildern)', 'text', 'maxlength="80"')}<p class="hint" style="margin-bottom:0">Tippe auf ein Bild, um den Ausschnitt anzupassen, es als Hauptbild ${N ? '' : 'oder für die Presse '}zu wählen oder zu löschen.</p></div>
-    <div class="card"><h2>Video</h2>${feld('video', 'Link zum Video auf YouTube', 'url', 'maxlength="200" placeholder="https://youtu.be/…"')}<p class="hint" id="mbVideo" style="margin-bottom:0">${videoText(f)}</p></div>
+    <div class="card"><h2>Video</h2>${videoKarte(f)}${feld('video', 'Link zum Video auf YouTube', 'url', 'maxlength="200" placeholder="https://youtu.be/…"')}<p class="hint" id="mbVideo" style="margin-bottom:0">${videoText(f)}</p></div>
     ${N ? woKarte(f) : `<div class="card mbsp"><b>Sponsor</b><span class="muted">${f.sponsoren.length ? esc(f.sponsoren.map(s => s.firma).join(', ')) + ', kommt automatisch aus dem Vertrag' : 'Kein Vertrag für den Matchbericht, die Sponsorleiste fehlt.'}</span></div>`}
     ${pub || !f.geaendert || nurLesen() ? '' : `<button class="btn" data-act="mbLoeschen">Entwurf löschen</button>`}
     <div class="mbfuss">${pub ? '<button class="btn" data-act="mbVerwerfen">Verwerfen</button>' : '<button class="btn" data-act="mbZurueck">Später weiter</button>'}<button class="btn pri" data-act="mbVorschau">Vorschau</button></div></div>`;
@@ -182,9 +183,69 @@ document.addEventListener('change', e => {
   if (e.target.dataset?.mbpin !== undefined && B.f) { B.f.pin = e.target.checked; if (B.f.pin && !(B.f.pinBis >= heute())) B.f.pinBis = kleiner(plus(heute(), 14), B.f.bis); render(); }
   if (['bis', 'pinBis'].includes(e.target.dataset?.mb) && B.sicht === 'dauer') { if (B.f.bis && B.f.pinBis > B.f.bis) B.f.pinBis = B.f.bis; render(); }
   if (e.target.id === 'mbJa') B.ja = e.target.checked;
+  if (e.target.dataset?.mbvideo !== undefined) { const d = e.target.files[0]; e.target.value = ''; videoHoch(d); }
   if (e.target.dataset?.mbfoto) { const l = [...e.target.files]; e.target.value = ''; hochladen(l, e.target.dataset.mbfoto); }
 });
-window.addEventListener('beforeunload', e => { if (B.timer || B.laeuft || B.hoch || oeffentlich() && geaendert()) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (B.timer || B.laeuft || B.hoch || Y.schritt || oeffentlich() && geaendert()) e.preventDefault(); });
+
+/* ---------- Video auf YouTube (supabase/functions/youtube, bericht/video.js) ---------- */
+const Y = {stand: null, fragt: false, schritt: '', teil: 0, stopp: null, logos: {}};
+async function youtube(aktion, d = {}){
+  const c = sbCfg(), r = await fetch(`${c.url}/functions/v1/youtube`, {method: 'POST', headers: {apikey: c.key, Authorization: `Bearer ${await sbToken()}`, 'Content-Type': 'application/json'}, body: JSON.stringify({aktion, ...d})}), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'YouTube ist im Moment nicht erreichbar'); return j;
+}
+/* Ist die Verbindung nicht erreichbar, bleibt nur das Feld für den Link */
+function ytStand(){ if (Y.stand || Y.fragt || nurLesen()) return; Y.fragt = true; youtube('stand').catch(() => ({})).then(s => { Y.stand = s; Y.fragt = false; if (ui.view === 'berichte' && ['form', 'liste'].includes(B.sicht)) render(); }); }
+const ytAdmin = () => { ytStand(); return !!Y.stand?.admin; };
+const ytText = () => `${Y.schritt === 'logo' ? 'Logo wird eingesetzt' : Y.schritt === 'hoch' ? 'Wird auf YouTube geladen' : 'Wird vorbereitet'} … ${Math.round(Y.teil * 100)} %`;
+const ytWeiter = n => { Y.teil = n; const p = $('#mbYp'), t = $('#mbYt'); if (p) p.value = n; if (t) t.textContent = ytText(); };
+function videoKarte(f){
+  if (nurLesen()) return ''; ytStand();
+  if (Y.schritt) return `<div class="mbyt"><b id="mbYt" role="status">${ytText()}</b><progress id="mbYp" max="1" value="${Y.teil}"></progress><small>Lass FCF Staff offen und das Gerät entsperrt. Du kannst inzwischen weiterschreiben.</small><button class="btn sm" data-act="mbYtStopp">Abbrechen</button></div>`;
+  if (Y.stand?.verbunden && !f.video) return `<label class="btn pri mbyw">Video wählen und auf YouTube laden<input type="file" accept="video/*" data-mbvideo></label><p class="hint">${f.sponsoren.length ? `Der Sponsor ${esc(f.sponsoren[0].firma)} kommt automatisch oben rechts ins Video.` : 'Das FCF-Logo kommt automatisch ins Video.'} Es ist danach sofort öffentlich auf dem Kanal «${esc(Y.stand.kanal)}».</p>`;
+  return Y.stand?.admin && !Y.stand.verbunden ? '<button class="btn" data-act="mbYtAn">YouTube-Kanal verbinden</button>' : '';
+}
+/* Logo als Datei: Der Server von football.ch gibt Bilder nicht zum Bearbeiten frei. Darum liegt eine Kopie unter patronate/video-logos, einmal hinterlegt von Admin oder Geschäftsstelle. */
+const logoPfad = s => 'video-logos/' + (s.firma.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sponsor') + '.png';
+async function logoHolen(s){
+  if (Y.logos[s.firma]) return Y.logos[s.firma];
+  const wege = [s.logo && !/^https?:/i.test(s.logo) && s.logo, logoPfad(s)].filter(Boolean);
+  for (const p of wege) try { const r = await fetch(`${sbCfg().url}/storage/v1/object/public/patronate/${p.split('/').map(encodeURIComponent).join('/')}`); if (r.ok) return Y.logos[s.firma] = await r.blob(); } catch(e){}
+  return null;
+}
+/* Fehlt das Logo, einmal wählen. Antwort: Bild, '' = mit dem Namen weiter, null = abgebrochen */
+const logoFragen = s => new Promise(ok => {
+  let datei = null; dialog('Logo für das Video', `<p style="margin-top:0">Für ${esc(s.firma)} ist noch kein Logo fürs Video hinterlegt. Wähle die Bilddatei einmal aus${B.d.leitung ? ', danach wird sie immer verwendet' : ''}. Ohne Logo steht der Name im Video.</p><input type="file" accept="image/png,image/jpeg,image/webp" id="mbYl" aria-label="Logo wählen" style="width:100%">`, '<button class="btn" value="cancel">Abbrechen</button><button class="btn" value="name">Nur Name</button><button class="btn pri" value="ja">Weiter</button>', () => {});
+  $('#mbYl').onchange = e => { datei = e.target.files[0] || null; };
+  $('#dlg').addEventListener('close', () => { const v = $('#dlg').returnValue; ok(!v || v === 'cancel' ? null : v === 'ja' && datei ? datei : ''); }, {once: true});
+});
+async function logoKlein(datei){ const b = await createImageBitmap(datei), k = Math.min(1, 900 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/png')); }
+async function sponsorBild(f){
+  const s = f.sponsoren[0]; if (!s) return null; let logo = await logoHolen(s);
+  if (!logo) { const d = await logoFragen(s); if (d === null) return false; if (d) { logo = Y.logos[s.firma] = await logoKlein(d).catch(() => { throw new Error('Dieses Bild lässt sich nicht lesen'); });
+    if (B.d.leitung) sbStorage('POST', 'object/patronate/' + logoPfad(s), logo, {'Content-Type': 'image/png', 'x-upsert': 'true'}).catch(() => toast('Das Logo gilt nur für dieses Video, es liess sich nicht hinterlegen')); } }
+  return {firma: s.firma, logo};
+}
+const ytTitel = f => (f.news ? f.titel.trim() : `Highlights: FC Frauenfeld ${tname(f.teamId)} gegen ${f.gegner.trim()}${f.torWir !== '' && f.torGegner !== '' ? ` ${f.torWir}:${f.torGegner}` : ''}`).slice(0, 100);
+async function videoHoch(datei){
+  const f = B.f; if (!datei || !f || Y.schritt) return;
+  if (!f.news && !f.gegner.trim()) return toast('Bitte zuerst den Gegner eintragen'); if (!f.news && (f.torWir === '' || f.torGegner === '')) return toast('Bitte zuerst das Resultat eintragen, es steht im Titel auf YouTube'); if (f.news && !f.titel.trim()) return toast('Bitte zuerst den Titel eintragen');
+  const setze = s => { Y.schritt = s; Y.teil = 0; if (ui.view === 'berichte' && B.f === f && B.sicht === 'form') render(); };
+  try {
+    const sponsor = await sponsorBild(f); if (sponsor === false) return;
+    Y.stopp = new AbortController(); const signal = Y.stopp.signal; setze('vor'); await gsLadeJs('bericht/video.js?v=' + encodeURIComponent(APP_VERSION), () => window.fcfVideo); FCFB.css();
+    let film = datei; setze('logo');
+    try { film = await fcfVideo.bearbeiten(datei, sponsor, ytWeiter, signal); }
+    catch(e){ if (e.name === 'AbortError') throw e; console.error(e); setze(''); if (!await frage(`Das Logo liess sich auf diesem Gerät nicht einsetzen (${e.message}). Am Computer mit Chrome klappt es am besten. Das Video ohne Logo hochladen?`, 'Ohne Logo hochladen')) return; }
+    if (signal.aborted) return; setze('hoch');
+    const {url} = await youtube('sitzung', {titel: ytTitel(f), groesse: film.size, sponsor: !!sponsor && film !== datei, text: `${f.news ? 'News' : 'Matchbericht'} und Bilder: ${FCFB.link(f)}${f.news ? '' : `\nSpiel vom ${tagLang(f.datum)}`}${sponsor ? `\nPräsentiert von: ${sponsor.firma}` : ''}`});
+    f.video = 'https://youtu.be/' + await fcfVideo.laden(url, film, ytWeiter, signal);
+    if (B.f === f) { spaeter(); toast(oeffentlich() ? 'Das Video ist auf YouTube. Jetzt noch die Änderungen veröffentlichen.' : 'Das Video ist auf YouTube. Bis es überall läuft, braucht YouTube noch einige Minuten.'); } else buCopy(f.video, 'Das Video ist auf YouTube, der Link ist kopiert');
+  } catch(e){ toast(e.name === 'AbortError' ? 'Abgebrochen' : e.message); }
+  finally { Y.stopp = null; setze(''); }
+}
+const ytWarten = () => Y.schritt && (toast('Bitte warten, bis das Video auf YouTube ist, oder abbrechen'), true);
+{ const yt = ui.ytMeldung; ui.ytMeldung = null; if (yt) setTimeout(() => toast({ok: 'Der YouTube-Kanal ist verbunden', abbruch: 'Die Verbindung wurde abgebrochen', zustand: 'Die Anfrage ist abgelaufen, bitte nochmals verbinden', rechte: 'Bitte bei Google alle Häkchen setzen, sonst kann FCF Staff kein Video hochladen', api: 'Bei Google ist die YouTube Data API noch nicht aktiviert', kanal: 'Zu diesem Google-Konto gibt es keinen YouTube-Kanal'}[yt] || 'Die Verbindung zu YouTube hat nicht geklappt'), 600); }
 
 /* ---------- Bilder ---------- */
 async function hochladen(l, q){
@@ -253,11 +314,11 @@ const acts = {
   mbDauer: () => { B.von = B.sicht; if (B.f.bis < heute()) B.f.bis = B.d.saisonBis; zeige('dauer'); },
   mbDauerZu: async () => { if (B.von === 'fertig') return acts.mbVerwerfen(); if (!oeffentlich() && !nurLesen() && !await sichern()) return; zeige('vorschau'); },
   mbOeffnen: id => { const r = B.d.berichte.find(x => x.id === id); if (!r) return; B.f = kopie(r); merkeRoh(); B.ja = false; stand('Gespeichert'); zeige(r.status === 'oeffentlich' ? 'fertig' : 'form'); },
-  mbForm: () => zeige('form'), mbVorschau: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (!oeffentlich() && !nurLesen() && !await sichern()) return B.f.news || B.f.gegner.trim() ? null : toast('Bitte den Gegner eintragen'); B.matchball = await FCFB.matchball(web(B.f)); zeige('vorschau'); },
-  mbZurueck: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (oeffentlich()) return acts.mbVerwerfen();
+  mbForm: () => zeige('form'), mbVorschau: async () => { if (ytWarten()) return; if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (!oeffentlich() && !nurLesen() && !await sichern()) return B.f.news || B.f.gegner.trim() ? null : toast('Bitte den Gegner eintragen'); B.matchball = await FCFB.matchball(web(B.f)); zeige('vorschau'); },
+  mbZurueck: async () => { if (ytWarten()) return; if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (oeffentlich()) return acts.mbVerwerfen();
     if ((B.f.news || B.f.gegner.trim()) && (B.f.geaendert || geaendert() && (B.f.titel || B.f.kurz || B.f.text || B.f.torWir !== '')) && !nurLesen() && !await sichern()) return; acts.mbListe(); },
   mbListe: () => { clearTimeout(B.timer); B.timer = 0; B.f = null; B.zeit = 0; zeige('liste'); },
-  mbVerwerfen: async () => { if (!await verwerfen()) return; const r = B.d?.berichte.find(x => x.id === B.f.id); if (!r || r.geaendert !== B.f.geaendert) return acts.mbListe(); B.f = kopie(r); merkeRoh(); stand('Gespeichert'); zeige('fertig'); },
+  mbVerwerfen: async () => { if (ytWarten()) return; if (!await verwerfen()) return; const r = B.d?.berichte.find(x => x.id === B.f.id); if (!r || r.geaendert !== B.f.geaendert) return acts.mbListe(); B.f = kopie(r); merkeRoh(); stand('Gespeichert'); zeige('fertig'); },
   mbRaus: async () => {
     const f = B.f, bild = fragtBild(f), oeff = oeffentlich(); if (bild && !B.ja) return toast('Bitte zuerst bestätigen, dass alle auf den Bildern einverstanden sind');
     if (!f.bis || f.bis < heute()) return toast('Bitte ein Datum bei «Sichtbar bis» wählen'); if (f.news && !f.datum) return toast('Bitte das Datum der News wählen');
@@ -276,6 +337,9 @@ const acts = {
     try { await sbRpc('mb_status', {bid: f.id, neu: 'zurueck'}); toast('Zurückgezogen'); acts.mbListe(); } catch(e){ toast(e.message); } },
   mbLoeschen: async () => { const f = B.f; if (!await frage('Diesen Entwurf mit allen Bildern löschen?', 'Löschen', true)) return; clearTimeout(B.timer); B.timer = 0; if (B.laeuft) await B.laeuft;
     try { await dateienWeg(f, [...new Set([...f.alt, ...f.bilder.map(b => b.n)])]); await sbRpc('mb_loeschen', {bid: f.id}); toast('Gelöscht'); acts.mbListe(); } catch(e){ toast(e.message); } },
+  mbYtStopp: () => Y.stopp?.abort(),
+  mbYtAn: async () => { if (B.f && !oeffentlich() && geaendert() && !await sichern()) return; try { location.href = (await youtube('verbinden')).url; } catch(e){ toast(e.message); } },
+  mbYtWeg: async () => { if (!await frage('Den YouTube-Kanal trennen? Bereits hochgeladene Videos bleiben auf YouTube.', 'Trennen', true)) return; try { await youtube('trennen'); Y.stand = null; toast('Getrennt'); render(); } catch(e){ toast(e.message); } },
   mbStift: () => buCopy(FCFB.liste() + '?redaktion=1', 'Link kopiert'), mbLink: () => buCopy(FCFB.link(B.f), 'Link kopiert'), mbBild: bildDialog
 };
 async function nachladen(id){ try { await holen(); const r = B.d.berichte.find(x => x.id === id); if (r) { B.f = kopie(r); merkeRoh(); stand('Gespeichert'); } } catch(e){ B.zeit = 0; } }
@@ -283,7 +347,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>.mbg{max-width:680px}.mbf 
 .mbt{display:grid;grid-template-columns:minmax(0,1fr) 56px auto 56px minmax(0,1fr);gap:8px;align-items:center}.mbt b{overflow-wrap:anywhere}.mbt b:first-child{text-align:right}.mbt input{font-size:22px!important;font-weight:700;text-align:center;padding:8px 2px}
 .mbq{margin:4px 0 8px}.mbq small{display:block;color:var(--muted);font-size:13px}.mbb+.mbq{margin-top:18px}.mbb{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.mbb>*{position:relative;aspect-ratio:4/3;border-radius:9px;overflow:hidden;padding:0;border:1px solid var(--line);background:var(--panel2);cursor:pointer}.mbb img{width:100%;height:100%;object-fit:cover;display:block}.mbb .haupt{outline:3px solid var(--accent)}.mbb span{position:absolute;left:0;right:0;bottom:0;background:#000000b3;color:#fff;font-size:11px;font-weight:600;padding:2px 5px}.mbb.blass img{opacity:.45}.mbb .plus{display:grid;place-items:center;border:1.5px dashed var(--muted);color:var(--accent);font-size:28px;background:none}.mbb .plus:focus-within{outline:3px solid var(--accent)}.mbb .plus input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
 .mbfo{margin-bottom:14px}.mbfo .hint{margin:0 0 8px}.mbfo .gross{position:relative;width:fit-content;margin:0 auto}.mbfo .gross img{display:block;max-width:100%;max-height:36vh;border-radius:10px}.mbfo #mbFo{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}.mbfo i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #c50c0d,inset 0 0 0 2px #c50c0d;pointer-events:none}.mbfo .aus{display:flex;gap:10px;margin-top:12px;justify-content:center}.mbfo .aus span{min-width:0}.mbfo .aus img{display:block;height:66px;object-fit:cover;border-radius:7px}.mbfo .aus span:nth-child(1) img{aspect-ratio:1.85}.mbfo .aus span:nth-child(2) img{aspect-ratio:1.6}.mbfo .aus span:nth-child(3) img{aspect-ratio:1.35}.mbfo .aus small{display:block;text-align:center;font-size:12px;color:var(--muted);margin-top:3px}
-.mbsp{display:grid;gap:2px}.mbfuss{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0;background:var(--bg);z-index:2}.mbfuss .btn{flex:1;padding:12px;font-size:15px;font-weight:600}.mbfuss .btn:disabled{opacity:.5}.mbvor{margin-bottom:16px;border:1px solid var(--line);border-radius:17px}.mbvor button,.mbvor a{pointer-events:none}.mbf .card>.mbja,.mbja{display:flex;flex-direction:row;color:var(--text);margin:0;gap:10px;align-items:flex-start;font-size:15px}.mbja input{width:22px;height:22px;flex:none}.mbz{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}h2+.mbz{border-top:0}
+.mbsp{display:grid;gap:2px}.mbyt{display:grid;gap:8px;justify-items:start}.mbyt progress{width:100%;height:12px;accent-color:var(--accent)}.mbyt small{color:var(--muted);font-size:13px}.mbf .card>.mbyw{display:block;text-align:center;color:#fff;font-size:15px;font-weight:600;padding:12px;margin-top:0;position:relative;cursor:pointer}.mbyw input{position:absolute;inset:0;opacity:0;cursor:pointer}.mbfuss{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0;background:var(--bg);z-index:2}.mbfuss .btn{flex:1;padding:12px;font-size:15px;font-weight:600}.mbfuss .btn:disabled{opacity:.5}.mbvor{margin-bottom:16px;border:1px solid var(--line);border-radius:17px}.mbvor button,.mbvor a{pointer-events:none}.mbf .card>.mbja,.mbja{display:flex;flex-direction:row;color:var(--text);margin:0;gap:10px;align-items:flex-start;font-size:15px}.mbja input{width:22px;height:22px;flex:none}.mbz{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}h2+.mbz{border-top:0}
 .trz.mbz4{grid-template-columns:auto minmax(0,1fr) auto}.mbth{display:block;width:64px;height:52px;border-radius:8px;overflow:hidden;background:var(--panel2);flex:none}.mbth img{width:100%;height:100%;object-fit:cover;display:block}.mbth .ohne{object-fit:contain;padding:8px}.mbpz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:inherit;align-items:center;grid-column:1/3;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.mbpz:disabled{cursor:default}.mbpz em{font-style:normal;color:var(--accent);font-weight:600}.mbpin{width:15px;height:15px;fill:var(--accent);vertical-align:-2px}.mbauf{display:flex;gap:6px}.mbauf .btn{min-width:38px;min-height:38px}.mbfrei{border:1.5px dashed var(--line);border-radius:9px;text-align:center;padding:11px;margin-top:8px;color:var(--muted);font-size:14px}.mbalt summary{cursor:pointer}.mbalt summary small{display:block;color:var(--muted);font-size:14px}
 .mbf .card>.mbsw,.mbsw{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;margin:0;font-size:16px;color:var(--text);cursor:pointer}.mbsw small{display:block;color:var(--muted);font-size:14px}.mbf .mbsw input{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;border:0;padding:0;margin:0;background:#8a92a3;position:relative;flex:none;cursor:pointer;transition:background .15s}.mbf .mbsw input:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.mbf .mbsw input:checked{background:#1f8a4c}.mbf .mbsw input:checked:before{left:23px}.mbsw input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.mbrot{border:2px solid var(--accent)}
 .mbch{display:flex;flex-wrap:wrap;gap:8px}.mbch button,.mbch select{width:auto;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:9px 13px;font-family:inherit;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}.mbch button.on{background:var(--text);color:var(--panel);border-color:var(--text)}.mbch button:disabled{opacity:.75;cursor:default}.mbneu{display:grid;gap:10px}.mbneu .btn{text-align:left;padding:14px 16px}.mbneu b,.mbneu small{display:block}.mbneu small{color:var(--muted);font-size:14px;font-weight:400;margin-top:2px}
