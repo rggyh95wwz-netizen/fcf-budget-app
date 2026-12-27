@@ -8,8 +8,9 @@ const teams = () => src?.mb?.teams || [], team = () => teams().find(t => t.id ==
 const nurLesen = () => !!src?.vorschau, zufall = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => (x % 36).toString(36)).join('');
 const heute = () => ppIso(new Date()), tagKurz = iso => { const d = ppDat(iso); return `${PP_TAGE[ppWt(iso)]} ${d.getDate()}.${d.getMonth() + 1}.`; };
 const ort = x => x.art === 'test' ? `Testspiel, ${x.heim ? 'daheim' : 'auswärts'}` : x.art === 'cup' ? `Cup, ${x.heim ? 'daheim' : 'auswärts'}` : x.heim ? 'Heimspiel' : 'auswärts';
-const FELDER = ['id', 'teamId', 'datum', 'zeit', 'gegner', 'heim', 'art', 'torWir', 'torGegner', 'titel', 'kurz', 'text', 'bilder', 'fotograf'];
-const kopie = r => ({...Object.fromEntries(FELDER.map(k => [k, r[k]])), bilder: r.bilder.map(b => ({...b})), torWir: r.torWir ?? '', torGegner: r.torGegner ?? '', status: r.status, geaendert: r.geaendert, sponsoren: r.sponsoren || B.d?.sponsoren || [], alt: r.bilder.map(b => b.n), geladen: []});
+const FELDER = ['id', 'teamId', 'datum', 'zeit', 'gegner', 'heim', 'art', 'torWir', 'torGegner', 'titel', 'kurz', 'text', 'bilder', 'fotograf', 'video'];
+const ytId = v => String(v || '').match(/(?:youtu\.be\/|[?&]v=|youtube(?:-nocookie)?\.com\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1] || '';
+const kopie = r => ({...Object.fromEntries(FELDER.map(k => [k, r[k]])), bilder: r.bilder.map(b => ({...b})), torWir: r.torWir ?? '', torGegner: r.torGegner ?? '', video: r.video ? 'https://youtu.be/' + r.video : '', status: r.status, geaendert: r.geaendert, sponsoren: r.sponsoren || B.d?.sponsoren || [], alt: r.bilder.map(b => b.n), geladen: []});
 const oeffentlich = () => B.f?.status === 'oeffentlich';
 const pfade = (f, n) => [`${f.teamId}/${f.id}/${n}.jpg`, `${f.teamId}/${f.id}/${n}-k.jpg`];
 const bildUrl = (f, n) => FCFB.bild({team: f.teamId, id: f.id}, n, true);
@@ -53,6 +54,7 @@ function liste(){
 }
 
 /* ---------- Schreiben ---------- */
+const videoText = f => !f.video.trim() ? 'Lade das Highlight-Video auf den YouTube-Kanal des FCF, tippe dort auf «Teilen» und füge den Link hier ein. «Nicht gelistet» geht auch, «Privat» nicht.' : ytId(f.video) ? '✓ Video erkannt. In der Vorschau kannst du sehen, wo es steht.' : 'Das ist kein Link zu einem Video auf YouTube.';
 function formular(){
   const f = B.f, pub = oeffentlich(), ro = nurLesen() ? 'disabled' : '', t = teams().find(x => x.id === f.teamId);
   const feld = (k, l, typ = 'text', extra = '') => `<label>${l}<input data-mb="${k}" type="${typ}" value="${esc(f[k] ?? '')}" ${extra} ${ro}></label>`;
@@ -68,13 +70,14 @@ function formular(){
       <label><span class="mbl">Kurztext für News und WhatsApp <i id="mbZahl">${(f.kurz || '').length} von 300</i></span><textarea data-mb="kurz" rows="3" maxlength="300" ${ro}>${esc(f.kurz)}</textarea></label>
       <label>Bericht<textarea data-mb="text" rows="8" maxlength="12000" placeholder="Schreiben oder ins Mikrofon der Tastatur sprechen. Eine leere Zeile macht einen neuen Absatz." ${ro}>${esc(f.text)}</textarea></label></div>
     <div class="card"><h2>Bilder <small>${f.bilder.length} von 30</small></h2>${bilder('handy')}${bilder('foto')}${feld('fotograf', 'Name des Fotografen (erscheint unter den Bildern)', 'text', 'maxlength="80"')}<p class="hint" style="margin-bottom:0">Tippe auf ein Bild, um es als Hauptbild oder für die Presse zu wählen oder zu löschen.</p></div>
+    ${B.d?.mitVideo ? `<div class="card"><h2>Video</h2>${feld('video', 'Link zum Video auf YouTube', 'url', 'maxlength="200" placeholder="https://youtu.be/…"')}<p class="hint" id="mbVideo" style="margin-bottom:0">${videoText(f)}</p></div>` : ''}
     <div class="card mbsp"><b>Sponsor</b><span class="muted">${f.sponsoren.length ? esc(f.sponsoren.map(s => s.firma).join(', ')) + ', kommt automatisch aus dem Vertrag' : 'Kein Vertrag für den Matchbericht, die Sponsorleiste fehlt.'}</span></div>
     ${pub || !f.geaendert || nurLesen() ? '' : `<button class="btn" data-act="mbLoeschen">Entwurf löschen</button>`}
     <div class="mbfuss">${pub ? '<button class="btn" data-act="mbVerwerfen">Verwerfen</button>' : '<button class="btn" data-act="mbZurueck">Später weiter</button>'}<button class="btn pri" data-act="mbVorschau">Vorschau</button></div></div>`;
 }
 const web = f => { const p = f.bilder.some(b => b.q === 'foto'), l = f.bilder.filter(b => !p || b.q === 'foto'), alle = [...l.filter(b => b.h), ...l.filter(b => !b.h)].map(b => b.n);
-  return {id: f.id, team: f.teamId, teamName: teams().find(t => t.id === f.teamId)?.name || '', datum: f.datum, gegner: f.gegner, heim: f.heim, art: f.art, wir: f.torWir === '' ? null : f.torWir, sie: f.torGegner === '' ? null : f.torGegner, titel: f.titel, kurz: f.kurz, text: f.text, bild: alle[0], alle, fotograf: f.fotograf, sponsoren: f.sponsoren}; };
-const fehlt = f => !f.gegner ? 'Der Gegner fehlt' : f.torWir === '' || f.torGegner === '' ? 'Das Resultat fehlt' : !f.titel.trim() ? 'Der Titel fehlt' : !f.kurz.trim() ? 'Der Kurztext fehlt' : '';
+  return {id: f.id, team: f.teamId, teamName: teams().find(t => t.id === f.teamId)?.name || '', datum: f.datum, gegner: f.gegner, heim: f.heim, art: f.art, wir: f.torWir === '' ? null : f.torWir, sie: f.torGegner === '' ? null : f.torGegner, titel: f.titel, kurz: f.kurz, text: f.text, bild: alle[0], alle, fotograf: f.fotograf, video: ytId(f.video), sponsoren: f.sponsoren}; };
+const fehlt = f => !f.gegner ? 'Der Gegner fehlt' : f.torWir === '' || f.torGegner === '' ? 'Das Resultat fehlt' : !f.titel.trim() ? 'Der Titel fehlt' : !f.kurz.trim() ? 'Der Kurztext fehlt' : f.video.trim() && !ytId(f.video) ? 'Der Link zum Video ist kein Link von YouTube' : '';
 const fragtBild = f => f.bilder.length > 0 && (!oeffentlich() || f.bilder.some(b => !f.alt.includes(b.n)));
 function vorschau(){
   const f = B.f, m = fehlt(f); FCFB.css();
@@ -105,7 +108,7 @@ async function einmal(einverstanden){
   const roh = JSON.stringify(Object.fromEntries(FELDER.map(k => [k, f[k]]))); if (roh === f.roh) return true;
   stand('Speichere …');
   try {
-    const r = await sbRpc('mb_speichern', {d: JSON.parse(roh), basis: f.geaendert || null, einverstanden});
+    const r = await sbRpc('mb_speichern', {d: {...JSON.parse(roh), video: ytId(f.video)}, basis: f.geaendert || null, einverstanden});
     if (r.konflikt) { konflikt(f, r.zeile); return false; }
     const weg = f.alt.filter(n => !r.zeile.bilder.some(b => b.n === n)); f.geaendert = r.zeile.geaendert; f.status = r.zeile.status; f.roh = roh; f.alt = r.zeile.bilder.map(b => b.n); dateienWeg(f, weg);
     B.zeit = 0; stand('Gespeichert'); return true;
@@ -122,7 +125,7 @@ function spaeter(){ if (oeffentlich()) return stand('Geändert'); stand('Speiche
 document.addEventListener('input', e => {
   const k = e.target.dataset?.mb; if (!k || !B.f) return; let v = e.target.value;
   if (k === 'torWir' || k === 'torGegner') { v = v.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; if (v !== '') v = +v; }
-  B.f[k] = k === 'heim' ? !!v : v; if (k === 'kurz') $('#mbZahl').textContent = `${v.length} von 300`; spaeter();
+  B.f[k] = k === 'heim' ? !!v : v; if (k === 'kurz') $('#mbZahl').textContent = `${v.length} von 300`; if (k === 'video') $('#mbVideo').textContent = videoText(B.f); spaeter();
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'mbJa') B.ja = e.target.checked;
@@ -164,7 +167,7 @@ function bildDialog(n){
 }
 
 /* ---------- Knöpfe ---------- */
-function starte(x){ const t = team(); B.f = {id: zufall(12), teamId: t.id, datum: x?.datum || heute(), zeit: x?.zeit || '', gegner: x?.gegner || '', heim: x ? x.heim : true, art: x?.art || '', torWir: '', torGegner: '', titel: '', kurz: '', text: '', bilder: [], fotograf: '', status: 'entwurf', geaendert: null, sponsoren: B.d.sponsoren || [], alt: [], geladen: []}; B.ja = false; stand('Entwurf'); zeige('form'); }
+function starte(x){ const t = team(); B.f = {id: zufall(12), teamId: t.id, datum: x?.datum || heute(), zeit: x?.zeit || '', gegner: x?.gegner || '', heim: x ? x.heim : true, art: x?.art || '', torWir: '', torGegner: '', titel: '', kurz: '', text: '', bilder: [], fotograf: '', video: '', status: 'entwurf', geaendert: null, sponsoren: B.d.sponsoren || [], alt: [], geladen: []}; B.ja = false; stand('Entwurf'); zeige('form'); }
 /* Beim Verlassen: Entwurf speichern. Bei einem öffentlichen Bericht zuerst fragen, sonst wären die Änderungen still weg. */
 async function verwerfen(){
   const f = B.f; if (geaendert() && !await frage('Deine Änderungen am öffentlichen Bericht verwerfen?', 'Verwerfen')) return false;

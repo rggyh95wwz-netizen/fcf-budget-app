@@ -23,6 +23,8 @@ create table if not exists matchberichte (
   titel text not null default '', kurz text not null default '', text text not null default '', bilder jsonb not null default '[]', fotograf text not null default '',
   status text not null default 'entwurf' check (status in ('entwurf', 'oeffentlich', 'zurueck')),
   "einverstandenAm" timestamptz, "einverstandenVon" text, "veroeffentlichtAm" timestamptz, "veroeffentlichtVon" text, "geaendertVon" text, geaendert timestamptz not null default clock_timestamp());
+-- Kennung des Videos auf YouTube (11 Zeichen), leer = kein Video
+alter table matchberichte add column if not exists video text not null default '' check (video = '' or video ~ '^[A-Za-z0-9_-]{11}$');
 create index if not exists matchberichte_team on matchberichte ("teamId", datum desc);
 -- Spielplan des Teams. football.ch liefert nur kommende Spiele, darum merkt sich die App sie hier beim Öffnen
 create table if not exists mb_spiele (
@@ -84,7 +86,7 @@ create or replace function mb_liste(tid text) returns jsonb language plpgsql sta
 declare heute date := (now() at time zone 'Europe/Zurich')::date;
 begin
   if not mb_darf(tid) then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
-  return jsonb_build_object('saisonAb', mb_saison_ab(), 'sponsoren', mb_sponsoren(tid, heute),
+  return jsonb_build_object('saisonAb', mb_saison_ab(), 'mitVideo', true, 'sponsoren', mb_sponsoren(tid, heute),
     'berichte', (select coalesce(jsonb_agg(to_jsonb(m) || jsonb_build_object('sponsoren', mb_sponsoren(tid, m.datum)) order by m.datum desc, m.geaendert desc), '[]') from (select * from matchberichte where "teamId" = tid order by datum desc limit 80) m),
     'spiele', (select coalesce(jsonb_agg(jsonb_build_object('datum', y.datum, 'zeit', y.zeit, 'gegner', y.gegner, 'heim', y.heim, 'art', y.art) order by y.datum desc), '[]') from (
       select distinct on (x.datum) x.* from (
@@ -123,11 +125,11 @@ begin
   if exists (select 1 from jsonb_array_elements(b) x where coalesce(x ->> 'n', '') !~ '^[a-z0-9]{8,24}$' or coalesce(x ->> 'q', '') not in ('handy', 'foto')) then raise exception 'Unbekanntes Bild'; end if;
   select coalesce(jsonb_agg(jsonb_build_object('n', x ->> 'n', 'q', x ->> 'q', 'h', coalesce((x ->> 'h')::boolean, false), 'p', coalesce((x ->> 'p')::boolean, false)) order by o), '[]') into b from jsonb_array_elements(b) with ordinality y(x, o);
   if length(d ->> 'text') > 12000 then raise exception 'Der Bericht ist zu lang'; end if;
-  insert into matchberichte as m (id, "teamId", datum, zeit, gegner, heim, art, "torWir", "torGegner", titel, kurz, text, bilder, fotograf, "geaendertVon")
+  insert into matchberichte as m (id, "teamId", datum, zeit, gegner, heim, art, "torWir", "torGegner", titel, kurz, text, bilder, fotograf, video, "geaendertVon")
     values (d ->> 'id', tid, (d ->> 'datum')::date, left(coalesce(d ->> 'zeit', ''), 5), left(trim(d ->> 'gegner'), 60), coalesce((d ->> 'heim')::boolean, true), case when d ->> 'art' in ('test', 'cup') then d ->> 'art' else '' end,
-      nullif(d ->> 'torWir', '')::int, nullif(d ->> 'torGegner', '')::int, left(trim(coalesce(d ->> 'titel', '')), 100), left(trim(coalesce(d ->> 'kurz', '')), 300), trim(coalesce(d ->> 'text', '')), b, left(trim(coalesce(d ->> 'fotograf', '')), 80), mb_ich())
+      nullif(d ->> 'torWir', '')::int, nullif(d ->> 'torGegner', '')::int, left(trim(coalesce(d ->> 'titel', '')), 100), left(trim(coalesce(d ->> 'kurz', '')), 300), trim(coalesce(d ->> 'text', '')), b, left(trim(coalesce(d ->> 'fotograf', '')), 80), coalesce(d ->> 'video', ''), mb_ich())
     on conflict (id) do update set datum = excluded.datum, zeit = excluded.zeit, gegner = excluded.gegner, heim = excluded.heim, art = excluded.art, "torWir" = excluded."torWir", "torGegner" = excluded."torGegner", titel = excluded.titel, kurz = excluded.kurz, text = excluded.text,
-      bilder = excluded.bilder, fotograf = excluded.fotograf, "geaendertVon" = excluded."geaendertVon", geaendert = clock_timestamp()
+      bilder = excluded.bilder, fotograf = excluded.fotograf, video = excluded.video, "geaendertVon" = excluded."geaendertVon", geaendert = clock_timestamp()
     returning * into r;
   if r.gegner = '' then raise exception 'Der Gegner fehlt'; end if;
   if r.status = 'oeffentlich' then
@@ -180,7 +182,7 @@ end $$;
 -- ---------- Webseite, ohne Konto ----------
 create or replace function mb_karte(m matchberichte) returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', m.id, 'team', m."teamId", 'teamName', (select name from teams where id = m."teamId"), 'datum', m.datum, 'gegner', m.gegner, 'heim', m.heim, 'art', m.art, 'wir', m."torWir", 'sie', m."torGegner",
-    'titel', m.titel, 'kurz', m.kurz, 'bild', mb_bilder(m.bilder) ->> 0, 'bilder', jsonb_array_length(mb_bilder(m.bilder)), 'sponsoren', mb_sponsoren(m."teamId", m.datum))
+    'titel', m.titel, 'kurz', m.kurz, 'bild', mb_bilder(m.bilder) ->> 0, 'bilder', jsonb_array_length(mb_bilder(m.bilder)), 'video', m.video, 'sponsoren', mb_sponsoren(m."teamId", m.datum))
 $$;
 -- Neuste Berichte der laufenden Saison, mit Team nur dessen Berichte
 create or replace function matchberichte_web(team text default null, anzahl int default 6) returns jsonb language sql stable security definer set search_path = public as $$
