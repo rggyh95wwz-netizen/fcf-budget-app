@@ -30,7 +30,13 @@ async function laden(){
     if (!nurLesen()) await Promise.all((src.mb?.teams || []).map(t => planMerken(t.id)));
     await holen(); B.fehler = '';
   } catch(e){ B.fehler = e.message; B.d ||= {teams: [], berichte: [], spiele: [], pins: [], saisonBis: heute(), leer: true}; }
-  B.laden = false; B.zeit = Date.now(); if (ui.view === 'berichte' && B.sicht === 'liste') render();
+  B.laden = false; B.zeit = Date.now(); if (ui.mbZiel && !B.fehler) return zielOeffnen(); if (ui.view === 'berichte' && B.sicht === 'liste') render();
+}
+/* Stift auf der Webseite (bericht/ansicht.js): die News direkt im Formular öffnen. Wer sie nicht bearbeiten darf, sieht die Liste. */
+function zielOeffnen(){
+  const r = B.d.berichte.find(x => x.id === ui.mbZiel); ui.mbZiel = null;
+  if (!r) { toast('Diese News kannst du nicht bearbeiten'); return render(); }
+  B.f = kopie(r); merkeRoh(); B.ja = false; stand('Gespeichert'); zeige(nurLesen() ? 'fertig' : 'form');
 }
 /* football.ch liefert nur kommende Spiele. Einmal pro Tag und Gerät merken, damit das Spiel nach dem Schlusspfiff noch in der Liste steht. */
 async function planMerken(tid){
@@ -70,7 +76,8 @@ function liste(){
     <div class="card mhk"><h2>Veröffentlicht</h2><div class="mbch" style="margin-bottom:8px">${[['', 'Alle'], ['spiel', 'Matchberichte'], ['news', 'News']].map(([k, t]) => `<button class="${B.art === k ? 'on' : ''}" data-act="mbArt" data-id="${k}">${t}</button>`).join('')}${wahl.length > 1 ? `<select data-mbfilter aria-label="Nach Team filtern"><option value="">Alle Teams</option>${wahl.map(([k, t]) => `<option value="${esc(k)}"${B.team === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}</div>${zeigt.slice(0, B.alle ? 300 : 15).map(r => zeile(r, r => `${woText(r)} · bis ${tagJahr(r.bis)}`)).join('') || `<p class="muted" style="margin:0">${raus.length ? 'Hier ist noch nichts.' : 'Noch nichts veröffentlicht.'}</p>`}${zeigt.length > 15 && !B.alle ? `<button class="btn" style="margin-top:10px" data-act="mbAlle">Alle ${zeigt.length} zeigen</button>` : ''}</div>
     ${B.d.pin ? '' : pinKarte}
     ${bald.length ? `<div class="card mhk"><h2>Nächste Spiele</h2>${bald.slice(0, 3).map(x => spiel(x)).join('')}</div>` : ''}
-    ${alt.length ? `<details class="card mhk mbalt"><summary><b>Abgelaufen</b><small>${alt.length} News, nicht mehr auf der Webseite</small></summary>${alt.map(r => zeile(r, r => `${woText(r)} · bis ${tagJahr(r.bis)}`)).join('')}</details>` : ''}</div>`;
+    ${alt.length ? `<details class="card mhk mbalt"><summary><b>Abgelaufen</b><small>${alt.length} News, nicht mehr auf der Webseite</small></summary>${alt.map(r => zeile(r, r => `${woText(r)} · bis ${tagJahr(r.bis)}`)).join('')}</details>` : ''}
+    ${rw ? `<div class="card mhk"><h2>Stift auf der Webseite</h2><p class="muted" style="margin:0 0 12px">Auf diesem Gerät zeigt die Webseite bei jeder News einen Stift. Er öffnet sie direkt hier zum Bearbeiten. Besucher sehen ihn nicht.</p><div class="trb"><a class="btn" style="text-decoration:none" href="${esc(FCFB.liste())}?redaktion=1" target="_blank" rel="noopener">Stift einschalten</a><button class="btn" data-act="mbStift">Link kopieren</button></div></div>` : ''}</div>`;
 }
 
 /* ---------- Schreiben ---------- */
@@ -129,7 +136,7 @@ function fertig(){
   const f = B.f, alt = f.bis < heute(), url = FCFB.link(f), z = (a, b, k = 'pau') => `<div class="mbz"><span>${a}</span><span class="tag ${k}">${b}</span></div>`;
   return `<div class="top"><h1><button class="btn" data-act="mbListe" aria-label="Zurück">‹</button> ${esc(f.news ? f.titel : `${f.torWir}:${f.torGegner} gegen ${f.gegner}`)}</h1><div class="sel"><span class="tag ${alt ? '' : 'pau'}">${alt ? 'Abgelaufen' : 'Öffentlich'}</span></div></div>
     <div class="mbg"><div class="card"><h2>Auf der Webseite</h2>${alt ? `<p style="margin:0">Seit ${tagLang(plus(f.bis, 1))} nicht mehr auf der Webseite. Mit «Dauer ändern» kommt ${f.news ? 'sie' : 'er'} zurück.</p>` : `${f.startseite ? z('Startseite', f.pin ? `angepinnt bis ${tagLang(f.pinAlt)}` : 'sichtbar', f.pin ? 'eins' : 'pau') : ''}${(f.news ? f.teams : [f.teamId]).map(t => z(`Teamseite ${esc(tname(t))}`, 'sichtbar')).join('')}${z('Sichtbar bis', tagLang(f.bis), '')}
-      <div class="trb"><a class="btn" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Ansehen</a><button class="btn" data-act="mbLink">Link kopieren</button></div>`}</div>
+      <div class="trb"><a class="btn" style="text-decoration:none" href="${esc(url)}&redaktion=1" target="_blank" rel="noopener">Ansehen</a><button class="btn" data-act="mbLink">Link kopieren</button></div>`}</div>
     ${nurLesen() ? '' : `<div class="trb"><button class="btn" data-act="mbForm">Bearbeiten</button><button class="btn" data-act="mbDauer">${B.d.pin && f.startseite ? 'Dauer und Pin ändern' : 'Dauer ändern'}</button><button class="btn" style="color:var(--accent)" data-act="mbWeg">Zurückziehen</button></div>
     ${f.news ? '' : '<p class="hint">Neue Bilder, zum Beispiel vom Fotografen, fügst du mit «Bearbeiten» hinzu.</p>'}`}</div>`;
 }
@@ -269,7 +276,7 @@ const acts = {
     try { await sbRpc('mb_status', {bid: f.id, neu: 'zurueck'}); toast('Zurückgezogen'); acts.mbListe(); } catch(e){ toast(e.message); } },
   mbLoeschen: async () => { const f = B.f; if (!await frage('Diesen Entwurf mit allen Bildern löschen?', 'Löschen', true)) return; clearTimeout(B.timer); B.timer = 0; if (B.laeuft) await B.laeuft;
     try { await dateienWeg(f, [...new Set([...f.alt, ...f.bilder.map(b => b.n)])]); await sbRpc('mb_loeschen', {bid: f.id}); toast('Gelöscht'); acts.mbListe(); } catch(e){ toast(e.message); } },
-  mbLink: () => buCopy(FCFB.link(B.f), 'Link kopiert'), mbBild: bildDialog
+  mbStift: () => buCopy(FCFB.liste() + '?redaktion=1', 'Link kopiert'), mbLink: () => buCopy(FCFB.link(B.f), 'Link kopiert'), mbBild: bildDialog
 };
 async function nachladen(id){ try { await holen(); const r = B.d.berichte.find(x => x.id === id); if (r) { B.f = kopie(r); merkeRoh(); stand('Gespeichert'); } } catch(e){ B.zeit = 0; } }
 document.head.insertAdjacentHTML('beforeend', `<style>.mbg{max-width:680px}.mbf .card>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-top:14px}.mbf input,.mbf textarea,.mbf select{font-size:16px;color:var(--text);width:100%}.mbf textarea{line-height:1.45;resize:vertical}.mbf summary{cursor:pointer;color:var(--muted);font-size:14px;padding:12px 0 0}.mbl{display:flex;justify-content:space-between;gap:10px}.mbl i{font-style:normal}
