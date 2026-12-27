@@ -6,7 +6,7 @@
    Soll zwischen Band und Wochenende etwas anderes stehen (News), das Widget zweimal einbauen: data-zeigt="spiele" zeigt nur das rote Band, data-zeigt="wochenende" nur die Liste.
    Matchballsponsor: bei Heimspielen steht unter dem Spiel eine weisse Leiste mit dem Logo aus FCF Staff (Sponsoren, Vertrag «Matchball», SQL-Funktion sponsoren_matchball). Ohne Sponsor keine Leiste.
    Spiele: Edge Function heimspiele, Felder naechste (erste Mannschaften) und alle (Wochenende, Freitag bis Sonntag).
-   Unter dem Band stehen als «News» die neusten Matchberichte aus FCF Staff (bericht/ansicht.js), ausser die Seite hat dafür das eigene News-Widget (news-widget.js).
+   Unter dem Band stehen als «News» die angepinnten und neusten News aus FCF Staff (bericht/ansicht.js), ausser die Seite hat dafür das eigene News-Widget (news-widget.js).
    Hat der Trainer die Elternseite eingeschaltet und das Programm veröffentlicht, steht beim Spiel der Link «Matchprogramm», am Spieltag mit Live-Stand, nie mit Namen (Datenbank: au_widget, Minute: eltern/ansicht.js). */
 (function () {
   if (window.fcfStartWidget) return window.fcfStartWidget();
@@ -104,7 +104,7 @@
     tick(); setInterval(function () { if (Object.keys(spiele).some(function (k) { return spiele[k].u; })) fuelle(); }, 1000);
     return fuelle;
   }
-  /* News: die neusten Matchberichte aller Teams. Ohne Bericht fehlt der Abschnitt. */
+  /* News der Startseite. Ohne News fehlt der Abschnitt. */
   function berichte(el) {
     if (document.querySelector('.fcf-news')) return;
     (window.FCFB ? Promise.resolve() : new Promise(function (ok, err) { var s = document.createElement('script'); s.charset = 'utf-8'; s.src = BASIS + 'bericht/ansicht.js'; s.onload = ok; s.onerror = err; document.head.appendChild(s); })).then(function () { return FCFB.news(el); }).catch(function () {});

@@ -706,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 202';
+const APP_VERSION = 'PR 203';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1092,7 +1092,7 @@ function sbLoadMedien(info){
   nutzMerkenRolle('medien'); src.cache = {'daten/stammdaten/personen.csv': '', [`daten/saisons/${id}/saison.json`]: JSON.stringify({id, name: 'Saison ' + id, status: 'laufend'})};
 }
 async function sbLoad(){
-  const [info, mb] = await Promise.all([sbRpc('app_info'), sbRpc('mb_start').catch(() => null)]); src.mb = mb;   // Matchberichte (matchberichte.sql): Teams, für die man schreiben darf
+  const [info, mb] = await Promise.all([sbRpc('app_info'), sbRpc('mb_start').catch(() => null)]); src.mb = mb;   // News und Matchberichte (matchberichte.sql): Teams, für die man schreiben darf, leitung = News für alle Teams
   if (!info?.rolle && src.mb?.nur) return sbLoadMedien(info);
   if (!info?.rolle) { const e = new Error(`Für ${info?.email || 'diese E-Mail'} ist noch kein Zugang eingerichtet. Bitte beim Admin melden.`); e.noAccess = true; throw e; }
   Object.assign(src, {rolle: !info.vorschau && src.modus || info.rolle, echtRolle: info.rolle, personId: info.personId, user: info.email, version: info.version, vorschau: !!info.vorschau, echt: info.echt || info.email, mfaSperre: !!info.mfa});
@@ -1323,7 +1323,7 @@ async function benutzerLaden(){
       : r.eing ? `<span class="tag eins" title="Einladung gesendet ${esc(new Date(r.eing).toLocaleString('de-CH'))}">eingeladen · ${kurzDatum(r.eing)}</span>` : `<span class="tag">noch nie</span>`;
     const akt = list.filter(r => r.aktiv), alleSel = akt.length > 0 && akt.every(r => bsel.has(r.email));
     el.innerHTML = `<h2>Benutzer &amp; Rollen <small>${rows.length} Zugänge · ${nDrin} schon angemeldet · ${nEing} eingeladen · ${rows.length - nDrin - nEing} noch nie</small></h2>
-      <p class="hint" style="margin-top:-6px">Admin: alles · Sportchef: alles ausser IBAN/AHV und Auszahlung · Trainer: eigene Teams · Medien & Matchberichte: nur Matchberichte · 2FA: für heikle Daten zusätzlich der Code aus einer Authenticator-App, bei Admin und Geschäftsstelle immer</p>
+      <p class="hint" style="margin-top:-6px">Admin: alles · Sportchef: alles ausser IBAN/AHV und Auszahlung · Trainer: eigene Teams · Medien & Matchberichte: nur News und Matchberichte · 2FA: für heikle Daten zusätzlich der Code aus einer Authenticator-App, bei Admin und Geschäftsstelle immer</p>
       <div class="toolbar"><input type="search" placeholder="Suchen …" value="${esc(ui.q.ben || '')}" data-benq style="max-width:240px">
         <select data-benf>${BEN_F.map(([k, l]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="sp"></span>
         <button class="btn ${bsel.size ? 'pri' : ''}" data-act="benEinladen" ${bsel.size ? '' : 'disabled'}>✉ Einladung senden${bsel.size ? ` (${bsel.size})` : ''}</button>
@@ -1825,7 +1825,7 @@ const NAV = [
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
   ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['aufstellung', '⚽', 'Aufstellung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung'], ['buchungen', '📅', 'Buchungen']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['defekte', '📋', 'Defekte']]],
-  ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'Matchberichte'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
+  ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'News'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
   ['System', [['benutzer', '👥', 'Benutzer'], ['einstellungen', '⚒', 'Einstellungen'], ['importe', '⇆', 'Importe'], ['hilfe', '?', 'Hilfe']]],
   /* Unterseiten: nicht im Menü, erreichbar über die Reiter (SUBNAV) und «Melden». Gruppe '_' wird nicht angezeigt. */
   ['_', [['person', '☺', 'Person'], ['teams', '⚑', 'Teamliste'], ['budgetlog', '🕘', 'Budget-Protokoll'], ['einloesen', '🎟', 'Gutschein einlösen'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['patronate', '🤝', 'Patronate'], ['mitgliederabgleich', '⇆', 'Mitglieder-Abgleich'], ['sportmember', '⇄', 'Sportmember-Teams'], ['teamzuordnung', '⇋', 'Team-Zuordnung'], ['angebote', '🎫', 'Kurse mit Startcode']]],
@@ -2002,9 +2002,9 @@ const NAV_BEREICH = [
   ['Hilfe', [['hilfe', '?', 'Hilfe']]],
   ['_', [['person', '☺', 'Person'], ['budgetlog', '🕘', 'Budget-Protokoll'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden']]],
 ];
-const mbDarf = () => src?.kind === 'sb' && !!src.mb?.teams?.length;
+const mbDarf = () => src?.kind === 'sb' && !!(src.mb?.teams?.length || src.mb?.leitung);
 function navListe(){
-  if (src?.kind === 'sb' && rolle() === 'medien') return [['Matchberichte', [['berichte', '📰', 'Berichte']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
+  if (src?.kind === 'sb' && rolle() === 'medien') return [['News', [['berichte', '📰', 'News']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
   if (src?.modus === 'sportchef') return NAV_BEREICH;
   if (src?.modus === 'trainer') return navListeRoh().filter(g => !['Sponsoring', 'Webseite', 'Platzplanung'].includes(g[0])).map(([g, it]) => [g, it.filter(x => !['material', 'defekte'].includes(x[0]))]);   // Zusatzaufgaben im Verein stehen in der eigenen Rolle
   const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen', 'mitglieder'] : ['anmeldungen', 'mitglieder']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], nlDarf() ? [] : ['namen'], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', 'teamzuordnung', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen', 'buchungen'], angDarf() ? [] : ['angebote'], ffDarf() ? [] : ['fussball'], mbDarf() ? [] : ['berichte']);
@@ -2021,14 +2021,14 @@ function trNav(){
     ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []),
     ['Verein', [['fussball', '⚽', 'Fussball für Alle'], ...(matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])]],
     ['Ich', [['personen', '☺', 'Mein Profil']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]],
-    ['_', [...(mbDarf() ? [['berichte', '📰', 'Matchberichte']] : []), ...(f && sp ? [['aufstellung', '⚽', 'Spiel'], ['namen', '🎓', 'Namen lernen']] : []), ...(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : []), ['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
+    ['_', [...(mbDarf() ? [['berichte', '📰', 'News']] : []), ...(f && sp ? [['aufstellung', '⚽', 'Spiel'], ['namen', '🎓', 'Namen lernen']] : []), ...(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : []), ['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
 }
 function navListeRoh(){
-  if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'Matchberichte'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['angebote', '🎫', 'Kurse mit Startcode']]]];
+  if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'News'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['angebote', '🎫', 'Kurse mit Startcode']]]];
   return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen']]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : trNav();
 }
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
-const APP_TABS = {trainer: [['mein', 'Start'], ['teamseite', ''], ['spiele', 'Spiele'], ['spesen', 'Kosten']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']], medien: [['berichte', 'Berichte'], ['hilfe', 'Hilfe']]};
+const APP_TABS = {trainer: [['mein', 'Start'], ['teamseite', ''], ['spiele', 'Spiele'], ['spesen', 'Kosten']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']], medien: [['berichte', 'News'], ['hilfe', 'Hilfe']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +
@@ -5353,7 +5353,7 @@ const WIDGETS = [
   ['Teamseite komplett, für neue Teams', 'Ein einziger Text für jedes Team, nichts anpassen: Name der Seite im roten Band mit dem nächsten Spiel, Resultate, Rangliste, Staff und Patronate. Zuoberst auf der Seite einbauen, Teamfoto, News und Team bleiben Bausteine der Webseite. Das Team wird am Namen der Seite erkannt, auch ein neues, sobald es in FCF Staff steht, mit Teamnummer und einer Trainerin oder einem Trainer. Die Blöcke «Kontakte Trainer» und «Patronate» braucht es daneben nicht.', '<div class="fcf-team" data-zeigt="spiel resultate rangliste staff patronate"></div>', 'team-widget.js'],
   ['Teamseite: Spiel, Resultate, Rangliste', 'Startet kompakt und klappt beim Antippen auf. Mit eingeschalteter Elternseite kommen Matchprogramm und Live-Stand dazu. Unter dem Spiel stehen bis zu zwei Teamsponsoren aus den laufenden Verträgen. Auf jeder Teamseite gleich. Das Team wird am Namen der Seite erkannt. Das Widget räumt auch die Seite auf: weniger Leerraum, gleiche Abschnittstitel, leere Bausteine ausgeblendet. Steht es zuoberst, kommt der Name der Seite ins rote Band. Passt der Name nicht, im ersten Teil das Team ergänzen, zum Beispiel <div class="fcf-team" data-team="Juniorinnen FF-17">.', '<div class="fcf-team"></div>', 'team-widget.js'],
   ['Startseite: erste Mannschaften und Wochenende', 'Rotes Band mit dem Namen der Seite und dem nächsten Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Bei Heimspielen mit dem Logo des Matchballsponsors aus «Sponsoren». Für das Bild im WhatsApp-Status das Widget «Heimspiele für den WhatsApp-Status» darunter einbauen. Fehlt es, steht am Ende der Liste ein Link dafür. Hat ein Trainer die Elternseite eingeschaltet, steht bei seinem Spiel der Link «Matchprogramm», am Spieltag mit Live-Stand. Zum Aufteilen zweimal einbauen, einmal mit data-zeigt="spiele" (nur das rote Band) und einmal mit data-zeigt="wochenende" (nur die Liste). Dazwischen hat zum Beispiel das Widget «News» Platz.', '<div class="fcf-start"></div>', 'startseite-widget.js'],
-  ['News: Matchberichte', 'Die drei neusten Matchberichte nebeneinander, am Handy zum Wischen, darunter der Sponsor aus dem Vertrag «Matchbericht». Überall der gleiche Text: Auf einer Teamseite erscheinen nur die Berichte dieses Teams, sonst die von allen Teams. Die Widgets «Startseite» und «Teamseite» zeigen die News schon von selbst. Dieses Widget braucht es nur, wenn sie an einem anderen Ort stehen sollen, dort fallen sie dann weg. Passt der Name der Seite nicht, das Team ergänzen, zum Beispiel <div class="fcf-news" data-team="Frauen 2. Liga">.', '<div class="fcf-news"></div>', 'news-widget.js'],
+  ['News', 'Drei News oder Matchberichte nebeneinander, am Handy zum Wischen, darunter der Sponsor aus dem Vertrag «Matchbericht». Auf der Startseite zuerst die angepinnten, dann die neusten. Überall der gleiche Text: Auf einer Teamseite erscheint nur, was zu diesem Team gehört. Die Widgets «Startseite» und «Teamseite» zeigen die News schon von selbst. Dieses Widget braucht es nur, wenn sie an einem anderen Ort stehen sollen, dort fallen sie dann weg. Passt der Name der Seite nicht, das Team ergänzen, zum Beispiel <div class="fcf-news" data-team="Frauen 2. Liga">.', '<div class="fcf-news"></div>', 'news-widget.js'],
   ['Trainingsbetrieb', 'Wer trainiert wann und wo, nach Team oder nach Tag. Im Winter aus dem Hallenplan, sobald er freigegeben ist, im Sommer aus dem Grundplan der Platzplanung. Der Wechsel geht von selber. Die Zeile «Training» auf den Teamseiten kommt aus den gleichen Daten.', '<div class="fcf-training"></div>', 'trainings-widget.js'],
   ['Heimspiele für den WhatsApp-Status', 'Heimspiele am nächsten Wochenende aus dem Vereinsspielplan, als fertiges Bild zum Teilen.', '<div class="fcf-heimspiele"></div>', 'heimspiele-widget.js'],
   ['Werbung FCF Staff', 'Link zur App mit Vorschau auf Mac und iPhone, für Trainer und Funktionäre.', '<div class="fcf-app"></div>', 'app-widget.js'],
@@ -5961,25 +5961,27 @@ const HILFE = [
     'Bei Sportmember gehen Nachrichten an unter 18-Jährige standardmässig an die Eltern. Gleiche Nummer (Geschwister) wird nur einmal angeschrieben: «Hallo Anna und Ben».',
     'Gesendet wird von deiner eigenen WhatsApp-Nummer, ohne Kosten. Gespeichert werden nur Text, Filter und welche Nummern schon geöffnet sind, und zwar nur auf diesem Gerät.']],
   ['benutzer', '👥', 'Benutzer & Einladungen', 'benutzer', 'Zugänge, Rollen und Einladungsmails (Admin und Geschäftsstelle)', [
-    'Jeder Zugang hat eine E-Mail, eine Rolle und ist mit einer Person verknüpft. Rollen: Trainer, Funktionär, Sportchef, Vorstand (wie Sportchef, gibt zusätzlich frei), Admin, Geschäftsstelle, Shop sowie Medien & Matchberichte (nur Matchberichte, ohne Person). Was jede Rolle darf, steht unter «Erste Schritte».',
+    'Jeder Zugang hat eine E-Mail, eine Rolle und ist mit einer Person verknüpft. Rollen: Trainer, Funktionär, Sportchef, Vorstand (wie Sportchef, gibt zusätzlich frei), Admin, Geschäftsstelle, Shop sowie Medien & Matchberichte (nur News und Matchberichte, ohne Person). Was jede Rolle darf, steht unter «Erste Schritte».',
     'Neuer Zugang: «+ Zugang», E-Mail eingeben, Rolle wählen und Person verknüpfen. Danach Häkchen setzen und «✉ Einladung senden». «Alle Personen mit E-Mail als Trainer» legt für alle Personen mit E-Mail auf einmal einen Trainer-Zugang an. Funktionäre stellst du danach in der Spalte Rolle von Hand auf «Funktionär» um. Bestehende Zugänge bleiben, wie sie sind.',
     'Status: «drin» = hat sich schon angemeldet, «eingeladen» = Mail verschickt, «noch nie» = weder noch.',
     'img:hilfe/benutzer_1_liste.webp|Zugänge mit Rolle, Status und 2FA (Beispieldaten)',
     'Einladen: mit dem Filter z. B. «Noch nicht eingeladen» wählen, Häkchen setzen, «✉ Einladung senden». Wer schon eingeladen, aber nie angemeldet ist, bekommt automatisch eine «Erinnerung».',
     '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).',
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
-  ['berichte', '📰', 'Matchberichte', 'berichte', 'Bericht mit Bildern schreiben und auf der Webseite veröffentlichen', [
-    'Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite (alle Teams) und auf der Teamseite (nur dieses Team), immer die drei neusten, mit eigener Adresse zum Teilen. Heute gibt es sie für die Frauen 2. Liga.',
-    'Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ Bericht».',
+  ['berichte', '📰', 'News und Matchberichte', 'berichte', 'News und Matchberichte schreiben, veröffentlichen und anpinnen', [
+    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Matchberichte gibt es heute für die Frauen 2. Liga.',
+    'Normale News, zum Beispiel ein Meistertitel: «+ News» antippen, Titel und Kurztext schreiben, Bilder dazu. Unter «Wo soll sie erscheinen?» wählst du die Startseite, ein oder mehrere Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
+    'Matchbericht: Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht».',
     'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',
     'Fotos vom Handy kommen unter «Vom Handy». Kommen später Bilder vom Fotografen, lade sie unter «Vom Fotografen» hoch. Sie ersetzen die Handyfotos auf der Webseite. Den Namen des Fotografen trägst du darunter ein.',
     'Auf ein Bild tippen: auf die wichtigste Stelle tippen, damit sie beim Zuschneiden sichtbar bleibt, als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
     'Video: Das Highlight-Video von Veo auf den YouTube-Kanal des FCF laden, dort «Teilen» antippen und den Link ins Feld «Video» einfügen. Es lässt sich dann direkt im Bericht abspielen.',
-    '«Vorschau» zeigt den Bericht wie auf der Webseite. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
-    'Etwas ändern: Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt ihn sofort von der Webseite, er bleibt als Entwurf.',
-    'Nach der Saison (ab 1. Juli) verschwinden die Berichte von der Webseite. In der App bleiben sie.',
+    '«Vorschau» zeigt alles wie auf der Webseite. Mit «Weiter» legst du fest, bis wann es sichtbar ist. Vorgeschlagen ist das Ende der Saison. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
+    'Etwas ändern: News oder Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt den Beitrag sofort von der Webseite, er bleibt als Entwurf.',
+    'Nach dem Datum «Sichtbar bis» verschwindet der Beitrag von selbst von der Webseite. In der App steht er dann unter «Abgelaufen» und lässt sich mit «Dauer ändern» zurückholen.',
+    'Anpinnen (nur Admin und Geschäftsstelle): Bis zu drei Beiträge stehen auf der Startseite fest vorne. Im letzten Schritt oder später mit «Dauer und Pin ändern» den Schalter «Auf der Startseite anpinnen» einschalten und wählen, bis wann. Danach verliert der Beitrag den Pin von selbst. Sind schon drei angepinnt, fragt die App, welcher seinen Platz abgibt. Die Reihenfolge änderst du in der Übersicht mit ↑ und ↓.',
     'Sponsor: Unter Sponsoring einen Vertrag mit der Leistung «Matchbericht» und dem Team erfassen. Läuft er am Spieltag, steht das Logo von selbst beim Bericht.',
-    'Zugang: Unter «Benutzer» die Rolle «Medien & Matchberichte» vergeben. Sie sieht nur die Matchberichte. Wer schon eine andere Rolle hat, bekommt das Team in der Spalte «Matchberichte» dazu.']],
+    'Zugang: Unter «Benutzer» die Rolle «Medien & Matchberichte» vergeben. Sie sieht nur News und Matchberichte. Wer schon eine andere Rolle hat, bekommt das Team in der Spalte «Matchberichte» dazu.']],
   ['webseite', '🌐', 'Spiele auf der Webseite', 'hilfe', 'Startseite, Teamseite und Bild für WhatsApp', [
     'Die Spiele kommen automatisch aus dem Vereinsspielplan von football.ch, inklusive Cup und Testspiele. Jedes Spiel verschwindet 120 Minuten nach dem Anpfiff. Von Hand erfassen musst du nichts.',
     'Startseite: oben ein rotes Band mit «FC Frauenfeld» und dem nächsten Spiel von Herren 1 und Frauen 1, darunter alle Spiele am Wochenende mit Filter. Hat der Trainer die Elternseite eingeschaltet und das Programm veröffentlicht, steht beim Spiel «Matchprogramm», am Spieltag der Stand und «Live verfolgen».',
@@ -6180,16 +6182,17 @@ const HILFE_TR = [
     'Patron leer = auf der Webseite «Noch frei» mit Knopf «Patronat übernehmen».',
     '«+ Karte» für neue Spielerinnen und Spieler. Bei einem Abgang das Häkchen «Auf der Webseite zeigen» entfernen.',
     'Alles, was du speicherst, ist sofort auf der Webseite sichtbar. Auf der Webseite selbst musst du nichts ändern.']],
-  ['berichte', '📰', 'Matchberichte', 'berichte', 'Bericht mit Bildern für die Webseite', [
-    'Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite (alle Teams) und auf der Teamseite (nur dieses Team), immer die drei neusten, mit eigener Adresse zum Teilen. Heute gibt es sie für die Frauen 2. Liga.',
-    'Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ Bericht».',
+  ['berichte', '📰', 'News und Matchberichte', 'berichte', 'News und Matchberichte für die Webseite', [
+    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Matchberichte gibt es heute für die Frauen 2. Liga.',
+    'Normale News, zum Beispiel ein Meistertitel: «+ News» antippen, Titel und Kurztext schreiben, Bilder dazu. Unter «Wo soll sie erscheinen?» wählst du die Startseite, ein oder mehrere Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
+    'Matchbericht: Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht».',
     'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',
     'Fotos vom Handy kommen unter «Vom Handy». Kommen später Bilder vom Fotografen, lade sie unter «Vom Fotografen» hoch. Sie ersetzen die Handyfotos auf der Webseite. Den Namen des Fotografen trägst du darunter ein.',
     'Auf ein Bild tippen: auf die wichtigste Stelle tippen, damit sie beim Zuschneiden sichtbar bleibt, als Hauptbild wählen, für die Presse markieren oder löschen. Das Hauptbild steht gross auf der Webseite.',
     'Video: Das Highlight-Video von Veo auf den YouTube-Kanal des FCF laden, dort «Teilen» antippen und den Link ins Feld «Video» einfügen. Es lässt sich dann direkt im Bericht abspielen.',
-    '«Vorschau» zeigt den Bericht wie auf der Webseite. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
-    'Etwas ändern: Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt ihn sofort von der Webseite, er bleibt als Entwurf.',
-    'Nach der Saison (ab 1. Juli) verschwinden die Berichte von der Webseite. In der App bleiben sie.']],
+    '«Vorschau» zeigt alles wie auf der Webseite. Mit «Weiter» legst du fest, bis wann es sichtbar ist. Vorgeschlagen ist das Ende der Saison. Mit Bildern musst du bestätigen, dass alle darauf einverstanden sind, bei Minderjährigen die Eltern. Dann «Veröffentlichen».',
+    'Etwas ändern: News oder Bericht öffnen, «Bearbeiten», dann «Änderungen veröffentlichen». «Zurückziehen» nimmt den Beitrag sofort von der Webseite, er bleibt als Entwurf.',
+    'Nach dem Datum «Sichtbar bis» verschwindet der Beitrag von selbst von der Webseite. In der App steht er dann unter «Abgelaufen» und lässt sich mit «Dauer ändern» zurückholen.']],
   ['sponsoren', '🏢', 'Sponsoren', 'sponsoren', 'Für Sponsoring: Sponsoren, Verträge, Rechnungen', [
     '«+ Sponsor»: Firma, Kontaktperson, Adresse, E-Mail, Telefon, Webseite und Logo. Im selben Fenster «+ Vertrag».',
     'Vertrag: Leistung, Betrag, Rhythmus (Saison, Jahr, Halbjahr, einmalig), Beginn und Ende, Teams. Ohne Team = Vereinssponsor.',
@@ -7400,11 +7403,11 @@ function trSpielZeile(x, vorbei){
   return `<button type="button" class="trz" data-act="trSpiel" data-v="${esc(trStart(x))}">${x.d ? mhTag(x.d) : '<span class="mhtag">Datum<b>offen</b></span>'}<span><b>${esc(x.g || 'Gegner offen')}</b><small>${esc(vorbei ? (s ? (t ? 'Tore: ' + t : '') : 'Resultat fehlt') || trSpielInfo(x) : trSpielInfo(x))}</small></span>${rechts}</button>`;
 }
 V.berichte = () => {
-  if (!mbDarf() && rolle() !== 'medien') return pageTop('Matchberichte', false) + '<div class="card empty">Matchberichte sind für dich nicht freigeschaltet.</div>';
+  if (!mbDarf() && rolle() !== 'medien') return pageTop('News', false) + '<div class="card empty">News und Matchberichte sind für dich nicht freigeschaltet.</div>';
   if (window.fcfBerichte) return fcfBerichte.ansicht();
   const v = '?v=' + encodeURIComponent(APP_VERSION);
   if (!ui.mbLaedt) { ui.mbLaedt = true; gsLadeJs('bericht/ansicht.js' + v, () => window.FCFB).then(() => gsLadeJs('matchberichte.js' + v, () => window.fcfBerichte)).then(() => { if (ui.view === 'berichte') render(); }).catch(e => toast(e.message)).finally(() => { ui.mbLaedt = false; }); }
-  return pageTop('Matchberichte', false) + '<div class="card"><p class="muted">Lade …</p></div>';
+  return pageTop('News', false) + '<div class="card"><p class="muted">Lade …</p></div>';
 };
 V.spiele = () => {
   const t = trAn() && trTeam(); if (!t || !nlDarf()) return pageTop('Spiele', false) + '<div class="card empty">Spiele gibt es für Trainer mit einem Team.</div>';
@@ -7413,7 +7416,7 @@ V.spiele = () => {
   const alle = ui.trAlt || vorbei.length <= 8;
   return top + `${fehler ? '<div class="notice warn">Die gespeicherten Spiele konnten nicht geladen werden. Bitte lade die Seite neu.</div>' : ''}<div class="trg"><div><div class="card mhk"><h2>Kommende</h2>${kommend.map(x => trSpielZeile(x)).join('') || '<p class="muted" style="margin:0">Im Spielplan von football.ch steht noch kein Spiel. Mit «+ Spiel» trägst du selber eines ein.</p>'}</div></div>
     <div><div class="card mhk"><h2>Vergangene${alle ? '' : `<button type="button" data-act="trAlt">Alle ${vorbei.length} ›</button>`}</h2>${(alle ? vorbei : vorbei.slice(0, 8)).map(x => trSpielZeile(x, true)).join('') || '<p class="muted" style="margin:0">Hier erscheinen die Spiele, die du in der App erfasst hast.</p>'}</div>
-    ${mbDarf() && src.mb.teams.some(x => x.id === t.id) ? `<div class="card mhk"><button type="button" class="trz" style="border:0;padding:0;grid-template-columns:minmax(0,1fr) auto" data-act="nav" data-v="berichte"><span><b>Matchberichte</b><small>Berichte für die Webseite schreiben</small></span><span class="muted">›</span></button></div>` : ''}
+    ${mbDarf() && src.mb.teams.some(x => x.id === t.id) ? `<div class="card mhk"><button type="button" class="trz" style="border:0;padding:0;grid-template-columns:minmax(0,1fr) auto" data-act="nav" data-v="berichte"><span><b>News und Matchberichte</b><small>Für die Webseite schreiben</small></span><span class="muted">›</span></button></div>` : ''}
     ${trNummern(t) ? `<div class="card mhk"><button type="button" class="trz" style="border:0;padding:0;grid-template-columns:minmax(0,1fr) auto" data-act="trRang"><span><b>Resultate und Rangliste</b><small>Offizielle Resultate von football.ch</small></span><span class="muted">›</span></button></div>` : ''}</div></div>`;
 };
 /* Teamnummern bei football.ch, gleich wie in team-widget.js */

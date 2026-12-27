@@ -1,10 +1,10 @@
-/* FCF News-Widget für die Vereins-Webseite (Holdsport): die drei neusten Matchberichte aus FCF Staff nebeneinander, am Handy zum Wischen, darunter der Sponsor.
+/* FCF News-Widget für die Vereins-Webseite (Holdsport): drei News oder Matchberichte aus FCF Staff nebeneinander, auf der Startseite zuerst die angepinnten, am Handy zum Wischen, darunter der Sponsor.
    Einbinden, auf der Startseite und auf jeder Teamseite genau gleich:
    <div class="fcf-news"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/news-widget.js"></script>
-   Auf einer Teamseite erscheinen nur die Berichte dieses Teams, auf der Startseite und allen anderen Seiten die von allen Teams. Das Team wird wie im Team-Widget am Namen der Seite erkannt (team-widget.js).
+   Auf einer Teamseite erscheinen nur die News dieses Teams, auf allen anderen Seiten jene der Startseite. Das Team wird wie im Team-Widget am Namen der Seite erkannt (team-widget.js).
    data-team = Team in Worten, falls der Name der Seite nicht passt, z. B. data-team="Frauen 2. Liga". data-team="alle" zeigt überall alle Teams.
-   Ohne Bericht bleibt das Widget leer. Startseiten- und Team-Widget lassen ihre eigenen News weg, sobald dieses Widget auf der Seite steht. Darstellung: bericht/ansicht.js. */
+   Ohne News bleibt das Widget leer. Startseiten- und Team-Widget lassen ihre eigenen News weg, sobald dieses Widget auf der Seite steht. Darstellung: bericht/ansicht.js. */
 (function () {
   if (window.fcfNewsWidget) return window.fcfNewsWidget();
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';

@@ -1,5 +1,5 @@
-/* Darstellung der Matchberichte, gemeinsam für bericht/index.html, news-widget.js, team-widget.js, startseite-widget.js und die Vorschau in FCF Staff (matchberichte.js).
-   Daten: SQL-Funktionen matchberichte_web (Karten) und matchbericht_web (ganzer Bericht), siehe supabase/matchberichte.sql. Nur Text, nie HTML aus der Datenbank. */
+/* Darstellung der News und Matchberichte, gemeinsam für bericht/index.html, news-widget.js, team-widget.js, startseite-widget.js und die Vorschau in FCF Staff (matchberichte.js).
+   Daten: SQL-Funktionen matchberichte_web (Karten) und matchbericht_web (ganzer Bericht), news = true heisst ohne Spiel, siehe supabase/matchberichte.sql. Nur Text, nie HTML aus der Datenbank. */
 (function () {
   if (window.FCFB) return;
   var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
@@ -25,36 +25,37 @@
   /* Bildfokus aus der App: die Stelle, die beim Zuschneiden sichtbar bleibt. Ohne Angabe eher oben, dort sind meistens die Gesichter. */
   function fokus(d, n) { var f = (d.fokus || {})[n]; return ' style="object-position:' + (f ? +f[0] + '% ' + +f[1] + '%' : '50% 30%') + '"'; }
   function foto(d, klein) { return d.bild ? '<img src="' + esc(bild(d, d.bild, klein)) + '"' + fokus(d, d.bild) + ' alt="" loading="lazy">' : '<img class="ohne" src="' + BASIS + 'logo.png" alt="">'; }
+  var PIN = '<span class="fcf-mb-p" title="Angepinnt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6-2 1-4 4 0 4-2 2-4-4-5 5-1-1 5-5-4-4 2-2h4l4-4z"/></svg></span>';
   /* Karte mit Bild, Resultat und Kurztext. Der Sponsor steht ausserhalb des Links, er hat einen eigenen. In den News steht er einmal unter allen Karten. */
   function karte(d, marke, ohneSponsor) {
-    return '<article class="fcf-mb-k"><a href="' + link(d) + '"><div class="fcf-mb-f">' + foto(d) + '<b>' + stand(d) + '</b></div><div class="fcf-mb-t"><i>' + esc(marke) + '</i><strong>' + esc(d.titel) + '</strong><small>' + tag(d.datum) + ', gegen ' + esc(d.gegner) + '</small><p>' + esc(d.kurz) + '</p><u>' + (d.video ? 'Bericht und Video' : d.bilder > 1 ? 'Bericht und Bilder' : 'Zum Bericht') + ' ›</u></div></a>' + (ohneSponsor ? '' : sponsor(d, 'Matchbericht präsentiert von')) + '</article>';
+    return '<article class="fcf-mb-k"><a href="' + link(d) + '"><div class="fcf-mb-f">' + foto(d) + (d.pin ? PIN : '') + (d.news ? '' : '<b>' + stand(d) + '</b>') + '</div><div class="fcf-mb-t"><i>' + esc(marke) + '</i><strong>' + esc(d.titel) + '</strong><small>' + tag(d.datum) + (d.news ? '' : ', gegen ' + esc(d.gegner)) + '</small><p>' + esc(d.kurz) + '</p><u>' + (d.news ? 'Mehr lesen' : d.video ? 'Bericht und Video' : d.bilder > 1 ? 'Bericht und Bilder' : 'Zum Bericht') + ' ›</u></div></a>' + (ohneSponsor ? '' : sponsor(d, 'Matchbericht präsentiert von')) + '</article>';
   }
-  /* News: die drei neusten Berichte nebeneinander, am Handy zum Wischen. Mit id nur dieses Team, ohne id alle Teams. Der Sponsor steht einmal darunter. Ohne Bericht bleibt der Platz leer. */
+  /* News: drei nebeneinander, am Handy zum Wischen. Mit id die neusten dieses Teams, ohne id die Startseite: zuerst die angepinnten, dann die neusten. Der Sponsor steht einmal darunter. Ohne Bericht bleibt der Platz leer. */
   function news(el, id) {
     return rpc('matchberichte_web', {team: id || null, anzahl: 4}).then(function (l) {
       if (!l.length) return; css(); el.className = 'fcf-mb'; el.style.marginTop = '28px'; var drei = l.slice(0, 3), firmen = {};
       drei.forEach(function (d) { (d.sponsoren || []).forEach(function (s) { firmen[s.firma] = s; }); });
-      el.innerHTML = '<div class="fcf-mb-o"><h2>News</h2>' + (l.length > 3 ? '<a href="' + BASIS + 'bericht/' + (id ? '?t=' + encodeURIComponent(id) : '') + '">Alle Berichte ›</a>' : '') + '</div><div class="fcf-mb-w' + (drei.length < 2 ? ' eins' : '') + '">' + drei.map(function (d) { return karte(d, d.teamName, true); }).join('') + '</div>' +
+      el.innerHTML = '<div class="fcf-mb-o"><h2>News</h2>' + (l.length > 3 ? '<a href="' + BASIS + 'bericht/' + (id ? '?t=' + encodeURIComponent(id) : '') + '">Alle News ›</a>' : '') + '</div><div class="fcf-mb-w' + (drei.length < 2 ? ' eins' : '') + '">' + drei.map(function (d) { return karte(d, d.teamName, true); }).join('') + '</div>' +
         sponsor({sponsoren: Object.keys(firmen).map(function (f) { return firmen[f]; })}, 'Matchberichte präsentiert von'); el.hidden = false;
     });
   }
   /* Video: Vorschaubild ist das Hauptbild, YouTube lädt erst beim Antippen. Vorher gehen keine Daten an YouTube. */
   function video(d) {
     if (!/^[\w-]{11}$/.test(d.video || '')) return '';
-    return '<button type="button" class="fcf-mb-y" data-video="' + d.video + '" aria-label="Video vom Spiel abspielen">' + (d.bild ? '<img src="' + esc(bild(d, d.bild)) + '"' + fokus(d, d.bild) + ' alt="">' : '') + '<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Highlights ansehen</span></button><p class="klein">Das Video kommt von YouTube und lädt erst beim Antippen.</p>';
+    return '<button type="button" class="fcf-mb-y" data-video="' + d.video + '" aria-label="Video abspielen">' + (d.bild ? '<img src="' + esc(bild(d, d.bild)) + '"' + fokus(d, d.bild) + ' alt="">' : '') + '<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>' + (d.news ? 'Video' : 'Highlights') + ' ansehen</span></button><p class="klein">Das Video kommt von YouTube und lädt erst beim Antippen.</p>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-video]'); if (!b) return;
-    var f = document.createElement('iframe'); f.className = 'fcf-mb-y'; f.title = 'Video vom Spiel'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    var f = document.createElement('iframe'); f.className = 'fcf-mb-y'; f.title = 'Video'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.video + '?autoplay=1&playsinline=1&rel=0'; b.replaceWith(f);
   });
   /* Ganzer Bericht. Auch in der Vorschau liegen die Bilder schon im Speicher. */
   function seite(d) {
     var rest = (d.alle || []).slice(1);
-    return '<div class="fcf-mb-b"><header><small>' + esc((d.art === 'test' ? 'Testspiel' : d.art === 'cup' ? 'Cup' : 'Matchbericht') + ' · ' + d.teamName) + '</small><div><span>Frauenfeld</span><b>' + stand(d) + '</b><span>' + esc(kurz(d.gegner)) + '</span></div><em>' + tag(d.datum) + ', ' + (d.heim ? 'Heimspiel' : 'auswärts') + '</em></header>' +
-      (d.bild ? '<button type="button" class="fcf-mb-g" data-bild="0"><img src="' + esc(bild(d, d.bild)) + '"' + fokus(d, d.bild) + ' alt="Bild 1 vom Spiel"></button>' : '') + sponsor(d, 'Matchbericht präsentiert von') +
+    return '<div class="fcf-mb-b">' + (d.news ? '<header class="news"><small>News · ' + esc(d.teamName) + '</small><em>' + tag(d.datum) + '</em></header>' : '<header><small>' + esc((d.art === 'test' ? 'Testspiel' : d.art === 'cup' ? 'Cup' : 'Matchbericht') + ' · ' + d.teamName) + '</small><div><span>Frauenfeld</span><b>' + stand(d) + '</b><span>' + esc(kurz(d.gegner)) + '</span></div><em>' + tag(d.datum) + ', ' + (d.heim ? 'Heimspiel' : 'auswärts') + '</em></header>') +
+      (d.bild ? '<button type="button" class="fcf-mb-g" data-bild="0"><img src="' + esc(bild(d, d.bild)) + '"' + fokus(d, d.bild) + ' alt="Bild 1"></button>' : '') + sponsor(d, 'Matchbericht präsentiert von') +
       '<div class="fcf-mb-x"><h1>' + esc(d.titel) + '</h1><p class="vor">' + esc(d.kurz) + '</p>' + video(d) + String(d.text || '').split(/\n\s*\n/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('') +
-      (rest.length ? '<h2>Bilder</h2><div class="fcf-mb-v">' + rest.map(function (b, i) { return '<button type="button" data-bild="' + (i + 1) + '"><img src="' + esc(bild(d, b, true)) + '"' + fokus(d, b) + ' alt="Bild ' + (i + 2) + ' vom Spiel" loading="lazy"></button>'; }).join('') + '</div>' : '') +
+      (rest.length ? '<h2>Bilder</h2><div class="fcf-mb-v">' + rest.map(function (b, i) { return '<button type="button" data-bild="' + (i + 1) + '"><img src="' + esc(bild(d, b, true)) + '"' + fokus(d, b) + ' alt="Bild ' + (i + 2) + '" loading="lazy"></button>'; }).join('') + '</div>' : '') +
       (d.fotograf && (d.alle || []).length ? '<p class="klein">Fotos: ' + esc(d.fotograf) + '</p>' : '') + '</div></div>';
   }
   function css() {
@@ -63,6 +64,7 @@
       '.fcf-mb,.fcf-mb-b{container-type:inline-size;font:16px/1.5 Lato,Roboto,Arial,sans-serif;color:#1c1f23}.fcf-mb *,.fcf-mb-b *{box-sizing:border-box}.fcf-mb img,.fcf-mb-b img{display:block;margin:0}.fcf-mb h2{font:800 24px/1.2 ' + F + ';color:#1c1f23;margin:0 0 14px}' +
       '.fcf-mb-k{border:1px solid #dfe2e6;border-radius:16px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}.fcf-mb-k>a{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);color:inherit;text-decoration:none;flex:1}.fcf-mb-k>a:focus-visible,.fcf-mb-z:focus-visible{outline:3px solid #1c1f23;outline-offset:-3px}' +
       '.fcf-mb-f{position:relative;background:#f1f2f4;min-height:200px}.fcf-mb-f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.fcf-mb-f img.ohne{object-fit:contain;padding:36px}.fcf-mb-f b{position:absolute;left:16px;bottom:16px;background:#c50c0d;color:#fff;border-radius:9px;padding:7px 15px;font:800 24px/1.2 ' + F + ';font-variant-numeric:tabular-nums}' +
+      '.fcf-mb-p{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);display:grid;place-items:center}.fcf-mb-p svg{width:18px;height:18px;fill:#c50c0d}.fcf-mb-b header.news{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 14px;padding-top:18px;padding-bottom:18px}' +
       '.fcf-mb-t{padding:24px 26px;align-self:center;min-width:0}.fcf-mb-t i{display:inline-block;font:700 12px/1.4 ' + F + ';background:#fdeaea;color:#b00d10;border-radius:20px;padding:4px 12px}.fcf-mb-t strong{display:block;font:800 24px/1.25 ' + F + ';margin:10px 0 6px;color:#1c1f23;overflow-wrap:anywhere;text-wrap:balance}.fcf-mb-t small{display:block;font-size:14px;color:#4a5058}.fcf-mb-t p{margin:10px 0 12px;color:#1c1f23;overflow-wrap:anywhere}.fcf-mb-t u{font:700 15px ' + F + ';color:#b00d10;text-decoration:none}.fcf-mb-k>a:hover u{text-decoration:underline}' +
       '.fcf-mb-s{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px;border-top:1px solid #e8eaed;padding:10px 24px;min-height:64px;font-size:14px;color:#4a5058;background:#fff}.fcf-mb-s>div{display:flex;align-items:center;gap:18px;margin-left:auto}.fcf-mb-s a{color:inherit;text-decoration:none}.fcf-mb-s img{height:42px;width:auto;max-width:150px;object-fit:contain}.fcf-mb-s b{color:#1c1f23;font-size:16px}' +
       '.fcf-mb-o{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:14px}.fcf-mb .fcf-mb-o h2{margin:0}.fcf-mb-o a{font:700 15px ' + F + ';color:#b00d10;text-decoration:none;white-space:nowrap;padding:6px 0}.fcf-mb-o a:hover{text-decoration:underline}.fcf-mb-o a:focus-visible{outline:3px solid #1c1f23;outline-offset:2px}' +

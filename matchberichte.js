@@ -1,28 +1,35 @@
-/* Matchberichte in FCF Staff (Ansicht «berichte»), geladen von index.html beim ersten Öffnen. Nutzt deren Helfer (sbRpc, sbStorage, dialog, frage, toast, esc …).
+/* News und Matchberichte in FCF Staff (Ansicht «berichte»), geladen von index.html beim ersten Öffnen. Nutzt deren Helfer (sbRpc, sbStorage, dialog, frage, toast, esc …).
    Datenbank: supabase/matchberichte.sql. Darstellung des Berichts: bericht/ansicht.js, gleich wie auf der Webseite.
+   Matchbericht: teamId gesetzt. Normale News: news = true, teamId leer, erscheint auf der Startseite und/oder bei den Teams in teams. bis = letzter Tag auf der Webseite.
+   Anpinnen auf der Startseite (B.d.pin) nur Admin und Geschäftsstelle, höchstens drei: f.pin, f.pinBis und f.statt gehen beim Veröffentlichen mit mb_pin raus.
    Entwürfe speichern sich beim Tippen. Ist der Bericht schon öffentlich, gehen Änderungen erst mit «Änderungen veröffentlichen» raus.
    Bilder: {n: Name, q: 'handy' oder 'foto' (Fotograf), h: Hauptbild, p: Presse, x und y: Bildfokus in Prozent, fehlt er, gilt 50/30}. Bilder vom Fotografen ersetzen auf der Webseite jene vom Handy (mb_bilder). */
 (function(){
-const B = {team: '', sicht: 'liste', d: null, zeit: 0, f: null, stand: '', timer: 0, laeuft: null, nochmals: false, laden: false, ja: false};
-const teams = () => src?.mb?.teams || [], team = () => teams().find(t => t.id === B.team) || (trAn() && teams().find(t => t.id === trTeam()?.id)) || teams()[0];
+const B = {art: '', sicht: 'liste', d: null, zeit: 0, f: null, stand: '', timer: 0, laeuft: null, nochmals: false, laden: false, ja: false};
+const teams = () => B.d?.teams || [], spielTeams = () => teams().filter(t => t.spiel), tname = id => teams().find(t => t.id === id)?.name || id, ordner = f => f.teamId || 'verein';
 const nurLesen = () => !!src?.vorschau, zufall = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => (x % 36).toString(36)).join('');
 const heute = () => ppIso(new Date()), tagKurz = iso => { const d = ppDat(iso); return `${PP_TAGE[ppWt(iso)]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+const plus = (iso, n) => { const d = ppDat(iso); d.setDate(d.getDate() + n); return ppIso(d); }, tagLang = iso => { const d = ppDat(iso); return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; }, tagJahr = iso => tagLang(iso).replace(/\.20(\d\d)$/, '.$1');
+const teamText = f => !f.news ? tname(f.teamId) : f.teams.length > 2 || !f.teams.length ? 'Verein' : teams().filter(t => f.teams.includes(t.id)).map(t => t.name).join(' und ');
+const woText = f => !f.news ? tname(f.teamId) : [f.startseite && 'Startseite', f.teams.length > 2 ? `${f.teams.length} Teams` : f.teams.map(tname).join(', ')].filter(Boolean).join(', ');
+const PIN = '<svg class="mbpin" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6-2 1-4 4 0 4-2 2-4-4-5 5-1-1 5-5-4-4 2-2h4l4-4z"/></svg>';
 const ort = x => x.art === 'test' ? `Testspiel, ${x.heim ? 'daheim' : 'auswärts'}` : x.art === 'cup' ? `Cup, ${x.heim ? 'daheim' : 'auswärts'}` : x.heim ? 'Heimspiel' : 'auswärts';
-const FELDER = ['id', 'teamId', 'datum', 'zeit', 'gegner', 'heim', 'art', 'torWir', 'torGegner', 'titel', 'kurz', 'text', 'bilder', 'fotograf', 'video'];
+const FELDER = ['id', 'teamId', 'datum', 'zeit', 'gegner', 'heim', 'art', 'torWir', 'torGegner', 'titel', 'kurz', 'text', 'bilder', 'fotograf', 'video', 'news', 'teams', 'startseite', 'bis'];
 const ytId = v => String(v || '').match(/(?:youtu\.be\/|[?&]v=|youtube(?:-nocookie)?\.com\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/)?.[1] || '';
-const kopie = r => ({...Object.fromEntries(FELDER.map(k => [k, r[k]])), bilder: r.bilder.map(b => ({...b})), torWir: r.torWir ?? '', torGegner: r.torGegner ?? '', video: r.video ? 'https://youtu.be/' + r.video : '', status: r.status, geaendert: r.geaendert, sponsoren: r.sponsoren || B.d?.sponsoren || [], alt: r.bilder.map(b => b.n), geladen: []});
+const kopie = r => ({...Object.fromEntries(FELDER.map(k => [k, r[k]])), bilder: r.bilder.map(b => ({...b})), teams: [...r.teams], pin: !!r.gepinnt, pinBis: r.gepinnt ? r.pinBis : '', pinAlt: r.gepinnt ? r.pinBis : '', torWir: r.torWir ?? '', torGegner: r.torGegner ?? '', video: r.video ? 'https://youtu.be/' + r.video : '', status: r.status, geaendert: r.geaendert, sponsoren: r.sponsoren || [], alt: r.bilder.map(b => b.n), geladen: []});
 const oeffentlich = () => B.f?.status === 'oeffentlich';
-const pfade = (f, n) => [`${f.teamId}/${f.id}/${n}.jpg`, `${f.teamId}/${f.id}/${n}-k.jpg`];
-const bildUrl = (f, n) => FCFB.bild({team: f.teamId, id: f.id}, n, true);
+const pfade = (f, n) => [`${ordner(f)}/${f.id}/${n}.jpg`, `${ordner(f)}/${f.id}/${n}-k.jpg`];
+const bildUrl = (f, n) => FCFB.bild({team: ordner(f), id: f.id}, n, true);
 const dateienWeg = (f, namen) => namen.length ? sbStorage('DELETE', 'object/matchberichte', JSON.stringify({prefixes: namen.flatMap(n => pfade(f, n))}), {'Content-Type': 'application/json'}).catch(() => {}) : null;
 const zeige = sicht => { B.sicht = sicht; if (ui.view === 'berichte') { render(); window.scrollTo(0, 0); } };
 
+const holen = async () => { B.d = await sbRpc('mb_alles'); B.zeit = Date.now(); };
 async function laden(){
-  const t = team(); if (!t || B.laden) return; B.laden = true;
+  if (B.laden) return; B.laden = true;
   try {
-    if (!nurLesen()) await planMerken(t.id);
-    B.d = {team: t.id, ...await sbRpc('mb_liste', {tid: t.id})}; B.fehler = '';
-  } catch(e){ B.fehler = e.message; B.d ||= {team: t.id, berichte: [], spiele: []}; }
+    if (!nurLesen()) await Promise.all((src.mb?.teams || []).map(t => planMerken(t.id)));
+    await holen(); B.fehler = '';
+  } catch(e){ B.fehler = e.message; B.d ||= {teams: [], berichte: [], spiele: [], pins: [], saisonBis: heute(), leer: true}; }
   B.laden = false; B.zeit = Date.now(); if (ui.view === 'berichte' && B.sicht === 'liste') render();
 }
 /* football.ch liefert nur kommende Spiele. Einmal pro Tag und Gerät merken, damit das Spiel nach dem Schlusspfiff noch in der Liste steht. */
@@ -33,66 +40,94 @@ async function planMerken(tid){
 }
 
 /* ---------- Liste ---------- */
+const bildKlein = (bild, stil = '') => `<span class="mbth">${bild ? `<img src="${esc(bild)}" alt="" style="${stil}" loading="lazy">` : '<img class="ohne" src="logo.png" alt="">'}</span>`;
+function hauptbild(r){ const p = r.bilder.some(b => b.q === 'foto'), l = r.bilder.filter(b => !p || b.q === 'foto'), b = l.find(x => x.h) || l[0]; return b ? bildKlein(bildUrl(r, b.n), `object-position:${b.x ?? 50}% ${b.y ?? 30}%`) : bildKlein(); }
+const pinBild = x => bildKlein(x.bild && FCFB.bild(x, x.bild, true), x.fokus?.[x.bild] ? `object-position:${x.fokus[x.bild][0]}% ${x.fokus[x.bild][1]}%` : 'object-position:50% 30%');
 function liste(){
-  const t = team(); if (!t) return pageTop('Matchberichte', false) + '<div class="card empty">Für dich ist noch kein Team freigeschaltet. Bitte melde dich beim Admin.</div>';
-  if (B.d?.team !== t.id) B.d = null;
   if (!B.laden && (!B.d || Date.now() - B.zeit > 60e3)) setTimeout(laden, 0);
-  const neu = nurLesen() ? '' : '<button class="btn" data-act="mbNeu">+ Bericht</button>', top = pageTop(src.mb.nur ? `Hallo ${esc(src.mb.name || '')}` : 'Matchberichte', false, false, neu);
-  if (!B.d) return top + '<div class="card"><p class="muted">Lade …</p></div>';
-  const wahl = teams().length > 1 ? `<div class="seg etabs" style="margin-bottom:14px">${teams().map(x => `<button class="${x.id === t.id ? 'on' : ''}" data-act="mbTeam" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>` : '';
-  const offen = B.d.spiele.filter(x => x.datum <= heute()), bald = B.d.spiele.filter(x => x.datum > heute()).reverse(), l = B.d.berichte, von = s => l.filter(r => s.includes(r.status));
-  const spiel = (x, knopf) => `<div class="trz">${mhTag(x.datum)}<span><b>${esc(x.gegner)}</b><small>${esc([x.zeit, ort(x)].filter(Boolean).join(', '))}</small></span>${knopf ? `<button class="btn sm" data-act="mbSpiel" data-id="${esc(x.datum)}">Schreiben</button>` : ''}</div>`;
-  const bericht = r => `<button type="button" class="trz" data-act="mbOeffnen" data-id="${esc(r.id)}">${mhTag(r.datum)}<span><b>${esc(r.gegner)}</b><small>${esc(r.status === 'oeffentlich' ? r.titel : `${r.status === 'zurueck' ? 'Zurückgezogen. ' : ''}Zuletzt bearbeitet von ${r.geaendertVon || '–'}`)}${r.status === 'oeffentlich' && r.datum < B.d.saisonAb ? '<br>Letzte Saison, nicht mehr auf der Webseite' : ''}</small></span>${r.torWir != null && r.torGegner != null ? `<span class="trr ${r.torWir > r.torGegner ? 'ja' : r.torWir < r.torGegner ? 'nein' : ''}">${r.torWir}:${r.torGegner}</span>` : '<span class="muted">›</span>'}</button>`;
-  const e = offen[0], entwurf = von(['entwurf', 'zurueck']), raus = von(['oeffentlich']);
-  return top + wahl + `${B.fehler ? `<div class="notice warn">Die Berichte konnten nicht geladen werden: ${esc(B.fehler)}</div>` : ''}<div class="mbg">
-    ${e ? `<div class="card" style="border:2px solid var(--accent)"><span class="tag eins">Bericht fehlt</span><div class="trs" style="margin-top:8px">${esc(e.gegner)}</div><div class="muted">${esc([tagKurz(e.datum), ort(e)].join(', '))}</div>${nurLesen() ? '' : `<button class="btn pri" style="margin-top:12px;padding:10px 16px" data-act="mbSpiel" data-id="${esc(e.datum)}">Bericht schreiben</button>`}</div>` : ''}
-    ${offen.length > 1 ? `<div class="card mhk"><h2>Ohne Bericht</h2>${offen.slice(1, 5).map(x => spiel(x, !nurLesen())).join('')}</div>` : ''}
-    ${entwurf.length ? `<div class="card mhk"><h2>Entwürfe</h2>${entwurf.map(bericht).join('')}</div>` : ''}
-    <div class="card mhk"><h2>Veröffentlicht</h2>${raus.map(bericht).join('') || '<p class="muted" style="margin:0">Noch kein Bericht veröffentlicht.</p>'}</div>
+  const top = neu => pageTop(src.mb.nur ? `Hallo ${esc(src.mb.name || '')}` : 'News', false, false, neu);
+  if (!B.d) return top('') + '<div class="card"><p class="muted">Lade …</p></div>';
+  if (!teams().length && !B.fehler) return top('') + '<div class="card empty">Für dich ist noch kein Team freigeschaltet. Bitte melde dich beim Admin.</div>';
+  const mehr = spielTeams().length > 1, l = B.d.berichte, h = heute(), offen = B.d.spiele.filter(x => x.datum <= h), bald = B.d.spiele.filter(x => x.datum > h).reverse(), rw = !nurLesen();
+  const info = x => [mehr && tname(x.teamId), x.zeit, ort(x)].filter(Boolean).join(', '), schreiben = (x, k) => `<button class="${k}" data-act="mbSpiel" data-id="${B.d.spiele.indexOf(x)}">`;
+  const spiel = (x, knopf) => `<div class="trz">${mhTag(x.datum)}<span><b>${esc(x.gegner)}</b><small>${esc(info(x))}</small></span>${knopf ? schreiben(x, 'btn sm') + 'Schreiben</button>' : ''}</div>`;
+  const stand = r => !r.news && r.torWir != null && r.torGegner != null ? `<span class="trr ${r.torWir > r.torGegner ? 'ja' : r.torWir < r.torGegner ? 'nein' : ''}">${r.torWir}:${r.torGegner}</span>` : '<span class="muted">›</span>';
+  const zeile = (r, text) => `<button type="button" class="trz mbz4" data-act="mbOeffnen" data-id="${esc(r.id)}">${hauptbild(r)}<span><b>${esc(r.titel || r.gegner || 'Ohne Titel')}</b><small>${esc(text(r))}</small></span>${stand(r)}</button>`;
+  const e = offen[0], entwurf = l.filter(r => r.status !== 'oeffentlich'), raus = l.filter(r => r.status === 'oeffentlich' && r.bis >= h), alt = l.filter(r => r.status === 'oeffentlich' && r.bis < h);
+  const zeigt = raus.filter(r => !B.art || r.news === (B.art === 'news')), pins = B.d.pins, platz = 3 - pins.length;
+  const pinKarte = !pins.length && !B.d.pin ? '' : `<div class="card mhk"><h2>Angepinnt auf der Startseite <small style="float:right">${pins.length} von 3</small></h2>
+    ${pins.map((x, i) => `<div class="trz mbz4"><button type="button" class="mbpz" data-act="mbOeffnen" data-id="${esc(x.id)}" ${l.some(r => r.id === x.id) ? '' : 'disabled'}>${pinBild(x)}<span><b>${esc(x.titel)}</b><small>${esc(x.teamName)}<br><em>${PIN} bis ${tagLang(x.pinBis)}</em></small></span></button>${B.d.pin && rw && pins.length > 1 ? `<span class="mbauf"><button class="btn sm" data-act="mbHoch" data-id="${esc(x.id)}" aria-label="${esc(x.titel)} nach vorne" ${i ? '' : 'disabled'}>↑</button><button class="btn sm" data-act="mbRunter" data-id="${esc(x.id)}" aria-label="${esc(x.titel)} nach hinten" ${i < pins.length - 1 ? '' : 'disabled'}>↓</button></span>` : ''}</div>`).join('')}
+    ${platz ? `<div class="mbfrei">${platz === 3 ? 'Nichts angepinnt. Die Startseite zeigt die drei neusten News.' : platz === 2 ? 'Zwei Plätze sind frei, dort erscheinen die neusten News.' : 'Platz 3 ist frei, dort erscheint die neuste News.'}</div>` : ''}</div>`;
+  const fehltKarte = e ? `<div class="card" style="border:2px solid var(--accent)"><span class="tag eins">Bericht fehlt</span><div class="trs" style="margin-top:8px">${esc(e.gegner)}</div><div class="muted">${esc([mehr && tname(e.teamId), tagKurz(e.datum), ort(e)].filter(Boolean).join(', '))}</div>${rw ? schreiben(e, 'btn pri" style="margin-top:12px;padding:10px 16px') + 'Bericht schreiben</button>' : ''}</div>` : '';
+  return top(rw ? '<button class="btn pri" data-act="mbNeu">+ News</button>' : '') + `${B.fehler ? `<div class="notice warn">Die News konnten nicht geladen werden: ${esc(B.fehler)}</div>` : ''}<div class="mbg">
+    ${B.d.pin ? pinKarte + fehltKarte : fehltKarte}
+    ${offen.length > 1 ? `<div class="card mhk"><h2>Ohne Bericht</h2>${offen.slice(1, 5).map(x => spiel(x, rw)).join('')}</div>` : ''}
+    ${entwurf.length ? `<div class="card mhk"><h2>Entwürfe</h2>${entwurf.map(r => zeile(r, r => `${r.status === 'zurueck' ? 'Zurückgezogen. ' : ''}${woText(r)}, zuletzt ${r.geaendertVon || '–'}`)).join('')}</div>` : ''}
+    <div class="card mhk"><h2>Veröffentlicht</h2><div class="mbch" style="margin-bottom:8px">${[['', 'Alle'], ['spiel', 'Matchberichte'], ['news', 'News']].map(([k, t]) => `<button class="${B.art === k ? 'on' : ''}" data-act="mbArt" data-id="${k}">${t}</button>`).join('')}</div>${zeigt.slice(0, B.alle ? 300 : 15).map(r => zeile(r, r => `${woText(r)} · bis ${tagJahr(r.bis)}`)).join('') || `<p class="muted" style="margin:0">${raus.length ? 'Hier ist noch nichts.' : 'Noch nichts veröffentlicht.'}</p>`}${zeigt.length > 15 && !B.alle ? `<button class="btn" style="margin-top:10px" data-act="mbAlle">Alle ${zeigt.length} zeigen</button>` : ''}</div>
+    ${B.d.pin ? '' : pinKarte}
     ${bald.length ? `<div class="card mhk"><h2>Nächste Spiele</h2>${bald.slice(0, 3).map(x => spiel(x)).join('')}</div>` : ''}
-    <p class="hint">Nach der Saison verschwinden die Berichte von der Webseite. Hier bleiben sie gespeichert.</p></div>`;
+    ${alt.length ? `<details class="card mhk mbalt"><summary><b>Abgelaufen</b><small>${alt.length} News, nicht mehr auf der Webseite</small></summary>${alt.map(r => zeile(r, r => `${woText(r)} · bis ${tagJahr(r.bis)}`)).join('')}</details>` : ''}</div>`;
 }
 
 /* ---------- Schreiben ---------- */
-const videoText = f => !f.video.trim() ? 'Lade das Highlight-Video auf den YouTube-Kanal des FCF, tippe dort auf «Teilen» und füge den Link hier ein. «Nicht gelistet» geht auch, «Privat» nicht.' : ytId(f.video) ? '✓ Video erkannt. In der Vorschau kannst du sehen, wo es steht.' : 'Das ist kein Link zu einem Video auf YouTube.';
+const videoText = f => !f.video.trim() ? `${f.news ? 'Freiwillig. ' : ''}Lade das ${f.news ? 'Video' : 'Highlight-Video'} auf den YouTube-Kanal des FCF, tippe dort auf «Teilen» und füge den Link hier ein. «Nicht gelistet» geht auch, «Privat» nicht.` : ytId(f.video) ? '✓ Video erkannt. In der Vorschau kannst du sehen, wo es steht.' : 'Das ist kein Link zu einem Video auf YouTube.';
+/* Wo die News erscheint. Ohne Leitung nur bei den eigenen Teams, mindestens eines bleibt gewählt */
+function woKarte(f){
+  const ro = nurLesen() ? 'disabled' : '', frei = teams().filter(t => !f.teams.includes(t.id));
+  return `<div class="card"><h2>Wo soll sie erscheinen?</h2><label class="mbsw"><span><b>Startseite</b><small>Für den ganzen Verein</small></span><input type="checkbox" role="switch" data-mb="startseite" ${f.startseite ? 'checked' : ''} ${ro}></label>
+    <p class="hint" style="margin:14px 0 6px">Teamseiten, mehrere möglich</p><div class="mbch">${f.teams.map(id => `<button type="button" class="on" data-act="mbTeamWeg" data-id="${esc(id)}" aria-label="${esc(tname(id))} entfernen" ${ro || !B.d.leitung && f.teams.length < 2 ? 'disabled' : ''}>${esc(tname(id))} ✕</button>`).join('')}${frei.length && !ro ? `<select data-mbteam aria-label="Team hinzufügen"><option value="">+ Team</option>${frei.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>` : ''}</div></div>`;
+}
 function formular(){
-  const f = B.f, pub = oeffentlich(), ro = nurLesen() ? 'disabled' : '', t = teams().find(x => x.id === f.teamId);
+  const f = B.f, pub = oeffentlich(), ro = nurLesen() ? 'disabled' : '', N = f.news;
   const feld = (k, l, typ = 'text', extra = '') => `<label>${l}<input data-mb="${k}" type="${typ}" value="${esc(f[k] ?? '')}" ${extra} ${ro}></label>`;
   const profi = f.bilder.some(b => b.q === 'foto');
-  const bilder = q => { const l = f.bilder.filter(b => b.q === q); return `<div class="mbq"><b>${q === 'foto' ? 'Vom Fotografen' : 'Vom Handy'}</b><small>${q === 'foto' ? 'Ersetzen die Handyfotos auf der Webseite, sobald welche da sind.' : profi ? 'Nur hier gespeichert, auf der Webseite stehen die Bilder vom Fotografen.' : 'Vorläufig, bis Bilder vom Fotografen kommen.'}</small></div>
-    <div class="mbb${q === 'handy' && profi ? ' blass' : ''}">${l.map(b => `<button type="button" data-act="mbBild" data-id="${esc(b.n)}" class="${b.h ? 'haupt' : ''}" aria-label="Bild bearbeiten"><img src="${esc(bildUrl(f, b.n))}" alt="" style="object-position:${b.x ?? 50}% ${b.y ?? 30}%">${b.h || b.p ? `<span>${[b.h && 'Hauptbild', b.p && 'Presse'].filter(Boolean).join(', ')}</span>` : ''}</button>`).join('')}${ro || f.bilder.length >= 30 ? '' : `<label class="plus" aria-label="${q === 'foto' ? 'Bilder vom Fotografen' : 'Bilder vom Handy'} hinzufügen">+<input type="file" accept="image/*" multiple data-mbfoto="${q}"></label>`}</div>`; };
-  return `<div class="top"><h1><button class="btn" data-act="mbZurueck" aria-label="Zurück">‹</button> ${esc(f.gegner || 'Neuer Bericht')}</h1><div class="sel"><span class="tag" id="mbStand">${esc(B.stand)}</span></div></div>
-    <div class="mbg mbf">${pub ? '<div class="notice">Dieser Bericht ist öffentlich. Deine Änderungen erscheinen erst mit «Änderungen veröffentlichen».</div>' : ''}
-    <div class="card"><div class="mbt"><b>Frauenfeld</b><input data-mb="torWir" inputmode="numeric" maxlength="2" value="${esc(f.torWir)}" aria-label="Tore Frauenfeld" ${ro}><span>:</span><input data-mb="torGegner" inputmode="numeric" maxlength="2" value="${esc(f.torGegner)}" aria-label="Tore Gegner" ${ro}><b>${esc(f.gegner || 'Gegner')}</b></div>
+  const bilder = q => { const l = f.bilder.filter(b => b.q === q); return `${N ? '' : `<div class="mbq"><b>${q === 'foto' ? 'Vom Fotografen' : 'Vom Handy'}</b><small>${q === 'foto' ? 'Ersetzen die Handyfotos auf der Webseite, sobald welche da sind.' : profi ? 'Nur hier gespeichert, auf der Webseite stehen die Bilder vom Fotografen.' : 'Vorläufig, bis Bilder vom Fotografen kommen.'}</small></div>`}
+    <div class="mbb${q === 'handy' && profi ? ' blass' : ''}">${l.map(b => `<button type="button" data-act="mbBild" data-id="${esc(b.n)}" class="${b.h ? 'haupt' : ''}" aria-label="Bild bearbeiten"><img src="${esc(bildUrl(f, b.n))}" alt="" style="object-position:${b.x ?? 50}% ${b.y ?? 30}%">${b.h || b.p && !N ? `<span>${[b.h && 'Hauptbild', b.p && !N && 'Presse'].filter(Boolean).join(', ')}</span>` : ''}</button>`).join('')}${ro || f.bilder.length >= 30 ? '' : `<label class="plus" aria-label="${N ? 'Bilder' : q === 'foto' ? 'Bilder vom Fotografen' : 'Bilder vom Handy'} hinzufügen">+<input type="file" accept="image/*" multiple data-mbfoto="${q}"></label>`}</div>`; };
+  return `<div class="top"><h1><button class="btn" data-act="mbZurueck" aria-label="Zurück">‹</button> ${esc(N ? f.titel || 'Neue News' : f.gegner || 'Neuer Bericht')}</h1><div class="sel"><span class="tag" id="mbStand">${esc(B.stand)}</span></div></div>
+    <div class="mbg mbf">${pub ? `<div class="notice">${N ? 'Diese News' : 'Dieser Bericht'} ist öffentlich. Deine Änderungen erscheinen erst mit «Änderungen veröffentlichen».</div>` : ''}
+    <div class="card">${N ? '' : `${spielTeams().length > 1 ? `<p class="hint" style="margin-top:0">${esc(tname(f.teamId))}</p>` : ''}<div class="mbt"><b>Frauenfeld</b><input data-mb="torWir" inputmode="numeric" maxlength="2" value="${esc(f.torWir)}" aria-label="Tore Frauenfeld" ${ro}><span>:</span><input data-mb="torGegner" inputmode="numeric" maxlength="2" value="${esc(f.torGegner)}" aria-label="Tore Gegner" ${ro}><b>${esc(f.gegner || 'Gegner')}</b></div>
       <details ${f.gegner ? '' : 'open'}><summary>Gegner, Datum und Ort${f.gegner ? `: ${esc(tagKurz(f.datum))}, ${esc(ort(f))}` : ''}</summary><div class="form" style="margin-top:10px">${feld('gegner', 'Gegner', 'text', 'maxlength="60"')}${feld('datum', 'Datum', 'date', `max="${heute()}"`)}
-        <label>Ort<select data-mb="heim" ${ro}><option value="1" ${f.heim ? 'selected' : ''}>daheim</option><option value="" ${f.heim ? '' : 'selected'}>auswärts</option></select></label><label>Art<select data-mb="art" ${ro}>${[['', 'Meisterschaft'], ['cup', 'Cup'], ['test', 'Testspiel']].map(([k, l]) => `<option value="${k}" ${f.art === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></details>
-      ${feld('titel', 'Titel', 'text', 'maxlength="100" placeholder="Sieg im ersten Heimspiel"')}
+        <label>Ort<select data-mb="heim" ${ro}><option value="1" ${f.heim ? 'selected' : ''}>daheim</option><option value="" ${f.heim ? '' : 'selected'}>auswärts</option></select></label><label>Art<select data-mb="art" ${ro}>${[['', 'Meisterschaft'], ['cup', 'Cup'], ['test', 'Testspiel']].map(([k, l]) => `<option value="${k}" ${f.art === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></details>`}
+      ${feld('titel', 'Titel', 'text', `maxlength="100" placeholder="${N ? 'C-Junioren sind Meister' : 'Sieg im ersten Heimspiel'}"`)}
       <label><span class="mbl">Kurztext für News und WhatsApp <i id="mbZahl">${(f.kurz || '').length} von 300</i></span><textarea data-mb="kurz" rows="3" maxlength="300" ${ro}>${esc(f.kurz)}</textarea></label>
-      <label>Bericht<textarea data-mb="text" rows="8" maxlength="12000" placeholder="Schreiben oder ins Mikrofon der Tastatur sprechen. Eine leere Zeile macht einen neuen Absatz." ${ro}>${esc(f.text)}</textarea></label></div>
-    <div class="card"><h2>Bilder <small>${f.bilder.length} von 30</small></h2>${bilder('handy')}${bilder('foto')}${feld('fotograf', 'Name des Fotografen (erscheint unter den Bildern)', 'text', 'maxlength="80"')}<p class="hint" style="margin-bottom:0">Tippe auf ein Bild, um den Ausschnitt anzupassen, es als Hauptbild oder für die Presse zu wählen oder zu löschen.</p></div>
-    ${B.d?.mitVideo ? `<div class="card"><h2>Video</h2>${feld('video', 'Link zum Video auf YouTube', 'url', 'maxlength="200" placeholder="https://youtu.be/…"')}<p class="hint" id="mbVideo" style="margin-bottom:0">${videoText(f)}</p></div>` : ''}
-    <div class="card mbsp"><b>Sponsor</b><span class="muted">${f.sponsoren.length ? esc(f.sponsoren.map(s => s.firma).join(', ')) + ', kommt automatisch aus dem Vertrag' : 'Kein Vertrag für den Matchbericht, die Sponsorleiste fehlt.'}</span></div>
+      <label>${N ? 'Text, freiwillig' : 'Bericht'}<textarea data-mb="text" rows="8" maxlength="12000" placeholder="Schreiben oder ins Mikrofon der Tastatur sprechen. Eine leere Zeile macht einen neuen Absatz." ${ro}>${esc(f.text)}</textarea></label></div>
+    <div class="card"><h2>Bilder <small>${f.bilder.length} von 30</small></h2>${N ? '' : bilder('handy')}${bilder('foto')}${feld('fotograf', 'Name des Fotografen (erscheint unter den Bildern)', 'text', 'maxlength="80"')}<p class="hint" style="margin-bottom:0">Tippe auf ein Bild, um den Ausschnitt anzupassen, es als Hauptbild ${N ? '' : 'oder für die Presse '}zu wählen oder zu löschen.</p></div>
+    <div class="card"><h2>Video</h2>${feld('video', 'Link zum Video auf YouTube', 'url', 'maxlength="200" placeholder="https://youtu.be/…"')}<p class="hint" id="mbVideo" style="margin-bottom:0">${videoText(f)}</p></div>
+    ${N ? woKarte(f) : `<div class="card mbsp"><b>Sponsor</b><span class="muted">${f.sponsoren.length ? esc(f.sponsoren.map(s => s.firma).join(', ')) + ', kommt automatisch aus dem Vertrag' : 'Kein Vertrag für den Matchbericht, die Sponsorleiste fehlt.'}</span></div>`}
     ${pub || !f.geaendert || nurLesen() ? '' : `<button class="btn" data-act="mbLoeschen">Entwurf löschen</button>`}
     <div class="mbfuss">${pub ? '<button class="btn" data-act="mbVerwerfen">Verwerfen</button>' : '<button class="btn" data-act="mbZurueck">Später weiter</button>'}<button class="btn pri" data-act="mbVorschau">Vorschau</button></div></div>`;
 }
 const web = f => { const p = f.bilder.some(b => b.q === 'foto'), l = f.bilder.filter(b => !p || b.q === 'foto'), alle = [...l.filter(b => b.h), ...l.filter(b => !b.h)].map(b => b.n);
-  return {id: f.id, team: f.teamId, teamName: teams().find(t => t.id === f.teamId)?.name || '', datum: f.datum, gegner: f.gegner, heim: f.heim, art: f.art, wir: f.torWir === '' ? null : f.torWir, sie: f.torGegner === '' ? null : f.torGegner, titel: f.titel, kurz: f.kurz, text: f.text, bild: alle[0], alle, fotograf: f.fotograf, fokus: Object.fromEntries(l.filter(b => b.x != null).map(b => [b.n, [b.x, b.y]])), video: ytId(f.video), sponsoren: f.sponsoren}; };
-const fehlt = f => !f.gegner ? 'Der Gegner fehlt' : f.torWir === '' || f.torGegner === '' ? 'Das Resultat fehlt' : !f.titel.trim() ? 'Der Titel fehlt' : !f.kurz.trim() ? 'Der Kurztext fehlt' : f.video.trim() && !ytId(f.video) ? 'Der Link zum Video ist kein Link von YouTube' : '';
+  return {id: f.id, news: f.news, team: ordner(f), teams: f.news ? f.teams : [f.teamId], teamName: teamText(f), datum: f.datum, gegner: f.gegner, heim: f.heim, art: f.art, wir: f.torWir === '' ? null : f.torWir, sie: f.torGegner === '' ? null : f.torGegner, titel: f.titel, kurz: f.kurz, text: f.text, bild: alle[0], alle, fotograf: f.fotograf, fokus: Object.fromEntries(l.filter(b => b.x != null).map(b => [b.n, [b.x, b.y]])), video: ytId(f.video), sponsoren: f.sponsoren}; };
+const fehlt = f => !f.news && !f.gegner ? 'Der Gegner fehlt' : !f.news && (f.torWir === '' || f.torGegner === '') ? 'Das Resultat fehlt' : !f.titel.trim() ? 'Der Titel fehlt' : !f.kurz.trim() ? 'Der Kurztext fehlt' : f.video.trim() && !ytId(f.video) ? 'Der Link zum Video ist kein Link von YouTube' : f.news && !f.startseite && !f.teams.length ? 'Wähle, wo die News erscheinen soll' : '';
 const fragtBild = f => f.bilder.length > 0 && (!oeffentlich() || f.bilder.some(b => !f.alt.includes(b.n)));
 function vorschau(){
   const f = B.f, m = fehlt(f); FCFB.css();
   return `<div class="top"><h1><button class="btn" data-act="mbForm" aria-label="Zurück">‹</button> Vorschau</h1><div class="sel"><span class="tag eins">${oeffentlich() ? 'Änderungen noch nicht öffentlich' : 'Noch nicht öffentlich'}</span></div></div>
     <div class="mbg"><div class="mbvor">${FCFB.seite(web(f))}</div>
-    ${m ? `<div class="notice warn"><b>${esc(m)}.</b> Danach kannst du veröffentlichen.</div>` : fragtBild(f) ? `<div class="card"><h2>Vor dem Veröffentlichen</h2><label class="mbja"><input type="checkbox" id="mbJa" ${B.ja ? 'checked' : ''}> Alle auf den Bildern sind einverstanden, bei Minderjährigen die Eltern.</label></div>` : ''}
-    <div class="mbfuss"><button class="btn" data-act="mbForm">Ändern</button><button class="btn pri" data-act="mbRaus" ${m || nurLesen() ? 'disabled' : ''}>${oeffentlich() ? 'Änderungen veröffentlichen' : 'Veröffentlichen'}</button></div></div>`;
+    ${m ? `<div class="notice warn"><b>${esc(m)}.</b> Danach kannst du veröffentlichen.</div>` : ''}
+    <div class="mbfuss"><button class="btn" data-act="mbForm">Ändern</button><button class="btn pri" data-act="mbDauer" ${m || nurLesen() ? 'disabled' : ''}>Weiter</button></div></div>`;
+}
+/* Letzter Schritt: Datum, Enddatum, Pin und Einverständnis */
+function dauer(){
+  const f = B.f, pub = oeffentlich(), h = heute(), monat = (() => { const d = ppDat(h); d.setMonth(d.getMonth() + 1); return ppIso(d); })(), se = B.d.saisonBis;
+  const wahl = (feld, l) => `<div class="mbch" style="margin-top:8px">${l.map(([v, t]) => `<button type="button" class="${f[feld] === v ? 'on' : ''}" data-act="mbTag" data-id="${feld}|${v}">${t}</button>`).join('')}<button type="button" class="${l.some(([v]) => v === f[feld]) ? '' : 'on'}" data-act="mbKal" data-id="${feld}">Datum wählen</button></div>`;
+  const tag = (k, l, von, bis) => `<label>${l}<input type="date" data-mb="${k}" value="${esc(f[k])}" ${von ? `min="${von}"` : ''} ${bis ? `max="${bis}"` : ''}></label>`;
+  return `<div class="top"><h1><button class="btn" data-act="mbDauerZu" aria-label="Zurück">‹</button> ${pub ? 'Dauer und Pin' : 'Veröffentlichen'}</h1></div>
+    <div class="mbg mbf"><div class="card"><h2>Auf der Webseite</h2>${f.news ? tag('datum', 'Datum der News', '', h) + '<p class="hint" style="margin:4px 0 0">Kann in der Vergangenheit liegen, die News ordnet sich dort ein.</p>' : ''}
+      ${tag('bis', 'Sichtbar bis', h, plus(h, 800))}${wahl('bis', [[se, 'Saisonende'], [monat, 'In 1 Monat']])}</div>
+    ${B.d.pin && f.startseite ? `<div class="card${f.pin ? ' mbrot' : ''}"><label class="mbsw"><span><b>${PIN} Auf der Startseite anpinnen</b><small>Steht vorne, vor allen anderen</small></span><input type="checkbox" role="switch" data-mbpin ${f.pin ? 'checked' : ''}></label>
+      ${f.pin ? tag('pinBis', 'Angepinnt bis', h, f.bis) + wahl('pinBis', [[plus(h, 7), '1 Woche'], [plus(h, 14), '2 Wochen']]) + `<p class="hint" style="margin:10px 0 0">Danach verliert ${f.news ? 'sie' : 'er'} den Pin von selbst und bleibt bis ${tagLang(f.bis)} sichtbar.</p>` : ''}</div>` : ''}
+    ${fragtBild(f) ? `<div class="card"><label class="mbja"><input type="checkbox" id="mbJa" ${B.ja ? 'checked' : ''}> Alle auf den Bildern sind einverstanden, bei Minderjährigen die Eltern.</label></div>` : ''}
+    <div class="mbfuss"><button class="btn" data-act="mbDauerZu">Zurück</button><button class="btn pri" data-act="mbRaus" ${nurLesen() ? 'disabled' : ''}>${pub ? 'Änderungen veröffentlichen' : 'Veröffentlichen'}</button></div></div>`;
 }
 function fertig(){
-  const f = B.f, alt = B.d && f.datum < B.d.saisonAb, url = FCFB.link(f);
-  return `<div class="top"><h1><button class="btn" data-act="mbListe" aria-label="Zurück">‹</button> ${esc(`${f.torWir}:${f.torGegner} gegen ${f.gegner}`)}</h1><div class="sel"><span class="tag ${alt ? '' : 'pau'}">${alt ? 'Letzte Saison' : 'Öffentlich'}</span></div></div>
-    <div class="mbg"><div class="card"><h2>Auf der Webseite</h2>${alt ? '<p style="margin:0">Dieser Bericht ist aus einer früheren Saison und erscheint nicht mehr auf der Webseite.</p>' : `<div class="mbz"><span>Teamseite ${esc(web(f).teamName)}</span><span class="tag pau">sichtbar</span></div><div class="mbz"><span>Startseite, News</span><span class="tag pau">sichtbar</span></div>
+  const f = B.f, alt = f.bis < heute(), url = FCFB.link(f), z = (a, b, k = 'pau') => `<div class="mbz"><span>${a}</span><span class="tag ${k}">${b}</span></div>`;
+  return `<div class="top"><h1><button class="btn" data-act="mbListe" aria-label="Zurück">‹</button> ${esc(f.news ? f.titel : `${f.torWir}:${f.torGegner} gegen ${f.gegner}`)}</h1><div class="sel"><span class="tag ${alt ? '' : 'pau'}">${alt ? 'Abgelaufen' : 'Öffentlich'}</span></div></div>
+    <div class="mbg"><div class="card"><h2>Auf der Webseite</h2>${alt ? `<p style="margin:0">Seit ${tagLang(plus(f.bis, 1))} nicht mehr auf der Webseite. Mit «Dauer ändern» kommt ${f.news ? 'sie' : 'er'} zurück.</p>` : `${f.startseite ? z('Startseite', f.pin ? `angepinnt bis ${tagLang(f.pinAlt)}` : 'sichtbar', f.pin ? 'eins' : 'pau') : ''}${(f.news ? f.teams : [f.teamId]).map(t => z(`Teamseite ${esc(tname(t))}`, 'sichtbar')).join('')}${z('Sichtbar bis', tagLang(f.bis), '')}
       <div class="trb"><a class="btn" style="text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">Ansehen</a><button class="btn" data-act="mbLink">Link kopieren</button></div>`}</div>
-    ${nurLesen() ? '' : `<div class="trb"><button class="btn" data-act="mbForm">Bearbeiten</button><button class="btn" style="color:var(--accent)" data-act="mbWeg">Zurückziehen</button></div>
-    <p class="hint">Neue Bilder, zum Beispiel vom Fotografen, fügst du mit «Bearbeiten» hinzu.</p>`}</div>`;
+    ${nurLesen() ? '' : `<div class="trb"><button class="btn" data-act="mbForm">Bearbeiten</button><button class="btn" data-act="mbDauer">${B.d.pin && f.startseite ? 'Dauer und Pin ändern' : 'Dauer ändern'}</button><button class="btn" style="color:var(--accent)" data-act="mbWeg">Zurückziehen</button></div>
+    ${f.news ? '' : '<p class="hint">Neue Bilder, zum Beispiel vom Fotografen, fügst du mit «Bearbeiten» hinzu.</p>'}`}</div>`;
 }
 
 /* ---------- Speichern ---------- */
@@ -104,7 +139,7 @@ function sichern(einverstanden = false){
   return B.laeuft = (async () => { try { let ok; do { B.nochmals = false; ok = await einmal(einverstanden); } while (ok && B.nochmals); return ok; } finally { B.laeuft = null; } })();
 }
 async function einmal(einverstanden){
-  const f = B.f; if (!f || nurLesen()) return false; if (!f.gegner.trim() || !f.datum) { stand('Gegner fehlt'); return false; }
+  const f = B.f; if (!f || nurLesen()) return false; if (!f.news && !f.gegner.trim() || !f.datum) { stand(f.datum ? 'Gegner fehlt' : 'Datum fehlt'); return false; } if (!f.bis) { stand('Datum fehlt'); return false; }
   const roh = JSON.stringify(Object.fromEntries(FELDER.map(k => [k, f[k]]))); if (roh === f.roh) return true;
   stand('Speichere …');
   try {
@@ -116,18 +151,24 @@ async function einmal(einverstanden){
 }
 function konflikt(f, zeile){
   stand('Nicht gespeichert');
-  dialog('Zwei Änderungen gleichzeitig', `<p>${esc(zeile.geaendertVon || 'Jemand anders')} hat diesen Bericht inzwischen auch bearbeitet. Welche Fassung soll gelten?</p>`, '<button class="btn" value="andere">Die andere Fassung</button><button class="btn pri" value="meine">Meine Fassung</button>', v => {
+  dialog('Zwei Änderungen gleichzeitig', `<p>${esc(zeile.geaendertVon || 'Jemand anders')} hat das inzwischen auch bearbeitet. Welche Fassung soll gelten?</p>`, '<button class="btn" value="andere">Die andere Fassung</button><button class="btn pri" value="meine">Meine Fassung</button>', v => {
     if (v === 'andere') { B.f = {...kopie(zeile), sponsoren: f.sponsoren}; merkeRoh(); stand('Gespeichert'); render(); } else { f.geaendert = zeile.geaendert; f.status = zeile.status; f.alt = [...new Set([...f.alt, ...zeile.bilder.map(b => b.n)])]; f.status === 'oeffentlich' ? stand('Geändert') : sichern(); } });
 }
+const kleiner = (a, b) => b && b < a ? b : a;
 const merkeRoh = () => { B.f.roh = JSON.stringify(Object.fromEntries(FELDER.map(k => [k, B.f[k]]))); };
 const geaendert = () => B.f && B.f.roh !== JSON.stringify(Object.fromEntries(FELDER.map(k => [k, B.f[k]])));
 function spaeter(){ if (oeffentlich()) return stand('Geändert'); stand('Speichere …'); clearTimeout(B.timer); B.timer = setTimeout(() => sichern(), 1200); }
 document.addEventListener('input', e => {
   const k = e.target.dataset?.mb; if (!k || !B.f) return; let v = e.target.value;
+  if (k === 'startseite') { B.f.startseite = e.target.checked; return spaeter(); }
+  if (k === 'pinBis') { B.f.pinBis = v; return; }
   if (k === 'torWir' || k === 'torGegner') { v = v.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; if (v !== '') v = +v; }
   B.f[k] = k === 'heim' ? !!v : v; if (k === 'kurz') $('#mbZahl').textContent = `${v.length} von 300`; if (k === 'video') $('#mbVideo').textContent = videoText(B.f); spaeter();
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset?.mbteam !== undefined && e.target.value && B.f) { B.f.teams = teams().filter(t => B.f.teams.includes(t.id) || t.id === e.target.value).map(t => t.id); render(); spaeter(); }
+  if (e.target.dataset?.mbpin !== undefined && B.f) { B.f.pin = e.target.checked; if (B.f.pin && !(B.f.pinBis >= heute())) B.f.pinBis = kleiner(plus(heute(), 14), B.f.bis); render(); }
+  if (['bis', 'pinBis'].includes(e.target.dataset?.mb) && B.sicht === 'dauer') { if (B.f.bis && B.f.pinBis > B.f.bis) B.f.pinBis = B.f.bis; render(); }
   if (e.target.id === 'mbJa') B.ja = e.target.checked;
   if (e.target.dataset?.mbfoto) { const l = [...e.target.files]; e.target.value = ''; hochladen(l, e.target.dataset.mbfoto); }
 });
@@ -136,7 +177,7 @@ window.addEventListener('beforeunload', e => { if (B.timer || B.laeuft || B.hoch
 /* ---------- Bilder ---------- */
 async function hochladen(l, q){
   const f = B.f; if (!l.length || !f) return; if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind');
-  if (!f.gegner.trim()) return toast('Bitte zuerst den Gegner eintragen');
+  if (!f.news && !f.gegner.trim()) return toast('Bitte zuerst den Gegner eintragen');
   const frei = 30 - f.bilder.length; if (l.length > frei) { toast(`Höchstens 30 Bilder, ${frei} haben noch Platz`); l = l.slice(0, frei); }
   B.hoch = true; let schlecht = 0;
   try {
@@ -156,13 +197,13 @@ async function hochladen(l, q){
 /* Hauptbild gibt es je Gruppe: Fallen die Bilder vom Fotografen weg, gilt wieder jenes vom Handy */
 function bildDialog(n){
   const f = B.f, b = f.bilder.find(x => x.n === n); if (!b || nurLesen()) return;
-  const url = esc(FCFB.bild({team: f.teamId, id: f.id}, n)), mit = !!B.d?.mitFokus; let x = b.x ?? 50, y = b.y ?? 30, neu = false;
-  dialog('Bild', `<div class="mbfo">${mit ? '<p class="hint" id="mbFoT">Tippe auf die wichtigste Stelle, zum Beispiel das Gesicht. Sie bleibt überall sichtbar.</p>' : ''}<div class="gross"${mit ? ' id="mbFo" tabindex="0" role="group" aria-label="Wichtigste Stelle im Bild, mit den Pfeiltasten verschieben" aria-describedby="mbFoT"' : ''}><img src="${url}" alt="" draggable="false">${mit ? '<i></i>' : ''}</div>${mit ? `<div class="aus"><span><img src="${url}" alt=""><small>Teamseite</small></span><span><img src="${url}" alt=""><small>Handy</small></span><span><img src="${url}" alt=""><small>Liste</small></span></div>` : ''}</div><div style="display:grid;gap:12px;font-size:16px"><label class="chk"><input type="checkbox" name="h" ${b.h ? 'checked disabled' : ''}> Hauptbild</label><label class="chk"><input type="checkbox" name="p" ${b.p ? 'checked' : ''}> Für die Presse</label>
-    <label style="display:flex;gap:10px;align-items:center">Herkunft<select name="q"><option value="handy" ${b.q === 'handy' ? 'selected' : ''}>Vom Handy</option><option value="foto" ${b.q === 'foto' ? 'selected' : ''}>Vom Fotografen</option></select></label></div>`,
+  const url = esc(FCFB.bild({team: ordner(f), id: f.id}, n)), mit = true; let x = b.x ?? 50, y = b.y ?? 30, neu = false;
+  dialog('Bild', `<div class="mbfo">${mit ? '<p class="hint" id="mbFoT">Tippe auf die wichtigste Stelle, zum Beispiel das Gesicht. Sie bleibt überall sichtbar.</p>' : ''}<div class="gross"${mit ? ' id="mbFo" tabindex="0" role="group" aria-label="Wichtigste Stelle im Bild, mit den Pfeiltasten verschieben" aria-describedby="mbFoT"' : ''}><img src="${url}" alt="" draggable="false">${mit ? '<i></i>' : ''}</div>${mit ? `<div class="aus"><span><img src="${url}" alt=""><small>Teamseite</small></span><span><img src="${url}" alt=""><small>Handy</small></span><span><img src="${url}" alt=""><small>Liste</small></span></div>` : ''}</div><div style="display:grid;gap:12px;font-size:16px"><label class="chk"><input type="checkbox" name="h" ${b.h ? 'checked disabled' : ''}> Hauptbild</label>${f.news ? '' : `<label class="chk"><input type="checkbox" name="p" ${b.p ? 'checked' : ''}> Für die Presse</label>
+    <label style="display:flex;gap:10px;align-items:center">Herkunft<select name="q"><option value="handy" ${b.q === 'handy' ? 'selected' : ''}>Vom Handy</option><option value="foto" ${b.q === 'foto' ? 'selected' : ''}>Vom Fotografen</option></select></label>`}</div>`,
     '<button class="btn gefahr" value="weg" style="margin-right:auto">Löschen</button><button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Übernehmen</button>', (v, d) => {
       if (B.f !== f) return;
       if (v === 'weg') f.bilder = f.bilder.filter(x => x !== b);
-      else { if (neu) { b.x = x; b.y = y; } b.p = d.p; if (d.q !== b.q) { b.q = d.q; b.h = false; } if (d.h && !b.h) { f.bilder.forEach(x => { if (x.q === b.q) x.h = false; }); b.h = true; } }
+      else { if (neu) { b.x = x; b.y = y; } if (!f.news) b.p = d.p; if (d.q && d.q !== b.q) { b.q = d.q; b.h = false; } if (d.h && !b.h) { f.bilder.forEach(x => { if (x.q === b.q) x.h = false; }); b.h = true; } }
       for (const q of ['handy', 'foto']) { const l = f.bilder.filter(x => x.q === q); if (l.length && !l.some(x => x.h)) l[0].h = true; l.filter(x => x.h).slice(1).forEach(x => { x.h = false; }); }
       render(); spaeter(); });
   const fo = $('#mbFo'); if (!fo) return;
@@ -175,41 +216,65 @@ function bildDialog(n){
 }
 
 /* ---------- Knöpfe ---------- */
-function starte(x){ const t = team(); B.f = {id: zufall(12), teamId: t.id, datum: x?.datum || heute(), zeit: x?.zeit || '', gegner: x?.gegner || '', heim: x ? x.heim : true, art: x?.art || '', torWir: '', torGegner: '', titel: '', kurz: '', text: '', bilder: [], fotograf: '', video: '', status: 'entwurf', geaendert: null, sponsoren: B.d.sponsoren || [], alt: [], geladen: []}; B.ja = false; stand('Entwurf'); zeige('form'); }
+function starte(x, news = false){ B.f = {id: zufall(12), news, teamId: news ? null : x.teamId, teams: news && !B.d.leitung ? teams().slice(0, 1).map(t => t.id) : [], startseite: true, bis: B.d.saisonBis, pin: false, pinBis: '', pinAlt: '', datum: x?.datum || heute(), zeit: x?.zeit || '', gegner: x?.gegner || '', heim: x?.heim ?? true, art: x?.art || '', torWir: '', torGegner: '', titel: '', kurz: '', text: '', bilder: [], fotograf: '', video: '', status: 'entwurf', geaendert: null, sponsoren: news ? [] : teams().find(t => t.id === x.teamId)?.sponsoren || [], alt: [], geladen: []}; B.ja = false; stand('Entwurf'); zeige('form'); }
+function neu(){
+  if (!B.d || B.d.leer) return; const l = spielTeams(); if (!l.length) return starte(null, true);
+  dialog('Was schreibst du?', `<div class="mbneu"><button class="btn" value="news"><b>News</b><small>Alles ohne Spiel, für den Verein oder für Teams</small></button>${l.map(t => `<button class="btn" value="${esc(t.id)}"><b>Matchbericht${l.length > 1 ? ' ' + esc(t.name) : ''}</b><small>Mit Resultat${l.length > 1 ? '' : ', ' + esc(t.name)}</small></button>`).join('')}</div>`, '<button class="btn" value="cancel">Abbrechen</button>', v => v === 'news' ? starte(null, true) : starte({teamId: v}));
+}
+/* Beim vierten Pin wählen, welche News ihren Platz abgibt. Antwort: Kennung, '' = nicht anpinnen, null = abgebrochen */
+const ersetzen = pins => new Promise(ok => {
+  dialog('Drei News sind schon angepinnt', `<p class="muted" style="margin-top:0">Welche soll den Platz freigeben? Sie bleibt online, nur ohne Pin.</p>${pins.map(x => `<div class="trz mbz4">${pinBild(x)}<span><b>${esc(x.titel)}</b><small>angepinnt bis ${tagLang(x.pinBis)}</small></span><button class="btn sm" value="${esc(x.id)}">Ersetzen</button></div>`).join('')}`, '<button class="btn" value="cancel">Zurück</button><button class="btn" value="ohne">Nicht anpinnen</button>', () => {});
+  $('#dlg').addEventListener('close', () => { const v = $('#dlg').returnValue; ok(!v || v === 'cancel' ? null : v === 'ohne' ? '' : v); }, {once: true});
+});
+async function pinTausch(id, d){ const l = B.d.pins, i = l.findIndex(x => x.id === id); if (i < 0 || !l[i + d]) return; [l[i], l[i + d]] = [l[i + d], l[i]]; render(); try { await sbRpc('mb_pin_ordnung', {ids: l.map(x => x.id)}); } catch(e){ toast(e.message); B.zeit = 0; render(); } }
+const pinNeu = f => (f.pin && f.startseite ? f.pinBis : '') !== f.pinAlt;
 /* Beim Verlassen: Entwurf speichern. Bei einem öffentlichen Bericht zuerst fragen, sonst wären die Änderungen still weg. */
 async function verwerfen(){
-  const f = B.f; if (geaendert() && !await frage('Deine Änderungen am öffentlichen Bericht verwerfen?', 'Verwerfen')) return false;
+  const f = B.f; if ((geaendert() || pinNeu(f)) && !await frage('Deine Änderungen verwerfen?', 'Verwerfen')) return false;
   dateienWeg(f, f.geladen.filter(n => !f.alt.includes(n))); return true;
 }
 const acts = {
-  mbTeam: id => { B.team = id; B.d = null; render(); }, mbNeu: () => B.d && starte(), mbSpiel: d => starte(B.d.spiele.find(x => x.datum === d)),
+  mbArt: id => { B.art = id; B.alle = false; render(); }, mbAlle: () => { B.alle = true; render(); }, mbNeu: neu, mbSpiel: i => starte(B.d.spiele[i]), mbHoch: id => pinTausch(id, -1), mbRunter: id => pinTausch(id, 1),
+  mbTeamWeg: id => { B.f.teams = B.f.teams.filter(t => t !== id); render(); spaeter(); },
+  mbTag: x => { const [k, v] = x.split('|'); B.f[k] = v; if (B.f.pinBis > B.f.bis) B.f.pinBis = B.f.bis; render(); if (k === 'bis') spaeter(); },
+  mbKal: k => { const e = document.querySelector(`[data-mb="${k}"]`); e.focus(); try { e.showPicker(); } catch(x){} },
+  mbDauer: () => { B.von = B.sicht; if (B.f.bis < heute()) B.f.bis = B.d.saisonBis; zeige('dauer'); },
+  mbDauerZu: async () => { if (B.von === 'fertig') return acts.mbVerwerfen(); if (!oeffentlich() && !nurLesen() && !await sichern()) return; zeige('vorschau'); },
   mbOeffnen: id => { const r = B.d.berichte.find(x => x.id === id); if (!r) return; B.f = kopie(r); merkeRoh(); B.ja = false; stand('Gespeichert'); zeige(r.status === 'oeffentlich' ? 'fertig' : 'form'); },
-  mbForm: () => zeige('form'), mbVorschau: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (!oeffentlich() && !nurLesen() && !await sichern()) return B.f.gegner.trim() ? null : toast('Bitte den Gegner eintragen'); zeige('vorschau'); },
+  mbForm: () => zeige('form'), mbVorschau: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (!oeffentlich() && !nurLesen() && !await sichern()) return B.f.news || B.f.gegner.trim() ? null : toast('Bitte den Gegner eintragen'); zeige('vorschau'); },
   mbZurueck: async () => { if (B.hoch) return toast('Bitte warten, bis die Bilder oben sind'); if (oeffentlich()) return acts.mbVerwerfen();
-    if (B.f.gegner.trim() && (B.f.geaendert || geaendert() && (B.f.titel || B.f.kurz || B.f.text || B.f.torWir !== '')) && !nurLesen() && !await sichern()) return; acts.mbListe(); },
+    if ((B.f.news || B.f.gegner.trim()) && (B.f.geaendert || geaendert() && (B.f.titel || B.f.kurz || B.f.text || B.f.torWir !== '')) && !nurLesen() && !await sichern()) return; acts.mbListe(); },
   mbListe: () => { clearTimeout(B.timer); B.timer = 0; B.f = null; B.zeit = 0; zeige('liste'); },
   mbVerwerfen: async () => { if (!await verwerfen()) return; const r = B.d?.berichte.find(x => x.id === B.f.id); if (!r || r.geaendert !== B.f.geaendert) return acts.mbListe(); B.f = kopie(r); merkeRoh(); stand('Gespeichert'); zeige('fertig'); },
   mbRaus: async () => {
-    const f = B.f, bild = fragtBild(f); if (bild && !B.ja) return toast('Bitte zuerst bestätigen, dass alle auf den Bildern einverstanden sind');
+    const f = B.f, bild = fragtBild(f), oeff = oeffentlich(); if (bild && !B.ja) return toast('Bitte zuerst bestätigen, dass alle auf den Bildern einverstanden sind');
+    if (!f.bis || f.bis < heute()) return toast('Bitte ein Datum bei «Sichtbar bis» wählen'); if (f.news && !f.datum) return toast('Bitte das Datum der News wählen');
+    const pin = B.d.pin && pinNeu(f); if (pin && f.pin && f.startseite && !(f.pinBis >= heute())) return toast('Bitte ein Datum bei «Angepinnt bis» wählen');
     if (B.raus) return; B.raus = true;
     try {
+      let statt = null;
+      if (pin && f.pin && f.startseite && !f.pinAlt) { await holen(); if (B.d.pins.filter(x => x.id !== f.id).length >= 3) { statt = await ersetzen(B.d.pins); if (statt === null) return; if (!statt) f.pin = false; } }
       if (oeffentlich()) { if (!await sichern(bild)) return; }
       else { if (!await sichern()) return; const r = await sbRpc('mb_status', {bid: f.id, neu: 'oeffentlich', einverstanden: bild}); f.status = r.zeile.status; f.geaendert = r.zeile.geaendert; }
-      B.ja = false; f.geladen = []; toast('Veröffentlicht'); await nachladen(f.id); zeige('fertig');
+      f.geladen = []; B.ja = false; if (pin && pinNeu(f)) await sbRpc('mb_pin', {bid: f.id, tag: f.pin && f.startseite ? f.pinBis : null, statt: statt || null}).catch(e => toast('Der Pin wurde nicht gesetzt: ' + e.message));
+      toast(oeff ? 'Gespeichert' : 'Veröffentlicht'); await nachladen(f.id); zeige('fertig');
     } catch(e){ toast(e.message); } finally { B.raus = false; }
   },
-  mbWeg: async () => { const f = B.f; if (!await frage('Den Bericht von der Webseite nehmen? Er bleibt hier als Entwurf. Soll ein Bild ganz weg, lösche es danach im Entwurf.', 'Zurückziehen', true)) return;
+  mbWeg: async () => { const f = B.f; if (!await frage(`${f.news ? 'Die News von der Webseite nehmen? Sie' : 'Den Bericht von der Webseite nehmen? Er'} bleibt hier als Entwurf. Soll ein Bild ganz weg, lösche es danach im Entwurf.`, 'Zurückziehen', true)) return;
     try { await sbRpc('mb_status', {bid: f.id, neu: 'zurueck'}); toast('Zurückgezogen'); acts.mbListe(); } catch(e){ toast(e.message); } },
   mbLoeschen: async () => { const f = B.f; if (!await frage('Diesen Entwurf mit allen Bildern löschen?', 'Löschen', true)) return; clearTimeout(B.timer); B.timer = 0; if (B.laeuft) await B.laeuft;
     try { await dateienWeg(f, [...new Set([...f.alt, ...f.bilder.map(b => b.n)])]); await sbRpc('mb_loeschen', {bid: f.id}); toast('Gelöscht'); acts.mbListe(); } catch(e){ toast(e.message); } },
   mbLink: () => buCopy(FCFB.link(B.f), 'Link kopiert'), mbBild: bildDialog
 };
-async function nachladen(id){ try { B.d = {team: B.f.teamId, ...await sbRpc('mb_liste', {tid: B.f.teamId})}; B.zeit = Date.now(); const r = B.d.berichte.find(x => x.id === id); if (r) { B.f = kopie(r); merkeRoh(); stand('Gespeichert'); } } catch(e){ B.zeit = 0; } }
+async function nachladen(id){ try { await holen(); const r = B.d.berichte.find(x => x.id === id); if (r) { B.f = kopie(r); merkeRoh(); stand('Gespeichert'); } } catch(e){ B.zeit = 0; } }
 document.head.insertAdjacentHTML('beforeend', `<style>.mbg{max-width:680px}.mbf .card>label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-top:14px}.mbf input,.mbf textarea,.mbf select{font-size:16px;color:var(--text);width:100%}.mbf textarea{line-height:1.45;resize:vertical}.mbf summary{cursor:pointer;color:var(--muted);font-size:14px;padding:12px 0 0}.mbl{display:flex;justify-content:space-between;gap:10px}.mbl i{font-style:normal}
 .mbt{display:grid;grid-template-columns:minmax(0,1fr) 56px auto 56px minmax(0,1fr);gap:8px;align-items:center}.mbt b{overflow-wrap:anywhere}.mbt b:first-child{text-align:right}.mbt input{font-size:22px!important;font-weight:700;text-align:center;padding:8px 2px}
 .mbq{margin:4px 0 8px}.mbq small{display:block;color:var(--muted);font-size:13px}.mbb+.mbq{margin-top:18px}.mbb{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.mbb>*{position:relative;aspect-ratio:4/3;border-radius:9px;overflow:hidden;padding:0;border:1px solid var(--line);background:var(--panel2);cursor:pointer}.mbb img{width:100%;height:100%;object-fit:cover;display:block}.mbb .haupt{outline:3px solid var(--accent)}.mbb span{position:absolute;left:0;right:0;bottom:0;background:#000000b3;color:#fff;font-size:11px;font-weight:600;padding:2px 5px}.mbb.blass img{opacity:.45}.mbb .plus{display:grid;place-items:center;border:1.5px dashed var(--muted);color:var(--accent);font-size:28px;background:none}.mbb .plus:focus-within{outline:3px solid var(--accent)}.mbb .plus input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
 .mbfo{margin-bottom:14px}.mbfo .hint{margin:0 0 8px}.mbfo .gross{position:relative;width:fit-content;margin:0 auto}.mbfo .gross img{display:block;max-width:100%;max-height:36vh;border-radius:10px}.mbfo #mbFo{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}.mbfo i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #c50c0d,inset 0 0 0 2px #c50c0d;pointer-events:none}.mbfo .aus{display:flex;gap:10px;margin-top:12px;justify-content:center}.mbfo .aus span{min-width:0}.mbfo .aus img{display:block;height:66px;object-fit:cover;border-radius:7px}.mbfo .aus span:nth-child(1) img{aspect-ratio:1.85}.mbfo .aus span:nth-child(2) img{aspect-ratio:1.6}.mbfo .aus span:nth-child(3) img{aspect-ratio:1.35}.mbfo .aus small{display:block;text-align:center;font-size:12px;color:var(--muted);margin-top:3px}
-.mbsp{display:grid;gap:2px}.mbfuss{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0;background:var(--bg);z-index:2}.mbfuss .btn{flex:1;padding:12px;font-size:15px;font-weight:600}.mbfuss .btn:disabled{opacity:.5}.mbvor{margin-bottom:16px;border:1px solid var(--line);border-radius:17px}.mbvor button,.mbvor a{pointer-events:none}.mbja{display:flex;gap:10px;align-items:flex-start;font-size:15px}.mbja input{width:22px;height:22px;flex:none}.mbz{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}h2+.mbz{border-top:0}
+.mbsp{display:grid;gap:2px}.mbfuss{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0;background:var(--bg);z-index:2}.mbfuss .btn{flex:1;padding:12px;font-size:15px;font-weight:600}.mbfuss .btn:disabled{opacity:.5}.mbvor{margin-bottom:16px;border:1px solid var(--line);border-radius:17px}.mbvor button,.mbvor a{pointer-events:none}.mbf .card>.mbja,.mbja{display:flex;flex-direction:row;color:var(--text);margin:0;gap:10px;align-items:flex-start;font-size:15px}.mbja input{width:22px;height:22px;flex:none}.mbz{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}h2+.mbz{border-top:0}
+.trz.mbz4{grid-template-columns:auto minmax(0,1fr) auto}.mbth{display:block;width:64px;height:52px;border-radius:8px;overflow:hidden;background:var(--panel2);flex:none}.mbth img{width:100%;height:100%;object-fit:cover;display:block}.mbth .ohne{object-fit:contain;padding:8px}.mbpz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:inherit;align-items:center;grid-column:1/3;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.mbpz:disabled{cursor:default}.mbpz em{font-style:normal;color:var(--accent);font-weight:600}.mbpin{width:15px;height:15px;fill:var(--accent);vertical-align:-2px}.mbauf{display:flex;gap:6px}.mbauf .btn{min-width:38px;min-height:38px}.mbfrei{border:1.5px dashed var(--line);border-radius:9px;text-align:center;padding:11px;margin-top:8px;color:var(--muted);font-size:14px}.mbalt summary{cursor:pointer}.mbalt summary small{display:block;color:var(--muted);font-size:14px}
+.mbf .card>.mbsw,.mbsw{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;margin:0;font-size:16px;color:var(--text);cursor:pointer}.mbsw small{display:block;color:var(--muted);font-size:14px}.mbf .mbsw input{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:14px;border:0;padding:0;margin:0;background:#8a92a3;position:relative;flex:none;cursor:pointer;transition:background .15s}.mbf .mbsw input:before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}.mbf .mbsw input:checked{background:#1f8a4c}.mbf .mbsw input:checked:before{left:23px}.mbsw input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.mbrot{border:2px solid var(--accent)}
+.mbch{display:flex;flex-wrap:wrap;gap:8px}.mbch button,.mbf .mbch select{width:auto;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:9px 13px;font-family:inherit;font-size:14px;font-weight:600;line-height:1.3;cursor:pointer}.mbch button.on{background:var(--text);color:var(--panel);border-color:var(--text)}.mbch button:disabled{opacity:.75;cursor:default}.mbneu{display:grid;gap:10px}.mbneu .btn{text-align:left;padding:14px 16px}.mbneu b,.mbneu small{display:block}.mbneu small{color:var(--muted);font-size:14px;font-weight:400;margin-top:2px}
 @media(max-width:760px){.mbfuss{bottom:calc(58px + env(safe-area-inset-bottom))}}</style>`);
-window.fcfBerichte = {acts, B, ansicht: () => { if (B.f && !teams().some(t => t.id === B.f.teamId)) { B.f = null; B.sicht = 'liste'; } return B.f && B.sicht !== 'liste' ? ({form: formular, vorschau, fertig})[B.sicht]() : liste(); }, offen: () => !!B.f && ui.view === 'berichte', weg: () => { clearTimeout(B.timer); Object.assign(B, {team: '', sicht: 'liste', d: null, f: null, timer: 0}); }};
+window.fcfBerichte = {acts, B, ansicht: () => { if (B.f && !B.d) { B.f = null; B.sicht = 'liste'; } return B.f && B.sicht !== 'liste' ? ({form: formular, vorschau, dauer, fertig})[B.sicht]() : liste(); }, offen: () => !!B.f && ui.view === 'berichte', weg: () => { clearTimeout(B.timer); Object.assign(B, {art: '', alle: false, sicht: 'liste', d: null, f: null, timer: 0}); }};
 })();

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c40a0e">
-<meta name="description" content="Matchbericht mit Bildern, FC Frauenfeld">
-<meta property="og:title" content="Matchbericht, FC Frauenfeld">
-<meta property="og:description" content="Resultat, Bericht und Bilder vom Spiel">
+<meta name="description" content="News und Matchberichte, FC Frauenfeld">
+<meta property="og:title" content="News, FC Frauenfeld">
+<meta property="og:description" content="News und Matchberichte mit Bildern">
 <meta property="og:image" content="https://rggyh95wwz-netizen.github.io/fcf-budget-app/app-512.png">
-<title>Matchbericht, FC Frauenfeld</title>
+<title>News, FC Frauenfeld</title>
 <link rel="icon" href="../favicon.png">
 <link rel="apple-touch-icon" href="../app-192.png">
-<!-- Öffentliche Seite, ohne Konto: bericht/?b=<Bericht> zeigt einen Bericht, bericht/?t=<Team> alle der Saison. Darstellung: ansicht.js, Datenbank: supabase/matchberichte.sql -->
+<!-- Öffentliche Seite, ohne Konto: bericht/?b=<Bericht> zeigt eine News oder einen Matchbericht, bericht/?t=<Team> alle dieses Teams, ohne Angabe alle der Startseite. Darstellung: ansicht.js, Datenbank: supabase/matchberichte.sql -->
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#f3f4f5;color:#1c1f23;font:16px/1.45 Roboto,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-text-size-adjust:100%}
@@ -23,7 +23,7 @@ dialog{border:0;padding:0;background:#000;max-width:100vw;max-height:100dvh;widt
 </head>
 <body>
 <div class="w"><main id="b"><p class="z">Wird geladen …</p></main><nav class="n" id="n"></nav></div>
-<dialog id="g" aria-label="Bild vom Spiel"><img alt=""><button type="button" id="vor" aria-label="Voriges Bild">‹</button><button type="button" id="nach" aria-label="Nächstes Bild">›</button><button type="button" id="zu">Schliessen</button></dialog>
+<dialog id="g" aria-label="Bild"><img alt=""><button type="button" id="vor" aria-label="Voriges Bild">‹</button><button type="button" id="nach" aria-label="Nächstes Bild">›</button><button type="button" id="zu">Schliessen</button></dialog>
 <script src="ansicht.js"></script>
 <script>
 (() => {
@@ -42,16 +42,17 @@ async function teilen(b){
 }
 async function bericht(id){
   d = await FCFB.rpc('matchbericht_web', {bid: id});
-  if (!d) { $('b').innerHTML = '<p class="z">Dieser Bericht ist nicht mehr online.</p>'; $('n').innerHTML = zumVerein; return; }
-  document.title = `${d.titel}, FC Frauenfeld`; $('b').innerHTML = FCFB.seite(d);
+  if (!d) { $('b').innerHTML = '<p class="z">Diese News ist nicht mehr online.</p>'; $('n').innerHTML = zumVerein; return; }
+  const ein = d.teams ? d.teams.length === 1 && d.teams[0] : d.team; document.title = `${d.titel}, FC Frauenfeld`; $('b').innerHTML = FCFB.seite(d);
   $('b').onclick = e => { const b = e.target.closest('[data-bild]'); if (b) zeige(+b.dataset.bild); };
-  $('n').innerHTML = `<button type="button">Bericht teilen</button><a href="?t=${encodeURIComponent(d.team)}">Alle Berichte ${esc(d.teamName)}</a>${zumVerein}`; $('n').firstChild.onclick = e => teilen(e.target);
+  $('n').innerHTML = `<button type="button">${d.news ? 'News' : 'Bericht'} teilen</button><a href="./${ein ? '?t=' + encodeURIComponent(ein) : ''}">Alle News${ein ? ' ' + esc(d.teamName) : ''}</a>${zumVerein}`; $('n').firstChild.onclick = e => teilen(e.target);
 }
 async function liste(t){
-  const l = await FCFB.rpc('matchberichte_web', {team: t || null, anzahl: 60}); document.title = 'Matchberichte, FC Frauenfeld';
-  $('b').innerHTML = `<div class="l"><h1>${esc(t && l[0] ? 'Matchberichte ' + l[0].teamName : 'Matchberichte')}</h1>${l.map(x => `<div class="fcf-mb">${FCFB.karte(x, x.teamName)}</div>`).join('') || '<p>In dieser Saison gibt es noch keine Berichte.</p>'}</div>`; $('n').innerHTML = zumVerein;
+  const l = await FCFB.rpc('matchberichte_web', {team: t || null, anzahl: 60}); document.title = 'News, FC Frauenfeld'; l.sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0);
+  const nur = l.find(x => (x.teams || [x.team]).length === 1); l.forEach(x => { x.pin = false; });
+  $('b').innerHTML = `<div class="l"><h1>${esc('News' + (t && nur ? ' ' + nur.teamName : ''))}</h1>${l.map(x => `<div class="fcf-mb">${FCFB.karte(x, x.teamName)}</div>`).join('') || '<p>Im Moment gibt es keine News.</p>'}</div>`; $('n').innerHTML = zumVerein;
 }
-(q.get('b') ? bericht(q.get('b')) : liste(q.get('t'))).catch(() => { $('b').innerHTML = '<p class="z">Der Bericht kann gerade nicht geladen werden. Bitte später nochmals versuchen.</p>'; $('n').innerHTML = zumVerein; });
+(q.get('b') ? bericht(q.get('b')) : liste(q.get('t'))).catch(() => { $('b').innerHTML = '<p class="z">Die News lassen sich gerade nicht laden. Bitte später nochmals versuchen.</p>'; $('n').innerHTML = zumVerein; });
 })();
 </script>
 </body>
