@@ -695,7 +695,7 @@ let noData = false;      // keine Daten gefunden
 let ui = {view:'dashboard', saison:null, hj:'H1', sort:{}, q:{}, stamm:'personen', stat:'budget'};
 try { Object.assign(ui, JSON.parse(localStorage.getItem(LS_UI)||'{}')); } catch(e){}
 if (location.hash === '#teamseite') ui.view = 'teamseite';
-{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.direkt = true; ui.view = v === 'einstellungen' && t === 'import' ? 'importe' : v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t; if (v === 'buchungen' && ['bus', 'test'].includes(t)) ui.buTab = t;
+{ const q = new URLSearchParams(location.search), v = q.get('v'), t = q.get('tab'); if (v && /^[a-z]+$/.test(v)) { ui.direkt = true; ui.view = v === 'einstellungen' && t === 'import' ? 'importe' : v; if (t && /^[a-z]+$/.test(t)) ui.einTab = t; if (v === 'berichte' && /^[a-z0-9]{8,20}$/.test(q.get('b') || '')) ui.mbZiel = q.get('b'); if (v === 'buchungen' && ['bus', 'test'].includes(t)) ui.buTab = t;
     /* Link aus dem Vorstands-PDF: Saison, Halbjahr und Bereichsfilter mitgeben (wird nach dem Laden der Daten gesetzt) */
     const sc = q.get('sc'), sa = q.get('saison'), h = q.get('hj'); if (sc || sa || h) ui.link = {sc: /^[\w-]+$/.test(sc || '') ? sc : '', saison: /^[\w-]+$/.test(sa || '') ? sa : '', hj: ['H1', 'H2'].includes(h) ? h : ''};
     history.replaceState(null, '', location.pathname); } }
@@ -706,7 +706,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 205';
+const APP_VERSION = 'PR 206';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1590,7 +1590,7 @@ async function openSource(s, quiet){
     src = prev; toast(s.kind === 'gh' ? `Im Repo ${s.repo} gibt es keinen Ordner daten/.` : 'Keine Daten gefunden. Bitte den Repo-Ordner "fcf-budget" wählen.'); render(); return;
   }
   D = d; noData = false; conflict = null; dirty = false; migrate();
-  const direkt = !!(ui.direkt || ui.hilfeZiel || ui.link || GS_URL); ansStart(quiet, direkt);
+  const direkt = !!(ui.direkt || ui.hilfeZiel || ui.link || ui.mbZiel || GS_URL); ansStart(quiet, direkt);
   if (ui.hilfeZiel) ui.view = 'hilfe';
   else if (s.kind === 'sb' && istTrainer() && (!quiet && !(ui.direkt && src.modus) || !TRAINER_VIEWS.includes(ui.view))) ui.view = 'mein';
   ui.direkt = false;
@@ -1600,6 +1600,8 @@ async function openSource(s, quiet){
   if (s.kind === 'sb' && rolle() === 'shop' && !ui.hilfeZiel) ui.view = 'einloesen';
   if (s.kind === 'sb' && rolle() === 'medien' && !['berichte', 'hilfe'].includes(ui.view)) ui.view = 'berichte';
   if (s.kind === 'sb' && rolle() === 'geschaeftsstelle' && !ui.hilfeZiel) ui.view = 'anmeldungen';
+  /* «Bearbeiten» auf der Webseite: genau diese News öffnen (matchberichte.js, zielOeffnen) */
+  if (ui.mbZiel && s.kind === 'sb') { if (mbDarf() || rolle() === 'medien') ui.view = 'berichte'; else { ui.mbZiel = null; toast('News und Matchberichte sind für dich nicht freigeschaltet'); } }
   if (GS_URL && (s.kind !== 'sb' || ['shop', 'admin', 'sportchef'].includes(rolle()))) { ui.view = 'einloesen'; const c = GS_URL; GS_URL = ''; history.replaceState(null, '', location.pathname); setTimeout(() => gsPruefen(c), 0); }
   if (s.kind === 'fs') { try { await idb('readwrite', st => st.put(s.root, 'dir')); } catch(e){} }
   if (!quiet) toast(s.kind === 'sb' ? `Angemeldet als ${src.user} (${ROLLEN[src.rolle]})` : `${D.personen.length} Personen, ${D.saisons.length} Saisons geladen${readOnly() ? ' (nur lesen)' : ''}`);
@@ -5970,7 +5972,7 @@ const HILFE = [
     '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).',
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
   ['berichte', '📰', 'News und Matchberichte', 'berichte', 'News und Matchberichte schreiben, veröffentlichen und anpinnen', [
-    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Ein Klick öffnet die News auf der Seite «News» der Webseite, dort lassen sie sich nach Team filtern. Matchberichte gibt es heute für die Frauen 2. Liga.',
+    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Ein Klick öffnet die News auf der Seite «News» der Webseite, dort lassen sie sich nach Team filtern. Mit «Bearbeiten» oben rechts bei einer geöffneten News kommst du direkt zu ihr in FCF Staff. Matchberichte gibt es heute für die Frauen 2. Liga.',
     'Normale News, zum Beispiel ein Meistertitel: «+ News» antippen, Titel und Kurztext schreiben, Bilder dazu. Unter «Wo soll sie erscheinen?» wählst du die Startseite, ein oder mehrere Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
     'Matchbericht: Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht».',
     'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',
@@ -6184,7 +6186,7 @@ const HILFE_TR = [
     '«+ Karte» für neue Spielerinnen und Spieler. Bei einem Abgang das Häkchen «Auf der Webseite zeigen» entfernen.',
     'Alles, was du speicherst, ist sofort auf der Webseite sichtbar. Auf der Webseite selbst musst du nichts ändern.']],
   ['berichte', '📰', 'News und Matchberichte', 'berichte', 'News und Matchberichte für die Webseite', [
-    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Ein Klick öffnet die News auf der Seite «News» der Webseite, dort lassen sie sich nach Team filtern. Matchberichte gibt es heute für die Frauen 2. Liga.',
+    'News und Matchberichte schreibst du in FCF Staff. Nach dem Veröffentlichen stehen sie unter «News» auf der Startseite und auf der Teamseite, immer drei nebeneinander, mit eigener Adresse zum Teilen. Ein Klick öffnet die News auf der Seite «News» der Webseite, dort lassen sie sich nach Team filtern. Mit «Bearbeiten» oben rechts bei einer geöffneten News kommst du direkt zu ihr in FCF Staff. Matchberichte gibt es heute für die Frauen 2. Liga.',
     'Normale News, zum Beispiel ein Meistertitel: «+ News» antippen, Titel und Kurztext schreiben, Bilder dazu. Unter «Wo soll sie erscheinen?» wählst du die Startseite, ein oder mehrere Teams oder beides. Admin, Geschäftsstelle, Sportchef und Vorstand schreiben für den ganzen Verein, alle anderen für ihre Teams.',
     'Matchbericht: Nach dem Spiel «Bericht schreiben» antippen. Gegner, Datum und Ort sind schon ausgefüllt. Fehlt ein Spiel, nimm «+ News» und dann «Matchbericht».',
     'Resultat, Titel, Kurztext und Bericht eintragen. Tore Frauenfeld stehen immer links, auch auswärts. Der Entwurf speichert sich von selbst, du kannst später oder an einem anderen Gerät weiterschreiben.',

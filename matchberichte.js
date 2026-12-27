@@ -30,7 +30,13 @@ async function laden(){
     if (!nurLesen()) await Promise.all((src.mb?.teams || []).map(t => planMerken(t.id)));
     await holen(); B.fehler = '';
   } catch(e){ B.fehler = e.message; B.d ||= {teams: [], berichte: [], spiele: [], pins: [], saisonBis: heute(), leer: true}; }
-  B.laden = false; B.zeit = Date.now(); if (ui.view === 'berichte' && B.sicht === 'liste') render();
+  B.laden = false; B.zeit = Date.now(); if (ui.mbZiel && !B.fehler) return zielOeffnen(); if (ui.view === 'berichte' && B.sicht === 'liste') render();
+}
+/* Link «Bearbeiten» auf der Webseite: die News direkt im Formular öffnen. Wer sie nicht bearbeiten darf, sieht die Liste. */
+function zielOeffnen(){
+  const r = B.d.berichte.find(x => x.id === ui.mbZiel); ui.mbZiel = null;
+  if (!r) { toast('Diese News kannst du nicht bearbeiten'); return render(); }
+  B.f = kopie(r); merkeRoh(); B.ja = false; stand('Gespeichert'); zeige(nurLesen() ? 'fertig' : 'form');
 }
 /* football.ch liefert nur kommende Spiele. Einmal pro Tag und Gerät merken, damit das Spiel nach dem Schlusspfiff noch in der Liste steht. */
 async function planMerken(tid){
