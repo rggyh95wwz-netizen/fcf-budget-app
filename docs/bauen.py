@@ -186,7 +186,7 @@ def kapitel_liste():
            'Alle Ausgaben bauen auf `abrechnung()`. Ändere die Rechnung nie nur an einer Stelle, und vergleiche vorher und nachher die Summe einer ganzen Saison.'),
         h2('Teamspesen'),
         zustaende('Status der Teamspesen', [('offen', 'Trainer erfasst Quittungen'), ('eingereicht', 'Trainer, ab jetzt gesperrt'), ('geprüft', 'Bereich, Rückfrage pro Quittung'), ('ausbezahlt', 'Geschäftsstelle, mit dem Zahlungslauf')], [GRAU, BLAU, GELB, GRUEN]),
-        p('`ausgaben` sind die einzelnen Quittungen (Foto im Bucket `belege`), `spesen_abr` ist die Abrechnung pro Team und Halbjahr. `spesen_offen()` erlaubt Trainern das Ändern nur, solange die Abrechnung offen ist. `ausgaben.pruefung` hält «ok» oder «frage» fest.'), kurz='Status, Rechenweg, Teamspesen, Bank'))
+        p('`ausgaben` sind die einzelnen Quittungen (Foto im Bucket `belege`), `spesen_abr` ist die Abrechnung pro Team und Halbjahr. `spesen_offen()` erlaubt Trainern das Ändern nur, solange die Abrechnung offen ist. `ausgaben.pruefung` hält «ok» oder «frage» fest. Verbandsbussen (`art` busse, ab 2026/27) haben immer `zahlweg` verein, `weiter` und `weiterAn` halten die Weiterverrechnung fest.'), kurz='Status, Rechenweg, Teamspesen, Bank'))
 
     l.append(kapitel(5, 'Mails, Mitteilungen und Zeitpläne',
         p('Alle Mails entstehen auf dem Server. Der Browser schickt nur die **Art** und eine ID, nie einen Empfänger.'),
@@ -365,6 +365,7 @@ def kapitel_liste():
             ['215', 'Hilfe zur Teamkasse und zum Zweck der Busfahrt: Texte, Bilder, Ablauf in Bildern', '`HILFE`, `HILFE_TR`, `BLICK`'],
             ['216', 'Budget-Matrix: Schalter «Wäsche als Pauschale» entfernt, kein Team nutzt ihn. Ab Saison 2027/28 fünf Aufwandgruppen, Beträge unverändert', '`bmFlags()`, `bPos()`, `BG_NEU`'],
             ['217', 'Schuhgeld für Spieler als Gutschein (ab Saison 2027/28): Betrag pro Spieler durch den Sportchef, Mail mit PDF, Einlösen im Shop. Teamspesen mit «Rechnung geht an den Verein» (ab 2027/28). Gutschein für eine Konsumation im Beizli, gebunden an Spieler und Heimspieltag', '`V.schuhgeld`, `V.konsum`, `spVerein()`, `beizli.html`, `schuhgeld.sql`, `konsumation.sql`, Function `mail`'],
+            ['218', 'Hilfe zu Schuhgeld, Gutschein Beizli und Rechnungen an den Verein: Abläufe in Bildern, neue Bilder, Überblick. Verbandsbussen pro Team ab 2026/27 mit Weiterverrechnung', '`HILFE`, `HILFE_TR`, `BLICK`, `ueberblickHTML()`, `spBussen()`, `spWeiter()`, `supabase/bussen.sql`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
