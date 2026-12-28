@@ -370,9 +370,10 @@ def kapitel_liste():
             ['220', 'Reglemente als PDF verlinkt (Busreglement live, neue Fassungen erst nach Genehmigung mit `frei`). Schiedsrichter in Spesen und Anhang «Teambudget» erst ab Junioren C, ab 2027/28', '`REGLEMENTE`, `regl()`, `srVerein()`'],
             ['221', 'Trainerreglement und neues Busreglement ab 2027/28 als Entwurf verlinkt', '`REGLEMENTE` (`entwurf`)'],
             ['222', 'Sponsoring-Pakete: Bild pro Option, Kacheln in der Beschreibung. Speichern eines Pakets geht wieder', '`pkOptZeile()`, `absaetze()` in `pakete-widget.js` und `sponsoring.html`'],
-            ['226', 'Sponsoring-Pakete: Hochkantbild pro Element für WhatsApp, zwei Darstellungen, Text mit Link', '`pkInhalt()`, `pkBildMachen()`, `pkWhatsapp()`'],
+            ['226', 'Sponsoring-Pakete: Hochkantbild pro Element für WhatsApp, zwei Darstellungen, Text mit Link', '`pkWhatsapp()`, Bild und Text seit PR 229 in `pakete-bild.js`'],
             ['227', 'Mädchen-Plakat ohne FF17 (dort gelten die normalen Teamsponsoren)', '`pakete/maedchen.jpg`'],
             ['228', 'Kinder-Patronate: Formular für Private und Firmen, Topf pro Saison, Dank auf Wunsch. Mädchen-Plakat ohne Jacken und T-Shirts', '`kpListe()`, `kpDialog()`, `kpEinsatz()`, `supabase/kinder_patronat.sql`, Function `anmeldung`'],
+            ['229', 'Knopf «Weitersagen» auf Sponsorenseite und Prospekt: Hochkantbild mit Link für WhatsApp. Kinder-Patronat mit eigenem Wortlaut', '`pakete-bild.js` (Bild und Text, auch für die App), `weitersagen()` in `pakete-widget.js`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

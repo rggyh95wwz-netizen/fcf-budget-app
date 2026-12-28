@@ -717,7 +717,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 228';
+const APP_VERSION = 'PR 229';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4635,77 +4635,22 @@ function pkDialog(p){
     if (!await frage(`Paket «${p.titel}» löschen? Besser auf «Archiv» stellen, dann bleibt es erhalten. Verträge bleiben in jedem Fall bestehen.`, 'Löschen', true)) return pkDialog(p);
     try { await sbDelete('sponsor_pakete', ['id'], {id: p.id}); ui.so.p = ui.so.p.filter(x => x.id !== p.id); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
 }
-const PK_RH = {jahr: 'pro Jahr', saison: 'pro Saison', halbjahr: 'pro Halbjahr', einmalig: 'einmalig'};
-/* Angaben für Bild und Text: eine Option (o) oder das ganze Paket (ohne o) */
-function pkInhalt(p, o){
-  const satz = t => (t || '').trim().replace(/\.$/, ''), rh = o => PK_RH[o.rhythmus] || '', leist = (p.leistungen || '').split('\n').map(satz).filter(Boolean);
-  if (!o) { const os = (p.optionen || []).filter(x => pkFrei(x) > 0), bs = os.map(x => +x.betrag).filter(Boolean), min = Math.min(...bs);
-    return {gruppe: p.gruppe || 'Sponsoring', titel: p.titel, satz: satz(p.untertitel), punkte: os.map(x => x.name.split(': ')[0] + (x.preisText ? `, ${x.preisText}` : '')),
-      preis: bs.length ? `${bs.length > 1 ? 'ab ' : ''}CHF ${chf0(min)}` : '', zusatz: bs.length > 1 ? 'je nach Element' : '', bild: (p.bilder || [])[0] || (os.find(x => x.bild) || {}).bild}; }
-  const [titel, ...rest] = o.name.split(': '), m = (o.preisText || (o.betrag ? 'CHF ' + chf0(o.betrag) : '')).match(/^((?:ab )?CHF [\d'’.–-]+)\s*(.*)$/i);
-  const punkte = [...new Set([satz(o.kurz), satz(o.hinweis), o.kurz ? '' : rest.join(': '), ...(o.hinweis ? [] : leist)].filter(t => t && t !== titel))], unter = [satz(p.untertitel), satz(p.laufzeit)].filter(t => t && t !== titel);
-  return {gruppe: p.titel !== titel && p.titel.length < 34 ? p.titel : p.gruppe || 'Sponsoring', titel, satz: (punkte[0] || unter[0] || '').replace(/^Ihr Logo/, 'Logo'), punkte: punkte.length ? punkte : unter,
-    preis: m ? m[1] : o.preisText || '', zusatz: m ? m[2] || rh(o) : '', bild: o.bild || (p.bilder || [])[0]};
-}
-function pkText(p, o){
-  const link = `${PK_PROSPEKT}#${p.id}`;
-  if (o) { const x = pkInhalt(p, o); return [`*Sponsor gesucht: ${x.titel}*`, [x.satz ? x.satz + '.' : '', x.preis ? `${x.preis}${x.zusatz ? ' ' + x.zusatz : ''}.` : ''].filter(Boolean).join('\n'), `Kennst du eine Firma, die passt? Hier ansehen und direkt buchen:\n${link}`].filter(Boolean).join('\n\n'); }
-  const os = (p.optionen || []).filter(o => pkFrei(o) > 0), rh = {jahr: 'pro Jahr', saison: 'pro Saison', halbjahr: 'pro Halbjahr'};
-  return [`*${p.titel}*`, p.untertitel ? `_${p.untertitel}_` : '', (p.beschreibung || '').trim().replace(/^\s*\+\s+/gm, '• '), os.length ? os.map(o => `• ${o.name}${o.preisText || o.betrag ? ': ' + (o.preisText || 'CHF ' + chf0(o.betrag)) : ''}${o.rhythmus && rh[o.rhythmus] && !/(pro|einmalig)/.test(o.preisText || '') ? ' ' + rh[o.rhythmus] : ''}`).join('\n') : '',
-    p.leistungen ? `*Das erhalten Sie:*\n${p.leistungen.trim()}` : '', p.laufzeit ? `Laufzeit: ${p.laufzeit}` : '', `👉 Alle Details und direkt buchen:\n${link}`].filter(Boolean).join('\n\n');
-}
-async function pkSchrift(){
-  if (!$('#pkFont')) { const l = document.createElement('link'); l.id = 'pkFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,300;1,800&family=Barlow:wght@400;600;700&display=swap'; document.head.append(l); await new Promise(r => { l.onload = r; l.onerror = r; setTimeout(r, 3000); }); }
-  try { await Promise.all(['italic 300 42px "Barlow Condensed"', 'italic 800 80px "Barlow Condensed"', '400 28px Barlow', '600 36px Barlow', '700 38px Barlow'].map(f => document.fonts.load(f))); } catch(e){}
-}
-const pkLadeBild = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-/* Hochkantbild 1080x1350 für WhatsApp. art 'angebot' (Vorteile und Preis) oder 'frage' («Kennst du eine Firma, die uns hilft?») */
-async function pkBildMachen(p, o, art){
-  await pkSchrift();
-  const x = pkInhalt(p, o), W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), ROT = '#d0312d', X = art === 'frage' ? 56 : 48;
-  const FETT = n => `italic 800 ${n}px "Barlow Condensed", "Arial Narrow", sans-serif`, DUENN = n => `italic 300 ${n}px "Barlow Condensed", "Arial Narrow", sans-serif`, TEXT = (n, w = 600) => `${w} ${n}px Barlow, Arial, sans-serif`;
-  const zeilen = (t, max, font) => { g.font = font; const l = []; let z = ''; for (const w of String(t || '').split(/\s+/)) { const n = z ? z + ' ' + w : w; if (g.measureText(n).width > max && z) { l.push(z); z = w; } else z = n; } if (z) l.push(z); return l; };
-  const kuerzen = (l, n) => l.length > n ? [...l.slice(0, n - 1), l[n - 1] + ' …'] : l;
-  const schrift = (t, x, y, font, farbe, rechts) => { g.font = font; g.fillStyle = farbe; g.textAlign = rechts ? 'right' : 'left'; g.fillText(t, x, y); g.textAlign = 'left'; };
-  let bild = null, url = null;
-  if (x.bild) try { const r = await fetch(pkBild(x.bild)); if (r.ok) { url = URL.createObjectURL(await r.blob()); bild = await pkLadeBild(url); } } catch(e){}
-  const logo = await pkLadeBild('logo.png'), logoZu = (lx, ly, h) => { if (logo) g.drawImage(logo, lx, ly, h * logo.width / logo.height, h); return logo ? h * logo.width / logo.height : 0; };
-  const verlauf = (y, h) => { const v = g.createLinearGradient(0, y, W, y + h); v.addColorStop(0, '#d8362f'); v.addColorStop(1, '#a11c17'); g.fillStyle = v; g.fillRect(0, y, W, h); };
-  g.fillStyle = art === 'frage' ? '#fff' : '#f4f4f4'; g.fillRect(0, 0, W, H);
-  // Titel höchstens zwei Zeilen, sonst kleiner
-  let tg = 82, tl; do { tl = zeilen(x.titel.toUpperCase(), W - 2 * X, FETT(tg)); tg -= 4; } while (tl.length > 2 && tg > 48); tg += 4; tl = kuerzen(tl, 2);
-  const kopf = art === 'frage' ? 268 : 148, fuss = art === 'frage' ? 176 : 164, zh = art === 'frage' ? 50 : 47;
-  let punkte = art === 'frage' ? [kuerzen(zeilen(x.satz, W - 2 * X, TEXT(40)), 3)] : [];
-  if (art !== 'frage') { let n = 0; for (const t of x.punkte) { const z = kuerzen(zeilen(t, W - 2 * X - 36, TEXT(36)), 3); if (n + z.length > (tl.length > 1 ? 5 : 6)) break; punkte.push(z); n += z.length; } }
-  const th = 78 + tl.length * tg * .98 + 14 + punkte.reduce((s, z) => s + z.length * zh + 8, 0) + 16, platz = H - kopf - fuss - th;
-  const bh = Math.round(bild ? Math.min(platz, Math.max(W * bild.height / bild.width, 420)) : platz), by = kopf;
-  // Bild ganz zeigen, nichts abschneiden
-  if (bild) { g.fillStyle = '#fff'; g.fillRect(0, by, W, bh); const f = Math.min(W / bild.width, bh / bild.height), bw = bild.width * f, hh = bild.height * f; g.drawImage(bild, (W - bw) / 2, by + (bh - hh) / 2, bw, hh); }
-  else { const v = g.createRadialGradient(W / 2, by + bh * .4, 40, W / 2, by + bh / 2, W * .7); v.addColorStop(0, '#e04a43'); v.addColorStop(1, '#9e1d18'); g.fillStyle = v; g.fillRect(0, by, W, bh); if (logo) { const h = Math.min(bh * .76, 480); logoZu((W - h * logo.width / logo.height) / 2, by + (bh - h) / 2, h); } }
-  if (url) URL.revokeObjectURL(url);
-  verlauf(0, kopf);
-  if (art === 'frage') ['KENNST DU EINE FIRMA,', 'DIE UNS HILFT?'].forEach((z, i) => schrift(z, X, 124 + i * 92, FETT(92), '#fff'));
-  else { const lb = logoZu(X, 16, 116); schrift('FC Frauenfeld', X + lb + 28, 58, TEXT(30, 400), '#fff'); schrift('SPONSOR GESUCHT', X + lb + 28, 112, FETT(56), '#fff'); }
-  let y = by + bh + Math.min(40, (platz - bh) / 2) + 58;
-  schrift(x.gruppe.toUpperCase(), X, y, DUENN(42), '#1d1d1f'); y += 12 + tg * .82;
-  tl.forEach(z => { schrift(z, X, y, FETT(tg), ROT); y += tg * .98; }); y += 14 - tg * .82 + 36;
-  punkte.forEach(z => { if (art !== 'frage') { g.fillStyle = ROT; g.fillRect(X, y - 20, 16, 16); } z.forEach(t => { schrift(t, X + (art === 'frage' ? 0 : 36), y, TEXT(art === 'frage' ? 40 : 36), '#1d1d1f'); y += zh; }); y += 8; });
-  if (art === 'frage') { const u = H - 44; if (x.preis) { schrift(x.preis, X, u - (x.zusatz ? 42 : 6), FETT(92), '#161616'); schrift(x.zusatz, X, u, TEXT(32, 400), '#555'); } logoZu(W - X - 126, H - 184, 146); }
-  else { const u = H - fuss; g.fillStyle = '#161616'; g.fillRect(0, u, W, fuss); if (x.preis) { let n = 72; g.font = FETT(n); while (g.measureText(x.preis).width > 560) g.font = FETT(n -= 4); schrift(x.preis, X, u + (x.zusatz ? 88 : 104), FETT(n), '#fff'); schrift(x.zusatz, X, u + 130, TEXT(28, 400), '#ccc'); }
-    g.fillStyle = ROT; g.beginPath(); g.roundRect(W - X - 330, u + 26, 330, 112, 8); g.fill(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = TEXT(38, 700); g.fillText('Jetzt buchen', W - X - 165, u + 76); g.font = TEXT(27, 400); g.fillText('Link in der Nachricht', W - X - 165, u + 114); g.textAlign = 'left'; }
-  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
-}
+/* Bild und Text für WhatsApp kommen aus pakete-bild.js, dieselbe Datei nutzen Webseite und Prospekt («Weitersagen») */
+const pkBildModul = () => gsLadeJs('pakete-bild.js?v=' + APP_VERSION.replace(/\D/g, ''), () => window.FCFPaketBild).then(() => window.FCFPaketBild);
+const pkNurFrei = p => ({...p, optionen: (p.optionen || []).filter(o => pkFrei(o) > 0)});
 const PK_ARTEN = [['angebot', 'Angebot'], ['frage', 'Frage']];
 async function pkWhatsapp(p, o, art = 'angebot'){
+  let M; try { M = await pkBildModul(); } catch(e){ return toast('Das Bild konnte nicht geladen werden: ' + e.message); }
+  const q = pkNurFrei(p);
   const arten = [...PK_ARTEN, ...(!o && p.waBild ? [['eigen', 'Eigenes Bild']] : [])], fertig = {};
   dialog(`WhatsApp: ${o ? o.name.split(': ')[0] : p.titel}`, `<div style="display:flex;gap:14px;flex-wrap:wrap"><div style="flex:0 0 220px"><div id="pkWaArt" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div><div id="pkWaVor"><p class="muted">Bild wird erstellt …</p></div></div>
-    <label style="flex:1;min-width:240px">Text<textarea id="pkWaText" rows="${o ? 11 : 14}" style="width:100%;font-size:14px">${esc(pkText(p, o))}</textarea></label></div>
+    <label style="flex:1;min-width:240px">Text<textarea id="pkWaText" rows="${o ? 11 : 14}" style="width:100%;font-size:14px">${esc(M.text(q, o))}</textarea></label></div>
     <p class="hint">«Teilen» öffnet auf dem Handy direkt WhatsApp mit Bild und Text, dort den Chat wählen. Fehlt der Text, zuerst «Text kopieren» und in WhatsApp einfügen. Am Computer: Bild herunterladen, Text kopieren und beides einfügen.${p.status !== 'aktiv' ? ' <b>Achtung: Das Paket ist noch nicht aktiv, der Link zeigt es erst, wenn es aktiv ist.</b>' : ''}</p>`,
     `<button class="btn" value="cancel">Schliessen</button><button type="button" class="btn" data-pkw="bild" disabled>⬇ Bild</button><button type="button" class="btn" data-pkw="text">⧉ Text kopieren</button><button type="button" class="btn pri" data-pkw="teilen" disabled>Teilen</button>`);
   let datei = null, url = null; const box = $('#pkWaVor');
   const zeigen = async a => { art = a; datei = null; $('#pkWaArt').innerHTML = arten.map(([k, l]) => `<button type="button" class="btn sm ${k === a ? 'pri' : ''}" data-pkart="${k}">${l}</button>`).join('');
     $('#dlgFoot').querySelectorAll('[data-pkw=bild],[data-pkw=teilen]').forEach(b => { b.disabled = true; });
-    try { fertig[a] = fertig[a] || (a === 'eigen' ? await fetch(pkBild(p.waBild)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }) : await pkBildMachen(p, o, a)); }
+    try { fertig[a] = fertig[a] || (a === 'eigen' ? await fetch(pkBild(p.waBild)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }) : await M.bild(q, o, a)); }
     catch(e){ if (box.isConnected && art === a) box.innerHTML = '<p class="muted">Das Bild konnte nicht geladen werden.</p>'; return; }
     if (!box.isConnected || art !== a) return;
     datei = new File([fertig[a]], `FCF-${o ? o.id : p.id}-${a}.jpg`, {type: fertig[a].type || 'image/jpeg'}); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(fertig[a]);
@@ -6159,9 +6104,11 @@ const HILFE = [
     'Optionen sind das, was ein Sponsor bucht (z. B. «Tenü 1 Front» oder «Gold-Sponsor»). CHF ist der Betrag für den Vertrag, Preis-Text steht so im Prospekt (z. B. «ab CHF 2\'200 einmalig»). Rhythmus «wie Paket» übernimmt den Rhythmus des Pakets. «Bild zur Option» zeigt dem Sponsor neben dem Preis, was er erhält, z. B. wo sein Logo steht.',
     'Menge: Mit Haken «unbegrenzt» kann die Option beliebig oft gebucht werden (Platin, Gold, Matchball …). Ohne Haken gilt die Anzahl: Sobald so viele laufende Verträge mit dieser Option erfasst sind, verschwindet sie aus Prospekt, Webseite und Formular. Läuft ein Vertrag ab, ist die Option wieder frei.',
     'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Bild für ein Element: «Angebot» oder «Frage», rechts der Text mit Link (Beispieldaten)',
-    'Neben jedem Element stehen zwei Knöpfe für die Chats der Teams: «💬 Angebot» macht ein Hochkantbild mit Vorteilen und Preis, «💬 Frage» eines mit «Kennst du eine Firma, die uns hilft?». Im Fenster kannst du zwischen beiden wechseln. «💬 WhatsApp» links macht dasselbe für das ganze Paket.',
+    'Neben jedem Element stehen zwei Knöpfe für die Chats der Teams: «💬 Angebot» macht ein Hochkantbild mit Vorteilen und Preis, «💬 Frage» eines mit «Kennst du eine Firma, die uns hilft?» (beim Kinder-Patronat «Kennst du jemanden, der hilft?»). Im Fenster kannst du zwischen beiden wechseln. «💬 WhatsApp» links macht dasselbe für das ganze Paket.',
     'Der Text rechts enthält den Link auf das Paket im Prospekt und lässt sich vor dem Teilen ändern. Am Handy öffnet «Teilen» die Auswahl, dort WhatsApp und den Chat wählen. Am Computer: «⬇ Bild» und «⧉ Text kopieren», dann beides in WhatsApp einfügen. Ein Bild selbst kann in WhatsApp kein Link sein, darum steht der Link im Text.',
     'Den kurzen Satz auf dem Bild legst du pro Option fest («Satz fürs WhatsApp-Bild»). Ohne Satz nimmt die App den Hinweis. Das Foto kommt von der Option, sonst vom Paket, sonst zeigt das Bild das FCF-Logo.',
+    'Weitersagen auf der Webseite: Auf der Seite «Sponsoring» und im Prospekt hat jedes Element den Knopf «Weitersagen». Damit schicken Eltern, Mitglieder und Fans das Bild «Frage» samt Link selber in ihre Chats, ohne Zugang zu FCF Staff. Satz und Foto sind dieselben wie in der App.',
+    'img:hilfe/pakete_7_weitersagen.webp|«Weitersagen» auf der Webseite: Bild ansehen und in WhatsApp teilen (Beispieldaten)',
     '«👁» öffnet das Paket im Prospekt (nur aktive Pakete), «🔗» kopiert den Link darauf, z. B. für eine Mail.',
     'img:hilfe/pakete_6_webseite.webp|So erscheint ein Paket auf der Webseite-Seite «Sponsoring»',
     'Buchen: Auf der Webseite und im Prospekt hat jede Option einen Knopf «Buchen» bzw. «Jetzt buchen». Er führt ins Formular «Sponsor werden», die Option ist schon angekreuzt. Die Anfrage landet wie bisher unter «Neuanmeldungen» und zeigt das Paket genau so, wie der Sponsor es gesehen hat.',
@@ -6847,7 +6794,7 @@ const HILFE_TR = [
     'img:hilfe/sponsoren_2_matchball.webp|Beispiel: Matchball für ein einzelnes Spiel (Beispieldaten)',
     'Logos von laufenden Verträgen mit «Logo auf der Webseite» erscheinen sofort auf der Webseite: mit Team auf der Teamseite und dem WhatsApp-Bild des Teams, «Matchball» auf der Startseite. Abgelaufene verschwinden automatisch.',
     'Rechnungen: Periode wählen, «+ fällige Rechnungen erfassen», dann «📒 Liste für Bexio» herunterladen und die Rechnungen in Bexio erstellen. Bexio-Nummer und Status hier nachtragen.',
-    'Pakete: Sponsoring-Angebote mit Optionen und Bildern. Aktive Pakete erscheinen im Prospekt, auf der Seite «Sponsoring» und im Formular. «💬 Angebot» und «💬 Frage» neben jedem Element machen ein Hochkantbild mit Text und Link für WhatsApp, «💬 WhatsApp» eines für das ganze Paket.',
+    'Pakete: Sponsoring-Angebote mit Optionen und Bildern. Aktive Pakete erscheinen im Prospekt, auf der Seite «Sponsoring» und im Formular. «💬 Angebot» und «💬 Frage» neben jedem Element machen ein Hochkantbild mit Text und Link für WhatsApp, «💬 WhatsApp» eines für das ganze Paket. Auf der Webseite können alle ein Element mit «Weitersagen» teilen.',
     'img:hilfe/pakete_1_liste.png|Pakete: Optionen mit Preis, «frei» oder «vergeben»',
     'Optionen mit Haken «unbegrenzt» kann man beliebig oft buchen. Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option von der Webseite.',
     'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: auf dem Handy «Teilen», am Computer Bild herunterladen und Text kopieren',
