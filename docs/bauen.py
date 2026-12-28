@@ -367,6 +367,7 @@ def kapitel_liste():
             ['217', 'Schuhgeld für Spieler als Gutschein (ab Saison 2027/28): Betrag pro Spieler durch den Sportchef, Mail mit PDF, Einlösen im Shop. Teamspesen mit «Rechnung geht an den Verein» (ab 2027/28). Gutschein für eine Konsumation im Beizli, gebunden an Spieler und Heimspieltag', '`V.schuhgeld`, `V.konsum`, `spVerein()`, `beizli.html`, `schuhgeld.sql`, `konsumation.sql`, Function `mail`'],
             ['218', 'Hilfe zu Schuhgeld, Gutschein Beizli und Rechnungen an den Verein: Abläufe in Bildern, neue Bilder, Überblick. Verbandsbussen pro Team ab 2026/27 mit Weiterverrechnung', '`HILFE`, `HILFE_TR`, `BLICK`, `ueberblickHTML()`, `spBussen()`, `spWeiter()`, `supabase/bussen.sql`'],
             ['219', 'Startseite der Trainer: Zeile «Teamkasse» mit dem freien Betrag, ab 2027/28', '`V.mein`, `tkStand()`'],
+            ['220', 'Reglemente als PDF verlinkt (Busreglement live, neue Fassungen erst nach Genehmigung mit `frei`). Schiedsrichter in Spesen und Anhang «Teambudget» erst ab Junioren C, ab 2027/28', '`REGLEMENTE`, `regl()`, `srVerein()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

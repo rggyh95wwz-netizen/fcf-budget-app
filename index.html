@@ -715,7 +715,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 219';
+const APP_VERSION = 'PR 220';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -2688,6 +2688,7 @@ function spCalc(s, tid, hj){
   if (tk) { TK_ARTEN.forEach(k => { budget[k] = null; }); const hier = TK_ARTEN.reduce((t, k) => t + num(perArt[k]), 0); budget.teamkasse = tk.frei + hier; budget.waesche = tk.wFrei + num(perArt.waesche); tk.hier = hier; }
   if (neu) { const st = tk; SP_EIGEN.forEach(k => { const pos = spArtDef(s, k)[2]; budget[k] = Math.round((num(tb[pos]) - (s.ausgaben || []).filter(x => x.teamId === tid && x.halbjahr !== hj && x.art === k).reduce((t, x) => t + num(x.betrag), 0) - (k === 'lager' ? st.lagerBrauch : k === 'verpflegung' ? kgTeamIst(s, tid).reduce((t, x) => t + x.betrag, 0) : 0)) * 100) / 100; }); }
   if (buAb(s) && (!neu || !num(tb.bussen))) budget.busse = null;   // ohne Budget kein Vergleich, der Verein bezahlt
+  if (srVerein(s, tid)) budget.schiri = null;
   if (pausch) budget.waesche = null;
   const budgetTotal = Object.values(budget).reduce((t, v) => t + num(v), 0);
   /* Anrecht pro Person: Einträge ohne Person und Pauschalen ohne Person zählen für den Empfänger der Auszahlung */
@@ -2717,6 +2718,19 @@ function tkStand(s, tid, ohne){
   const fahrten = bkTeam(s, tid), bus = fahrten.filter(x => x.zweck !== 'trainingslager'), lager = fahrten.filter(x => x.zweck === 'trainingslager');
   const max = num(tb.teamkasse) + num(tb.turnierspesen), brauch = Math.round((sum(ein) + sum(bus)) * 100) / 100, wMax = num(tb.tenue), wBrauch = sum(alle.filter(x => x.art === 'waesche'));
   return {max, ein, bus, lager, brauch, frei: Math.round((max - brauch) * 100) / 100, wMax, wBrauch, wFrei: Math.round((wMax - wBrauch) * 100) / 100, wAnz: alle.filter(x => x.art === 'waesche').reduce((t, x) => t + num(x.anzahl), 0), lagerMax: num(tb.trainingslager), lagerBrauch: sum(lager)};
+}
+/* Schiedsrichter: Unter den Junioren C (kleineres Feld, ohne Senioren) regelt der Verein die Spielleitung direkt. Diese Teams rechnen dafür nichts ab, das Budget bleibt beim Verein. Ab 2027/28. */
+const srVerein = (s, tid) => { const sf = num((s.teamEckdaten[tid] || {}).spielform); return tkNeu(s) && sf > 0 && sf < 11 && idx.t[tid]?.kategorie !== 'Senioren'; };
+/* Reglemente als PDF, verlinkt in Vereinbarung, Teamspesen, Busanfrage und Dokumente. «ab» = erste Saison der Fassung. Eine neue Fassung erscheint erst mit frei: true, also nach der Genehmigung durch den Vorstand. */
+const REGLEMENTE = [
+  {id: 'trainer', ab: '2027-28', name: 'Entschädigungs- und Spesenreglement', info: 'für Trainerinnen und Trainer, gültig ab 1.7.2027', datei: 'reglement-trainer-2027.pdf', frei: false},
+  {id: 'bus', ab: '', name: 'Busreglement', info: 'gültig seit 1.8.2021', datei: 'busreglement.pdf', frei: true},
+  {id: 'bus', ab: '2027-28', name: 'Busreglement', info: 'gültig ab 1.7.2027', datei: 'busreglement-2027.pdf', frei: false}];
+const regl = (id, sid) => REGLEMENTE.filter(x => x.id === id && x.frei && x.ab <= String(sid || '')).sort((a, b) => b.ab.localeCompare(a.ab))[0] || null;
+const reglLink = (r, text, stil = '') => r ? `<a href="${r.datei}" target="_blank" rel="noopener"${stil}>${text}</a>` : '';
+function reglKarte(s){
+  const l = ['trainer', 'bus'].map(k => regl(k, s.id)).filter(Boolean); if (!l.length) return '';
+  return `<div class="card"><h2>Reglemente <small>${esc(s.name)}</small></h2>${l.map(r => `<div class="mein-zeile" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="hint">${esc(r.info)}</div></div>${reglLink(r, '📄 PDF', ' class="btn" style="flex:none;width:auto;text-decoration:none;color:var(--text)"')}</div>`).join('')}</div>`;
 }
 /* Obergrenze beim Erfassen: höchstens der Rest wird gebucht. Liefert den gekürzten Eintrag, null = nichts mehr frei. */
 function tkKuerzen(s, tid, x, satz, ohne){
@@ -3042,7 +3056,7 @@ function spErfassung(s, tid, hj){
     <p class="hint sprg spbu" ${ed?.art === 'busse' ? '' : 'hidden'}>Verbandsbussen bezahlt der Verein. Trag bei jeder Busse ein, wofür sie ist. Ob der Verein sie weiterverrechnet, entscheidet die Leitung.</p>
     <p class="hint sprg" ${edV && ed.art !== 'busse' ? '' : 'hidden'}>Der Verein bezahlt direkt, du bekommst nichts ausbezahlt. Der Betrag zählt zum Budget des Teams. Die Rechnung kannst du auch später anfügen.</p>
     <label class="spabs" ${edV && ed.art !== 'busse' ? '' : 'hidden'}><span>Abgesprochen mit</span><input name="absprache" list="spAbspr" placeholder="Name" value="${edV ? ev('absprache') : esc(nam[0] || '')}"></label><datalist id="spAbspr">${nam.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
-  const form = edit ? `<div class="spform${ed ? ' spedit' : ''}" id="spForm" data-team="${tid}" data-hj="${hj}" data-edit="${ed ? esc(ed.id) : ''}"><div class="hint" style="grid-column:1/-1;margin-bottom:-4px"><b>${ed ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</b>${sb ? ' <span class="sppaste">· Bild aus der Zwischenablage mit Ctrl+V / ⌘V einfügen</span>' : ''}</div>${sb ? `<label class="btn spfoto" style="cursor:pointer">${ed?.beleg ? '📷 Quittung ersetzen' : edV ? '📷 Rechnung' : '📷 Quittung fotografieren'}<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="const l=this.parentNode;l.classList.toggle(\'pri\',!!this.files.length);l.firstChild.textContent=this.files.length?\'✓ Quittung bereit \':\'📷 Quittung fotografieren\'"></label>` : ''}<select name="art" aria-label="Art" onchange="spArtWechsel(this)">${spArten(s).filter(([k, , pos]) => ed?.art === k || (SP_EIGEN.includes(k) && k !== 'busse' ? num((s.teamBudget[tid] || {})[pos]) > 0 : !spWa({art: k}) || (k === 'waesche' ? waOk : c.satzW))).map(([k, l]) => `<option value="${k}" ${ed && (ed.art || 'diverses') === k ? 'selected' : ''}>${esc(k === 'waesche' ? `${l} (${chf(c.satzW)} pro Spiel)` : k === 'waeschetk' ? `${l} (Teamkasse)` : l)}</option>`).join('')}</select><input name="betrag" type="number" inputmode="decimal" step="0.05" placeholder="Betrag CHF" aria-label="Betrag" value="${ed && !spWa(ed) ? ev('betrag') : ''}" ${ed && spWa(ed) ? 'hidden' : ''}><input name="anzahl" type="number" inputmode="numeric" min="1" step="1" placeholder="Anzahl Spiele" aria-label="Anzahl Spiele" value="${ed && spWa(ed) ? ev('anzahl') : ''}" ${ed && spWa(ed) ? '' : 'hidden'}>${rg}<select name="personId"${edV ? ' hidden' : ''} aria-label="Anrecht (wer hat Anspruch)"><option value="">– Anrecht: wer? –</option>${pers.concat(ed?.personId && !pers.some(p => p.id === ed.personId) && idx.p[ed.personId] ? [idx.p[ed.personId]] : []).map(p => `<option value="${p.id}" ${(ed ? ed.personId : ich) === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text" value="${ev('text')}"><input type="date" name="datum" value="${ed ? ev('datum') : new Date().toISOString().slice(0, 10)}" aria-label="Datum">${ed ? '<button class="btn pri" data-act="spAdd">✓ Speichern</button><button class="btn" data-act="spEditAbbr">Abbrechen</button>' : '<button class="btn pri" data-act="spAdd">+ Speichern</button>'}</div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
+  const form = edit ? `<div class="spform${ed ? ' spedit' : ''}" id="spForm" data-team="${tid}" data-hj="${hj}" data-edit="${ed ? esc(ed.id) : ''}"><div class="hint" style="grid-column:1/-1;margin-bottom:-4px"><b>${ed ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</b>${sb ? ' <span class="sppaste">· Bild aus der Zwischenablage mit Ctrl+V / ⌘V einfügen</span>' : ''}</div>${sb ? `<label class="btn spfoto" style="cursor:pointer">${ed?.beleg ? '📷 Quittung ersetzen' : edV ? '📷 Rechnung' : '📷 Quittung fotografieren'}<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="const l=this.parentNode;l.classList.toggle(\'pri\',!!this.files.length);l.firstChild.textContent=this.files.length?\'✓ Quittung bereit \':\'📷 Quittung fotografieren\'"></label>` : ''}<select name="art" aria-label="Art" onchange="spArtWechsel(this)">${spArten(s).filter(([k, , pos]) => ed?.art === k || !(k === 'schiri' && srVerein(s, tid)) && (SP_EIGEN.includes(k) && k !== 'busse' ? num((s.teamBudget[tid] || {})[pos]) > 0 : !spWa({art: k}) || (k === 'waesche' ? waOk : c.satzW))).map(([k, l]) => `<option value="${k}" ${ed && (ed.art || 'diverses') === k ? 'selected' : ''}>${esc(k === 'waesche' ? `${l} (${chf(c.satzW)} pro Spiel)` : k === 'waeschetk' ? `${l} (Teamkasse)` : l)}</option>`).join('')}</select><input name="betrag" type="number" inputmode="decimal" step="0.05" placeholder="Betrag CHF" aria-label="Betrag" value="${ed && !spWa(ed) ? ev('betrag') : ''}" ${ed && spWa(ed) ? 'hidden' : ''}><input name="anzahl" type="number" inputmode="numeric" min="1" step="1" placeholder="Anzahl Spiele" aria-label="Anzahl Spiele" value="${ed && spWa(ed) ? ev('anzahl') : ''}" ${ed && spWa(ed) ? '' : 'hidden'}>${rg}<select name="personId"${edV ? ' hidden' : ''} aria-label="Anrecht (wer hat Anspruch)"><option value="">– Anrecht: wer? –</option>${pers.concat(ed?.personId && !pers.some(p => p.id === ed.personId) && idx.p[ed.personId] ? [idx.p[ed.personId]] : []).map(p => `<option value="${p.id}" ${(ed ? ed.personId : ich) === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text" value="${ev('text')}"><input type="date" name="datum" value="${ed ? ev('datum') : new Date().toISOString().slice(0, 10)}" aria-label="Datum">${ed ? '<button class="btn pri" data-act="spAdd">✓ Speichern</button><button class="btn" data-act="spEditAbbr">Abbrechen</button>' : '<button class="btn pri" data-act="spAdd">+ Speichern</button>'}</div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
   return {liste, form};
 }
 V.spesen = () => {
@@ -3075,7 +3089,7 @@ V.spesen = () => {
   const verlauf = [a.eingereichtAm && `eingereicht ${new Date(a.eingereichtAm).toLocaleDateString('de-CH')} von ${esc(a.eingereichtVon || '')}`, a.geprueftAm && `bestätigt ${new Date(a.geprueftAm).toLocaleDateString('de-CH')} von ${esc(a.geprueftVon || '')}`, a.ausbezahltAm && `ausbezahlt ${new Date(a.ausbezahltAm).toLocaleDateString('de-CH')}`].filter(Boolean).join(' · ');
   return head + `${lt ? '<p><a data-act="spOpen" data-id="" style="cursor:pointer">‹ Übersicht alle Teams</a></p>' : ''}
     ${teamStatusKopf(s, hj, t.id, 'sp')}${tkKarte(s, t.id)}
-    <div class="grid2"><div class="card"><h2>Laufende Erfassung ${esc(HJ[hj])} <small>${esc(t.name)}</small></h2>${liste}${form}</div>
+    <div class="grid2"><div class="card"><h2>Laufende Erfassung ${esc(HJ[hj])} <small>${esc(t.name)}</small></h2>${regl('trainer', s.id) ? `<p style="margin:0 0 12px">${reglLink(regl('trainer', s.id), '📄 Was wird bezahlt? Zum Reglement ›')}</p>` : ''}${liste}${form}</div>
     <div class="card"><h2>Abrechnung ${esc(HJ[hj])} <span class="tag ${SP_STATUS[st][1]}">${esc(SP_STATUS[st][0])}</span></h2>${abr}
       ${verlauf ? `<p class="hint">${verlauf}</p>` : ''}
       <p class="hint">${st === 'offen' ? 'Spesen laufend erfassen. Am Ende des Halbjahres «Zur Prüfung einreichen», danach ist die Abrechnung gesperrt.' : ''}</p></div></div>${spBussen(s, [t], 1)}`;
@@ -5899,6 +5913,7 @@ const HILFE = [
     'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
     'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter. Im PDF erscheinen die Spalte «Anrecht» und die Aufteilung nur, wenn wirklich Geld an jemand anderen als den Empfänger geht.',
     'Die Abrechnung zeigt rechts pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2), das Ist und die Abweichung. Rot heisst über Budget. Es stehen nur Positionen, die erfasst sind oder für dieses Team ein Budget haben. Bis Saison 2026/27 kommt die Teamkasse aus der Position Teamkasse und wird als Eintrag «Teamkasse» erfasst, zum Beispiel für ein Teamevent. Ab 2027/28 steht bei Teamkasse und Wäsche statt des halben Budgets, was in der ganzen Saison noch verfügbar ist. «Wäsche Überzieher» ist ein eigener Eintrag mit Betrag.',
+    'Schiedsrichter ab Saison 2027/28: Teams ab den Junioren C rechnen sie über die Teamspesen ab. Bei jüngeren Teams regelt der Verein die Spielleitung direkt. Dort fehlt die Art «Schiedsrichter», auch im Anhang «Teambudget».',
     'Ab Saison 2027/28 gilt die Teamkasse für die ganze Saison. Turniere, Teamanlässe, zusätzliche Wäsche und der Bus für Testspiele und Anlässe gehen alle aus diesem Topf. Die Karte «Teamkasse» zeigt, was noch frei ist. Die Team-App bezahlt der Verein zentral.',
     'img:hilfe/spesen_6_teamkasse.webp|Karte Teamkasse: was frei ist und wofür das Geld gebraucht wurde (Beispieldaten)',
     'Mehr als die Teamkasse gibt es nicht: Ist eine Quittung höher als der Rest, speichert die App nur den Rest und zeigt das an. Gleich ist es bei der Wäsche: Sie wird pro Spiel bezahlt, höchstens bis zum Betrag im Budget. Weitere Wäschen gehen mit der Art «Zusätzliche Wäsche» zulasten der Teamkasse. Ist ein Team trotzdem darüber, zum Beispiel weil die Busfahrt länger war, geht «Einreichen» und «Bestätigen» erst nach einer Korrektur. Für die Saison 2026/27 ändert sich nichts.',
@@ -6564,6 +6579,7 @@ const HILFE_TR = [
     'Du findest die Teamspesen unter «Kosten». Das Team ist oben schon gewählt, du wählst nur noch Saison und Halbjahr.',
     '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse (z. B. Teamevent), Wäsche Überzieher, Diverses. Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, Video-Analyse, Wäsche Überzieher, Diverses.',
     'img:hilfe/spesen_5_formular.webp|Foto, Art, Betrag, Anrecht: fertig (Beispieldaten)',
+    'Schiedsrichter ab Saison 2027/28: Teams ab den Junioren C rechnen sie über die Teamspesen ab. Bei jüngeren Teams regelt der Verein die Spielleitung direkt, dort fehlt die Art «Schiedsrichter».',
     'Bei «Anrecht» wählen, wem das Geld zusteht. Das bist meistens du.',
     'Wäsche: Art «Wäsche Spiele» wählen und die Anzahl Spiele eintragen. Hat jemand anderes gewaschen, diese Person als Anrecht wählen.',
     '«Speichern». Pro Team geht die ganze Auszahlung an eine Person. Steht bei einem Eintrag jemand anderes beim Anrecht, zeigt das PDF, wem sie was weitergeben muss.',
@@ -6618,6 +6634,7 @@ const HILFE_TR = [
     'img:hilfe/busse_4_handy.webp|Busplan: Pro Tag sind mehrere Fahrten möglich (Beispieldaten)',
     'img:hilfe/busse_5_anfragen.webp|Bus anfragen: Du siehst sofort, was es kostet (Beispieldaten)',
     'img:hilfe/busse_7_zweck.webp|Zweck wählen: Du siehst, wer die Kilometer bezahlt (Beispieldaten)',
+    'Unter der Anfrage ist das Busreglement verlinkt. Mit der Anfrage bist du damit einverstanden.',
     'Beim Bus siehst du, wer ihn vor dir hatte und wer ihn nach dir hat, mit Telefon.',
     'Am Tag der Fahrt steht der Bus zuoberst auf «Start». Vor dem Losfahren «Abfahrt erfassen», am Schluss «Rückgabe erfassen»: Kilometerstand fotografieren und eintippen, Zustand wählen, bei der Rückgabe auch den Tank. Ist etwas kaputt, «Mangel» wählen, beschreiben und fotografieren.',
     'img:hilfe/busse_6_abfahrt.webp|Abfahrt erfassen (Beispieldaten)',
@@ -6698,6 +6715,7 @@ const HILFE_TR = [
     'img:hilfe/dokumente_1_handy.webp|Alle Dokumente eines Jahres (Beispieldaten)',
     '₣ Auszahlungen: pro Halbjahr ein Beleg mit Brutto, AHV/ALV-Abzug und Nettobetrag. «Ansehen» zeigt ihn in der App, «📄 PDF» öffnet oder speichert ihn.',
     '🧾 Lohnausweis: pro Kalenderjahr einer über alle deine Entschädigungen. Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt.',
+    '📄 Reglemente: Hier öffnest du die gültigen Reglemente als PDF, zum Beispiel das Busreglement.',
     '🧾 Teamspesen: die eingereichten Spesenabrechnungen deiner Teams, mit Status (eingereicht, bestätigt, ausbezahlt).',
     '✍ Meine Vereinbarung: Ab 2027/28 bekommst du pro Saison eine Funktionsvereinbarung per Mail. Lies sie hier durch und tippe «✓ Einverstanden». Im PDF steht auch das Budget deines Teams. Stimmt etwas nicht, tippe «❓ Frage melden»: Der Bereich antwortet dir oder schickt eine neue Version.',
     '📦 Materialquittungen: was der Materialchef deinen Teams abgegeben hat.',
@@ -7570,7 +7588,7 @@ function buBusDialog(id, bid){
       ${b ? '' : fs('fahrerId', 'Fahrer/in', src.personId || '', [['', 'andere Person']], 'w2') + ff('fahrerText', 'Name der anderen Person', '', 'text', 'w2') + ff('bemerkung', 'Bemerkung (freiwillig)', '', 'text', 'w2')}</div>
     ${mitZweck ? `<fieldset class="buwahl buzweck"><legend>Zweck der Fahrt</legend>${BU_ZWECK.map(([k, n, t]) => `<label><input type="radio" name="zweck" value="${k}" ${b?.zweck === k ? 'checked' : ''}><span><b>${n}</b><small data-zweck="${k}">${t}</small></span></label>`).join('')}</fieldset>
       <div class="form" id="buKm" style="margin-top:10px">${ff('kmPlan', 'Kilometer hin und zurück, geschätzt', b?.kmPlan ?? '', 'number', 'w2')}</div>` : ''}
-    <div class="notice" id="buPreis" style="margin-top:10px"></div><p class="hint">${b ? '' : 'Fahren darf nur, wer den passenden Führerausweis hat. '}Zeit für Hinweg, Rückweg und Tanken einrechnen.</p>`, buKnoepfe(b ? 'Speichern' : 'Anfrage senden'));
+    <div class="notice" id="buPreis" style="margin-top:10px"></div><p class="hint">${b ? '' : 'Fahren darf nur, wer den passenden Führerausweis hat. '}Zeit für Hinweg, Rückweg und Tanken einrechnen.</p>${!b && regl('bus', bkSaison(tag + 'T12:00')) ? `<p class="hint">Mit der Anfrage bist du mit dem ${reglLink(regl('bus', bkSaison(tag + 'T12:00')), 'Busreglement')} einverstanden.</p>` : ''}`, buKnoepfe(b ? 'Speichern' : 'Anfrage senden'));
   const el = n => $(`#dlgBody [name=${n}]`), kmFeld = el('kmPlan');
   const pruefen = () => { const f = formData(), n = f.vonTag && f.bisTag >= f.vonTag ? Math.round((ppDat(f.bisTag) - ppDat(f.vonTag)) / 864e5) + 1 : 0, v = new Date(`${f.vonTag}T${f.vonZeit}`), e = new Date(`${f.bisTag}T${f.bisZeit}`), ok = n && e > v;
     const zw = mitZweck ? $('#dlgBody [name=zweck]:checked')?.value || '' : '', tid = b ? b.teamId : f.teamId, neu = mitZweck && bkSaison(`${f.vonTag || tag}T12:00`) >= TK_AB, kp = neu ? buKmPreis(f.vonTag || tag, zw, tid, f.kmPlan, bid) : null;
@@ -8109,6 +8127,7 @@ function meineBelege(){
       <button class="btn pri" data-act="dokZip" ${l.length ? '' : 'disabled'}>🗜 ${l.length} ${l.length === 1 ? 'Dokument' : 'Dokumente'} als ZIP</button></div>
     <p class="hint" style="margin-bottom:0">Das ZIP enthält alle Dokumente des Jahres als PDF: Auszahlungsbelege, Lohnausweis, Teamspesen-Abrechnungen und Materialquittungen deiner Teams. Belege und Lohnausweis enthalten deine IBAN und AHV-Nummer: gut aufbewahren und nur an die Steuerverwaltung weitergeben.</p></div>
     ${vbMeineKarte()}
+    ${reglKarte(S())}
     ${fbMeineKarte()}
     ${teil('ents', '₣ Auszahlungen', 'ein Beleg pro Halbjahr', jahre.length ? 'Keine Auszahlung in diesem Jahr.' : 'Noch keine Auszahlungen. Sobald deine Einsätze erfasst sind, erscheint hier dein Beleg.')}
     ${teil('lw', '🧾 Lohnausweis', 'für die Steuererklärung, pro Kalenderjahr', '')}
@@ -12323,7 +12342,7 @@ const vbZuordnungen = (s, pid) => s.zuordnungen.filter(z => z.personId === pid &
 function vbTeambudget(s, tid){
   const b = s.teamBudget[tid]; if (!tkNeu(s) || !b || !num(b.teamkasse)) return null;
   const e = s.teamEckdaten[tid] || {}, sf = num(e.spielform), alt = bmS; bmS = s; const satz = sf ? bmPar('waesche' + sf) : 0, busKm = bmPar('busKm'); bmS = alt;
-  return {teamkasse: vbR2(num(b.teamkasse)), tenue: vbR2(num(b.tenue)), satz, pauschal: !!num(e.waeschePauschale), sr: vbR2(num(b.sr)), ueberzieher: vbR2(num(b.ueberzieher)), trainingslager: vbR2(num(b.trainingslager)), busKm,
+  return {teamkasse: vbR2(num(b.teamkasse)), tenue: vbR2(num(b.tenue)), satz, pauschal: !!num(e.waeschePauschale), sr: srVerein(s, tid) ? 0 : vbR2(num(b.sr)), ueberzieher: vbR2(num(b.ueberzieher)), trainingslager: vbR2(num(b.trainingslager)), busKm,
     ...Object.fromEntries(['ausruestung', 'bussen', 'veo', 'verpflegung', 'schuhgeld'].filter(k => num(b[k])).map(k => [k, vbR2(num(b[k]))]))};
 }
 const vbBudgets = pos => [...new Map(pos.filter(x => x.teambudget).map(x => [x.teamId, x])).values()];
@@ -12536,6 +12555,7 @@ function vbMeineKarte(){
     <div class="vbgrid">${zeilen}<span class="muted">Entschädigung</span><span><b>CHF ${chf0(v.total)}</b> brutto pro Saison${pos.some(x => x.art !== 'pauschal') ? ' (Richtwert)' : ''}</span>${vbBudgets(pos).map(x => `<span class="muted">Teambudget</span><span>${esc(x.team)}: Teamkasse CHF ${chf0(x.teambudget.teamkasse)}${num(x.teambudget.tenue) ? `, Wäsche ${x.teambudget.pauschal ? '' : 'höchstens '}CHF ${chf0(x.teambudget.tenue)}` : ''}</span>`).join('')}
       ${v.freigabeAm ? `<span class="muted">Freigegeben</span><span>${esc(v.freigabeName || vbWer(v.freigabeVon))} (Vorstand), ${esc(vbDat(v.freigabeAm))}</span>` : ''}
       ${v.antwort ? `<span class="muted">Antwort</span><span style="white-space:pre-wrap">${esc(v.antwort)}</span>` : ''}</div>
+    ${vbBudgets(pos).length && regl('trainer', v.saisonId) ? `<div class="notice" style="margin:14px 0 10px"><b>Bestandteil dieser Vereinbarung</b>${offen ? '<br>Bitte lies das Reglement, bevor du annimmst.' : ''}<br>${reglLink(regl('trainer', v.saisonId), '📄 Reglement lesen', ' class="btn" style="display:inline-block;margin-top:8px;text-decoration:none;color:var(--text)"')}</div>` : ''}
     <div class="toolbar"><button class="btn" data-act="vbPdf" data-id="${esc(v.id)}">📄 PDF</button><span class="sp"></span>${offen ? `<button class="btn" data-act="vbFrage" data-id="${esc(v.id)}">❓ Frage melden</button><button class="btn pri" data-act="vbJa" data-id="${esc(v.id)}">✓ Einverstanden</button>` : ''}</div>
     <p class="hint" style="margin-bottom:0">${offen ? 'Mit «Einverstanden» bestätigst du die Vereinbarung. Name, Datum und Zeit werden gespeichert und erscheinen auf dem PDF.' : v.status === 'frage' ? `Deine Frage: «${esc(v.frage)}». Du bekommst eine Antwort oder eine neue Version.` : 'Danke! Das PDF kannst du jederzeit speichern.'}</p></div>`;
 }
