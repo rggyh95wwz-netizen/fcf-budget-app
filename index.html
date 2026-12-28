@@ -6158,7 +6158,7 @@ const HILFE = [
     'Frage offen: Die Frage kommt per Mail an den zuständigen Bereich. «Klären» → «Ohne Änderung» mit Antwort, oder Budget anpassen und «Neue Version erstellen». Die alte Version gilt dann als ersetzt, die neue geht wieder zur Freigabe.',
     'Ohne Login oder bei Minderjährigen: Vereinbarung als PDF drucken, unterschreiben lassen und mit «⬆ Papier» hochladen (PDF oder Foto). Sie gilt dann als angenommen.',
     '«📄 PDF» zeigt die Vereinbarung mit Status, Zeichnung und im Anhang den Funktionsbeschrieb in der Version, die beim Erstellen galt.',
-    'Ab Saison 2027/28 hat die Vereinbarung einen Anhang «Teambudget»: Teamkasse, Maximum für die Wäsche, Schiedsrichter, Überzieher, Trainingslager und die Regel für den Bus. Es gelten die Beträge vom Tag, an dem der Entwurf erstellt wurde. Bei einem Entwurf holt «↻» den neusten Stand. Das Spesenreglement für Trainer ist damit Teil der Vereinbarung.',
+    'Ab Saison 2027/28 hat die Vereinbarung einen Anhang «Teambudget»: Teamkasse, Maximum für die Wäsche, Schiedsrichter, Überzieher, Trainingslager und die Regel für den Bus, bei einzelnen Teams auch Ausrüstung, Verbandsbussen, Video-Analyse, Verpflegung und Schuhgeld. Es gelten die Beträge vom Tag, an dem der Entwurf erstellt wurde. Bei einem Entwurf holt «↻» den neusten Stand. Das Spesenreglement für Trainer ist damit Teil der Vereinbarung.',
     'img:hilfe/vereinbarungen_2_teambudget.webp|Anhang «Teambudget» im PDF (Beispieldaten)']],
   ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (Admin und Geschäftsstelle)', [
     'Neue Spieler, Trainer und Funktionäre melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern und Funktionären die IBAN.',
@@ -12297,7 +12297,8 @@ const vbZuordnungen = (s, pid) => s.zuordnungen.filter(z => z.personId === pid &
 function vbTeambudget(s, tid){
   const b = s.teamBudget[tid]; if (!tkNeu(s) || !b || !num(b.teamkasse)) return null;
   const e = s.teamEckdaten[tid] || {}, sf = num(e.spielform), alt = bmS; bmS = s; const satz = sf ? bmPar('waesche' + sf) : 0, busKm = bmPar('busKm'); bmS = alt;
-  return {teamkasse: vbR2(num(b.teamkasse)), tenue: vbR2(num(b.tenue)), satz, pauschal: !!num(e.waeschePauschale), sr: vbR2(num(b.sr)), ueberzieher: vbR2(num(b.ueberzieher)), trainingslager: vbR2(num(b.trainingslager)), busKm};
+  return {teamkasse: vbR2(num(b.teamkasse)), tenue: vbR2(num(b.tenue)), satz, pauschal: !!num(e.waeschePauschale), sr: vbR2(num(b.sr)), ueberzieher: vbR2(num(b.ueberzieher)), trainingslager: vbR2(num(b.trainingslager)), busKm,
+    ...Object.fromEntries(['ausruestung', 'bussen', 'veo', 'verpflegung', 'schuhgeld'].filter(k => num(b[k])).map(k => [k, vbR2(num(b[k]))]))};
 }
 const vbBudgets = pos => [...new Map(pos.filter(x => x.teambudget).map(x => [x.teamId, x])).values()];
 function vbBudgetHTML(x){
@@ -12307,6 +12308,8 @@ function vbBudgetHTML(x){
     ${b.pauschal ? z('Wäsche', chf(b.tenue), 'Pauschale, wird mit dem Lohn ausbezahlt.') : num(b.tenue) ? z('Wäsche, höchstens', chf(b.tenue), `CHF ${chf(b.satz)} pro Wäsche nach einem Spiel.`) : ''}
     ${num(b.sr) ? z('Schiedsrichter', chf(b.sr), 'Richtwert. Bezahlt werden die Spesen gemäss Quittung.') : ''}${num(b.ueberzieher) ? z('Überzieher waschen', chf(b.ueberzieher), 'Für die ganze Saison.') : ''}
     ${num(b.trainingslager) ? z('Trainingslager', chf(b.trainingslager), 'Eigenes Budget, nur für ein bewilligtes Trainingslager.') : ''}
+    ${num(b.ausruestung) ? z('Ausrüstung neu', chf(b.ausruestung), 'Nach Absprache mit der Bereichsleitung. Die Rechnung kann an den Verein gehen.') : ''}${num(b.bussen) ? z('Verbandsbussen des Teams', chf(b.bussen), 'Höchstens bis zu diesem Betrag.') : ''}${num(b.veo) ? z('Video-Analyse', chf(b.veo), 'Für die ganze Saison.') : ''}
+    ${num(b.verpflegung) ? z('Verpflegung', chf(b.verpflegung), 'Gutschein für eine Konsumation im Beizli an Heimspielen, übrige Verpflegung mit Quittung.') : ''}${num(b.schuhgeld) ? z('Schuhgeld', chf(b.schuhgeld), 'Gutscheine für den Shop. Den Betrag pro Spieler legt der Sportchef fest.') : ''}
     ${z('Vereinsbus', `${chf(b.busKm)} / km`, 'Meisterschaft, Cup und Turniere des Verbands bezahlt der Verein. Testspiele und Anlässe gehen zulasten der Teamkasse, Trainingslager zulasten des eigenen Budgets.')}</tbody></table>`;
 }
 function vbPos(s, z){
