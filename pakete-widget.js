@@ -45,9 +45,21 @@
       '.fcf-pk-btn{display:inline-block;background:' + RED + ';color:#fff!important;border:0;border-radius:3px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}.fcf-pk-btn:hover{background:#b4231f}' +
       '.fcf-pk-info{font-size:14px;margin:8px 0 0;line-height:1.5}.fcf-pk-info b{text-transform:uppercase;font-size:12.5px;letter-spacing:.03em}' +
       '.fcf-pk-box{background:#f3c9cc;padding:10px 14px;margin:12px 0 0;font-size:14px;line-height:1.5}.fcf-pk-box b{display:block;text-transform:uppercase;font-size:12px;letter-spacing:.06em}' +
+      '.fcf-pk-dank{border-top:1px solid #ddd;margin-top:18px;padding-top:18px}.fcf-pk-dank h3 .f{font-size:28px}.fcf-pk-dank p{margin:10px 0 0;line-height:1.6}.fcf-pk-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}.fcf-pk-logos a,.fcf-pk-logos span{display:flex;align-items:center;justify-content:center;height:84px;background:#fff;border:1px solid #e2e2e2;border-radius:6px;padding:10px}.fcf-pk-logos img{max-width:100%;max-height:100%;object-fit:contain}' +
       '.fcf-pk-fuss{margin:4px 0 0;font-size:15px}.fcf-pk-fuss a{color:' + RED + ';font-weight:700}' +
       '@media(max-width:600px){.fcf-pk-karte{padding:16px}.fcf-pk-tab td{display:block;border:0;padding:2px 0}.fcf-pk-tab tr{display:block;border-top:1px solid #ddd;padding:10px 0}.fcf-pk-tab .b{text-align:left;width:auto;padding-top:6px}.fcf-pk-tab .i,.fcf-pk-tab.mit .n{width:auto}.fcf-pk-tab.mit td{padding-top:2px}.fcf-pk-tab .i{padding:4px 0 8px}}';
     document.head.appendChild(s);
+  }
+  // Kinder-Patronat: Dank an alle, die genannt sein möchten (Funktion kinder_dank_web, nur bezahlte Patronate)
+  function dank(box) {
+    var ziel = box.querySelector('[data-kinderdank]'); if (!ziel) return;
+    fetch(SB + '/rest/v1/rpc/kinder_dank_web', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: '{}'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      var logos = d.logos || [], namen = (d.namen || []).map(esc); if (!logos.length && !namen.length) return;
+      if (d.weitere) namen.push('und weitere, die nicht genannt sein möchten');
+      ziel.innerHTML = '<div class="fcf-pk-dank"><h3><span class="d">Saison ' + esc(d.saison) + '</span><span class="f">Sie ermöglichen Kindern Fussball</span></h3>' +
+        (logos.length ? '<div class="fcf-pk-logos">' + logos.map(function (l) { var i = '<img src="' + esc(bild(l.logo)) + '" alt="' + esc(l.name) + '" title="' + esc(l.name) + '" loading="lazy">'; return /^https?:\/\//i.test(l.webseite || '') ? '<a href="' + esc(l.webseite) + '" target="_blank" rel="noopener">' + i + '</a>' : '<span>' + i + '</span>'; }).join('') + '</div>' : '') +
+        (namen.length ? '<p>' + namen.join(' · ') + '</p>' : '') + '</div>';
+    }).catch(function () {});
   }
   function karte(p) {
     var mit = (p.optionen || []).some(function (o) { return o.bild; });
@@ -55,7 +67,7 @@
       var rh = o.rhythmus && RH[o.rhythmus] && !/(pro|einmalig)/.test(o.preisText || '') ? ' ' + RH[o.rhythmus] : '';
       var zus = [o.aufteilung, o.hinweis].filter(Boolean).map(esc).join('<br>');
       return '<tr>' + (mit ? '<td class="i">' + (o.bild ? '<img src="' + esc(bild(o.bild)) + '" alt="" loading="lazy">' : '') + '</td>' : '') + '<td class="n">' + esc(o.name) + '</td><td><span class="p">' + esc(o.preisText || (o.betrag ? 'CHF ' + o.betrag : '')) + rh + '</span>' + (zus ? '<small>' + zus + '</small>' : '') + '</td>' +
-        '<td class="b"><a class="fcf-pk-btn" data-buchen="' + esc(o.id) + '" href="' + FORM + '?paket=' + encodeURIComponent(o.id) + '#sponsoring">Buchen</a></td></tr>';
+        '<td class="b"><a class="fcf-pk-btn" data-buchen="' + esc(o.id) + '" href="' + FORM + '?paket=' + encodeURIComponent(o.id) + '#sponsoring">' + (o.id === 'kind' ? 'Patronat übernehmen' : 'Buchen') + '</a></td></tr>';
     }).join('');
     var bilder = (p.bilder || []).map(function (b) { return '<img src="' + esc(bild(b)) + '" alt="" loading="lazy">'; }).join('');
     return '<div class="fcf-pk-karte" id="paket-' + esc(p.id) + '"><h3><span class="d">' + esc(p.gruppe || 'Sponsoring') + '</span><span class="f">' + esc(p.titel) + '</span></h3>' +
@@ -64,7 +76,7 @@
       '<table class="fcf-pk-tab' + (mit ? ' mit' : '') + '"><tbody>' + os + '</tbody></table>' +
       (p.laufzeit ? '<p class="fcf-pk-info"><b>Laufzeit:</b> ' + esc(p.laufzeit) + '</p>' : '') +
       (p.leistungen ? '<div class="fcf-pk-box"><b>Das erhalten Sie</b>' + esc(p.leistungen).replace(/\n/g, '<br>') + '</div>' : '') +
-      '<p class="fcf-pk-fuss" style="margin-top:12px"><a href="' + PROSPEKT + '#' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">Im Prospekt ansehen ›</a></p></div>';
+      '<p class="fcf-pk-fuss" style="margin-top:12px"><a href="' + PROSPEKT + '#' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">Im Prospekt ansehen ›</a></p>' + (p.id === 'kind' ? '<div data-kinderdank></div>' : '') + '</div>';
   }
   // «Buchen»: Option im Formular derselben Seite ankreuzen und hinscrollen; ohne Formular normaler Link
   function buchen(e) {
@@ -85,6 +97,7 @@
         var w = nur.length ? nur.map(function (id) { return l.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean) : l;
         box.innerHTML = w.length ? w.map(karte).join('') + '<p class="fcf-pk-fuss">Alle Pakete zum Durchblättern: <a href="' + PROSPEKT + '" target="_blank" rel="noopener">Sponsoring-Prospekt ›</a></p>'
           : '<p>Zurzeit sind keine Pakete ausgeschrieben. Kontakt: <a href="mailto:sponsoring@fcf.ch">sponsoring@fcf.ch</a></p>';
+        dank(box);
       }).catch(function () { box.innerHTML = '<p>Die Pakete konnten nicht geladen werden. Kontakt: <a href="mailto:sponsoring@fcf.ch">sponsoring@fcf.ch</a></p>'; });
     });
     if (!window.__fcfPkKlick) { window.__fcfPkKlick = 1; document.addEventListener('click', buchen); }

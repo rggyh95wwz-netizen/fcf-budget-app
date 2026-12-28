@@ -89,6 +89,7 @@ tr.tgrp td,table.fix1 tr.tgrp td:first-child{background:var(--panel2);padding:8p
 .makacheln{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.makachel{display:flex;flex-direction:column;align-items:flex-start;min-width:120px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;cursor:pointer;text-align:left}.makachel b{font-size:20px;line-height:1.2}.makachel span{font-size:12px;color:var(--muted)}.makachel.red b{color:var(--accent)}.makachel.eins b{color:var(--warn)}.makachel.pau b{color:var(--ok)}.makachel.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.matab tbody tr:hover{background:var(--panel2)}.mateam{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:1px 0}.maflags{display:inline-flex;gap:3px;flex:none}.maflag{display:inline-block;font-size:10px;font-weight:600;line-height:1;padding:3px 5px;border-radius:5px;border:1px solid transparent}.maflag.ja{background:#2f9e6e1f;color:#2f9e6e;border-color:#2f9e6e55}.maflag.nein{background:var(--accent);color:#fff}.maflag.leer{color:var(--muted);border-color:var(--line);text-decoration:line-through}@media(max-width:760px){.makachel{min-width:0;flex:1 1 40%}}
 .smgrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}.smliste{max-height:75vh;overflow:auto}.smteam{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer}.smteam:hover{background:var(--panel2)}.smteam.on{background:var(--accentSoft)}.smteam span{font-size:12px}.smkader a{color:inherit;text-decoration:none}.smkader a:hover{text-decoration:underline}.wateams{position:relative}.form .wateams{grid-column:1/-1}.form label.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px;color:inherit}.wateams>summary{list-style:none;display:inline-flex}.wateams>summary::-webkit-details-marker{display:none}.wateamliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 12px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;max-height:300px;overflow:auto}.wateamliste .toolbar{grid-column:1/-1;margin-bottom:4px}.wateamliste label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;gap:6px;align-items:center;font-size:13px;text-align:left}.wateamliste label input{width:auto!important;margin:0}.watab a.btn{text-decoration:none}.wabar{height:6px;background:var(--panel2);border-radius:3px;margin:10px 0;overflow:hidden}.wabar i{display:block;height:100%;background:#25d366}.watab tr.wadone td{opacity:.6}.wabubble{white-space:pre-wrap;background:#dcf8c6;color:#111;border-radius:10px 10px 10px 2px;padding:10px 12px;max-width:460px;font-size:14px}@media(max-width:760px){.smgrid{grid-template-columns:1fr}.smliste{max-height:260px}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.kpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px;align-items:start}
 .spauf td{white-space:normal}
 @media (max-width:760px){.pktab thead{display:none}.pktab,.pktab tbody,.pktab tr,.pktab td{display:block;min-width:0!important}.pktab td:first-child:empty{display:none}.pktab td{border:0;padding:6px 10px}.pktab tr{border-bottom:1px solid var(--line);padding:6px 0}}
 @media (max-width:1100px){.grid2{grid-template-columns:1fr}}
@@ -716,7 +717,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 227';
+const APP_VERSION = 'PR 228';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4479,7 +4480,7 @@ function soStatus(v){
 const soLaeuft = v => ['läuft', 'endet bald'].includes(soStatus(v)[0]);
 async function soLaden(){
   const so = ui.so ||= {}; if (so.laden) return; so.laden = true;
-  try { const [s, v, r, p] = await Promise.all([sb('sponsoren?select=*&order=firma.asc'), sb('sponsor_vertraege?select=*&order=beginn.desc.nullslast'), sb('sponsor_rechnungen?select=*&order=erstelltAm.desc'), sb('sponsor_pakete?select=*&order=pos.asc').catch(() => null)]); Object.assign(so, {s, v, r, p, err: ''}); }
+  try { const [s, v, r, p] = await Promise.all([sb('sponsoren?select=*&order=firma.asc'), sb('sponsor_vertraege?select=*&order=beginn.desc.nullslast'), sb('sponsor_rechnungen?select=*&order=erstelltAm.desc'), sb('sponsor_pakete?select=*&order=pos.asc').catch(() => null)]); Object.assign(so, {s, v, r, p, err: ''}); await kpLaden(); }
   catch(e){ Object.assign(so, {s: [], v: [], r: [], p: null, err: e.status === 404 || /schema cache|does not exist/i.test(e.message) ? 'fehlt' : e.message}); }
   so.laden = false; if (ui.view === 'sponsoren') render();
 }
@@ -4511,7 +4512,7 @@ V.sponsoren = () => {
   if (so.err === 'fehlt') return top + '<div class="notice warn">Sponsoren sind noch nicht eingerichtet: Der Admin muss einmal das SQL «sponsoren.sql» im Supabase SQL Editor ausführen.</div>';
   if (so.err) return top + `<div class="notice warn">Fehler beim Laden: ${esc(so.err)}</div>`;
   const tab = ui.soTab || 'sponsoren', q = (ui.soQ || '').toLowerCase();
-  const tabs = `<div class="seg etabs">${[['sponsoren', `Sponsoren (${so.s.length})`], ['vertraege', `Verträge (${so.v.filter(soLaeuft).length} laufend)`], ['rechnungen', 'Rechnungen'], ['pakete', `Pakete${so.p ? ` (${so.p.filter(p => p.status === 'aktiv').length} aktiv)` : ''}`], ['startseite', 'Startseite']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="soTab" data-id="${k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="seg etabs">${[['sponsoren', `Sponsoren (${so.s.length})`], ['vertraege', `Verträge (${so.v.filter(soLaeuft).length} laufend)`], ['rechnungen', 'Rechnungen'], ['pakete', `Pakete${so.p ? ` (${so.p.filter(p => p.status === 'aktiv').length} aktiv)` : ''}`], ...(so.topf ? [['kinder', 'Kinder-Patronate']] : []), ['startseite', 'Startseite']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-act="soTab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let html = '';
   if (tab === 'sponsoren') {
     const l = so.s.filter(s => !q || `${s.firma} ${s.kontakt} ${s.ort} ${s.email}`.toLowerCase().includes(q));
@@ -4541,10 +4542,11 @@ V.sponsoren = () => {
       ${rs.length ? `<p class="hint">Total CHF ${chf(rs.filter(r => r.status !== 'storniert').reduce((a, r) => a + (+r.betrag || 0), 0))} · offen ${rs.filter(r => r.status === 'offen').length} · in Bexio ${rs.filter(r => r.status === 'bexio').length} · bezahlt ${rs.filter(r => r.status === 'bezahlt').length}</p>` : ''}</div>`;
   }
   if (tab === 'pakete') html = pkListe();
+  if (tab === 'kinder' && so.topf) html = kpListe();
   if (tab === 'startseite') html = soStartListe();
   return top + `<div class="toolbar" style="margin-bottom:12px;flex-wrap:wrap">${tabs}<span class="sp"></span>
-      ${!['rechnungen', 'pakete', 'startseite'].includes(tab) ? `<input type="search" id="soQ" placeholder="Suchen" value="${esc(ui.soQ || '')}" style="width:170px">` : ''}<button class="btn" data-act="soNeuLaden">↻</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soCode">⧉ Code für Webseite</button>' : ''}
-      ${tab === 'vertraege' ? '<button class="btn pri" data-act="soVNeu">+ Vertrag</button>' : tab === 'pakete' ? (so.p ? '<button class="btn pri" data-act="pkNeu">+ Paket</button>' : '') : '<button class="btn pri" data-act="soNeu">+ Sponsor</button>'}</div>${html}`;
+      ${!['rechnungen', 'pakete', 'startseite', 'kinder'].includes(tab) ? `<input type="search" id="soQ" placeholder="Suchen" value="${esc(ui.soQ || '')}" style="width:170px">` : ''}<button class="btn" data-act="soNeuLaden">↻</button>${istAdmin() || istGS() ? '<button class="btn" data-act="soCode">⧉ Code für Webseite</button>' : ''}
+      ${tab === 'vertraege' ? '<button class="btn pri" data-act="soVNeu">+ Vertrag</button>' : tab === 'pakete' ? (so.p ? '<button class="btn pri" data-act="pkNeu">+ Paket</button>' : '') : tab === 'kinder' ? '' : '<button class="btn pri" data-act="soNeu">+ Sponsor</button>'}</div>${html}`;
 };
 /* Sponsoring-Pakete: Paket mit Optionen (Betrag, Verwendung, unbegrenzt oder Anzahl), Bildern und WhatsApp-Bild. Öffentlich: Prospekt sponsoring.html und Formular (Funktion sponsor_pakete_web). */
 const PK_PROSPEKT = 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoring.html';
@@ -4738,7 +4740,7 @@ function pkListe(){
 async function soSpeichern(tab, o){
   const r = await sb(`${tab}?on_conflict=id`, {method: 'POST', headers: {Prefer: 'resolution=merge-duplicates,return=representation'}, body: JSON.stringify({...o, geaendertAm: new Date().toISOString(), geaendertVon: src.user})});
   if (!r?.length) throw new Error('Keine Berechtigung');
-  const key = {sponsoren: 's', sponsor_vertraege: 'v', sponsor_rechnungen: 'r', sponsor_pakete: 'p'}[tab], l = ui.so[key], i = l.findIndex(x => x.id === r[0].id); if (i < 0) l.push(r[0]); else l[i] = r[0];
+  const key = {sponsoren: 's', sponsor_vertraege: 'v', sponsor_rechnungen: 'r', sponsor_pakete: 'p', kinder_beitraege: 'k'}[tab], l = ui.so[key], i = l.findIndex(x => x.id === r[0].id); if (i < 0) l.push(r[0]); else l[i] = r[0];
   return r[0];
 }
 async function soLogoHoch(s, file){
@@ -4771,9 +4773,10 @@ function soDialog(s){
     try { await sbDelete('sponsoren', ['id'], {id: s.id}); ui.so.s = ui.so.s.filter(x => x.id !== s.id); ui.so.v = ui.so.v.filter(x => x.sponsorId !== s.id); ui.so.r = ui.so.r.filter(x => x.sponsorId !== s.id); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
 }
 function soVDialog(v){
+  if (v.paket === 'kind') return kpDialog(v);
   const neu = !v.id, so = ui.so, tids = D.teams.filter(t => t.aktiv !== false && !['VORSTAND', 'KOORD', 'EVENTS', 'MATERIAL', 'SPEZIAL', 'MEDIEN', 'SPONSORING', 'SCHIRI', 'MINISCHIRI'].includes(t.id)).map(t => t.id);
   dialog(neu ? 'Neuer Vertrag' : 'Vertrag bearbeiten', `<div class="grid2">
-    <label class="full">Paket / Option <span class="hint">füllt die Felder aus; begrenzte Optionen gelten damit als vergeben</span><select name="paketOpt"><option value="">– ohne Paket –</option>${(so.p || []).map(p => `<optgroup label="${esc(p.titel)}${p.status !== 'aktiv' ? ' (' + esc(PK_STATUS[p.status]?.[0] || p.status) + ')' : ''}">${(p.optionen || []).map(o => { const fr = pkFrei(o); return `<option value="${esc(o.id)}" ${v.paket === o.id ? 'selected' : ''}>${esc(o.name)}${o.preisText ? ' · ' + esc(o.preisText) : ''}${fr === Infinity ? '' : fr ? ` · ${fr} frei` : ' · vergeben'}</option>`; }).join('')}</optgroup>`).join('')}</select></label>
+    <label class="full">Paket / Option <span class="hint">füllt die Felder aus; begrenzte Optionen gelten damit als vergeben</span><select name="paketOpt"><option value="">– ohne Paket –</option>${(so.p || []).filter(p => p.id !== 'kind').map(p => `<optgroup label="${esc(p.titel)}${p.status !== 'aktiv' ? ' (' + esc(PK_STATUS[p.status]?.[0] || p.status) + ')' : ''}">${(p.optionen || []).map(o => { const fr = pkFrei(o); return `<option value="${esc(o.id)}" ${v.paket === o.id ? 'selected' : ''}>${esc(o.name)}${o.preisText ? ' · ' + esc(o.preisText) : ''}${fr === Infinity ? '' : fr ? ` · ${fr} frei` : ' · vergeben'}</option>`; }).join('')}</optgroup>`).join('')}</select></label>
     <label class="full">Sponsor<select name="sponsorId">${so.s.filter(s => s.aktiv !== false || s.id === v.sponsorId).map(s => `<option value="${esc(s.id)}" ${s.id === v.sponsorId ? 'selected' : ''}>${esc(s.firma)}</option>`).join('')}</select></label>
     <label>Leistung<input name="leistung" list="soLeist" value="${esc(v.leistung || '')}"><datalist id="soLeist">${SO_LEISTUNGEN.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
     ${ff('betrag', 'Betrag CHF (pro Rhythmus)', v.betrag, 'number')}
@@ -4804,6 +4807,99 @@ function soVDialog(v){
     if (!await frage(`Vertrag «${v.leistung}» löschen? Erfasste Rechnungen bleiben ohne Vertragsbezug erhalten.`, 'Löschen', true)) return soVDialog(v);
     try { await sbDelete('sponsor_vertraege', ['id'], {id: v.id}); ui.so.v = ui.so.v.filter(x => x.id !== v.id); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
 }
+/* Kinder-Patronate: Topf pro Saison (supabase/kinder_patronat.sql). Patrone sind Verträge mit paket «kind», ihre Rechnung zählt erst bezahlt.
+   Einsätze (Mitgliederbeitrag oder Fussballcamp) sehen nur Admin und Geschäftsstelle, ohne Namen, nur mit der Rechnungsnummer aus Bexio. */
+const KP_BETRAG = 450, KP_AB = 2027, KP_DANK = {anonym: 'anonym', name: 'Name', logo: 'Logo'}, KP_ART = {beitrag: 'Mitgliederbeitrag', camp: 'Fussballcamp'};
+const kpDarfEinsatz = () => istAdmin() || istGS();
+const kpName = j => `${j}/${String(j + 1).slice(2)}`;
+const kpJahrVon = d => +d.slice(0, 4) - (+d.slice(5, 7) >= 7 ? 0 : 1);
+const kpSaisonVon = d => kpName(kpJahrVon(d));
+const kpStartJahr = () => { const h = soHeute(); return Math.max(KP_AB, +h.slice(0, 4) - (+h.slice(5, 7) >= 4 ? 0 : 1)); };   /* ab April zählt ein neues Patronat für die nächste Saison */
+const kpLaufend = () => kpName(Math.max(KP_AB, kpJahrVon(soHeute())));
+const kpSaisons = () => { const j = kpJahrVon(soHeute()), n = Math.max(KP_AB, j + 1), s = new Set((ui.so.topf || []).map(t => t.saison).concat(ui.so.v.filter(v => v.paket === 'kind').map(v => kpSaisonVon(v.beginn)))); for (let i = Math.max(KP_AB, j); i <= n; i++) s.add(kpName(i)); return [...s].sort().reverse(); };
+async function kpLaden(){
+  const [topf, k] = await Promise.all([sb('rpc/kinder_topf', {method: 'POST', body: '{}'}).catch(() => null), kpDarfEinsatz() ? sb('kinder_beitraege?select=*&order=datum.desc').catch(() => []) : []]);
+  Object.assign(ui.so, {topf, k: k || []});
+}
+/* Stand einer Saison: Übertrag aus allen früheren, bezahlt, eingesetzt, frei */
+function kpStand(sa){
+  const l = ui.so.topf || [], t = l.find(x => x.saison === sa) || {}, n = x => +x || 0, vor = l.filter(x => x.saison < sa).reduce((a, x) => a + n(x.bezahlt) - n(x.eingesetzt), 0);
+  return {vor, bezahlt: n(t.bezahlt), eingesetzt: n(t.eingesetzt), camp: n(t.camp), anzahl: n(t.anzahl), frei: vor + n(t.bezahlt) - n(t.eingesetzt)};
+}
+const kpKinder = n => n === 1 ? '1 Kind' : `${n} Kinder`;
+const kpRechnung = v => { const l = ui.so.r.filter(r => r.vertragId === v.id); return l.find(r => r.status !== 'storniert') || l[0]; };
+function kpListe(){
+  const so = ui.so, sa = ui.kpS ||= kpLaufend(), t = kpStand(sa), vs = so.v.filter(v => v.paket === 'kind' && kpSaisonVon(v.beginn) === sa), ein = so.k.filter(k => k.saison === sa), darf = kpDarfEinsatz();
+  const kpi = (l, v, sub, st = '') => `<div class="kpi"${st}><div class="l">${l}</div><div class="v">CHF ${chf0(v)}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const nKind = Math.floor(t.frei / KP_BETRAG);
+  return `<div class="toolbar" style="margin-bottom:10px">Saison <select data-kps>${kpSaisons().map(x => `<option ${x === sa ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+    <div class="kpis">${kpi('Übertrag aus der letzten Saison', t.vor)}${kpi('Bezahlt', t.bezahlt)}${kpi('Eingesetzt', t.eingesetzt, [t.anzahl ? kpKinder(t.anzahl) : '', t.camp ? `CHF ${chf0(t.camp)} fürs Fussballcamp` : ''].filter(Boolean).join(', '))}${kpi('Frei im Topf', t.frei, t.frei < 0 ? 'mehr eingesetzt als bezahlt, bitte prüfen' : nKind ? `reicht noch für ${kpKinder(nKind)}` : 'reicht nicht für ein ganzes Kind', ` style="border-color:var(--${t.frei < 0 ? 'accent' : 'ok'})"`)}</div>
+    <div class="kpgrid"><div class="card"><div class="toolbar" style="margin-bottom:6px"><b>Patrone</b><span class="sp"></span><button class="btn pri" data-act="kpNeu">+ Patron</button></div>
+      <div class="tw"><table><thead><tr><th class="ns">Patron</th><th class="ns n">CHF</th><th class="ns">Rechnung</th><th class="ns">Dank</th></tr></thead><tbody>
+      ${vs.map(v => { const s = soS(v.sponsorId), r = kpRechnung(v); return `<tr><td data-act="soVEdit" data-id="${esc(v.id)}" style="cursor:pointer" title="Bearbeiten"><b>${esc(s?.firma || '?')}</b></td><td class="n">${chf0(v.betrag)}</td>
+        <td><select data-kpr="${esc(v.id)}" aria-label="Stand der Rechnung">${r ? '' : '<option value="">noch keine</option>'}${Object.entries(SO_RSTATUS).map(([k, [l]]) => `<option value="${k}" ${r?.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+        <td>${KP_DANK[v.dank] || 'anonym'}${v.dank === 'logo' && !s?.logo ? ' <span class="hint">Logo fehlt</span>' : ''}</td></tr>`; }).join('') || '<tr><td colspan="4" class="muted">Noch keine Patrone in dieser Saison.</td></tr>'}
+      </tbody></table></div><p class="hint">Erst bezahlte Beträge zählen für den Topf. Auf der Webseite steht nur, wer es wünscht und bezahlt hat.</p></div>
+    <div class="card"><div class="toolbar" style="margin-bottom:6px"><b>Eingesetzt</b><span class="sp"></span>${darf ? `<button class="btn pri" data-act="kpEinsatz" ${t.frei > 0 ? '' : 'disabled title="Im Topf liegt nichts mehr"'}>+ Einsatz</button>` : ''}</div>
+      ${darf ? `<div class="tw"><table><thead><tr><th class="ns">Datum</th><th class="ns n">CHF</th><th class="ns">Wofür</th><th class="ns">Rechnung in Bexio</th></tr></thead><tbody>
+      ${ein.map(k => `<tr data-act="kpEinsatzEdit" data-id="${esc(k.id)}" style="cursor:pointer"><td>${esc(soDatum(k.datum))}</td><td class="n">${chf(k.betrag)}</td><td>${KP_ART[k.art] || ''}</td><td>${esc(k.bexioNr || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Noch nichts eingesetzt.</td></tr>'}
+      </tbody></table></div><p class="hint">Bitte keinen Namen eintragen. Die Nummer führt nur in Bexio zur Familie. Diese Liste sehen nur Admins und die Geschäftsstelle. Was Ende Saison übrig bleibt, geht in die nächste Saison oder ans Fussballcamp.</p>` : '<p class="hint">Die einzelnen Einsätze sehen nur Admins und die Geschäftsstelle.</p>'}</div></div>`;
+}
+async function kpStatus(id, st){
+  const v = ui.so.v.find(x => x.id === id), r = v && kpRechnung(v); if (!v || !st) return;
+  try { await soSpeichern('sponsor_rechnungen', r ? {...r, status: st} : {id: 'sr-' + v.id, vertragId: v.id, sponsorId: v.sponsorId, periode: `S ${kpSaisonVon(v.beginn)}`, betrag: +v.betrag, status: st, text: `Kinder-Patronat, Saison ${kpSaisonVon(v.beginn)}`}); await kpLaden(); toast('Gespeichert'); }
+  catch(e){ toast('Nicht gespeichert: ' + e.message); }
+  render();
+}
+const kpZeit = sa => ({beginn: `${sa.slice(0, 4)}-07-01`, ende: `${+sa.slice(0, 4) + 1}-06-30`});
+const kpVertrag = (a, x, sponsorId) => ({id: 'sv-' + a.id, sponsorId, leistung: 'Kinder-Patronat', paket: 'kind', paketId: 'kind', betrag: x.betrag ?? KP_BETRAG, rhythmus: 'einmalig', aufWebseite: false, dank: KP_DANK[x.dank] ? x.dank : 'anonym', teams: [], notiz: 'Aus Online-Anfrage', ...kpZeit(kpName(kpStartJahr()))});
+function kpDialog(v){
+  const neu = !v.id, so = ui.so, r = neu ? null : kpRechnung(v), bez = r?.status === 'bezahlt', sa = neu ? ui.kpS || kpLaufend() : kpSaisonVon(v.beginn);
+  dialog(neu ? 'Neues Kinder-Patronat' : 'Kinder-Patronat bearbeiten', `<div class="form">
+    <label class="full">Patron<select name="sponsorId" ${bez ? 'disabled' : ''}>${neu ? '<option value="">– neu erfassen –</option>' : ''}${so.s.filter(s => s.aktiv !== false || s.id === v.sponsorId).map(s => `<option value="${esc(s.id)}" ${s.id === v.sponsorId ? 'selected' : ''}>${esc(s.firma)}</option>`).join('')}</select></label>
+    ${neu ? `<div class="full form" id="kpNeuP">${ff('firma', 'Name der Person oder Firma', '')}${ff('email', 'E-Mail', '', 'email')}${ff('adresse', 'Adresse', '')}${ff('plz', 'PLZ', '')}${ff('ort', 'Ort', '')}</div>` : ''}
+    <label>Betrag CHF<input name="betrag" type="number" step="any" min="1" value="${esc(v.betrag ?? KP_BETRAG)}" ${bez ? 'disabled' : ''}></label>
+    <label>Saison<select name="saison" ${bez ? 'disabled' : ''}>${[...new Set([sa, ...kpSaisons()])].map(x => `<option ${x === sa ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    <label class="full">Dank auf der Webseite<select name="dank"><option value="anonym">Nein, anonym</option><option value="name" ${v.dank === 'name' ? 'selected' : ''}>Ja, mit Namen</option><option value="logo" ${v.dank === 'logo' ? 'selected' : ''}>Ja, mit Logo (Firmen)</option></select></label>
+    <p class="full hint" style="margin:0">Nur nennen, wer es ausdrücklich wünscht. Logo und «Name auf der Webseite» stehen beim Sponsor.${bez ? ' Das Patronat ist bezahlt, darum sind Patron, Betrag und Saison fest.' : ''}</p>
+    <label class="full">Notiz<textarea name="notiz" rows="2">${esc(v.notiz || '')}</textarea></label></div>`,
+    `${neu || bez ? '' : '<button type="button" class="btn gefahr" data-kpdel="1" style="margin-right:auto">🗑 Löschen</button>'}${neu ? '' : '<button type="button" class="btn" data-kpso="1">Sponsor öffnen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
+  const wahl = $('#dlgBody [name=sponsorId]'); if (neu) wahl.onchange = () => { $('#kpNeuP').hidden = !!wahl.value; $('#kpNeuP').style.display = wahl.value ? 'none' : ''; };
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const F = n => $(`#dlgBody [name=${n}]`)?.value.trim() || '', b = e.currentTarget, betrag = +F('betrag'); let sid = F('sponsorId');
+    if (!sid && !F('firma')) return toast('Name fehlt'); if (!(betrag > 0)) return toast('Betrag fehlt');
+    b.disabled = true;
+    try {
+      if (!sid) { const s = await soSpeichern('sponsoren', {id: uid('so'), firma: F('firma'), email: F('email') || null, adresse: F('adresse') || null, plz: F('plz') || null, ort: F('ort') || null, aktiv: true}); sid = s.id; wahl.insertAdjacentHTML('beforeend', `<option value="${esc(sid)}">${esc(s.firma)}</option>`); wahl.value = sid; }
+      await soSpeichern('sponsor_vertraege', {id: v.id || uid('sv'), sponsorId: sid, leistung: v.leistung || 'Kinder-Patronat', paket: 'kind', paketId: 'kind', betrag, rhythmus: 'einmalig', aufWebseite: false, dank: F('dank'), teams: [], notiz: F('notiz') || null, ...kpZeit(F('saison'))});
+      if (r && !bez && (+r.betrag !== betrag || r.sponsorId !== sid || r.periode !== `S ${F('saison')}`)) await soSpeichern('sponsor_rechnungen', {...r, betrag, sponsorId: sid, periode: `S ${F('saison')}`, text: `Kinder-Patronat, Saison ${F('saison')}`});
+      ui.kpS = F('saison'); $('#dlg').close('cancel'); toast('Gespeichert'); render();
+    } catch(err){ b.disabled = false; toast('Nicht gespeichert: ' + err.message); } };
+  const auf = $('#dlgFoot [data-kpso]'); if (auf) auf.onclick = () => { $('#dlg').close('cancel'); const s = soS(v.sponsorId); if (s) soDialog(s); };
+  const del = $('#dlgFoot [data-kpdel]'); if (del) del.onclick = async () => { $('#dlg').close('cancel');
+    if (!await frage('Dieses Kinder-Patronat löschen? Der Sponsor bleibt erhalten.', 'Löschen', true)) return kpDialog(v);
+    try { await sbDelete('sponsor_vertraege', ['id'], {id: v.id}); ui.so.v = ui.so.v.filter(x => x.id !== v.id); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
+}
+function kpEinsatz(k){
+  const neu = !k.id, sa = k.saison || ui.kpS, frei = kpStand(sa).frei + (neu ? 0 : +k.betrag);
+  dialog(neu ? 'Aus dem Topf einsetzen' : 'Einsatz bearbeiten', `<div class="form">
+    <p class="full" style="margin:0">Saison ${esc(sa)}, frei im Topf: <b>CHF ${chf(frei)}</b></p>
+    <label class="full">Wofür<select name="art"><option value="beitrag">Mitgliederbeitrag eines Kindes</option><option value="camp" ${k.art === 'camp' ? 'selected' : ''}>Fussballcamp, günstiger für alle Kinder</option></select></label>
+    ${ff('betrag', 'Betrag CHF', k.betrag ?? Math.min(KP_BETRAG, frei), 'number')}${ff('datum', 'Datum', k.datum || soHeute(), 'date')}
+    <label class="full"><span id="kpNrL"></span><input name="bexioNr" value="${esc(k.bexioNr || '')}" placeholder="z. B. RE-10234"></label>
+    <p class="full hint" style="margin:0">Bitte keinen Namen eintragen, nur die Nummer aus Bexio.</p></div>`,
+    `${neu ? '' : '<button type="button" class="btn gefahr" data-kpdel="1" style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
+  const art = $('#dlgBody [name=art]'), l = () => { $('#kpNrL').textContent = art.value === 'camp' ? 'Rechnung in Bexio (freiwillig)' : 'Rechnung in Bexio'; }; art.onchange = l; l();
+  $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), b = e.currentTarget, betrag = +f.betrag;
+    if (!(betrag > 0)) return toast('Betrag fehlt'); if (betrag > frei + .001) return toast(`Der Topf reicht nicht, frei sind CHF ${chf(frei)}`);
+    if (f.art !== 'camp' && !f.bexioNr.trim()) return toast('Rechnungsnummer aus Bexio fehlt'); if (!f.datum) return toast('Datum fehlt');
+    b.disabled = true;
+    try { await soSpeichern('kinder_beitraege', {id: k.id || uid('kb'), saison: sa, datum: f.datum, betrag, art: f.art, bexioNr: f.bexioNr.trim() || null}); await kpLaden(); $('#dlg').close('cancel'); toast('Gespeichert'); render(); }
+    catch(err){ b.disabled = false; toast(/duplicate|unique/i.test(err.message) ? 'Diese Rechnungsnummer ist schon erfasst' : 'Nicht gespeichert: ' + err.message); } };
+  const del = $('#dlgFoot [data-kpdel]'); if (del) del.onclick = async () => { $('#dlg').close('cancel');
+    if (!await frage('Diesen Einsatz löschen? Der Betrag liegt danach wieder im Topf.', 'Löschen', true)) return kpEinsatz(k);
+    try { await sbDelete('kinder_beitraege', ['id'], {id: k.id}); await kpLaden(); toast('Gelöscht'); render(); } catch(err){ toast('Nicht gelöscht: ' + err.message); } };
+}
+document.addEventListener('change', e => { const t = e.target; if (t.dataset?.kps !== undefined) { ui.kpS = t.value; render(); } else if (t.dataset?.kpr) kpStatus(t.dataset.kpr, t.value); });
 async function soRechnen(pid){
   const p = soPeriode(pid), fa = soFaellig(pid);
   if (!fa.length) return toast('Nichts fällig');
@@ -4820,14 +4916,24 @@ function soCsv(pid){
 }
 async function soRPatch(id, feld, wert){
   const r = ui.so.r.find(x => x.id === id); if (!r) return;
-  try { await soSpeichern('sponsor_rechnungen', {...r, [feld]: wert || null, ...(feld === 'status' ? {status: wert} : {})}); toast('Gespeichert'); if (feld === 'status') render(); } catch(e){ toast('Nicht gespeichert: ' + e.message); }
+  try { await soSpeichern('sponsor_rechnungen', {...r, [feld]: wert || null, ...(feld === 'status' ? {status: wert} : {})}); if (feld === 'status') await kpLaden(); toast('Gespeichert'); if (feld === 'status') render(); } catch(e){ toast('Nicht gespeichert: ' + e.message); }
 }
 /* Aus einer Sponsoring-Anfrage (Neuanmeldungen) einen Sponsor mit Vertragsentwürfen anlegen; Logo wird ins öffentliche Logo-Verzeichnis kopiert */
 async function soAusAnfrage(a){
   const d = a.daten || {};
   if (!ui.so?.s) { ui.so = {}; await soLaden(); }
   if (ui.so.err) return toast(ui.so.err === 'fehlt' ? 'Sponsoren sind noch nicht eingerichtet' : ui.so.err);
-  const da = ui.so.s.find(s => s.anmeldungId === a.id) || ui.so.s.find(s => s.firma.trim().toLowerCase() === String(d.firma || '').trim().toLowerCase());
+  const gleich = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase(), kind = (d.paketeDetails || []).find(x => x.id === 'kind');
+  const da = ui.so.s.find(s => s.anmeldungId === a.id) || ui.so.s.find(s => gleich(s.firma, d.firma) && (d.kinder?.art !== 'privat' || gleich(s.email, d.email || a.email)));
+  if (da && kind) {
+    try {
+      const f = (a.dateien || []).find(x => x.typ === 'logo');
+      if (f && !da.logo) await soSpeichern('sponsoren', {...da, logo: await soLogoHoch(da, await (await fetch(await anmDateiUrl(f.pfad))).blob())});
+      if (!ui.so.v.some(v => v.id === 'sv-' + a.id)) await soSpeichern('sponsor_vertraege', kpVertrag(a, kind, da.id));
+      await anmPatch(a, {checkliste: anmHaken(a, 'sponsor')}).catch(() => {});
+    } catch(e){ return toast('Nicht übernommen: ' + e.message); }
+    anmZu(); toast(`${da.firma} gibt es schon, Kinder-Patronat ergänzt`); ui.view = 'sponsoren'; if (ui.so.topf) { ui.soTab = 'kinder'; ui.kpS = null; } render(); return;
+  }
   if (da) { anmZu(); toast(`${da.firma} gibt es schon`); ui.view = 'sponsoren'; ui.soTab = 'sponsoren'; render(); return soDialog(da); }
   const s = {id: uid('so'), firma: d.firma || a.nachname, logoText: d.logoText || null, kontakt: `${d.vorname || ''} ${d.nachname || ''}`.trim() || null, email: d.email || a.email, telefon: d.telefon || null, webseite: d.webseite || null, adresse: d.adresse || null, plz: d.plz || null, ort: d.ort || null, aktiv: true, anmeldungId: a.id, notiz: d.bemerkung ? 'Anfrage: ' + d.bemerkung : null, logo: null};
   try {
@@ -4835,7 +4941,7 @@ async function soAusAnfrage(a){
     if (f) s.logo = await soLogoHoch(s, await (await fetch(await anmDateiUrl(f.pfad))).blob());
     await soSpeichern('sponsoren', s);
     const start = soHeute();
-    for (const x of (d.paketeDetails || [])) await soSpeichern('sponsor_vertraege', {id: uid('sv'), sponsorId: s.id, leistung: `${x.option}${x.paket && x.paket !== x.option ? ' · ' + x.paket : ''}${x.spieler && d.spieler ? ' ' + d.spieler : ''}`, paket: x.id, paketId: x.paketId || null,
+    for (const x of (d.paketeDetails || [])) await soSpeichern('sponsor_vertraege', x.id === 'kind' ? kpVertrag(a, x, s.id) : {id: uid('sv'), sponsorId: s.id, leistung: `${x.option}${x.paket && x.paket !== x.option ? ' · ' + x.paket : ''}${x.spieler && d.spieler ? ' ' + d.spieler : ''}`, paket: x.id, paketId: x.paketId || null,
       betrag: x.betrag ?? null, rhythmus: SO_RHYTHMUS[x.rhythmus] ? x.rhythmus : 'einmalig', aufWebseite: !x.spieler, beginn: x.beginn && x.beginn > start ? x.beginn : start, ende: x.ende || null,
       teams: (x.teams || []).length ? x.teams : a.teamId && x.team ? [a.teamId] : [], notiz: `Aus Online-Anfrage (${x.preis || 'Preis offen'}), Betrag und Laufzeit prüfen`});
     if (!(d.paketeDetails || []).length) for (const t of (d.paketeText || [])) { const m = t.match(/CHF ([\d']+)/), betrag = m ? +m[1].replace(/'/g, '') : null, lst = t.replace(/\s*\(.*\)$/, '').split(':')[0];
@@ -4862,7 +4968,7 @@ function soAutoStufe(s){
   const r = Math.max(0, ...soLaufendWeb(s).map(v => v.paket === 'platin' || /^platin/i.test(v.leistung) ? 3 : v.paket === 'gold' || /^gold/i.test(v.leistung) ? 2 : v.paket === 'silber' || /^silber/i.test(v.leistung) ? 1 : 0));
   return ['aus', 'partner', 'gold', 'haupt'][r];
 }
-const soStartMoeglich = s => s.aktiv !== false && (soLaufendWeb(s).length > 0 || !ui.so.v.some(v => v.sponsorId === s.id));
+const soStartMoeglich = s => s.aktiv !== false && (soLaufendWeb(s).length > 0 || !ui.so.v.some(v => v.sponsorId === s.id && v.paket !== 'kind'));
 const soStufe = s => soStartMoeglich(s) ? s.startStufe || soAutoStufe(s) : 'aus';
 const soStartSort = l => l.slice().sort((a, b) => (a.startPos ?? 999) - (b.startPos ?? 999) || String(a.firma).localeCompare(String(b.firma), 'de'));
 function soStartListe(){
@@ -4920,6 +5026,9 @@ const SO_ACTS = {
   soStartPos: x => { const [id, d] = String(x).split('|'); soStartPos(id, +d); },
   soStartVorschau: () => soStartVorschau(),
   soStartCode: () => soStartCode(),
+  kpNeu: () => kpDialog({}),
+  kpEinsatz: () => kpEinsatz({}),
+  kpEinsatzEdit: id => { const k = ui.so.k.find(x => x.id === id); if (k) kpEinsatz(k); },
   pkF: id => { ui.pkF = id; render(); },
   pkNeu: () => pkDialog({status: 'entwurf', rhythmus: 'einmalig', optionen: [{unbegrenzt: true}], teams: []}),
   pkEdit: id => { const p = ui.so.p.find(x => x.id === id); if (p) pkDialog(p); },
@@ -6030,6 +6139,11 @@ const HILFE = [
     'img:hilfe/sponsoren_2_matchball.webp|Matchball für ein einzelnes Spiel: «einmalig», Beginn = Spieldatum (Beispieldaten)',
     'Sponsoring-Anfragen aus dem Formular: In «Neuanmeldungen» legt «🏢 Als Sponsor übernehmen» den Sponsor mit Logo und Vertragsentwürfen an. Betrag, Rhythmus und Laufzeit danach prüfen.',
     'Sponsoring-Pakete (Prospekt, WhatsApp-Post, Buchung über die Webseite): siehe Abschnitt «Sponsoring-Pakete».',
+    'Kinder-Patronate: Privatpersonen und Firmen übernehmen den Mitgliederbeitrag für ein Kind, dessen Familie ihn sich nicht leisten kann. Der Reiter zeigt pro Saison den Topf: Übertrag, bezahlt, eingesetzt und was noch frei ist.',
+    'img:hilfe/sponsoren_3_kinder.webp|Kinder-Patronate: links die Patrone, rechts was eingesetzt ist (Beispieldaten)',
+    '«+ Patron» erfasst ein Patronat von Hand. Online-Anfragen kommen über «Neuanmeldungen» › «🏢 Als Sponsor übernehmen» dazu. Bei «Rechnung» den Stand wählen: Erst «Bezahlt» zählt für den Topf. Ab April zählt ein neues Patronat aus dem Formular für die nächste Saison.',
+    '«+ Einsatz» (nur Admin und Geschäftsstelle): Mitgliederbeitrag mit der Rechnungsnummer aus Bexio oder ein Beitrag ans Fussballcamp. Bitte nie einen Namen eintragen. Mehr als im Topf liegt, lässt sich nicht einsetzen. Der Rest geht von selbst in die nächste Saison.',
+    'Dank: Vorgabe ist anonym. Name oder Logo erscheinen auf der Seite «Sponsoring» beim Kinder-Patronat, wenn der Patron es wünscht und bezahlt hat.',
     'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.',
     'Tab «Startseite»: legt fest, welche Sponsoren oben auf der Startseite der Webseite stehen. Hauptsponsor (gross), Goldpartner (mittel) oder Partner (Band). «automatisch» nimmt die Stufe aus dem laufenden Vertrag (Platin, Gold, Silber). Sponsoren ohne Vertrag wie die Donatoren erscheinen, sobald du eine Stufe wählst. ↑ ↓ ändert die Reihenfolge, «👁 Vorschau» zeigt das Ergebnis.']],
   ['sponsoringpakete', '📦', 'Sponsoring-Pakete', 'sponsoren', 'Pakete erfassen, als WhatsApp-Post teilen, über die Webseite buchen lassen', [
@@ -6737,7 +6851,9 @@ const HILFE_TR = [
     'img:hilfe/pakete_1_liste.png|Pakete: Optionen mit Preis, «frei» oder «vergeben»',
     'Optionen mit Haken «unbegrenzt» kann man beliebig oft buchen. Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option von der Webseite.',
     'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: auf dem Handy «Teilen», am Computer Bild herunterladen und Text kopieren',
-    'Beim Vertrag oben «Paket / Option» wählen, dann sind Leistung, Betrag, Rhythmus, Laufzeit und Teams ausgefüllt.']],
+    'Beim Vertrag oben «Paket / Option» wählen, dann sind Leistung, Betrag, Rhythmus, Laufzeit und Teams ausgefüllt.',
+    'Kinder-Patronate: «+ Patron» erfasst eine Person oder Firma, die den Mitgliederbeitrag für ein Kind übernimmt. Bei «Rechnung» auf «Bezahlt» setzen, dann zählt der Betrag für den Topf. Name oder Logo erscheinen nur auf der Webseite, wenn der Patron es wünscht.',
+    'img:hilfe/sponsoren_3_kinder.webp|Kinder-Patronate mit Topf pro Saison (Beispieldaten)']],
   ['sponsorenstart', '🏠', 'Sponsoren auf der Startseite', 'sponsoren', 'Hauptsponsoren, Goldpartner und Partner oben auf der Webseite steuern', [
     'Sponsoren öffnen und den Tab «Startseite» wählen. Die Liste ist nach Stufen gruppiert: Hauptsponsor, Goldpartner, Partner und «Nicht auf der Startseite».',
     'img:hilfe/startseite_1_tab.png|Tab «Startseite»: Sponsoren nach Stufen, mit Reihenfolge und Stufe',
@@ -9942,7 +10058,7 @@ const ANM_CHECK = [
   ['bezahlt', 'Bezahlt', anmSp],
   ['webseite', 'Logo auf der Webseite (Patronat übernommen)', a => anmSp(a) && (a.daten?.pakete || []).includes('spieler')],
   ['willkommen', 'Dankesmail gesendet', anmSp],
-  ['geloescht', 'Logo-Datei der Anfrage gelöscht', anmSp],
+  ['geloescht', 'Logo-Datei der Anfrage gelöscht', a => anmSp(a) && ((a.dateien || []).length > 0 || !!a.dateienGeloescht)],
 ];
 const ANM_DATEI = {ausweisVorne: ['Ausweis Vorderseite', true, 'Pass oder ID-Karte, gut lesbar'], ausweisHinten: ['Ausweis Rückseite', false, 'nur bei ID-Karte'], foto: ['Profilfoto', true, 'Porträt, Gesicht gut erkennbar (für Spielerpass)']};
 const ANM_DS = [
@@ -10347,8 +10463,8 @@ function anmSpDetail(a){
     <p class="hint" style="margin:0 0 10px"><span class="tag ${st[1]}">${esc(st[0])}</span> Eingang ${esc(new Date(a.erstellt).toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'}))}${a.quelle === 'patronat' ? ' · über «Patronat übernehmen» auf einer Spielerkarte' : a.quelle === 'prospekt' ? ' · aus dem Prospekt («Jetzt buchen»)' : ' · Formular Webseite'}</p>
     <div class="anmcols"><div><h3>Anfrage</h3><table class="anmtab"><tbody>
       ${block('Gewünscht', [...(d.paketeDetails || []).length ? d.paketeDetails.map((x, i) => zeile(i ? '' : 'Pakete', `${x.paket} › ${x.option}${x.preis ? ` (${x.preis})` : ''}`).replace('<td class="muted"></td>', '<td></td>')) : (d.paketeText || []).map((t, i) => zeile(i ? '' : 'Pakete', t).replace('<td class="muted"></td>', '<td></td>')),
-        ...[...new Set((d.paketeDetails || []).map(x => x.paketId).filter(Boolean))].map(id => `<tr><td></td><td><a href="${PK_PROSPEKT}#${encodeURIComponent(id)}" target="_blank" rel="noopener">📖 Paket im Prospekt ansehen</a></td><td></td></tr>`), zeile('Spieler-Patronat für', d.spieler || (spieler ? 'Verein soll vorschlagen' : '')), zeile('Team', a.teamId ? tname(a.teamId) : '')])}
-      ${block('Firma und Kontaktperson', [zeile('Firma', d.firma), zeile('Name unter dem Logo', d.logoText), zeile('Vorname', d.vorname), zeile('Nachname', d.nachname), zeile('E-Mail', d.email), zeile('Telefon', d.telefon), zeile('Adresse', d.adresse), zeile('PLZ', d.plz), zeile('Ort', d.ort), zeile('Webseite', d.webseite)])}
+        ...[...new Set((d.paketeDetails || []).map(x => x.paketId).filter(Boolean))].map(id => `<tr><td></td><td><a href="${PK_PROSPEKT}#${encodeURIComponent(id)}" target="_blank" rel="noopener">📖 Paket im Prospekt ansehen</a></td><td></td></tr>`), zeile('Kinder-Patronat', d.kinder ? `${d.kinder.art === 'privat' ? 'Privatperson' : 'Firma'}, Dank: ${KP_DANK[d.kinder.dank] || 'anonym'}` : ''), zeile('Spieler-Patronat für', d.spieler || (spieler ? 'Verein soll vorschlagen' : '')), zeile('Team', a.teamId ? tname(a.teamId) : '')])}
+      ${block(d.kinder?.art === 'privat' ? 'Person' : 'Firma und Kontaktperson', [d.kinder?.art === 'privat' ? '' : zeile('Firma', d.firma), zeile(d.kinder ? 'Name auf der Webseite' : 'Name unter dem Logo', d.logoText), zeile('Vorname', d.vorname), zeile('Nachname', d.nachname), zeile('E-Mail', d.email), zeile('Telefon', d.telefon), zeile('Adresse', d.adresse), zeile('PLZ', d.plz), zeile('Ort', d.ort), zeile('Webseite', d.webseite)])}
       ${block('Bemerkungen', [zeile('Bemerkung', d.bemerkung), zeile('Datenschutz bestätigt', d.zustimmung ? new Date(d.zustimmung).toLocaleDateString('de-CH') : '')])}
     </tbody></table></div>
     <div><h3>Logo</h3><div class="anmbilder" id="anmBilder">${(a.dateien || []).length ? a.dateien.map(f => `<a class="anmbild" data-pfad="${esc(f.pfad)}" target="_blank" rel="noopener" title="In voller Grösse öffnen"><span>⏳</span><small>Logo</small></a>`).join('') : `<p class="muted">${a.dateienGeloescht ? 'Gelöscht am ' + esc(new Date(a.dateienGeloescht).toLocaleDateString('de-CH')) : 'Kein Logo'}</p>`}</div>
@@ -10417,7 +10533,9 @@ function anmMail(a, art){
   anmZu();
   const d = a.daten || {}, kind = d.ausgefuelltVon === 'eltern' || (d.alter ?? 99) < 18, an = kind && d.kontakt?.name ? d.kontakt.name.split(' ')[0] : a.vorname, name = `${a.vorname} ${a.nachname}`;
   const team = a.teamId ? tname(a.teamId) : '', sp = anmSp(a), verein = D.verein.name || 'FC Frauenfeld';
-  const vorlage = sp ? (art === 'willkommen'
+  const nurKind = sp && (d.pakete || []).length === 1 && d.pakete[0] === 'kind';
+  const vorlage = nurKind && art === 'willkommen' ? `Guten Tag ${d.vorname} ${d.nachname}\n\nHerzlichen Dank, dass Sie einem Kind Fussball beim ${verein} ermöglichen!\n\nDie Rechnung erhalten Sie separat. Sobald Ihr Beitrag eingesetzt ist, melden wir uns bei Ihnen. Bei Fragen antworten Sie einfach auf diese Mail.`
+    : sp ? (art === 'willkommen'
     ? `Guten Tag ${d.vorname} ${d.nachname}\n\nHerzlichen Dank, dass ${d.firma || 'Sie'} den ${verein} unterstützt${d.spieler ? ` und das Patronat für ${d.spieler} übernimmt` : ''}! ${(d.pakete || []).includes('spieler') ? 'Ihr Logo ist ab sofort auf unserer Webseite zu sehen.' : 'Wir freuen uns auf die Zusammenarbeit.'}\n\nDie Rechnung erhalten Sie separat. Bei Fragen antworten Sie einfach auf diese Mail.`
     : `Guten Tag ${d.vorname} ${d.nachname}\n\nVielen Dank für Ihre Sponsoring-Anfrage. Damit wir alles vorbereiten können, brauchen wir noch:\n\n- \n\nBitte antworten Sie einfach auf diese Mail.`)
     : art === 'willkommen'
