@@ -711,7 +711,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 215';
+const APP_VERSION = 'PR 216';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -2292,6 +2292,8 @@ const BM_SPIELFORM = [[5, 'Kinderfussball'], [7, '7er'], [9, '9er'], [11, '11er'
 const bmSpielform = e => BM_SPIELFORM.find(x => x[0] === num(e.spielform))?.[1] || '–';
 const bmSpiele = e => num(e.meisterschaft) + num(e.testspiele) + num(e.turniereMannschaft) * num(e.teams) + num(e.turniere);
 const BM_FLAGS = [['waeschePauschale', 'Wäsche als Pauschale (sonst via Spesen)'], ['leistung', 'Leistungsteam (Zuschlag)'], ['jsBerechtigt', 'J+S-berechtigt']];
+/* Die Wäsche-Pauschale ist abgeschafft: Die Zeile steht nur noch in alten Saisons, in denen ein Team sie eingeschaltet hat */
+const bmFlags = (s, teams) => BM_FLAGS.filter(([k]) => k !== 'waeschePauschale' || (!tkNeu(s) && teams.some(t => num((s.teamEckdaten[t.id] || {})[k]))));
 const bmR50 = v => Math.round(v / 50) * 50;
 const bmTurnAnz = e => num(e.turniereMannschaft);
 let bmS = null; const bmPar = k => { const v = ((bmS || S()).teamEckdaten[BM_P] || {})[k]; return isSet(v) ? num(v) : bmParDef(k)[2]; };
@@ -2444,7 +2446,7 @@ V.budgetmatrix = () => {
     rows += grpRow('Team-Eckdaten');
     BM_EING.forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td class="n">${k === 'turniereMannschaft' && !tkNeu(s) ? parInp('turnier') : ''}</td><td class="n">${['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? '' : chf0(ekSum(k))}</td>${dCell(['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? 0 : ekSum(k) - ekSum0(k))}${teams.map(t => cellE(t, k)).join('')}<td>✎</td></tr>`; });
     rows += `<tr><td>Spielform</td><td></td><td></td><td></td>${teams.map(t => { const v = num((s.teamEckdaten[t.id] || {}).spielform); return `<td class="n"><select class="bmsel" data-bmsel="${t.id}" ${ro ? 'disabled' : ''}><option value="">–</option>${BM_SPIELFORM.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>`; }).join('')}<td>✎</td></tr>`;
-    BM_FLAGS.forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td></td><td class="n muted">${teams.filter(t => num((s.teamEckdaten[t.id] || {})[k])).length} Teams</td><td></td>${teams.map(t => `<td class="n"><input type="checkbox" data-bmflag="${t.id}" data-k="${k}" ${num((s.teamEckdaten[t.id] || {})[k]) ? 'checked' : ''} ${ro ? 'disabled' : ''}></td>`).join('')}<td>✎</td></tr>`; });
+    bmFlags(s, teams).forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td></td><td class="n muted">${teams.filter(t => num((s.teamEckdaten[t.id] || {})[k])).length} Teams</td><td></td>${teams.map(t => `<td class="n"><input type="checkbox" data-bmflag="${t.id}" data-k="${k}" ${num((s.teamEckdaten[t.id] || {})[k]) ? 'checked' : ''} ${ro ? 'disabled' : ''}></td>`).join('')}<td>✎</td></tr>`; });
     [['einheiten', 'Einheiten pro Jahr'], ['staff', 'Staff']].forEach(([k, l]) => { rows += `<tr><td>${l}</td><td class="n">${k === 'staff' ? parInp('spielerProStaff') : ''}</td><td class="n">${chf0(ekSum(k))}</td>${dCell(ekSum(k) - ekSum0(k))}${teams.map(t => cellE(t, k)).join('')}<td>${typ(k)}</td></tr>`; });
   }
   groups.filter(g => !th || th === g).forEach(g => {
@@ -5649,7 +5651,7 @@ const HILFE = [
     'Datenschutz: Nach einem Jahr fragt die App die Eltern per E-Mail, ob das Kind auf der Liste bleiben soll. Kommt innert 30 Tagen keine Antwort, löscht sie Angaben und Bewertungen. Eltern können ihr Kind jederzeit über den Link in der E-Mail austragen.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und bestätigen', [
-    'Team und Halbjahr wählen. Trainer erfassen die Spesen mit Foto der Quittung. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, VEO, Wäsche Überzieher, Diverses und «Wäsche Spiele». Bei der Wäsche trägt man die Anzahl Spiele ein, der Betrag rechnet sich aus dem Ansatz der Spielform. Hat das Team eine Wäsche-Pauschale, läuft die Wäsche über den Lohn und zählt in den Teamspesen nicht.',
+    'Team und Halbjahr wählen. Trainer erfassen die Spesen mit Foto der Quittung. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, VEO, Wäsche Überzieher, Diverses und «Wäsche Spiele». Bei der Wäsche trägt man die Anzahl Spiele ein, der Betrag rechnet sich aus dem Ansatz der Spielform.',
     'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
     'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter. Im PDF erscheinen die Spalte «Anrecht» und die Aufteilung nur, wenn wirklich Geld an jemand anderen als den Empfänger geht.',
     'Die Abrechnung zeigt rechts pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2), das Ist und die Abweichung. Rot heisst über Budget. Es stehen nur Positionen, die erfasst sind oder für dieses Team ein Budget haben. Bis Saison 2026/27 kommt die Teamkasse aus der Position Teamkasse und wird als Eintrag «Teamkasse» erfasst, zum Beispiel für ein Teamevent. Ab 2027/28 steht bei Teamkasse und Wäsche statt des halben Budgets, was in der ganzen Saison noch verfügbar ist. «Wäsche Überzieher» ist ein eigener Eintrag mit Betrag.',
@@ -5665,7 +5667,7 @@ const HILFE = [
     'Quittungen prüfen: Bei «eingereicht» hat jede Quittung neben «📎 öffnen» zwei Knöpfe. ✓ heisst geprüft, ? setzt eine Rückfrage mit kurzer Notiz, die der Trainer sieht. Mit offener Rückfrage geht «Bestätigen» nicht. Nicht einzeln geprüfte Quittungen gelten beim Bestätigen als geprüft (die App fragt nach).',
     'Eine Stufe zurück: im Team bei «eingereicht» «Zurück an Trainer» (wieder offen), bei «bestätigt» «‹ Zurück auf eingereicht», bei «ausbezahlt» «‹ Zurück auf bestätigt».',
     'Als Bereichsleitung prüfst du die Positionen und die Quittungen und bestätigst. Ein allfälliger Vorschuss wird abgezogen. Administration und Halbjahres-Abschluss gibt es seit Dezember 2026 nicht mehr in den Teamspesen. Die Administration ist jetzt eine Funktion mit Pauschale im Lohn, die du einer Person in Budget Personen zuweist (siehe «Funktionen»). Der Halbjahres-Abschluss läuft über die Teamkasse. Ältere Abrechnungen ohne Wäsche-Einträge (z. B. aus dem Spesenblatt-Import) rechnen die Wäsche weiter über das Feld «Spiele».',
-    '«📄 PDF» erstellt die Abrechnung als PDF zum Ansehen, Herunterladen oder Weiterleiten. Die Totals zeigen nur, was einen Betrag hat (Wäsche, Vorschuss). Bei Teams mit Wäsche-Pauschale steht bei Wäsche-Einträgen «Pauschale» statt eines Betrags.',
+    '«📄 PDF» erstellt die Abrechnung als PDF zum Ansehen, Herunterladen oder Weiterleiten. Die Totals zeigen nur, was einen Betrag hat (Wäsche, Vorschuss).',
     'Excel-Spesenblätter («Abrechnung Teamspesen»): In der Übersicht «📥 Spesenblätter importieren» (mehrere Dateien auf einmal) oder im Team oben «📥 Excel importieren» (solange die Abrechnung offen oder eingereicht ist). Die App findet Person und Team (über den Namen, das Team der Person oder eine früher gewählte Zuordnung), vergleicht die Wäsche mit den App-Ansätzen und zeigt Abweichungen. Die Administration im Blatt wird ignoriert, der Halbjahres-Abschluss wird als Teamkasse «Teamevent» gebucht. Admin und Geschäftsstelle können eine neue IBAN aus dem Blatt in die Stammdaten übernehmen. Danach steht die Abrechnung auf «eingereicht» und wird wie gewohnt geprüft und bestätigt.']],
   ['defekt', '🛠', 'Defekt melden', 'defekt', 'Kaputtes Material oder Anlage per Mail melden', [
     'Trainer und Sportleitung melden Defekte unter «Defekt melden»: Materialtyp antippen, Foto, Team und Ort, dann wählen, ob die Meldung an den Betreiber der Anlage oder an den Materialwart geht.',
@@ -5776,12 +5778,11 @@ const HILFE = [
     'Er sieht Trainer, Team, Inhalt und Höchstbetrag, trägt den bezogenen Betrag ein und klickt «Als bezogen markieren». Ein Code lässt sich nur einmal einlösen.',
     'Ist die Rechnung tiefer als der Gutschein, wird die Differenz im Teambudget wieder frei. Du kannst hier auch selbst einen Code prüfen.']],
   ['budgetmatrix', '▦', 'Budget-Matrix', 'budgetmatrix', 'Budget nach Formeln berechnen', [
-    'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff, Wäsche-Pauschale.',
+    'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff und Spielform.',
     'img:hilfe/matrix_1_team.webp|Budget-Matrix für ein Team (Beispieldaten)',
     'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
     'Ab Saison 2027/28 ersetzt eine gemeinsame Teamkasse die Positionen Turniere, Teamkasse und Team-App. Formel: CHF 10 pro Spieler/in, dazu CHF 500 pro Mannschaft im Nachwuchs und CHF 150 bei Aktiven und Senioren. Frauen 2. Liga und Herren 1 haben fix CHF 2000. Diese Ansätze änderst du direkt in der Zeile «Teamkasse». Die CHF 0.25 pro km für den Bus stehen unter «Alle Saison-Parameter». Beim ersten Öffnen der neuen Saison rechnet die App die Teamkassen neu.',
     'img:hilfe/matrix_2_teamkasse.webp|Zeile «Teamkasse» mit den Ansätzen (Beispieldaten)',
-    'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.',
     'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.',
     'Oben steht, ob das Budget der Saison noch in Planung oder freigegeben ist. Nach «Budget freigeben» sind die Felder gesperrt, Ändern geht nur mit «Anpassung starten» und Begründung. Alles steht im Budget-Protokoll.']],
   ['budgetlog', '🕘', 'Budget-Protokoll', 'budgetlog', 'Freigabe und Änderungen am Budget', [
@@ -6641,7 +6642,7 @@ const BLICK = [
     ['Freigeben', 'Sportchef, Admin', 'start_1_leitung', [0, .05, .6], 'Ist die Planung fertig, wird das Budget freigegeben. Der Saison-Fahrplan zeigt, was als Nächstes kommt.'],
     ['Anpassen mit Grund', 'Sportchef', 'protokoll_1_freigabe', [0, .39, .65], 'Nach der Freigabe braucht jede Änderung eine Begründung. Das Protokoll zeigt, was sie kostet.']],
   bsp: 'Die Juniorinnen FF-14 brauchen in der Rückrunde mehr Bälle. Marco Beispiel startet eine Anpassung mit dem Grund «Mehr Material für Rückrunde» und erhöht das Material von 500 auf 650 Franken. Im Protokoll steht, wer es wann geändert hat und dass der Aufwand um 150 Franken steigt.',
-  auch: 'Funktionskatalog mit Aufgaben, Funktionsvereinbarung pro Person (ab Saison 2027/28), Wäsche-Pauschale'},
+  auch: 'Funktionskatalog mit Aufgaben, Funktionsvereinbarung pro Person (ab Saison 2027/28)'},
 {th: ['statistik', null], titel: 'Zahlen für den Vorstand auswerten', bereich: 'Saison und Budget',
   wozu: 'Der Vorstand soll früh sehen, ob Geld und Budget zusammenpassen, und nicht erst am Ende der Saison. Die Zahlen sind immer aktuell, weil sie aus der täglichen Arbeit kommen.',
   was: ['Budget und Ist pro Team, Bereich und Person', 'Vergleich mit dem Vorjahr', 'J+S-Beiträge: budgetiert gegen NDS', 'Anwesenheit im Training'],

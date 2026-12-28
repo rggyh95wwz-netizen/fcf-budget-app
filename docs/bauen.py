@@ -363,6 +363,7 @@ def kapitel_liste():
             ['212, 213', 'Webseite: Seite zum Label «Quality Club», Busreglement als PDF', '`web.css`, `busreglement.pdf`'],
             ['214', 'Ab Saison 2027/28: Teamkasse mit Obergrenze, Maximum für die Wäsche, Zweck der Busfahrt mit Kilometerpauschale, Anhang «Teambudget» in der Vereinbarung. Frühere Saisons rechnen unverändert', '`tkNeu()`, `tkStand()`, `bkTeam()`, `vbTeambudget()`, SQL `bus_kosten`'],
             ['215', 'Hilfe zur Teamkasse und zum Zweck der Busfahrt: Texte, Bilder, Ablauf in Bildern', '`HILFE`, `HILFE_TR`, `BLICK`'],
+            ['216', 'Budget-Matrix: Schalter «Wäsche als Pauschale» entfernt, kein Team nutzt ihn', '`bmFlags()`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
