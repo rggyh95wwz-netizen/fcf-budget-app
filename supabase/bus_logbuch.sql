@@ -63,7 +63,7 @@ begin
   return json_build_object('leitung', db, 'pruefen', pr,
     'logbuch', coalesce((select json_agg(json_build_object('id', l.id, 'bid', l."buchungId", 'art', l.art, 'km', l.km, 'foto', l.foto, 'tank', l.tank, 'mangel', l.mangel, 'mangelFoto', l."mangelFoto", 'erledigtAm', l."erledigtAm", 'am', l."erstelltAm",
         'von', nullif(trim(concat_ws(' ', p.vorname, p.nachname)), '')) order by l."erstelltAm") from bus_logbuch l left join personen p on p.id = l."personId" where l."erstelltAm" > now() - interval '400 days' and bl_darf(l."buchungId")), '[]'),
-    'fahrten', case when db then coalesce((select json_agg(x order by x.von desc) from (select b.id, b.objekt, b.von, b.bis, b."teamId", b.gegner, b.ort, b."fahrerId", coalesce(nullif(trim(concat_ws(' ', f.vorname, f.nachname)), ''), b."fahrerText") as fahrer
+    'fahrten', case when db then coalesce((select json_agg(x order by x.von desc) from (select b.id, b.objekt, b.von, b.bis, b."teamId", b.gegner, b.ort, b.zweck, b."fahrerId", coalesce(nullif(trim(concat_ws(' ', f.vorname, f.nachname)), ''), b."fahrerText") as fahrer
         from buchungen b left join personen f on f.id = b."fahrerId" where b.art = 'bus' and b.status = 'bestaetigt' and b.von < now() and b.von > now() - interval '400 days' order by b.von desc limit 300) x), '[]') end,
     'maengel', coalesce((select json_agg(json_build_object('objekt', objekt, 'text', mangel, 'am', "erstelltAm") order by "erstelltAm") from bus_logbuch where mangel is not null and "erledigtAm" is null), '[]'),
     'km', coalesce((select json_object_agg(objekt, km) from (select distinct on (objekt) objekt, km from bus_logbuch order by objekt, "erstelltAm" desc) k), '{}'),
@@ -127,6 +127,17 @@ begin
   insert into fuehrerausweise as f ("personId", vorne, hinten, status, "eingereichtAm") values (ich, aw_einreichen.vorne, aw_einreichen.hinten, 'offen', now())
     on conflict ("personId") do update set vorne = excluded.vorne, hinten = excluded.hinten, status = 'offen', grund = null, "eingereichtAm" = now(), "geprueftAm" = null, "geprueftVon" = null;
 end $$;
+-- Busfahrten, die das Team bezahlt (Testspiel, Anlass, Trainingslager), mit Kilometern aus dem Logbuch. Den Betrag rechnet die App. Leitung und Vorstand sehen alle, Trainer ihre Teams.
+create or replace function bus_kosten(von date, bis date) returns json language plpgsql stable security definer set search_path = public as $$
+declare alle boolean := coalesce(app_rolle() in ('admin', 'sportchef', 'vorstand', 'geschaeftsstelle'), false);
+begin
+  if coalesce(app_rolle(), 'shop') = 'shop' then raise exception 'Keine Berechtigung' using errcode = '42501'; end if;
+  return coalesce((select json_agg(json_build_object('id', b.id, 'teamId', b."teamId", 'von', b.von, 'zweck', b.zweck, 'gegner', b.gegner, 'ort', b.ort, 'kmPlan', b."kmPlan", 'km', r.km - a.km) order by b.von)
+    from buchungen b left join bus_logbuch a on a."buchungId" = b.id and a.art = 'abfahrt' left join bus_logbuch r on r."buchungId" = b.id and r.art = 'rueckgabe'
+    where b.art = 'bus' and b.status in ('angefragt', 'bestaetigt') and b.zweck in ('testspiel', 'anlass', 'trainingslager') and b."teamId" is not null
+      and (b.von at time zone 'Europe/Zurich')::date between bus_kosten.von and bus_kosten.bis and (alle or b."teamId" in (select app_teams()))), '[]'::json);
+end $$;
+
 -- Fotos zurückziehen: Die Dateien löscht die Edge Function «bus»
 create or replace function aw_loeschen() returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -193,7 +204,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['aw_darf()', 'bl_darf(text)', 'bus_datei_ok(text, boolean)', 'bl_liste()', 'bl_eintragen(text, jsonb)', 'bl_km(text, int)', 'bl_mangel(text, boolean)', 'aw_einreichen(text, text)', 'aw_loeschen()', 'aw_entscheiden(text, boolean, text)', 'push_an(jsonb)', 'push_aus(text)'] loop
+  foreach f in array array['aw_darf()', 'bl_darf(text)', 'bus_datei_ok(text, boolean)', 'bl_liste()', 'bus_kosten(date, date)', 'bl_eintragen(text, jsonb)', 'bl_km(text, int)', 'bl_mangel(text, boolean)', 'aw_einreichen(text, text)', 'aw_loeschen()', 'aw_entscheiden(text, boolean, text)', 'push_an(jsonb)', 'push_aus(text)'] loop
     execute 'revoke all on function ' || f || ' from public, anon'; execute 'grant execute on function ' || f || ' to authenticated'; end loop;
   foreach f in array array['push_schluessel(text, text)', 'bl_faellig()', 'bl_holen()', 'bl_tick(text)'] loop
     execute 'revoke all on function ' || f || ' from public, anon, authenticated'; execute 'grant execute on function ' || f || ' to service_role'; end loop;

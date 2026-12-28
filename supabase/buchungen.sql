@@ -25,6 +25,9 @@ create table if not exists buchungen (
 alter table buchungen add column if not exists spielzeit time;
 alter table buchungen add column if not exists ort text;
 alter table buchungen add column if not exists "zeitOffen" boolean not null default false;
+-- Zweck der Busfahrt und geschätzte Kilometer (Dezember 2026): bestimmt ab Saison 2027/28, wer den Treibstoff bezahlt, siehe bus_kosten() in bus_logbuch.sql
+alter table buchungen add column if not exists zweck text check (zweck in ('spiel', 'testspiel', 'anlass', 'trainingslager'));
+alter table buchungen add column if not exists "kmPlan" int check ("kmPlan" between 1 and 5000);
 update buchungen set "zeitOffen" = true where art = 'bus' and bemerkung = 'Aus dem Busplan übernommen, Zeiten noch offen' and not "zeitOffen";
 create index if not exists buchungen_von on buchungen (von);
 create index if not exists buchungen_team on buchungen ("teamId");
@@ -84,9 +87,9 @@ begin
       case b.art when 'bus' then db else dt end as darf from buchungen b where b.bis >= a),
     -- vorherige und nächste Fahrt mit demselben Bus: Name und Telefon sehen auch die Nachbarn
     nb as (select id, lag(mein) over w or lead(mein) over w as nachbar from basis where art = 'bus' and status = 'bestaetigt' window w as (partition by objekt order by von))
-    select json_build_object('einstellungen', (select row_to_json(e) from bu_einstellungen e where id = 1), 'darfTest', dt, 'darfBus', db,
+    select json_build_object('einstellungen', (select row_to_json(e) from bu_einstellungen e where id = 1), 'darfTest', dt, 'darfBus', db, 'zweckOk', true,
       'buchungen', coalesce((select json_agg(json_build_object('id', b.id, 'art', b.art, 'objekt', b.objekt, 'von', b.von, 'bis', b.bis, 'teamId', b."teamId", 'gegner', b.gegner, 'titel', b.titel,
-          'status', b.status, 'verband', b.verband, 'ort', b.ort, 'spielzeit', to_char(b.spielzeit, 'HH24:MI'), 'zeitOffen', b."zeitOffen", 'mein', b.mein, 'tage', b.tage, 'erstelltAm', b."erstelltAm",
+          'status', b.status, 'verband', b.verband, 'ort', b.ort, 'spielzeit', to_char(b.spielzeit, 'HH24:MI'), 'zeitOffen', b."zeitOffen", 'mein', b.mein, 'tage', b.tage, 'zweck', b.zweck, 'kmPlan', b."kmPlan", 'erstelltAm', b."erstelltAm",
           'fahrer', case when b.art = 'bus' then coalesce(nullif(trim(concat_ws(' ', f.vorname, f.nachname)), ''), b."fahrerText") end,
           'fahrerTel', case when b.art = 'bus' and (b.mein or b.darf or coalesce(nb.nachbar, false)) then fp.telefon end,
           'fahrerId', case when b.mein or b.darf then b."fahrerId" end, 'kosten', case when b.mein or b.darf then b.kosten end,
@@ -124,13 +127,14 @@ begin
     b.tage := (b.bis at time zone ltz)::date - tag + 1; if b.tage > 31 then raise exception 'Höchstens 31 Tage'; end if;
     b.kosten := bu_tarif(b.tage, bu_nachwuchs(t.id)); b.ort := left(nullif(trim(d ->> 'ort'), ''), 120); b.spielzeit := nullif(d ->> 'spielzeit', '')::time;
     if b.ort is null then raise exception 'Ort angeben'; end if;
+    b.zweck := nullif(d ->> 'zweck', ''); b."kmPlan" := nullif(d ->> 'kmPlan', '')::int;
     b."fahrerId" := nullif(d ->> 'fahrerId', ''); b."fahrerText" := left(nullif(trim(d ->> 'fahrerText'), ''), 80);
     if b."fahrerId" is not null and not exists (select 1 from zuordnungen where "teamId" = t.id and "personId" = b."fahrerId") then raise exception 'Diese Person gehört nicht zum Team'; end if;
     if b."fahrerId" is null and b."fahrerText" is null then raise exception 'Fahrerin oder Fahrer angeben'; end if;
   end if;
   if (select count(*) from buchungen where "vonMail" = lower(app_email()) and status = 'angefragt') >= 20 then raise exception 'Zu viele offene Anfragen'; end if;
-  insert into buchungen (art, objekt, von, bis, "teamId", gegner, "fahrerId", "fahrerText", kontakt, bemerkung, tage, kosten, "personId", "vonMail", ort, spielzeit)
-  values (b.art, b.objekt, b.von, b.bis, t.id, b.gegner, b."fahrerId", b."fahrerText", left(nullif(trim(d ->> 'kontakt'), ''), 200), left(nullif(trim(d ->> 'bemerkung'), ''), 500), b.tage, b.kosten, app_person(), lower(app_email()), b.ort, b.spielzeit)
+  insert into buchungen (art, objekt, von, bis, "teamId", gegner, "fahrerId", "fahrerText", kontakt, bemerkung, tage, kosten, "personId", "vonMail", ort, spielzeit, zweck, "kmPlan")
+  values (b.art, b.objekt, b.von, b.bis, t.id, b.gegner, b."fahrerId", b."fahrerText", left(nullif(trim(d ->> 'kontakt'), ''), 200), left(nullif(trim(d ->> 'bemerkung'), ''), 500), b.tage, b.kosten, app_person(), lower(app_email()), b.ort, b.spielzeit, b.zweck, b."kmPlan")
   returning id into b.id;
   return b.id;
 exception when exclusion_violation then raise exception '%', case b.art when 'bus' then 'Der Bus ist in dieser Zeit schon vergeben' else 'Dieser Slot ist schon vergeben' end;
@@ -153,6 +157,7 @@ begin
   if coalesce(trim(d ->> 'gegner'), '') = '' then raise exception 'Gegner oder Zweck angeben'; end if;
   if coalesce(trim(d ->> 'ort'), '') = '' then raise exception 'Ort angeben'; end if;
   update buchungen set von = v, bis = e, gegner = left(trim(d ->> 'gegner'), 120), ort = left(trim(d ->> 'ort'), 120), spielzeit = nullif(d ->> 'spielzeit', '')::time, "zeitOffen" = false,
+    zweck = case when d ? 'zweck' then nullif(d ->> 'zweck', '') else b.zweck end, "kmPlan" = case when d ? 'kmPlan' then nullif(d ->> 'kmPlan', '')::int else b."kmPlan" end,
     bemerkung = nullif(b.bemerkung, 'Aus dem Busplan übernommen, Zeiten noch offen'), tage = n, kosten = bu_tarif(n, bu_nachwuchs(b."teamId")) where id = bid;
 exception when exclusion_violation then raise exception 'Der Bus ist in dieser Zeit schon vergeben';
 end $$;

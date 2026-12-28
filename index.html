@@ -626,7 +626,8 @@ button.trz{border-width:1px 0 0;border-style:solid;border-color:var(--line);back
 .bllab{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;padding:0}.blup{display:block;border:1.5px dashed var(--line);border-radius:10px;padding:16px;text-align:center;cursor:pointer;background:var(--panel2)}.blup:focus-within{outline:2px solid var(--accent)}.blup input{position:absolute;opacity:0;width:1px;height:1px}.blup img{display:block;max-width:100%;max-height:200px;margin:0 auto 6px;border-radius:6px}
 .form>.blfoto,.form>.blwahl,.form>p.w2{grid-column:1/-1;min-width:0}.blwahl{border:0;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}.blwahl legend{float:left;width:100%}.blwahl label{flex:1;min-width:90px;border:1.5px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center;cursor:pointer;margin:0;color:var(--text);font-size:15px}.blwahl label:has(input:checked){border-color:var(--accent);background:var(--accentSoft);font-weight:600}.blwahl label:focus-within{outline:2px solid var(--accent)}.blwahl input{position:absolute;opacity:0;width:1px;height:1px}
 #blMangel[hidden]{display:none}.blkarte h2,.card h2:has(>.tag){display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.blzeit{font-size:21px;font-weight:700}.blwer{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.blwer>div:nth-child(2){display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.blknopf{margin-top:12px;flex-wrap:wrap}.awbilder{display:grid;gap:10px}.awbilder img{width:100%;max-height:60vh;object-fit:contain;border-radius:8px;background:var(--panel2)}
-.buwahl{display:grid;gap:10px}.buwahl label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}.buwahl label:has(input:checked){border-color:var(--accent);background:var(--accentSoft)}.buwahl input{width:20px;height:20px;flex:none}.buwahl small{display:block;color:var(--muted)}
+.buwahl{display:grid;gap:10px}.buwahl label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}.buwahl label:has(input:checked){border-color:var(--accent);background:var(--accentSoft)}.buwahl input{width:20px;height:20px;flex:none}.buwahl small{display:block;color:var(--muted)}.buzweck{border:0;padding:0;margin:14px 0 0;min-width:0}.buzweck legend{padding:0;margin-bottom:6px;font-size:13px;color:var(--muted)}
+.tkk .tkfrei{font-size:26px;font-weight:700;margin-bottom:6px}.tkk .tkfrei.neg{color:var(--red,#c62828)}.tkbar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:4px 0 6px}.tkbar i{display:block;height:100%;background:var(--accent)}.tkliste summary{cursor:pointer;padding:8px 0;font-weight:600}.tkliste .mein-zeile{flex-wrap:nowrap}.tkw{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}.tkw span{color:var(--muted)}
 /* Platzplanung */
 table.hpplan{table-layout:fixed;min-width:940px}.hpplan td{vertical-align:middle;white-space:normal!important;border-left:1px solid var(--line);padding:4px 6px!important;position:relative}
 .hpplan td.hphalle{border-left:0;padding-left:12px!important}.hpplan td.hpraum{border-left:0;color:var(--muted);font-size:12px}
@@ -710,7 +711,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 213';
+const APP_VERSION = 'PR 214';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -1978,7 +1979,7 @@ function ansWaehlen(m){
   aufWeg();
   if (!ansichten().some(a => a.id === m)) return;
   ansRolle(m); ansAktiv = m; ansSpeichern({modus: m}); try { sessionStorage.setItem(ANS_SESS, src.user); } catch(e){}
-  ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null; ui.ff = null; ui.ffId = ''; ui.ffKurs = '';
+  ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null; ui.bk = {}; ui.ff = null; ui.ffId = ''; ui.ffKurs = '';
   if (m === 'sportchef') ui.sc = src.personId;
   else { let g = null; try { g = localStorage.getItem('fcf_sc'); } catch(e){} ui.sc = g ?? (scListe().includes(src.personId) ? src.personId : ''); }
   ui.view = istTrainer() ? 'mein' : 'dashboard'; render(); window.scrollTo(0, 0);
@@ -2172,7 +2173,7 @@ function auszArt(s, tid, p){
   if (p.gruppe === 'Betreuung') return 'lohn';
   if (p.id === 'tenue') return num((s.teamEckdaten[tid] || {}).waeschePauschale) ? 'lohn' : 'spesen';
   if (p.id === 'apps' || p.id === 'veo') return 'spesen';
-  if (p.gruppe === 'Material' || p.id === 'ueberzieher') return 'bezug';
+  if (p.gruppe === 'Material' || p.id === 'ueberzieher' && !tkNeu(s)) return 'bezug';
   return 'spesen';
 }
 const auszZelle = (s, tid, p) => { const a = auszArt(s, tid, p), adm = (src?.kind !== 'sb' || istAdmin()) && p.id !== 'tenue';
@@ -2247,7 +2248,7 @@ V.teamseite = () => {
   } else {
     const {liste, form} = spErfassung(s, t.id, mode), sa = spAbr(s, t.id, mode);
     rechts = `<div class="toolbar" style="margin-bottom:6px"><b>Teamspesen ${HJk[mode]}</b><span class="tag ${SP_STATUS[sa?.status || 'offen'][1]}" style="margin-left:8px">${SP_STATUS[sa?.status || 'offen'][0]}</span><span class="sp"></span><span class="hint">${chf0(istA)} von ${chf0(sachB / 2)}</span><a class="btn sm" data-act="spOpen" data-id="${t.id}" style="margin-left:8px">Abrechnung öffnen</a></div>
-      <div class="tw" style="max-height:none">${liste}</div>${form}` + (mb => mb.length ? `<div class="toolbar" style="margin:16px 0 6px"><b>Materialbezug ${HJk[mode]}</b><span class="sp"></span><span class="hint">vom Verein bezahlt, ohne Auszahlung</span></div>
+      ${tkKarte(s, t.id)}<div class="tw" style="max-height:none">${liste}</div>${form}` + (mb => mb.length ? `<div class="toolbar" style="margin:16px 0 6px"><b>Materialbezug ${HJk[mode]}</b><span class="sp"></span><span class="hint">vom Verein bezahlt, ohne Auszahlung</span></div>
       <div class="tw" style="max-height:none"><table><thead><tr><th class="ns">Datum</th><th class="ns">Material</th><th class="ns">Position</th><th class="ns">Foto</th><th class="ns n">CHF</th></tr></thead><tbody>${mb.map(x => `<tr><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(x.text.replace(/^Material: /, ''))}</td><td class="muted">${esc(D.budgetPositionen.find(p => p.id === x.positionId)?.name || x.positionId)}</td><td>${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer">📎 öffnen</a>` : '<span class="muted">–</span>'}</td><td class="n">${x.gratis ? `<span class="tag">Schenkung</span> <span class="muted">(${chf(x.wert)})</span>` : chf(x.betrag)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="n">${chf(mb.reduce((a, x) => a + x.betrag, 0))}</td></tr></tfoot></table></div>` : '')(matTeamIst(s, t.id, mode));
   }
   const modes = [['J', 'Übersicht'], ['H1', '1. HJ erfassen'], ['H2', '2. HJ erfassen']];
@@ -2274,6 +2275,17 @@ const BM_PARAMS = [
   ['zuschlag', 'Zuschlag Leistung CHF pro Einheit und Staff', 10], ['koord', 'Teamkoordination CHF pro Mannschaft', 80], ['ausstattung', 'Ausstattung Trainer CHF pro Staff', 200],
   ['material', 'Material CHF pro Spieler', 25], ['teamApp', 'Team-App CHF pro Team', 40], ['teamkasse', 'Teamkasse CHF pro Spieler', 15],
   ['jsFaktor', 'J+S Faktor', 0.7], ['jsSatz', 'J+S CHF pro Spieler und Einheit', 1.95]];
+/* Regeln ab Saison 2027/28: eine Teamkasse pro Team für die ganze Saison (Turniere, Teamanlässe, Bus, zusätzliche Wäsche), Wäsche höchstens bis zum Budget,
+   Team-App bezahlt der Verein. Frühere Saisons rechnen unverändert mit den alten Parametern. */
+const TK_AB = '2027-28', tkNeu = s => String(s?.id || '') >= TK_AB;
+const TK_PARAMS = [['tkKopf', 'Teamkasse CHF pro Spieler/in', 10], ['tkTeam', 'Teamkasse CHF pro Mannschaft, Nachwuchs', 500], ['tkTeamErw', 'Teamkasse CHF pro Mannschaft, Aktive und Senioren', 150],
+  ['tkFix', 'Teamkasse fester Betrag, Frauen 2. Liga und Herren 1', 2000], ['busKm', 'Vereinsbus CHF pro km', 0.25]];
+const TK_FIX = ['DAMEN1', 'H1'], TK_ALT = {turnier: 1, teamkasse: 1, teamApp: 1}, TK_POS_WEG = {turnierspesen: 1, apps: 1};
+const bmParams = s => tkNeu(s) ? BM_PARAMS.filter(([k]) => !TK_ALT[k]).concat(TK_PARAMS) : BM_PARAMS;
+const bmParDef = k => BM_PARAMS.find(p => p[0] === k) || TK_PARAMS.find(p => p[0] === k);
+const istNachwuchs = t => ['Kinderfussball', 'Junioren'].includes(t?.kategorie) || /^Junior(en|innen)/i.test(t?.name || '');
+const tkSatz = tid => bmPar(istNachwuchs(idx.t[tid]) ? 'tkTeam' : 'tkTeamErw');
+const tkBetrag = (e, tid) => !num(e.spieler) ? 0 : TK_FIX.includes(tid) ? bmPar('tkFix') : num(e.spieler) * bmPar('tkKopf') + num(e.teams) * tkSatz(tid);
 const BM_EING = [['spieler', 'Anzahl Spieler/innen'], ['teams', 'Anzahl Mannschaften'], ['beitrag', 'Mitgliederbeitrag pro Spieler'], ['meisterschaft', 'Meisterschaftsspiele'], ['testspiele', 'Testspiele'], ['turniere', 'PMF Turniere'],
   ['trainingsProWoche', 'Trainings pro Woche'], ['wochen', 'Trainingswochen pro Jahr'], ['atTt', 'AT/TT pro Woche'], ['turniereMannschaft', 'Turniere pro Mannschaft']];
 const BM_SPIELFORM = [[5, 'Kinderfussball'], [7, '7er'], [9, '9er'], [11, '11er']];
@@ -2282,13 +2294,14 @@ const bmSpiele = e => num(e.meisterschaft) + num(e.testspiele) + num(e.turniereM
 const BM_FLAGS = [['waeschePauschale', 'Wäsche als Pauschale (sonst via Spesen)'], ['leistung', 'Leistungsteam (Zuschlag)'], ['jsBerechtigt', 'J+S-berechtigt']];
 const bmR50 = v => Math.round(v / 50) * 50;
 const bmTurnAnz = e => num(e.turniereMannschaft);
-let bmS = null; const bmPar = k => { const v = ((bmS || S()).teamEckdaten[BM_P] || {})[k]; return isSet(v) ? num(v) : BM_PARAMS.find(p => p[0] === k)[2]; };
+let bmS = null; const bmPar = k => { const v = ((bmS || S()).teamEckdaten[BM_P] || {})[k]; return isSet(v) ? num(v) : bmParDef(k)[2]; };
+const bmNeu = () => tkNeu(bmS || S());
 /* Formeln: Schlüssel = Eckdaten-Feld (ek) oder Budgetposition (Position-ID). [Quelle, Funktion(e), Faktor-Parameter für Spalte «Faktor»] */
 const BM_F = {
   einheiten: ['ek', e => Math.round((num(e.wochen) * num(e.trainingsProWoche) + num(e.meisterschaft) + bmTurnAnz(e)) / 10) * 10, null, 'Wochen × Trainings + Meisterschaft + Turniere, gerundet auf 10'],
   staff: ['ek', e => Math.round(num(e.spieler) / bmPar('spielerProStaff')), 'spielerProStaff', 'Spieler ÷ Spieler pro Staff'],
   sr: ['pos', e => (num(e.spielform) === 11 ? bmPar('srGross') : bmPar('srKlein')) * (num(e.meisterschaft) + num(e.testspiele)) * bmPar('heim'), null, 'Satz (11er gross, sonst klein) × (Meisterschaft + Test) × Anteil Heimspiele'],
-  turnierspesen: ['pos', e => num(e.turniereMannschaft) * num(e.teams) * bmPar('turnier'), 'turnier', 'Turniere pro Mannschaft × Mannschaften × CHF pro Turnier'],
+  turnierspesen: ['pos', e => bmNeu() ? 0 : num(e.turniereMannschaft) * num(e.teams) * bmPar('turnier'), 'turnier', 'Turniere pro Mannschaft × Mannschaften × CHF pro Turnier'],
   tenue: ['pos', e => num(e.spielform) ? bmPar('waesche' + num(e.spielform)) * bmSpiele(e) : 0, null, 'Wäsche pro Spiel (nach Spielform) × (Meisterschaft + Test + Turniere × Mannschaften + PMF Turniere)'],
   ueberzieher: ['pos', e => Math.min(num(e.teams) * bmPar('ueberzieher'), bmPar('ueberzieherMax')), 'ueberzieher', 'Mannschaften × Faktor, maximal Höchstbetrag pro Jahr'],
   trainerBasis: ['pos', e => num(e.einheiten) * num(e.staff) * bmPar('trainerBasis'), 'trainerBasis', 'Einheiten × Staff × Faktor'],
@@ -2296,18 +2309,19 @@ const BM_F = {
   koordination: ['pos', e => num(e.teams) * bmPar('koord'), 'koord', 'Mannschaften × Faktor'],
   ausstattung: ['pos', e => num(e.staff) * bmPar('ausstattung'), 'ausstattung', 'Staff × Faktor'],
   material: ['pos', e => num(e.spieler) * bmPar('material'), 'material', 'Spieler × Faktor'],
-  apps: ['pos', e => num(e.spieler) ? bmPar('teamApp') : 0, 'teamApp', 'Faktor pro Team (Teams mit Spielern)'],
-  teamkasse: ['pos', e => bmR50(num(e.spieler) * bmPar('teamkasse')), 'teamkasse', 'Spieler × Faktor, gerundet auf 50'],
+  apps: ['pos', e => num(e.spieler) && !bmNeu() ? bmPar('teamApp') : 0, 'teamApp', 'Faktor pro Team (Teams mit Spielern)'],
+  teamkasse: ['pos', (e, tid) => bmNeu() ? tkBetrag(e, tid) : bmR50(num(e.spieler) * bmPar('teamkasse')), 'teamkasse', 'Spieler × Faktor, gerundet auf 50'],
   js: ['pos', e => num(e.jsBerechtigt) ? Math.round(bmPar('jsFaktor') * num(e.spieler) * num(e.einheiten) * bmPar('jsSatz')) : 0, 'jsFaktor', 'Faktor × Spieler × Einheiten × CHF-Satz, nur J+S-berechtigt'],
   beitraege: ['pos', e => num(e.beitrag) * num(e.spieler), null, 'Beitrag × Spieler']};
+const bmFormel = k => k === 'teamkasse' && bmNeu() ? 'Spieler × CHF pro Spieler/in + Mannschaften × CHF pro Mannschaft. Frauen 2. Liga und Herren 1: fester Betrag' : BM_F[k]?.[3];
 const bmTeams = s => D.teams.filter(t => (s.teamEckdaten[t.id] && num(s.teamEckdaten[t.id].spieler)) || Object.values(s.teamBudget[t.id] || {}).some(v => num(v))).sort((a, b) => num(a.pos) - num(b.pos));
 const bmIstFormel = k => !!BM_F[k];
 const bmManuell = (s, tid, k) => !!num((s.teamEckdaten[tid] || {})['m:' + k]);
 /* Rechnet ein Team neu (nur nicht übersteuerte Felder). Reihenfolge: Einheiten/Staff zuerst. */
 function bmRecalc(s, tid){
   bmS = s; const e = s.teamEckdaten[tid] ||= {}, tb = s.teamBudget[tid] ||= {};
-  ['einheiten', 'staff'].forEach(k => { if (!bmManuell(s, tid, k)) { const v = BM_F[k][1](e); if (v) e[k] = v; else delete e[k]; } });
-  Object.entries(BM_F).forEach(([k, [src, fn]]) => { if (src !== 'pos' || bmManuell(s, tid, k) || !D.budgetPositionen.some(p => p.id === k)) return; const v = Math.round(fn(e) * 100) / 100; if (v) tb[k] = v; else delete tb[k]; });
+  ['einheiten', 'staff'].forEach(k => { if (!bmManuell(s, tid, k)) { const v = BM_F[k][1](e, tid); if (v) e[k] = v; else delete e[k]; } });
+  Object.entries(BM_F).forEach(([k, [src, fn]]) => { if (src !== 'pos' || bmManuell(s, tid, k) || !D.budgetPositionen.some(p => p.id === k)) return; const v = Math.round(fn(e, tid) * 100) / 100; if (v) tb[k] = v; else delete tb[k]; });
   bmS = null; waepSync(s, tid);
 }
 const bmRecalcAll = s => bmTeams(s).forEach(t => bmRecalc(s, t.id));
@@ -2333,7 +2347,7 @@ function waepSync(s, tid){
 function bmInit(s){
   if (s.teamEckdaten[BM_P]) return false;
   if (!D.budgetPositionen.some(p => p.id === 'veo')) { const a = D.budgetPositionen.find(p => p.id === 'apps'); if (a) a.name = 'Team-App'; const i = D.budgetPositionen.indexOf(a); D.budgetPositionen.splice(i < 0 ? D.budgetPositionen.length : i + 1, 0, {id: 'veo', gruppe: 'Material', art: 'aufwand', name: 'VEO Video-Analyse'}); }
-  const P = s.teamEckdaten[BM_P] = {}; BM_PARAMS.forEach(([k, , d]) => P[k] = d);
+  const P = s.teamEckdaten[BM_P] = {}; bmParams(s).forEach(([k, , d]) => P[k] = d);
   bmS = s;
   bmTeams(s).forEach(t => {
     const e = s.teamEckdaten[t.id] ||= {}, tb = s.teamBudget[t.id] ||= {};
@@ -2345,7 +2359,7 @@ function bmInit(s){
     if (num(tb.apps) && num(tb.apps) !== 40) { tb.veo = num(tb.apps) - (num(e.spieler) ? 40 : 0); }
     // Übersteuerungen: wo der gespeicherte Wert von der Formel abweicht (ausser Turniere nach Spielern und Team-App: dort gilt neu die Formel)
     ['einheiten', 'staff'].forEach(k => { if (isSet(e[k]) && Math.abs(num(e[k]) - BM_F[k][1](e)) > 0.5) e['m:' + k] = 1; });
-    Object.entries(BM_F).forEach(([k, [src, fn]]) => { if (src !== 'pos' || k === 'apps') return; if (Math.abs(num(tb[k]) - fn(e)) > 0.5) e['m:' + k] = 1; });
+    Object.entries(BM_F).forEach(([k, [src, fn]]) => { if (src !== 'pos' || k === 'apps') return; if (Math.abs(num(tb[k]) - fn(e, t.id)) > 0.5) e['m:' + k] = 1; });
   });
   bmS = null; bmRecalcAll(s); return true;
 }
@@ -2361,8 +2375,10 @@ function bmMigr(s){
   if ('tenue' in P) { delete P.tenue; ch = true;
     const pz = D.budgetPositionen.find(p => p.id === 'tenue'); if (pz) pz.name = 'Wäsche Spiele (Tenü)';
     bmTeams(s).forEach(t => { const e = s.teamEckdaten[t.id] ||= {}; if (!isSet(e.spielform)) e.spielform = bmSpielformAuto(t, e); delete e.feldGross; delete e['m:tenue']; }); }
-  BM_PARAMS.forEach(([k, , d]) => { if (!(k in P)) { P[k] = d; ch = true; } });
-  bmS = s; Object.entries(s.teamEckdaten).forEach(([tid, e]) => { if (tid === BM_P) return; Object.keys(e).filter(k => k.startsWith('m:')).forEach(mk => { const k = mk.slice(2), f = BM_F[k]; if (!f) return; const v = f[0] === 'ek' ? e[k] : (s.teamBudget[tid] || {})[k]; if (Math.abs(num(v) - f[1](e)) < 0.5) { delete e[mk]; ch = true; } }); }); bmS = null;
+  /* Erste Saison mit der gemeinsamen Teamkasse: von Hand gesetzte Beträge der alten Regeln fallen weg */
+  if (tkNeu(s) && !('tkKopf' in P)) { ch = true; Object.values(s.teamEckdaten).forEach(e => ['teamkasse', 'turnierspesen', 'apps'].forEach(k => delete e['m:' + k])); }
+  bmParams(s).forEach(([k, , d]) => { if (!(k in P)) { P[k] = d; ch = true; } });
+  bmS = s; Object.entries(s.teamEckdaten).forEach(([tid, e]) => { if (tid === BM_P) return; Object.keys(e).filter(k => k.startsWith('m:')).forEach(mk => { const k = mk.slice(2), f = BM_F[k]; if (!f) return; const v = f[0] === 'ek' ? e[k] : (s.teamBudget[tid] || {})[k]; if (Math.abs(num(v) - f[1](e, tid)) < 0.5) { delete e[mk]; ch = true; } }); }); bmS = null;
   if (ch) bmRecalcAll(s);
   return ch;
 }
@@ -2373,13 +2389,13 @@ function bmErkl(s, tid, k){
   const e = s.teamEckdaten[tid] || {}, z = v => fmtN(num(v)); bmS = s;
   try {
     if (!BM_F[k]) return 'freier Betrag';
-    const fv = BM_F[k][1](e), pre = bmManuell(s, tid, k) ? `manuell übersteuert (Formel: ${chf0(fv)}) · ` : '';
+    const fv = BM_F[k][1](e, tid), pre = bmManuell(s, tid, k) ? `manuell übersteuert (Formel: ${chf0(fv)}) · ` : '';
     const P = x => z(bmPar(x));
     const t = {
       einheiten: `${z(e.wochen)} Wochen × ${z(e.trainingsProWoche)} Trainings + ${z(e.meisterschaft)} Spiele + ${z(e.turniereMannschaft)} Turniere, gerundet auf 10`,
       staff: `${z(e.spieler)} Spieler ÷ ${P('spielerProStaff')}, gerundet`,
       sr: `${num(e.spielform) === 11 ? P('srGross') : P('srKlein')} CHF (${bmSpielform(e)}) × (${z(e.meisterschaft)} + ${z(e.testspiele)}) Spiele × ${P('heim')} Heimspiele`,
-      turnierspesen: `${z(e.turniereMannschaft)} Turniere × ${z(e.teams)} Mannschaften × ${P('turnier')} CHF`,
+      turnierspesen: bmNeu() ? 'in der Teamkasse' : `${z(e.turniereMannschaft)} Turniere × ${z(e.teams)} Mannschaften × ${P('turnier')} CHF`,
       tenue: num(e.spielform) ? `${P('waesche' + num(e.spielform))} CHF (${bmSpielform(e)}) × (${z(e.meisterschaft)} + ${z(e.testspiele)} Spiele + ${z(e.turniereMannschaft)} × ${z(e.teams)} Turniere${num(e.turniere) ? ` + ${z(e.turniere)} PMF` : ''}) · ${num(e.waeschePauschale) ? 'als Pauschale' : 'via Spesenabrechnung'}` : 'keine Spielform gesetzt',
       ueberzieher: `${z(e.teams)} Mannschaften × ${P('ueberzieher')} CHF${num(e.teams) * bmPar('ueberzieher') > bmPar('ueberzieherMax') ? `, begrenzt auf max. ${P('ueberzieherMax')} CHF` : `, max. ${P('ueberzieherMax')} CHF`}`,
       trainerBasis: `${z(e.einheiten)} Einheiten × ${z(e.staff)} Staff × ${P('trainerBasis')} CHF`,
@@ -2387,8 +2403,8 @@ function bmErkl(s, tid, k){
       koordination: `${z(e.teams)} Mannschaften × ${P('koord')} CHF`,
       ausstattung: `${z(e.staff)} Staff × ${P('ausstattung')} CHF`,
       material: `${z(e.spieler)} Spieler × ${P('material')} CHF`,
-      apps: num(e.spieler) ? `pauschal ${P('teamApp')} CHF pro Team` : 'keine Spieler erfasst',
-      teamkasse: `${z(e.spieler)} Spieler × ${P('teamkasse')} CHF, gerundet auf 50`,
+      apps: bmNeu() ? 'bezahlt der Verein zentral' : num(e.spieler) ? `pauschal ${P('teamApp')} CHF pro Team` : 'keine Spieler erfasst',
+      teamkasse: bmNeu() ? (!num(e.spieler) ? 'keine Spieler erfasst' : TK_FIX.includes(tid) ? `fester Betrag ${P('tkFix')} CHF` : `${z(e.spieler)} Spieler × ${P('tkKopf')} CHF + ${z(e.teams)} Mannschaften × ${z(tkSatz(tid))} CHF, ganze Saison`) : `${z(e.spieler)} Spieler × ${P('teamkasse')} CHF, gerundet auf 50`,
       js: num(e.jsBerechtigt) ? `${P('jsFaktor')} × ${z(e.spieler)} Spieler × ${z(e.einheiten)} Einheiten × ${P('jsSatz')} CHF` : 'nicht J+S-berechtigt',
       beitraege: `${z(e.spieler)} Spieler × ${z(e.beitrag)} CHF`}[k];
     return pre + (t || '');
@@ -2397,7 +2413,7 @@ function bmErkl(s, tid, k){
 function bmSnapshot(s){ return {saison: s.id, tb: JSON.stringify(s.teamBudget), ek: JSON.stringify(s.teamEckdaten), aufw: bmTeams(s).reduce((a, t) => a + teamAufwand(s, t.id), 0), ertr: bmTeams(s).reduce((a, t) => a + teamErtrag(s, t.id), 0)}; }
 V.budgetmatrix = () => {
   const s = S(), gesp = budgetGesperrt(s.id);   // freigegeben und keine Anpassung offen: nichts automatisch ändern, Felder gesperrt
-  if (!gesp && bmMigr(s)) { persist(); toast('Turniere Kinderfussball auf «pro Mannschaft» umgestellt'); }
+  if (!gesp) { const neuTk = tkNeu(s) && s.teamEckdaten[BM_P] && !('tkKopf' in s.teamEckdaten[BM_P]); if (bmMigr(s)) { persist(); toast(neuTk ? `Teamkasse ${s.name} nach den neuen Regeln berechnet` : 'Turniere Kinderfussball auf «pro Mannschaft» umgestellt'); } }
   if (!gesp && bmInit(s)) { persist(); toast('Budget-Matrix eingerichtet: Formeln und Parameter für ' + s.name + ' aktiv'); }
   if (!gesp && s.teamEckdaten[BM_P] && (!ui.bmSnap || ui.bmSnap.saison !== s.id)) { const nf = D.funktionen.length, vor = JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]); bmRecalcAll(s); if (D.funktionen.length !== nf || JSON.stringify([s.teamBudget, s.teamEckdaten, s.zuordnungen]) !== vor) persist(); }
   if (!ui.bmSnap || ui.bmSnap.saison !== s.id) ui.bmSnap = bmSnapshot(s);
@@ -2412,8 +2428,8 @@ V.budgetmatrix = () => {
   const dAufw = aufw - sum0('aufwand'), dErtr = ertr - sum0('ertrag');
   const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + chf0(Math.abs(v));
   const P = s.teamEckdaten[BM_P] || {}, P0 = ek0[BM_P] || {};
-  const parChanged = BM_PARAMS.filter(([k]) => num(P[k]) !== num(P0[k]));
-  const parInp = k => `<input class="bmi bmf ${num(P[k]) !== num(P0[k]) ? 'chg' : ''}" type="number" step="any" data-bmp="${k}" value="${esc(P[k] ?? '')}" ${ro ? 'disabled' : ''} title="${esc(BM_PARAMS.find(p => p[0] === k)[1])}">`;
+  const parChanged = bmParams(s).filter(([k]) => num(P[k]) !== num(P0[k]));
+  const parInp = k => `<input class="bmi bmf ${num(P[k]) !== num(P0[k]) ? 'chg' : ''}" type="number" step="any" data-bmp="${k}" value="${esc(P[k] ?? '')}" ${ro ? 'disabled' : ''} title="${esc(bmParDef(k)[1])}">`;
   const cellE = (t, k) => { const e = s.teamEckdaten[t.id] || {}, v = e[k]; const f = bmIstFormel(k), m = f && bmManuell(s, t.id, k);
     return `<td class="n"><input class="bmi ${f ? (m ? 'man' : 'calc') : ''}" type="number" step="any" data-bm="${t.id}" data-k="${k}" data-src="ek" value="${esc(v ?? '')}" ${ro || (f && !m) ? 'readonly' : ''} ${f && !m && !ro ? 'ondblclick="this.readOnly=false;this.classList.add(\'man\');this.select()" title="' + esc(BM_F[k][3]) + ' · Doppelklick zum Übersteuern"' : ''}>${m && !ro ? `<button class="bmreset" data-act="bmReset" data-id="${t.id}|${k}" title="zurück auf Formel">↺</button>` : ''}</td>`; };
   const cellP = (t, p) => { const v = (s.teamBudget[t.id] || {})[p.id]; const f = bmIstFormel(p.id), m = f && bmManuell(s, t.id, p.id);
@@ -2426,7 +2442,7 @@ V.budgetmatrix = () => {
   let rows = '';
   if (!th || th === 'Eckdaten') {
     rows += grpRow('Team-Eckdaten');
-    BM_EING.forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td class="n">${k === 'turniereMannschaft' ? parInp('turnier') : ''}</td><td class="n">${['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? '' : chf0(ekSum(k))}</td>${dCell(['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? 0 : ekSum(k) - ekSum0(k))}${teams.map(t => cellE(t, k)).join('')}<td>✎</td></tr>`; });
+    BM_EING.forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td class="n">${k === 'turniereMannschaft' && !tkNeu(s) ? parInp('turnier') : ''}</td><td class="n">${['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? '' : chf0(ekSum(k))}</td>${dCell(['beitrag', 'trainingsProWoche', 'wochen', 'turniereMannschaft'].includes(k) ? 0 : ekSum(k) - ekSum0(k))}${teams.map(t => cellE(t, k)).join('')}<td>✎</td></tr>`; });
     rows += `<tr><td>Spielform</td><td></td><td></td><td></td>${teams.map(t => { const v = num((s.teamEckdaten[t.id] || {}).spielform); return `<td class="n"><select class="bmsel" data-bmsel="${t.id}" ${ro ? 'disabled' : ''}><option value="">–</option>${BM_SPIELFORM.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>`; }).join('')}<td>✎</td></tr>`;
     BM_FLAGS.forEach(([k, l]) => { rows += `<tr><td>${esc(l)}</td><td></td><td class="n muted">${teams.filter(t => num((s.teamEckdaten[t.id] || {})[k])).length} Teams</td><td></td>${teams.map(t => `<td class="n"><input type="checkbox" data-bmflag="${t.id}" data-k="${k}" ${num((s.teamEckdaten[t.id] || {})[k]) ? 'checked' : ''} ${ro ? 'disabled' : ''}></td>`).join('')}<td>✎</td></tr>`; });
     [['einheiten', 'Einheiten pro Jahr'], ['staff', 'Staff']].forEach(([k, l]) => { rows += `<tr><td>${l}</td><td class="n">${k === 'staff' ? parInp('spielerProStaff') : ''}</td><td class="n">${chf0(ekSum(k))}</td>${dCell(ekSum(k) - ekSum0(k))}${teams.map(t => cellE(t, k)).join('')}<td>${typ(k)}</td></tr>`; });
@@ -2436,8 +2452,8 @@ V.budgetmatrix = () => {
     const sumT = (t, o) => ps.reduce((a, p) => a + num(((o || s.teamBudget)[t.id] || {})[p.id]), 0);
     const tot = teams.reduce((a, t) => a + sumT(t), 0), tot0 = teams.reduce((a, t) => a + sumT(t, tb0), 0);
     rows += `<tr class="grp"><td>${esc(g)}</td><td></td><td class="n">${chf0(tot)}</td>${dCell(tot - tot0, ps[0]?.art === 'ertrag')}${teams.map(t => `<td class="n">${chf0(sumT(t))}</td>`).join('')}<td></td></tr>`;
-    ps.forEach(p => { const pt = teams.reduce((a, t) => a + num((s.teamBudget[t.id] || {})[p.id]), 0), pt0 = teams.reduce((a, t) => a + num((tb0[t.id] || {})[p.id]), 0); const fk = BM_F[p.id]?.[2];
-      rows += `<tr><td style="padding-left:18px" title="${esc(BM_F[p.id]?.[3] || 'freier Betrag pro Team')}">${esc(p.name)}</td><td class="n">${p.id === 'sr' ? parInp('srKlein') + ' ' + parInp('srGross') : p.id === 'ueberzieher' ? parInp('ueberzieher') + ' ' + parInp('ueberzieherMax') : p.id === 'tenue' ? ['waesche5', 'waesche7', 'waesche9', 'waesche11'].map(parInp).join(' ') : fk ? parInp(fk) : ''}</td><td class="n">${chf0(pt)}</td>${dCell(pt - pt0, p.art === 'ertrag')}${teams.map(t => cellP(t, p)).join('')}<td>${typ(p.id)}</td></tr>`; });
+    ps.filter(p => !(tkNeu(s) && TK_POS_WEG[p.id])).forEach(p => { const pt = teams.reduce((a, t) => a + num((s.teamBudget[t.id] || {})[p.id]), 0), pt0 = teams.reduce((a, t) => a + num((tb0[t.id] || {})[p.id]), 0); const fk = BM_F[p.id]?.[2];
+      rows += `<tr><td style="padding-left:18px" title="${esc(bmFormel(p.id) || 'freier Betrag pro Team')}">${esc(p.name)}</td><td class="n">${p.id === 'sr' ? parInp('srKlein') + ' ' + parInp('srGross') : p.id === 'ueberzieher' ? parInp('ueberzieher') + ' ' + parInp('ueberzieherMax') : p.id === 'tenue' ? ['waesche5', 'waesche7', 'waesche9', 'waesche11'].map(parInp).join(' ') : p.id === 'teamkasse' && tkNeu(s) ? ['tkKopf', 'tkTeam', 'tkTeamErw', 'tkFix'].map(parInp).join(' ') : fk ? parInp(fk) : ''}</td><td class="n">${chf0(pt)}</td>${dCell(pt - pt0, p.art === 'ertrag')}${teams.map(t => cellP(t, p)).join('')}<td>${typ(p.id)}</td></tr>`; });
   });
   const foot = `<tr><td>Aufwand total</td><td></td><td class="n">${chf0(aufw)}</td>${dCell(dAufw)}${teams.map(t => `<td class="n">${chf0(teamAufwand(s, t.id))}</td>`).join('')}<td></td></tr>
     <tr><td>Ertrag total</td><td></td><td class="n">${chf0(ertr)}</td>${dCell(dErtr, true)}${teams.map(t => `<td class="n">${chf0(teamErtrag(s, t.id))}</td>`).join('')}<td></td></tr>
@@ -2456,7 +2472,7 @@ V.budgetmatrix = () => {
     <div class="toolbar" style="flex-wrap:wrap;gap:12px"><div class="tsseg" role="group" aria-label="Thema">${themen.map(x => `<button class="${th === x ? 'on' : ''}" data-act="bmThema" data-id="${esc(x)}">${esc(x || 'Alle Themen')}</button>`).join('')}</div><span class="sp"></span>
       <span class="hint bmleg"><i class="bmi"></i> Eingabe <i class="bmi calc"></i> berechnet (Doppelklick übersteuert) <i class="bmi man"></i> übersteuert ↺ <i class="bmi bmf chg"></i> geänderter Faktor</span>
       <button class="btn sm" data-act="bmParam">${ui.bmParam ? 'Parameter ausblenden' : 'Alle Saison-Parameter'}</button></div>
-    ${ui.bmParam ? `<div class="card"><h2>Saison-Parameter ${esc(s.name)} <small>gelten für alle Teams</small></h2><div class="bmpar${gesp ? ' bmzu' : ''}">${BM_PARAMS.map(([k, l]) => `<label>${esc(l)}${parInp(k)}</label>`).join('')}</div></div>` : ''}
+    ${ui.bmParam ? `<div class="card"><h2>Saison-Parameter ${esc(s.name)} <small>gelten für alle Teams</small></h2><div class="bmpar${gesp ? ' bmzu' : ''}">${bmParams(s).map(([k, l]) => `<label>${esc(l)}${parInp(k)}</label>`).join('')}</div></div>` : ''}
     <div class="tw bmtw${gesp ? ' bmzu' : ''}"><table class="fix1 bm"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
 };
 
@@ -2547,7 +2563,7 @@ function blZeile(r, zp){
   if (r.tabelle === 'freigabe') { was = r.feld === 'freigegeben' ? 'Budget freigegeben' : 'Freigabe aufgehoben'; alt = ''; neu = ''; team = 'alle'; }
   else if (r.tabelle === 'teambudget') { const p = D.budgetPositionen.find(x => x.id === r.schluessel); was = p ? `${p.name} <span class="muted">${esc(p.gruppe)}</span>` : esc(r.schluessel); gut = p?.art === 'ertrag'; nd(); return {team, was, alt, neu, d, gut, html: true}; }
   else if (r.tabelle === 'team_eckdaten') {
-    if (r.teamId === BM_P) { team = 'alle Teams'; was = 'Parameter: ' + (BM_PARAMS.find(p => p[0] === r.schluessel)?.[1] || r.schluessel); nd(); }
+    if (r.teamId === BM_P) { team = 'alle Teams'; was = 'Parameter: ' + (bmParDef(r.schluessel)?.[1] || r.schluessel); nd(); }
     else {
       const fl = BM_FLAGS.find(x => x[0] === r.schluessel);
       was = 'Eckdaten: ' + (fl?.[1] || BM_EING.find(x => x[0] === r.schluessel)?.[1] || {einheiten: 'Einheiten pro Jahr', staff: 'Staff', spielform: 'Spielform'}[r.schluessel] || r.schluessel);
@@ -2608,7 +2624,12 @@ V.budgetlog = () => {
 
 /* ---------- Teamspesen: laufend erfassen, pro Halbjahr zur Prüfung einreichen, freigeben, auszahlen ---------- */
 const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['teamapp', 'Team-App', 'apps'], ['veo', 'VEO Video-Analyse', 'veo'], ['teamkasse', 'Teamkasse', 'teamkasse'], ['ueberzieher', 'Wäsche Überzieher', ''], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
-const SP_BELEG = SP_ART.filter(([k]) => k !== 'waesche');
+/* Ab Saison 2027/28 (tkNeu): Turniere, Teamanlässe und zusätzliche Wäsche gehen zulasten der Teamkasse, die Team-App fällt weg */
+const SP_ART_NEU = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turnier', 'teamkasse'], ['teamkasse', 'Teamanlass', 'teamkasse'], ['waeschetk', 'Zusätzliche Wäsche', 'teamkasse'], ['veo', 'VEO Video-Analyse', 'veo'], ['ueberzieher', 'Wäsche Überzieher', 'ueberzieher'], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
+const TK_ARTEN = ['turnier', 'teamkasse', 'waeschetk'];
+const spArten = s => tkNeu(s) ? SP_ART_NEU : SP_ART;
+const spArtDef = (s, k) => spArten(s).find(x => x[0] === (k || 'diverses')) || SP_ART.find(x => x[0] === k) || SP_ART.find(x => x[0] === 'diverses');
+const spWa = x => x.art === 'waesche' || x.art === 'waeschetk';   // Einträge mit Anzahl Spiele statt Quittung
 const SP_STATUS = {offen: ['offen', ''], eingereicht: ['eingereicht', 'ein'], geprueft: ['bestätigt', 'vio'], ausbezahlt: ['ausbezahlt', 'pau']};
 const SP_PARAMS = [['spAdmin', 'Teamspesen: Administration pro HJ', 50], ['abschluss5', 'Halbjahres-Abschluss Kinderfussball', 75], ['abschluss7', 'Halbjahres-Abschluss 7er', 100], ['abschluss9', 'Halbjahres-Abschluss 9er', 125], ['abschluss11', 'Halbjahres-Abschluss 11er', 150]];
 BM_PARAMS.push(...SP_PARAMS);
@@ -2620,27 +2641,77 @@ const spMeineTeams = s => spLeitung() ? bmTeams(s).filter(t => scOk(t.id)) : [tr
 const spEintraege = (s, tid, hj) => (s.ausgaben || []).filter(a => a.teamId === tid && a.halbjahr === hj).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
 function spCalc(s, tid, hj){
   bmS = s; const e = s.teamEckdaten[tid] || {}, a = spAbr(s, tid, hj) || {}, sf = num(e.spielform), tb = s.teamBudget[tid] || {};
-  const ein = spEintraege(s, tid, hj), perArt = Object.fromEntries(SP_ART.map(([k]) => [k, ein.filter(x => (x.art || 'diverses') === k).reduce((t, x) => t + num(x.betrag), 0)]));
+  const ein = spEintraege(s, tid, hj), perArt = Object.fromEntries(spArten(s).map(([k]) => [k, ein.filter(x => (x.art || 'diverses') === k).reduce((t, x) => t + num(x.betrag), 0)]));
   const belege = ein.filter(x => x.art !== 'waesche').reduce((t, x) => t + num(x.betrag), 0);
   const pausch = !!num(e.waeschePauschale), spieleVorschlag = Math.round(bmSpiele(e) / 2), satzW = sf ? bmPar('waesche' + sf) : 0;
   /* Wäsche: Einträge mit Anzahl Spiele und Person. Alte Abrechnungen (nur «Spiele» in der Abrechnung, z. B. Spesenblatt-Import) rechnen weiter wie bisher. */
-  const wEin = ein.filter(x => x.art === 'waesche'), wAlt = !pausch && !wEin.length && isSet(a.spiele);
+  const neu = tkNeu(s), wEin = ein.filter(x => x.art === 'waesche'), wAlt = !neu && !pausch && !wEin.length && isSet(a.spiele);
   const spiele = wEin.length ? wEin.reduce((t, x) => t + num(x.anzahl), 0) : wAlt ? num(a.spiele) : 0;
   /* Administration (jetzt Pauschale im Lohn) und Halbjahres-Abschluss (jetzt Teamkasse/Teamevent aus dem Budget) gibt es seit 4.12.2026 nicht mehr in den Teamspesen */
   const waesche = pausch ? 0 : wEin.length ? perArt.waesche : wAlt ? spiele * satzW : 0;
   const total = belege + waesche, vorschuss = num(a.vorschuss);
   /* Budget pro Halbjahr = Saisonbudget der Position / 2. Administration und Abschluss: die Pauschale. */
-  const budget = Object.fromEntries(SP_ART.map(([k, , pos]) => [k, pos ? num(tb[pos]) / 2 : null]));
+  const budget = Object.fromEntries(spArten(s).map(([k, , pos]) => [k, pos ? num(tb[pos]) / 2 : null]));
+  /* Neue Regeln: Teamkasse und Wäsche gelten für die ganze Saison. Budget = was in diesem Halbjahr noch zur Verfügung steht. */
+  const tk = neu ? tkStand(s, tid) : null;
+  if (tk) { TK_ARTEN.forEach(k => { budget[k] = null; }); const hier = TK_ARTEN.reduce((t, k) => t + num(perArt[k]), 0); budget.teamkasse = tk.frei + hier; budget.waesche = tk.wFrei + num(perArt.waesche); tk.hier = hier; }
   if (pausch) budget.waesche = null;
   const budgetTotal = Object.values(budget).reduce((t, v) => t + num(v), 0);
   /* Anrecht pro Person: Einträge ohne Person und Pauschalen ohne Person zählen für den Empfänger der Auszahlung */
   const emp = a.empfaengerId || '', pp = new Map(), zu = (pid, l, b) => { if (!b) return; const k = pid || emp; const o = pp.get(k) || {pid: k, betrag: 0, posten: []}; o.betrag += b; o.posten.push(l); pp.set(k, o); };
-  const artL = k => SP_ART.find(y => y[0] === (k || 'diverses'))[1];
-  ein.forEach(x => zu(x.personId, x.art === 'waesche' ? `Wäsche ${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Spiel' : 'Spiele'}` : artL(x.art), x.art === 'waesche' && pausch ? 0 : num(x.betrag)));
+  const artL = k => spArtDef(s, k)[1];
+  ein.forEach(x => zu(x.personId, spWa(x) ? `Wäsche ${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Spiel' : 'Spiele'}` : artL(x.art), x.art === 'waesche' && pausch ? 0 : num(x.betrag)));
   if (wAlt) zu('', `Wäsche ${spiele} Spiele`, waesche);
   const proPerson = [...pp.values()].map(o => ({...o, betrag: Math.round(o.betrag * 100) / 100, posten: [...new Set(o.posten)]})).sort((x, y) => (y.pid === emp) - (x.pid === emp) || pnameRev(idx.p[x.pid] || {}).localeCompare(pnameRev(idx.p[y.pid] || {}), 'de'));
   bmS = null;
-  return {ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, wAlt, wEin, total, vorschuss, auszahlung: total - vorschuss, sf, budget, budgetTotal, proPerson, emp};
+  return {ein, perArt, belege, pausch, spiele, spieleVorschlag, satzW, waesche, wAlt, wEin, total, vorschuss, auszahlung: total - vorschuss, sf, budget, budgetTotal, proPerson, emp, tk};
+}
+/* Busfahrten, die das Team bezahlt: bus_kosten() liefert Zweck und Kilometer pro Saison. Fehlt die Funktion in der Datenbank, bleibt die Liste leer. */
+const bkSaison = d => { const x = new Date(d), y = x.getFullYear() - (x.getMonth() < 6 ? 1 : 0); return `${y}-${String(y + 1).slice(2)}`; };
+function bkLaden(s){
+  if (!tkNeu(s) || src?.kind !== 'sb') return Promise.resolve(); const y = +String(s.id).slice(0, 4), c = ui.bk ||= {};
+  return c[s.id]?.p || (c[s.id] = {l: [], p: sbRpc('bus_kosten', {von: `${y}-07-01`, bis: `${y + 1}-06-30`}).catch(() => []).then(l => { c[s.id].l = Array.isArray(l) ? l : []; c[s.id].ok = true; })}).p;
+}
+const bkBereit = s => { if (tkNeu(s) && src?.kind === 'sb' && !ui.bk?.[s.id]) setTimeout(() => bkLaden(s).then(render), 0); };
+const bkSatz = s => { const alt = bmS; bmS = s; try { return bmPar('busKm'); } finally { bmS = alt; } };
+const bkTeam = (s, tid) => !tkNeu(s) ? [] : (ui.bk?.[s.id]?.l || []).filter(x => x.teamId === tid).map(x => ({...x, betrag: r05(num(x.km ?? x.kmPlan) * bkSatz(s))}));
+const bkText = x => x.km == null && x.kmPlan == null ? 'km fehlen noch' : `${chf0(x.km ?? x.kmPlan)} km, ${x.km == null ? 'geschätzt' : 'aus dem Logbuch'}`;
+/* Stand der Teamkasse und der Wäsche über die ganze Saison. Der Bus wird belastet, aber nicht ausbezahlt (bus_kosten() in der Datenbank). */
+function tkStand(s, tid, ohne){
+  const tb = s.teamBudget[tid] || {}, alle = (s.ausgaben || []).filter(a => a.teamId === tid && a.id !== ohne).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+  const sum = l => Math.round(l.reduce((t, x) => t + num(x.betrag), 0) * 100) / 100, ein = alle.filter(x => TK_ARTEN.includes(x.art));
+  const fahrten = bkTeam(s, tid), bus = fahrten.filter(x => x.zweck !== 'trainingslager'), lager = fahrten.filter(x => x.zweck === 'trainingslager');
+  const max = num(tb.teamkasse) + num(tb.turnierspesen), brauch = Math.round((sum(ein) + sum(bus)) * 100) / 100, wMax = num(tb.tenue), wBrauch = sum(alle.filter(x => x.art === 'waesche'));
+  return {max, ein, bus, lager, brauch, frei: Math.round((max - brauch) * 100) / 100, wMax, wBrauch, wFrei: Math.round((wMax - wBrauch) * 100) / 100, wAnz: alle.filter(x => x.art === 'waesche').reduce((t, x) => t + num(x.anzahl), 0), lagerMax: num(tb.trainingslager), lagerBrauch: sum(lager)};
+}
+/* Obergrenze beim Erfassen: höchstens der Rest wird gebucht. Liefert den gekürzten Eintrag, null = nichts mehr frei. */
+function tkKuerzen(s, tid, x, satz, ohne){
+  if (!tkNeu(s) || !(x.art === 'waesche' || TK_ARTEN.includes(x.art))) return {x};
+  const st = tkStand(s, tid, ohne), rest = Math.max(0, x.art === 'waesche' ? st.wFrei : st.frei);
+  if (num(x.betrag) <= rest + 0.001) return {x, rest};
+  if (!spWa(x)) return rest > 0 ? {x: {...x, betrag: rest, text: `${x.text ? x.text + ' ' : ''}(Quittung CHF ${chf(x.betrag)})`}, rest, gekuerzt: 1} : {x: null, rest};
+  const n = satz ? Math.floor((rest + 0.001) / satz) : 0;
+  return n > 0 ? {x: {...x, anzahl: n, betrag: Math.round(n * satz * 100) / 100, text: /^Wäsche \d/.test(x.text || '') ? `Wäsche ${n} ${n === 1 ? 'Spiel' : 'Spiele'}` : x.text}, rest, gekuerzt: 1} : {x: null, rest};
+}
+/* Vor dem Einreichen und Bestätigen: Hat das Team in diesem Halbjahr mehr erfasst, als noch frei ist? */
+function tkZuviel(s, tid, hj){
+  if (!tkNeu(s)) return ''; const st = tkStand(s, tid), ein = spEintraege(s, tid, hj);
+  if (st.frei < -0.04 && ein.some(x => TK_ARTEN.includes(x.art))) return `${tname(tid)}: Die Teamkasse ist um CHF ${chf(-st.frei)} überzogen. Bitte einen Eintrag kürzen.`;
+  if (st.wFrei < -0.04 && ein.some(x => x.art === 'waesche')) return `${tname(tid)}: Die Wäsche ist um CHF ${chf(-st.wFrei)} über dem Maximum. Bitte einen Eintrag kürzen.`;
+  return '';
+}
+/* Karte Teamkasse: was ist noch frei, wofür wurde das Geld gebraucht */
+function tkKarte(s, tid){
+  if (!tkNeu(s)) return ''; bkBereit(s);
+  const st = tkStand(s, tid), pr = (a, b) => b > 0 ? Math.min(100, Math.max(0, a / b * 100)) : a > 0 ? 100 : 0; if (!st.max && !st.wMax) return '';
+  const balken = (a, b) => `<div class="tkbar"><i style="width:${pr(a, b).toFixed(1)}%"></i></div>`, dat = d => d ? new Date(d).toLocaleDateString('de-CH', {day: 'numeric', month: 'numeric'}) : '';
+  const zl = st.ein.map(x => [String(x.datum || ''), x.text || spArtDef(s, x.art)[1], `${dat(x.datum)} ${spArtDef(s, x.art)[1]}${spWa(x) ? `, ${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Wäsche' : 'Wäschen'}` : x.beleg ? ', Quittung vorhanden' : ''}`, x.betrag])
+    .concat(st.bus.map(x => [String(x.von).slice(0, 10), `Bus, ${x.gegner || x.ort || ''}`, `${dat(x.von)} ${bkText(x)}`, x.betrag])).sort((a, b) => a[0].localeCompare(b[0]));
+  return `<div class="card tkk"><h2>Teamkasse <small>${esc(tname(tid))}, ganze Saison</small></h2><div class="tkfrei${st.frei < 0 ? ' neg' : ''}">CHF ${chf0(Math.abs(st.frei))} ${st.frei < 0 ? 'überzogen' : 'frei'}</div>${balken(st.brauch, st.max)}
+    <p class="hint" style="margin:0 0 8px">CHF ${chf0(st.brauch)} von CHF ${chf0(st.max)} gebraucht. Das Team entscheidet: Turniere, Teamanlässe, Bus für Testspiele und Anlässe, zusätzliche Wäsche.</p>
+    ${zl.length ? `<details class="tkliste"${zl.length <= 6 ? ' open' : ''}><summary>${zl.length} ${zl.length === 1 ? 'Eintrag' : 'Einträge'}</summary>${zl.map(([, a, b, c]) => `<div class="mein-zeile"><div><b>${esc(a)}</b><div class="hint">${esc(b)}</div></div><b>${chf(c)}</b></div>`).join('')}</details>` : ''}
+    <div class="tkw"><b>Wäsche Spiele</b><span>CHF ${chf0(st.wBrauch)} von höchstens CHF ${chf0(st.wMax)}</span></div>${balken(st.wBrauch, st.wMax)}
+    ${st.lagerMax || st.lager.length ? `<div class="tkw"><b>Trainingslager</b><span>eigenes Budget CHF ${chf0(st.lagerMax)}${st.lagerBrauch ? `, Bus CHF ${chf(st.lagerBrauch)}` : ''}</span></div>` : ''}</div>`;
 }
 /* Aufteilung nach Anrecht: wer hat Anspruch auf welchen Betrag, und was gibt der Empfänger weiter */
 function spAufteilungHTML(c, pdf){
@@ -2665,26 +2736,26 @@ async function spBelegOeffnen(path, bucket = 'belege'){
 }
 const spPers = (pid, a) => pid && idx.p[pid] ? pname(idx.p[pid]) : a?.empfaengerId && idx.p[a.empfaengerId] ? pname(idx.p[a.empfaengerId]) + ' (Empfänger)' : '–';
 const spTeamPers = (s, tid) => [...new Set(s.zuordnungen.filter(z => z.teamId === tid && z.personId).map(z => z.personId))].map(id => idx.p[id]).filter(Boolean).sort((x, y) => pnameRev(x).localeCompare(pnameRev(y), 'de'));
-function spArtWechsel(sel){ const f = sel.closest('.spform'), w = sel.value === 'waesche'; f.querySelector('[name=betrag]').hidden = w; f.querySelector('[name=anzahl]').hidden = !w; }
+function spArtWechsel(sel){ const f = sel.closest('.spform'), w = spWa({art: sel.value}); f.querySelector('[name=betrag]').hidden = w; f.querySelector('[name=anzahl]').hidden = !w; }
 function spesenHTML(s, tid, hj){
   const t = idx.t[tid], c = spCalc(s, tid, hj), a = spAbr(s, tid, hj) || {}, v = D.verein, emp = idx.p[a.empfaengerId];
   return `<div class="beleg fcfdoc">
     ${docKopf('Abrechnung', 'Teamspesen', `<span class="dlab">${esc(t.name)}</span> · ${esc(hjKurz(s, hj))}${bmSpielform(s.teamEckdaten[tid] || {}) ? ' · ' + esc(bmSpielform(s.teamEckdaten[tid] || {})) : ''}`, `Abrechnung <b>${esc(`${s.id}-${hj}-${tid}`)}</b><br>Status: ${esc(SP_STATUS[a.status || 'offen'][0])}${a.eingereichtAm ? `<br>eingereicht ${esc(new Date(a.eingereichtAm).toLocaleDateString('de-CH'))}` : ''}`)}
     <p>Auszahlung an: <b>${esc(emp ? pname(emp) : '–')}</b>${emp?.iban ? ` · IBAN ${esc(ibanMaske(emp.iban))}` : ''}</p>
-    ${spBelegTabelle(c)}</div>`;
+    ${spBelegTabelle(c, s)}</div>`;
 }
 /* Tabellen für die Spesen-Abrechnung (PDF). Anrecht-Spalte und Aufteilung nur, wenn Geld an andere als den Empfänger geht. */
-function spBelegTabelle(c){
+function spBelegTabelle(c, s = S()){
   const r = ' style="text-align:right;white-space:nowrap"', nw = ' style="white-space:nowrap"';
   const andere = c.proPerson.some(o => o.pid && o.pid !== c.emp && o.betrag);
   const wer = x => !x.personId || x.personId === c.emp ? 'Empfänger' : idx.p[x.personId] ? pname(idx.p[x.personId]) : '–';
-  const text = x => x.art === 'waesche' ? [`${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Spiel' : 'Spiele'}${c.pausch ? '' : ` × ${chf(c.satzW)}`}`, /^Wäsche \d/.test(x.text || '') ? '' : x.text].filter(Boolean).join(' · ') : x.text || '';
+  const text = x => spWa(x) ? [`${num(x.anzahl)} ${num(x.anzahl) === 1 ? 'Spiel' : 'Spiele'}${c.pausch ? '' : ` × ${chf(c.satzW)}`}`, /^Wäsche \d/.test(x.text || '') ? '' : x.text].filter(Boolean).join(' · ') : x.text || '';
   const betrag = x => x.art === 'waesche' && c.pausch ? '<span style="color:#777">Pauschale</span>' : chf(x.betrag);
   const zeilen = [];
   if (c.waesche) zeilen.push(['Spesen mit Quittungen', c.belege], [c.wAlt ? `Wäsche (${c.spiele} Spiele × ${chf(c.satzW)})` : 'Wäsche', c.waesche]);
   if (c.vorschuss) zeilen.push(['<b>Total Teamspesen</b>', c.total, 1], ['Vorschuss', -c.vorschuss]);
   return `<table><thead><tr><th>Datum</th><th>Art</th><th>Text</th>${andere ? '<th>Anrecht</th>' : ''}<th style="text-align:center">Quittung</th><th style="text-align:right">CHF</th></tr></thead><tbody>
-      ${c.ein.map(x => `<tr><td${nw}>${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td${nw}>${esc(SP_ART.find(y => y[0] === (x.art || 'diverses'))[1])}</td><td>${esc(text(x))}</td>${andere ? `<td${nw}>${esc(wer(x))}</td>` : ''}<td style="text-align:center">${x.beleg ? 'ja' : '–'}</td><td${r}>${betrag(x)}</td></tr>`).join('') || `<tr><td colspan="${andere ? 6 : 5}">keine Einträge</td></tr>`}
+      ${c.ein.map(x => `<tr><td${nw}>${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td${nw}>${esc(spArtDef(s, x.art)[1])}</td><td>${esc(text(x))}</td>${andere ? `<td${nw}>${esc(wer(x))}</td>` : ''}<td style="text-align:center">${x.beleg ? 'ja' : '–'}</td><td${r}>${betrag(x)}</td></tr>`).join('') || `<tr><td colspan="${andere ? 6 : 5}">keine Einträge</td></tr>`}
     </tbody></table>
     <table class="tot" style="width:60%;margin-left:auto"><tbody>
       ${zeilen.map(([l, v, b]) => `<tr><td>${l}</td><td${r}>${b ? `<b>${chf(v)}</b>` : chf(v)}</td></tr>`).join('')}
@@ -2711,7 +2782,8 @@ async function spFreigeben(tids){
   if (!tids.length) return toast('Nichts zu bestätigen');
   const rf = tids.filter(t => spEintraege(s, t, hj).some(x => x.pruefung === 'frage'));
   if (rf.length) return toast(`Offene Rückfrage zu einer Quittung: ${rf.map(tname).join(', ')}. Erst klären (✓ setzen), dann bestätigen.`);
-  const off = tids.flatMap(t => spEintraege(s, t, hj).filter(x => x.art !== 'waesche' && !x.pruefung));
+  const zuviel = tids.map(t => tkZuviel(s, t, hj)).filter(Boolean); if (zuviel.length) return toast(zuviel.join(' '));
+  const off = tids.flatMap(t => spEintraege(s, t, hj).filter(x => !spWa(x) && !x.pruefung));
   if (off.length && !await frage(`${off.length} ${off.length === 1 ? 'Quittung ist' : 'Quittungen sind'} noch nicht einzeln geprüft. Mit «Bestätigen» ${off.length === 1 ? 'gilt sie' : 'gelten sie'} als geprüft.`, tids.length > 1 ? `${tids.length} Teams bestätigen` : 'Bestätigen')) return;
   const jetzt = new Date().toISOString();
   off.forEach(x => { x.pruefung = 'ok'; });
@@ -2723,18 +2795,18 @@ async function spFreigeben(tids){
 function spPruefen(xid, v){
   const s = S(), x = (s.ausgaben || []).find(a => a.id === xid); if (!x) return;
   if (v !== 'frage') { x.pruefung = x.pruefung === 'ok' ? '' : 'ok'; x.pruefNotiz = ''; persist(); render(); return; }
-  dialog('Rückfrage zur Quittung', `<p>${esc(x.text || SP_ART.find(y => y[0] === (x.art || 'diverses'))[1])} · CHF ${chf(x.betrag)}</p><div class="form">${ff('notiz', 'Was ist unklar? Das sieht der Trainer.', x.pruefNotiz || '')}</div>`,
+  dialog('Rückfrage zur Quittung', `<p>${esc(x.text || spArtDef(s, x.art)[1])} · CHF ${chf(x.betrag)}</p><div class="form">${ff('notiz', 'Was ist unklar? Das sieht der Trainer.', x.pruefNotiz || '')}</div>`,
     '<button class="btn" value="cancel">Abbrechen</button><button class="btn pri" value="ok">Rückfrage setzen</button>', (rv, f) => {
       if (rv !== 'ok') return; x.pruefung = 'frage'; x.pruefNotiz = String(f.notiz || '').trim(); persist(); render(); toast('Rückfrage gesetzt. Bestätigen geht erst, wenn sie geklärt ist.'); });
 }
-const spPruefHTML = (x, darf) => x.art === 'waesche' ? '' : darf
+const spPruefHTML = (x, darf) => spWa(x) ? '' : darf
   ? `<span class="pruef"><button class="btn sm${x.pruefung === 'ok' ? ' ok' : ''}" data-act="spPruef" data-id="${x.id}" data-v="ok" title="Quittung geprüft">✓</button><button class="btn sm${x.pruefung === 'frage' ? ' warn' : ''}" data-act="spPruef" data-id="${x.id}" data-v="frage" title="Rückfrage an den Trainer">?</button></span>`
   : x.pruefung === 'ok' ? '<span class="tag pau">✓ geprüft</span>' : x.pruefung === 'frage' ? `<span class="tag eins" title="${esc(x.pruefNotiz || '')}">? Rückfrage</span>` : '';
 
 /* Teamspesen-Übersicht: Status-Reiter mit Anzahl und CHF, nächster Schritt direkt in der Zeile (bewusst keine Mehrfachauswahl) */
 function spListe(s, hj, teams){
   const lt = spLeitung(), ro = readOnly(), zl = zlDarf(), tab = ui.spTab || '', mail = src?.kind === 'sb' && !src.vorschau;
-  const rows = teams.map(t => { const a = spAbr(s, t.id, hj) || {}, c = spCalc(s, t.id, hj), bel = c.ein.filter(x => x.art !== 'waesche');
+  const rows = teams.map(t => { const a = spAbr(s, t.id, hj) || {}, c = spCalc(s, t.id, hj), bel = c.ein.filter(x => !spWa(x));
     return {t, a, c, st: a.status || 'offen', bel, ok: bel.filter(x => x.pruefung === 'ok').length, rf: bel.filter(x => x.pruefung === 'frage').length}; });
   const sum = l => l.reduce((x, r) => x + r.c.auszahlung, 0);
   const tabs = [['', 'Alle', rows.length, chf0(sum(rows))]].concat(SP_STUFEN.map(k => { const l = rows.filter(r => r.st === k); return [k, SP_STATUS[k][0], l.length, `${chf0(sum(l))} · ${ST_WER[k]}`]; }));
@@ -2836,7 +2908,7 @@ function teamStatusKopf(s, hj, tid, aktiv){
   if (aktiv !== 'er' && zs.length) eKn.push(stKnopf('erTeamOpen', g('fehlt').length ? 'Einsätze erfassen' : 'Einsätze ansehen', 0, `data-id="${tid}"`));
   const eSub = !zs.length ? (lt ? 'Nichts abzurechnen in diesem Halbjahr' : 'Keine Einsätze von dir in diesem Team') :
     `CHF ${chf0(eSum)} · ${zs.length} ${lt ? (zs.length === 1 ? 'Funktion' : 'Funktionen') : zs.length === 1 ? 'Funktion von dir' : 'Funktionen von dir'}: ${KS.filter(k => g(k).length).map(k => `${g(k).length} ${ENT_ST[k][0]}`).join(', ')}`;
-  const a = spAbr(s, tid, hj) || {}, st = a.status || 'offen', c = spCalc(s, tid, hj), bel = c.ein.filter(x => x.art !== 'waesche'), spOk = spMeineTeams(s).some(t => t.id === tid);
+  const a = spAbr(s, tid, hj) || {}, st = a.status || 'offen', c = spCalc(s, tid, hj), bel = c.ein.filter(x => !spWa(x)), spOk = spMeineTeams(s).some(t => t.id === tid);
   const nOk = bel.filter(x => x.pruefung === 'ok').length, nRf = bel.filter(x => x.pruefung === 'frage').length;
   const sKn = [];
   if (aktiv === 'sp') {
@@ -2882,18 +2954,18 @@ document.addEventListener('change', async e => { const el = e.target, id = el.da
 function spErfassung(s, tid, hj){
   const lt = spLeitung(), a = spAbr(s, tid, hj) || {status: 'offen'}, st = a.status || 'offen', c = spCalc(s, tid, hj);
   const edit = st === 'offen' || (lt && st === 'eingereicht'), sb = src?.kind === 'sb', pers = spTeamPers(s, tid), pruefDarf = lt && st === 'eingereicht' && !readOnly();
-  const artL = k => SP_ART.find(x => x[0] === (k || 'diverses'))[1];
+  const artL = k => spArtDef(s, k)[1];
   const opts = sel => `<option value="">Empfänger</option>${pers.concat(sel && !pers.some(p => p.id === sel) && idx.p[sel] ? [idx.p[sel]] : []).map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}`;
   const persZelle = (sel, attr) => edit ? `<select ${attr} aria-label="Anrecht" style="padding:2px 6px;max-width:150px">${opts(sel)}</select>` : esc(spPers(sel, a));
   const fix = (l, sub, sel, f, b) => `<tr class="spfix"><td class="muted">${esc(HJk[hj] || hj)}</td><td>${esc(l)}</td><td class="muted">${esc(sub)}</td><td>${f ? persZelle(sel, `data-sppers="${f}" data-team="${tid}" data-hj="${hj}"`) : esc(spPers('', a))}</td><td><span class="muted">Pauschale</span></td><td class="n">${chf(b)}</td><td></td></tr>`;
   const liste = `<div class="tw" style="max-height:none"><table class="sptab"><thead><tr><th class="ns">Datum</th><th class="ns">Art</th><th class="ns">Text</th><th class="ns">Anrecht</th><th class="ns">Quittung</th><th class="ns n">CHF</th><th class="ns"></th></tr></thead><tbody>` +
-    (c.ein.map(x => `<tr${edit && ui.spEdit === x.id ? ' class="spediting"' : ''}><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}${x.art === 'waesche' ? ` <span class="muted">(${num(x.anzahl)} × ${chf(c.satzW)})</span>` : ''}${x.pruefung === 'frage' && x.pruefNotiz ? `<br><span class="hint neg">Rückfrage: ${esc(x.pruefNotiz)}</span>` : ''}</td><td>${persZelle(x.personId || '', `data-spperson="${x.id}"`)}</td><td style="white-space:nowrap">${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Quittung öffnen">📎 öffnen</a>` : edit && sb ? '' : '<span class="muted">–</span>'}${edit && sb && x.art !== 'waesche' ? spBelegNeuHTML(x) : !x.beleg && edit && sb ? '<span class="muted">–</span>' : ''}${spPruefHTML(x, pruefDarf)}</td><td class="n">${chf(x.betrag)}</td><td style="white-space:nowrap">${edit ? `<button class="btn sm" data-act="spEdit" data-id="${x.id}" aria-label="Eintrag bearbeiten" title="Bearbeiten">✎</button> <button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Noch nichts erfasst</td></tr>') +
+    (c.ein.map(x => `<tr${edit && ui.spEdit === x.id ? ' class="spediting"' : ''}><td class="muted">${esc(x.datum ? new Date(x.datum).toLocaleDateString('de-CH') : '')}</td><td>${esc(artL(x.art))}</td><td>${esc(x.text || '')}${spWa(x) ? ` <span class="muted">(${num(x.anzahl)} × ${chf(c.satzW)})</span>` : ''}${x.pruefung === 'frage' && x.pruefNotiz ? `<br><span class="hint neg">Rückfrage: ${esc(x.pruefNotiz)}</span>` : ''}</td><td>${persZelle(x.personId || '', `data-spperson="${x.id}"`)}</td><td style="white-space:nowrap">${x.beleg ? `<a data-act="spBeleg" data-id="${esc(x.beleg)}" style="cursor:pointer" title="Quittung öffnen">📎 öffnen</a>` : edit && sb ? '' : '<span class="muted">–</span>'}${edit && sb && !spWa(x) ? spBelegNeuHTML(x) : !x.beleg && edit && sb ? '<span class="muted">–</span>' : ''}${spPruefHTML(x, pruefDarf)}</td><td class="n">${chf(x.betrag)}</td><td style="white-space:nowrap">${edit ? `<button class="btn sm" data-act="spEdit" data-id="${x.id}" aria-label="Eintrag bearbeiten" title="Bearbeiten">✎</button> <button class="btn sm" data-act="spDel" data-id="${x.id}" aria-label="Eintrag löschen">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Noch nichts erfasst</td></tr>') +
     (c.wAlt ? fix('Wäsche Spiele', `${c.spiele} Spiele aus der Abrechnung`, '', '', c.waesche) : '') +
     `</tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td></td><td class="n">${chf(c.total)}</td><td></td></tr></tfoot></table></div>`;
   const ich = sb && pers.some(p => p.id === src.personId) ? src.personId : '';
   const waOk = !c.pausch && c.satzW;
   const ed = edit ? c.ein.find(x => x.id === ui.spEdit) : null, ev = k => ed ? esc(ed[k] ?? '') : '';
-  const form = edit ? `<div class="spform${ed ? ' spedit' : ''}" id="spForm" data-team="${tid}" data-hj="${hj}" data-edit="${ed ? esc(ed.id) : ''}"><div class="hint" style="grid-column:1/-1;margin-bottom:-4px"><b>${ed ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</b>${sb ? ' <span class="sppaste">· Bild aus der Zwischenablage mit Ctrl+V / ⌘V einfügen</span>' : ''}</div>${sb ? `<label class="btn spfoto" style="cursor:pointer">${ed?.beleg ? '📷 Quittung ersetzen' : '📷 Quittung fotografieren'}<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="const l=this.parentNode;l.classList.toggle(\'pri\',!!this.files.length);l.firstChild.textContent=this.files.length?\'✓ Quittung bereit \':\'📷 Quittung fotografieren\'"></label>` : ''}<select name="art" aria-label="Art" onchange="spArtWechsel(this)">${SP_ART.filter(([k]) => k !== 'waesche' || waOk || ed?.art === k).map(([k, l]) => `<option value="${k}" ${ed && (ed.art || 'diverses') === k ? 'selected' : ''}>${esc(k === 'waesche' ? `${l} (${chf(c.satzW)} pro Spiel)` : l)}</option>`).join('')}</select><input name="betrag" type="number" inputmode="decimal" step="0.05" placeholder="Betrag CHF" aria-label="Betrag" value="${ed && ed.art !== 'waesche' ? ev('betrag') : ''}" ${ed?.art === 'waesche' ? 'hidden' : ''}><input name="anzahl" type="number" inputmode="numeric" min="1" step="1" placeholder="Anzahl Spiele" aria-label="Anzahl Spiele" value="${ed?.art === 'waesche' ? ev('anzahl') : ''}" ${ed?.art === 'waesche' ? '' : 'hidden'}><select name="personId" aria-label="Anrecht (wer hat Anspruch)"><option value="">– Anrecht: wer? –</option>${pers.concat(ed?.personId && !pers.some(p => p.id === ed.personId) && idx.p[ed.personId] ? [idx.p[ed.personId]] : []).map(p => `<option value="${p.id}" ${(ed ? ed.personId : ich) === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text" value="${ev('text')}"><input type="date" name="datum" value="${ed ? ev('datum') : new Date().toISOString().slice(0, 10)}" aria-label="Datum">${ed ? '<button class="btn pri" data-act="spAdd">✓ Speichern</button><button class="btn" data-act="spEditAbbr">Abbrechen</button>' : '<button class="btn pri" data-act="spAdd">+ Speichern</button>'}</div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
+  const form = edit ? `<div class="spform${ed ? ' spedit' : ''}" id="spForm" data-team="${tid}" data-hj="${hj}" data-edit="${ed ? esc(ed.id) : ''}"><div class="hint" style="grid-column:1/-1;margin-bottom:-4px"><b>${ed ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</b>${sb ? ' <span class="sppaste">· Bild aus der Zwischenablage mit Ctrl+V / ⌘V einfügen</span>' : ''}</div>${sb ? `<label class="btn spfoto" style="cursor:pointer">${ed?.beleg ? '📷 Quittung ersetzen' : '📷 Quittung fotografieren'}<input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" style="display:none" onchange="const l=this.parentNode;l.classList.toggle(\'pri\',!!this.files.length);l.firstChild.textContent=this.files.length?\'✓ Quittung bereit \':\'📷 Quittung fotografieren\'"></label>` : ''}<select name="art" aria-label="Art" onchange="spArtWechsel(this)">${spArten(s).filter(([k]) => !spWa({art: k}) || (k === 'waesche' ? waOk : c.satzW) || ed?.art === k).map(([k, l]) => `<option value="${k}" ${ed && (ed.art || 'diverses') === k ? 'selected' : ''}>${esc(k === 'waesche' ? `${l} (${chf(c.satzW)} pro Spiel)` : k === 'waeschetk' ? `${l} (Teamkasse)` : l)}</option>`).join('')}</select><input name="betrag" type="number" inputmode="decimal" step="0.05" placeholder="Betrag CHF" aria-label="Betrag" value="${ed && !spWa(ed) ? ev('betrag') : ''}" ${ed && spWa(ed) ? 'hidden' : ''}><input name="anzahl" type="number" inputmode="numeric" min="1" step="1" placeholder="Anzahl Spiele" aria-label="Anzahl Spiele" value="${ed && spWa(ed) ? ev('anzahl') : ''}" ${ed && spWa(ed) ? '' : 'hidden'}><select name="personId" aria-label="Anrecht (wer hat Anspruch)"><option value="">– Anrecht: wer? –</option>${pers.concat(ed?.personId && !pers.some(p => p.id === ed.personId) && idx.p[ed.personId] ? [idx.p[ed.personId]] : []).map(p => `<option value="${p.id}" ${(ed ? ed.personId : ich) === p.id ? 'selected' : ''}>${esc(pname(p))}</option>`).join('')}</select><input name="text" placeholder="Text, z.B. Schiri Heimspiel" aria-label="Text" value="${ev('text')}"><input type="date" name="datum" value="${ed ? ev('datum') : new Date().toISOString().slice(0, 10)}" aria-label="Datum">${ed ? '<button class="btn pri" data-act="spAdd">✓ Speichern</button><button class="btn" data-act="spEditAbbr">Abbrechen</button>' : '<button class="btn pri" data-act="spAdd">+ Speichern</button>'}</div>` : `<p class="hint">Die Abrechnung ist ${esc(SP_STATUS[st][0])}. Neue Spesen gehören ins ${hj === 'H1' ? '2.' : 'nächste'} Halbjahr${lt ? ' oder du setzt sie auf «offen» zurück' : ''}.</p>`;
   return {liste, form};
 }
 V.spesen = () => {
@@ -2910,10 +2982,11 @@ V.spesen = () => {
   const dz = (ist, bud) => { if (bud == null) return '<td class="n muted">–</td>'; const d = Math.round((ist - bud) * 100) / 100; return `<td class="n ${d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : 'muted'}">${d > 0 ? '+' : ''}${chf(d)}</td>`; };
   const r = (l, v, sub = '', bud, ist) => `<tr><td>${l}${sub ? `<br><span class="hint">${sub}</span>` : ''}</td><td class="n muted">${bud == null ? (ist === undefined ? '' : '–') : chf(bud)}</td><td class="n">${v}</td>${ist === undefined ? '<td></td>' : dz(ist, bud)}</tr>`;
   const g = (l, bud, ist, fett) => `<tr class="grp"><td>${fett ? `<b>${l}</b>` : l}</td><td class="n">${bud == null ? '' : chf(bud)}</td><td class="n">${fett ? `<b>${chf(ist)}</b>` : chf(ist)}</td>${bud == null ? '<td></td>' : dz(ist, bud)}</tr>`;
-  const budBel = SP_BELEG.reduce((x, [k]) => x + num(c.budget[k]), 0);
+  const zBel = spArten(s).filter(([k]) => k !== 'waesche' && !(c.tk && TK_ARTEN.includes(k) && k !== 'teamkasse')).map(([k, l]) => c.tk && k === 'teamkasse' ? ['Teamkasse', c.tk.hier, c.budget.teamkasse] : [l, c.perArt[k], c.budget[k]]);
+  const budBel = zBel.reduce((x, [, , b]) => x + num(b), 0);
   const inpA = (f, v, w = 80) => `<input type="number" step="any" data-spabr="${f}" value="${esc(v ?? '')}" style="width:${w}px" ${edit ? '' : 'disabled'}>`;
-  const abr = `<div class="tw" style="max-height:none"><table class="spabr nort"><thead><tr><th class="ns"></th><th class="ns n" title="Saisonbudget der Position geteilt durch 2.">Budget HJ</th><th class="ns n">Ist</th><th class="ns n" title="Ist minus Budget. Rot = über Budget.">Abw.</th></tr></thead><tbody>
-      ${SP_BELEG.filter(([k]) => num(c.perArt[k]) || num(c.budget[k])).map(([k, l]) => r(esc(l), chf(c.perArt[k]), '', c.budget[k], c.perArt[k])).join('')}
+  const abr = `<div class="tw" style="max-height:none"><table class="spabr nort"><thead><tr><th class="ns"></th><th class="ns n" title="${c.tk ? 'Saisonbudget der Position geteilt durch 2. Teamkasse und Wäsche gelten für die ganze Saison: Hier steht, was in diesem Halbjahr noch zur Verfügung steht.' : 'Saisonbudget der Position geteilt durch 2.'}">${c.tk ? 'Verfügbar' : 'Budget HJ'}</th><th class="ns n">Ist</th><th class="ns n" title="Ist minus Budget. Rot = über Budget.">Abw.</th></tr></thead><tbody>
+      ${zBel.filter(([, a, b]) => num(a) || num(b)).map(([l, a, b]) => r(esc(l), chf(a), '', b, a)).join('')}
       ${g('Spesen mit Quittungen', budBel, c.belege)}
       ${c.waesche || num(c.budget.waesche) || c.wAlt ? r('Wäsche Spiele', c.pausch ? '<span class="muted">Pauschale</span>' : chf(c.waesche), c.pausch ? 'läuft als Pauschale, nicht über die Spesen' : c.wAlt ? `${inpA('spiele', a.spiele, 60)} Spiele × ${chf(c.satzW)} · bitte neu als Einträge mit Person erfassen` : `${c.spiele} Spiele × ${chf(c.satzW)} (${esc(bmSpielform(s.teamEckdaten[t.id] || {}))}) aus den Einträgen · budgetiert ${c.spieleVorschlag}`, c.budget.waesche, c.pausch ? undefined : c.waesche) : ''}
       ${g('Total Teamspesen', c.budgetTotal, c.total)}
@@ -2924,7 +2997,7 @@ V.spesen = () => {
     <h3 style="margin:14px 0 6px">Aufteilung nach Anrecht</h3>${spAufteilungHTML(c)}`;
   const verlauf = [a.eingereichtAm && `eingereicht ${new Date(a.eingereichtAm).toLocaleDateString('de-CH')} von ${esc(a.eingereichtVon || '')}`, a.geprueftAm && `bestätigt ${new Date(a.geprueftAm).toLocaleDateString('de-CH')} von ${esc(a.geprueftVon || '')}`, a.ausbezahltAm && `ausbezahlt ${new Date(a.ausbezahltAm).toLocaleDateString('de-CH')}`].filter(Boolean).join(' · ');
   return head + `${lt ? '<p><a data-act="spOpen" data-id="" style="cursor:pointer">‹ Übersicht alle Teams</a></p>' : ''}
-    ${teamStatusKopf(s, hj, t.id, 'sp')}
+    ${teamStatusKopf(s, hj, t.id, 'sp')}${tkKarte(s, t.id)}
     <div class="grid2"><div class="card"><h2>Laufende Erfassung ${esc(HJ[hj])} <small>${esc(t.name)}</small></h2>${liste}${form}</div>
     <div class="card"><h2>Abrechnung ${esc(HJ[hj])} <span class="tag ${SP_STATUS[st][1]}">${esc(SP_STATUS[st][0])}</span></h2>${abr}
       ${verlauf ? `<p class="hint">${verlauf}</p>` : ''}
@@ -3048,11 +3121,14 @@ function spImportAnwenden(v){
     if (!s || !pid || !tid) { log.push(`${r.file}: Person oder Team fehlt, nicht importiert`); return; }
     if (v['ers' + i]) s.ausgaben = (s.ausgaben || []).filter(x => !(x.teamId === tid && x.halbjahr === hj));
     const datum = r.datum || r.bis;
-    SPI_ARTEN.forEach(([art, l]) => { if (num(r[art])) (s.ausgaben ||= []).push({id: uid('a'), teamId: tid, halbjahr: hj, datum, art, positionId: SP_ART.find(x => x[0] === art)[2], text: `Spesenblatt: ${l}`, betrag: num(r[art]), beleg: '', erfasstVon: src?.user || ''}); });
+    bmS = s; const neu = tkNeu(s), sf = num((s.teamEckdaten[tid] || {}).spielform), satz = sf ? bmPar('waesche' + sf) : 0; bmS = null;
+    const buche = x => { const k = tkKuerzen(s, tid, x, satz); if (k.gekuerzt || !k.x) log.push(`${r.file}: ${spArtDef(s, x.art)[1]} ${k.x ? `gekürzt auf CHF ${chf(k.x.betrag)}` : 'nicht übernommen'}, mehr ist im Budget nicht frei`); if (k.x) (s.ausgaben ||= []).push(k.x); };
+    SPI_ARTEN.forEach(([art, l]) => { if (num(r[art])) buche({id: uid('a'), teamId: tid, halbjahr: hj, datum, art, positionId: spArtDef(s, art)[2], text: `Spesenblatt: ${l}`, betrag: num(r[art]), beleg: '', erfasstVon: src?.user || ''}); });
+    if (neu && num(r.spiele) && satz && !num((s.teamEckdaten[tid] || {}).waeschePauschale)) buche({id: uid('a'), teamId: tid, halbjahr: hj, datum, art: 'waesche', positionId: 'tenue', text: `Wäsche ${num(r.spiele)} Spiele`, betrag: Math.round(num(r.spiele) * satz * 100) / 100, anzahl: num(r.spiele), personId: pid, beleg: '', erfasstVon: src?.user || ''});
     /* Administration ignorieren (Pauschale im Lohn); Halbjahres-Abschluss als Teamkasse «Teamevent» buchen */
-    if (num(r.xl.abschluss)) (s.ausgaben ||= []).push({id: uid('a'), teamId: tid, halbjahr: hj, datum, art: 'teamkasse', positionId: 'teamkasse', text: 'Spesenblatt: Teamevent (Halbjahres-Abschluss)', betrag: num(r.xl.abschluss), beleg: '', erfasstVon: src?.user || ''});
+    if (num(r.xl.abschluss)) buche({id: uid('a'), teamId: tid, halbjahr: hj, datum, art: 'teamkasse', positionId: 'teamkasse', text: 'Spesenblatt: Teamevent (Halbjahres-Abschluss)', betrag: num(r.xl.abschluss), beleg: '', erfasstVon: src?.user || ''});
     const a = spAbrSet(s, tid, hj), st = v['st' + i] || 'eingereicht', jetzt = new Date().toISOString();
-    Object.assign(a, {spiele: num(r.spiele), vorschuss: num(r.vorschuss), empfaengerId: pid, status: st, notiz: `Import Spesenblatt «${r.file}» am ${new Date().toLocaleDateString('de-CH')}`});
+    Object.assign(a, {spiele: neu ? '' : num(r.spiele), vorschuss: num(r.vorschuss), empfaengerId: pid, status: st, notiz: `Import Spesenblatt «${r.file}» am ${new Date().toLocaleDateString('de-CH')}`});
     if (st !== 'offen') { a.eingereichtAm = datum ? new Date(datum).toISOString() : jetzt; a.eingereichtVon = `Spesenblatt ${spiTitel(r.vorname)} ${spiTitel(r.nachname)}`.trim(); } else { a.eingereichtAm = ''; a.eingereichtVon = ''; }
     if (st === 'geprueft') { a.geprueftAm = jetzt; a.geprueftVon = src?.user || ''; } else { a.geprueftAm = ''; a.geprueftVon = ''; }
     a.ausbezahltAm = '';
@@ -5577,6 +5653,9 @@ const HILFE = [
     'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
     'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter. Im PDF erscheinen die Spalte «Anrecht» und die Aufteilung nur, wenn wirklich Geld an jemand anderen als den Empfänger geht.',
     'Die Abrechnung zeigt rechts pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2), das Ist und die Abweichung. Rot heisst über Budget. Es stehen nur Positionen, die erfasst sind oder für dieses Team ein Budget haben. Die Teamkasse kommt aus dem Teambudget (Position Teamkasse) und wird als Eintrag «Teamkasse» erfasst, zum Beispiel für ein Teamevent. «Wäsche Überzieher» ist ein eigener Eintrag mit Betrag.',
+    'Ab Saison 2027/28 gilt die Teamkasse für die ganze Saison. Turniere, Teamanlässe, zusätzliche Wäsche und der Bus für Testspiele und Anlässe gehen alle aus diesem Topf. Die Karte «Teamkasse» zeigt, was noch frei ist. Die Team-App bezahlt der Verein zentral.',
+    'img:hilfe/spesen_6_teamkasse.webp|Karte Teamkasse: was frei ist und wofür das Geld gebraucht wurde (Beispieldaten)',
+    'Mehr als die Teamkasse gibt es nicht: Ist eine Quittung höher als der Rest, speichert die App nur den Rest und zeigt das an. Gleich ist es bei der Wäsche: Sie wird pro Spiel bezahlt, höchstens bis zum Betrag im Budget. Weitere Wäschen gehen mit der Art «Zusätzliche Wäsche» zulasten der Teamkasse. Ist ein Team trotzdem darüber, zum Beispiel weil die Busfahrt länger war, geht «Einreichen» und «Bestätigen» erst nach einer Korrektur. Für die Saison 2026/27 ändert sich nichts.',
     'Ist alles erfasst, reicht der Trainer die Abrechnung ein. Status: offen → eingereicht → bestätigt → ausbezahlt.',
     'Übersicht: Oben stehen die Status als Kacheln (offen, eingereicht, bestätigt, ausbezahlt) mit Anzahl Teams, Betrag und bei wem es liegt. Kachel antippen filtert die Liste.',
     'Pro Team zeigen die Runden offen → eingereicht → bestätigt → ausbezahlt, wo es steht. Der Knopf rechts führt weiter: «Prüfen ›» öffnet das Team, «Zahlungslauf ›» geht zur Auszahlung, «Erinnern» schickt dem Trainer eine Mail. Bestätigt wird nie in der Übersicht, sondern erst im Team nach dem Blick auf die Quittungen. Jedes Team einzeln, bewusst ohne Mehrfachauswahl.',
@@ -5700,6 +5779,7 @@ const HILFE = [
     'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff, Wäsche-Pauschale.',
     'img:hilfe/matrix_1_team.webp|Budget-Matrix für ein Team (Beispieldaten)',
     'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
+    'Ab Saison 2027/28 ersetzt eine gemeinsame Teamkasse die Positionen Turniere, Teamkasse und Team-App. Formel: CHF 10 pro Spieler/in, dazu CHF 500 pro Mannschaft im Nachwuchs und CHF 150 bei Aktiven und Senioren. Frauen 2. Liga und Herren 1 haben fix CHF 2000. Diese Ansätze und die CHF 0.25 pro km für den Bus änderst du in der Zeile «Teamkasse» oder unter «Alle Saison-Parameter». Beim ersten Öffnen der neuen Saison rechnet die App die Teamkassen neu.',
     'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.',
     'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.',
     'Oben steht, ob das Budget der Saison noch in Planung oder freigegeben ist. Nach «Budget freigeben» sind die Felder gesperrt, Ändern geht nur mit «Anpassung starten» und Begründung. Alles steht im Budget-Protokoll.']],
@@ -5828,7 +5908,9 @@ const HILFE = [
     '«✉ Senden» schickt der Person eine Mail. Sie sieht die Vereinbarung in «Meine Entschädigung › Dokumente» und tippt «Einverstanden» oder «Frage melden». Nach 14 Tagen ohne Antwort ist das «vor … Tagen» rot, «Erinnern» schickt eine Erinnerung (höchstens eine pro Tag).',
     'Frage offen: Die Frage kommt per Mail an den zuständigen Bereich. «Klären» → «Ohne Änderung» mit Antwort, oder Budget anpassen und «Neue Version erstellen». Die alte Version gilt dann als ersetzt, die neue geht wieder zur Freigabe.',
     'Ohne Login oder bei Minderjährigen: Vereinbarung als PDF drucken, unterschreiben lassen und mit «⬆ Papier» hochladen (PDF oder Foto). Sie gilt dann als angenommen.',
-    '«📄 PDF» zeigt die Vereinbarung mit Status, Zeichnung und im Anhang den Funktionsbeschrieb in der Version, die beim Erstellen galt.']],
+    '«📄 PDF» zeigt die Vereinbarung mit Status, Zeichnung und im Anhang den Funktionsbeschrieb in der Version, die beim Erstellen galt.',
+    'Ab Saison 2027/28 hat die Vereinbarung einen Anhang «Teambudget»: Teamkasse, Maximum für die Wäsche, Schiedsrichter, Überzieher, Trainingslager und die Regel für den Bus. Es gelten die Beträge vom Tag, an dem der Entwurf erstellt wurde. Bei einem Entwurf holt «↻» den neusten Stand. Das Spesenreglement für Trainer ist damit Teil der Vereinbarung.',
+    'img:hilfe/vereinbarungen_2_teambudget.webp|Anhang «Teambudget» im PDF (Beispieldaten)']],
   ['anmeldungen', '📝', 'Neuanmeldungen', 'anmeldungen', 'Online-Anmeldung neuer Mitglieder (Admin und Geschäftsstelle)', [
     'Neue Spieler, Trainer und Funktionäre melden sich über ein öffentliches Formular an, ohne Login. Eltern melden ihr Kind an. Die Felder entsprechen Club Corner, dazu Ausweis vorne und hinten, Profilfoto, AHV und bei Trainern und Funktionären die IBAN.',
     'Jungs mit Jahrgang der Junioren G bis D kommen zuerst auf die Team-Warteliste. Für sie ist das Formular kurz, ohne Ausweis, AHV und Beitrag, und sie erscheinen nicht hier, sondern unter Spielerbewertung › Warteliste. Bekommt ein Kind dort einen Platz, schickt die App den Eltern den Link zum ganzen Formular.',
@@ -5928,8 +6010,9 @@ const HILFE = [
     'Busse: Anfragen gehen an bus@fcf.ch und werden von Geschäftsstelle, Admin oder Sportchef bestätigt. 1 bis 2 Tage sind gratis, 3 bis 8 Tage kosten CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.',
     'Jede Fahrt hat Abfahrt, Rückgabe, Gegner oder Zweck, Ort und Spielzeit. Pro Tag sind mehrere Fahrten mit demselben Bus möglich. Mit «Ändern» passt das Team die Zeiten selber an. Bei Fahrten aus dem alten Busplan steht «Zeit offen»: Sie halten den Bus von 8 bis 20 Uhr frei, bis jemand die Zeit einträgt.',
     'img:hilfe/busse_1_plan.webp|Busplan einer Woche mit mehreren Fahrten pro Tag (Beispieldaten)',
+    'Zweck der Fahrt: Das Team wählt Meisterschaft, Testspiel, Anlass oder Trainingslager. Ab 1. Juli 2027 bestimmt der Zweck, wer den Treibstoff bezahlt. Meisterschaft, Cup und Turniere des Verbands bezahlt der Verein. Testspiele und Anlässe kosten CHF 0.25 pro km aus der Teamkasse, Trainingslager gehen aus dem eigenen Budget. Die Miete kommt separat dazu. Bis zur Rückgabe zählen die geschätzten Kilometer, danach die Kilometer aus dem Logbuch. Reicht die Teamkasse nicht, lässt sich die Anfrage nicht senden.',
     'Bei einer eigenen Fahrt siehst du, wer den Bus vorher hatte und wer ihn danach hat, mit Telefon.',
-    'Logbuch (Reiter Vereinsbusse › Logbuch): Am Tag der Fahrt erfasst die Fahrerin oder der Fahrer Abfahrt und Rückgabe mit Foto vom Kilometerstand, dazu Tank und Zustand. Du siehst pro Bus alle Fahrten, kannst einen Kilometerstand mit ✎ korrigieren, an eine fehlende Rückgabe erinnern und alles als Excel laden.',
+    'Logbuch (Reiter Vereinsbusse › Logbuch): Am Tag der Fahrt erfasst die Fahrerin oder der Fahrer Abfahrt und Rückgabe mit Foto vom Kilometerstand, dazu Tank und Zustand. Du siehst pro Bus alle Fahrten, kannst einen Kilometerstand mit ✎ korrigieren, an eine fehlende Rückgabe erinnern und alles als Excel laden. Ab 1. Juli 2027 steht bei den Kilometern auch der Betrag, den das Team bezahlt.',
     'img:hilfe/busse_2_logbuch.webp|Logbuch pro Bus, mit gemeldetem Mangel (Beispieldaten)',
     'Mängel am Bus kommen sofort per Mail an bus@fcf.ch. Sie stehen bei jeder weiteren Fahrt als «Schon gemeldet», bis du im Logbuch «Erledigt» antippst.',
     'Führerausweise: Wer einen Bus fährt, schickt einmal Fotos beider Seiten. Admin oder Geschäftsstelle prüfen sie: «Darf fahren» oder «Zurückweisen» mit Grund. Die Fotos sehen nur sie und die Person selbst. Fehlt der Ausweis, bleibt die Fahrt gültig, die App erinnert aber daran.',
@@ -6203,13 +6286,16 @@ const HILFE_TR = [
     'Sind mehrere im Trainerteam, bewertet jede und jeder selbst. Die Note ist der Schnitt aller Wertungen. Du änderst nur deine eigene Wertung.',
     'Oben zeigt das Netz die Person (rot) gegen das Team (blau). Darunter das Alter im Team: Die Streifen sind die Jahrgänge, der Jahrgang der Person ist rot hinterlegt. Unten siehst du die Entwicklung über die Halbjahre. Die Bewertungen sehen nur die Trainer deines Teams und die Sportleitung, nie die Spieler oder Eltern.',
     'Bist du Trainer bei «Fussball für Alle», siehst du zusätzlich die «Team-Warteliste». Das sind Kinder, die ins Team möchten, aus FCF Play oder über das Anmeldeformular. Du bewertest sie nach einem Training genau gleich wie ein Team. Den Entscheid trifft die Sportleitung.']],
-  ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Team-App, VEO, Teamkasse', [
+  ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Teamanlässe und Wäsche', [
     'Du findest die Teamspesen unter «Kosten». Das Team ist oben schon gewählt, du wählst nur noch Saison und Halbjahr.',
     '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen. Arten: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse (z. B. Teamevent), Wäsche Überzieher, Diverses.',
     'img:hilfe/spesen_5_formular.webp|Foto, Art, Betrag, Anrecht: fertig (Beispieldaten)',
     'Bei «Anrecht» wählen, wem das Geld zusteht. Das bist meistens du.',
     'Wäsche: Art «Wäsche Spiele» wählen und die Anzahl Spiele eintragen. Hat jemand anderes gewaschen, diese Person als Anrecht wählen.',
     '«Speichern». Pro Team geht die ganze Auszahlung an eine Person. Steht bei einem Eintrag jemand anderes beim Anrecht, zeigt das PDF, wem sie was weitergeben muss.',
+    'Ab Saison 2027/28 zeigt die Karte «Teamkasse», wie viel dein Team noch frei hat. Daraus bezahlt ihr Turniere, Teamanlässe, zusätzliche Wäsche und den Bus für Testspiele und Anlässe. Ihr entscheidet selber. Ist die Kasse leer, gibt es bis Ende Saison nichts mehr. Die Team-App bezahlt der Verein.',
+    'img:hilfe/spesen_6_teamkasse.webp|So viel ist noch frei (Beispieldaten)',
+    'Die Wäsche nach Spielen hat ab 2027/28 ein eigenes Maximum. Es steht in derselben Karte. Braucht ihr mehr, wählt ihr die Art «Zusätzliche Wäsche».',
     'Hast du dein Spesenblatt in Excel? Oben in der Karte «📥 Excel importieren» wählen, die App übernimmt die Einträge.',
     'Ende Halbjahr: «Zur Prüfung einreichen» drücken. Der Knopf steht oben in der Karte «Teamspesen».',
     'img:hilfe/spesen_3_erfassen.webp|Oben siehst du, wo deine Abrechnung steht (Beispieldaten)',
@@ -6243,8 +6329,10 @@ const HILFE_TR = [
     'Testspiel: spätestens 7 Tage vorher anfragen.',
     'Fällt es aus? «Löschen» antippen und den Grund angeben. Der Termin ist dann für andere frei, alle Betroffenen bekommen eine Mail. Den Gegner informierst du selber.',
     'Bus: Abfahrt, Rückgabe, Ort und Spielzeit eintragen. So kann am gleichen Tag noch ein anderes Team fahren. Steht «Zeit eintragen», fehlt die Zeit noch.',
+    'Wähle auch den Zweck der Fahrt. Ab 1. Juli 2027 bezahlt der Verein den Treibstoff nur für Meisterschaft, Cup und Turniere des Verbands. Testspiele und Anlässe kosten CHF 0.25 pro km aus eurer Teamkasse. Schätze die Kilometer hin und zurück, am Schluss zählen die Kilometer aus dem Logbuch. Eine Miete für den Bus kommt separat dazu.',
     'img:hilfe/busse_4_handy.webp|Busplan: Pro Tag sind mehrere Fahrten möglich (Beispieldaten)',
     'img:hilfe/busse_5_anfragen.webp|Bus anfragen: Du siehst sofort, was es kostet (Beispieldaten)',
+    'img:hilfe/busse_7_zweck.webp|Zweck wählen: Du siehst, wer die Kilometer bezahlt (Beispieldaten)',
     'Beim Bus siehst du, wer ihn vor dir hatte und wer ihn nach dir hat, mit Telefon.',
     'Am Tag der Fahrt steht der Bus zuoberst auf «Start». Vor dem Losfahren «Abfahrt erfassen», am Schluss «Rückgabe erfassen»: Kilometerstand fotografieren und eintippen, Zustand wählen, bei der Rückgabe auch den Tank. Ist etwas kaputt, «Mangel» wählen, beschreiben und fotografieren.',
     'img:hilfe/busse_6_abfahrt.webp|Abfahrt erfassen (Beispieldaten)',
@@ -6326,7 +6414,7 @@ const HILFE_TR = [
     '₣ Auszahlungen: pro Halbjahr ein Beleg mit Brutto, AHV/ALV-Abzug und Nettobetrag. «Ansehen» zeigt ihn in der App, «📄 PDF» öffnet oder speichert ihn.',
     '🧾 Lohnausweis: pro Kalenderjahr einer über alle deine Entschädigungen. Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt.',
     '🧾 Teamspesen: die eingereichten Spesenabrechnungen deiner Teams, mit Status (eingereicht, bestätigt, ausbezahlt).',
-    '✍ Meine Vereinbarung: Ab 2027/28 bekommst du pro Saison eine Funktionsvereinbarung per Mail. Lies sie hier durch und tippe «✓ Einverstanden». Stimmt etwas nicht, tippe «❓ Frage melden»: Der Bereich antwortet dir oder schickt eine neue Version.',
+    '✍ Meine Vereinbarung: Ab 2027/28 bekommst du pro Saison eine Funktionsvereinbarung per Mail. Lies sie hier durch und tippe «✓ Einverstanden». Im PDF steht auch das Budget deines Teams. Stimmt etwas nicht, tippe «❓ Frage melden»: Der Bereich antwortet dir oder schickt eine neue Version.',
     '📦 Materialquittungen: was der Materialchef deinen Teams abgegeben hat.',
     '📋 Meine Funktionen: was zu deinen Funktionen in dieser Saison gehört (Aufgaben, Erwartungen, Voraussetzungen). Antippen klappt den Beschrieb auf, «📄 PDF» speichert ihn.',
     '«🗜 … als ZIP» lädt alle Dokumente des gewählten Jahres auf einmal herunter. Die Dateien heissen Datum_Art_Name.pdf, z. B. 20260131_Entschaedigung_Muster_Anna.pdf. Am iPhone landet das ZIP in der App «Dateien», ein Tipp darauf entpackt es.',
@@ -6574,7 +6662,7 @@ const BLICK = [
   auch: 'Pauschalen, Verzicht mit Kommentar, Aushilfe in anderen Teams, Ausrüstungsgutschein statt Lohn (einschaltbar)'},
 {th: ['spesen', 'spesen'], titel: 'Teamspesen mit Foto', bereich: 'Löhne und Zahlungen',
   wozu: 'Trainerinnen und Trainer strecken Geld fürs Team vor, zum Beispiel für Schiedsrichter oder Turniere. Sie bekommen es ohne Papier zurück, und der Verein sieht jederzeit, ob das Team im Budget liegt.',
-  was: ['Quittung mit dem Handy fotografieren, statt Papier weiterzugeben', 'Jede Quittung wird geprüft, bevor Geld fliesst', 'Vergleich mit dem Budget des Teams', 'Auszahlung und Buchhaltung ohne Abtippen'],
+  was: ['Quittung mit dem Handy fotografieren, statt Papier weiterzugeben', 'Jede Quittung wird geprüft, bevor Geld fliesst', 'Vergleich mit dem Budget des Teams', 'Ab 2027/28: eine Teamkasse, die immer zeigt, was noch frei ist', 'Auszahlung und Buchhaltung ohne Abtippen'],
   wer: 'Trainer, Sportchef, Geschäftsstelle', bisher: 'Quittungen auf Papier und Spesenblätter in Excel', jetzt: 'Eine Abrechnung pro Team und Halbjahr, mit sichtbarem Stand',
   s: [['Erfassen', 'Trainer', 'spesen_5_formular', [0, 0, 1], 'Quittung fotografieren, Art und Betrag eintragen, speichern. Das geht gleich nach dem Spiel.'],
     ['Einreichen', 'Trainer', 'spesen_4_eingereicht', [.02, .24, .96], 'Ende Halbjahr mit einem Tipp einreichen. Du siehst immer, wo die Abrechnung steht.'],
@@ -6674,7 +6762,7 @@ const BLICK = [
   auch: 'Absage mit Grund, Sperren für andere Anlässe, Kalender-Link pro Team'},
 {th: ['buchungen', 'buchungen'], titel: 'Vereinsbus buchen und fahren', bereich: 'Plätze, Hallen und Busse',
   wozu: 'Zwei Busse für alle Teams: Es muss klar sein, wer wann fährt, in welchem Zustand der Bus ist und ob die Person am Steuer fahren darf. Das klärt die App, ohne dass jemand Listen führt.',
-  was: ['Freie Tage sehen und direkt anfragen', 'Kosten stehen schon bei der Anfrage da', 'Logbuch mit Foto vom Kilometerstand', 'Mängel gehen sofort an die zuständige Stelle'],
+  was: ['Freie Tage sehen und direkt anfragen', 'Kosten stehen schon bei der Anfrage da, ab Juli 2027 auch die Kilometer', 'Logbuch mit Foto vom Kilometerstand', 'Mängel gehen sofort an die zuständige Stelle'],
   wer: 'Trainer, Geschäftsstelle', bisher: 'Anfragen über ein Postfach', jetzt: 'Busplan für alle, mehrere Fahrten pro Tag möglich',
   s: [['Anfragen', 'Trainer', 'busse_5_anfragen', [0, .09, 1], 'Freien Tag antippen, Zeit und Ort eintragen. Der Bus ist sofort für das Team reserviert.'],
     ['Bestätigen', 'Geschäftsstelle', 'busse_1_plan', [0, .4, .8], 'Die Geschäftsstelle sieht alle Anfragen im Plan und bestätigt. Das Team bekommt eine Mail.'],
@@ -6785,7 +6873,7 @@ const BLICK = [
 ];
 // Liste aller Funktionen für den Anhang im PDF: Bereich, dann «Name|Wer|Vermerk»
 const FUNKTIONEN = [['Saison und Budget', ['Startseite der Leitung mit Saison-Fahrplan und offenen Aufgaben|Leitung', 'Budget-Matrix: Teambudget nach Formeln|Leitung', 'Budget pro Person mit Zuordnungen|Leitung', 'Freigabe des Budgets und Protokoll aller Änderungen|Vorstand, Admin', 'Funktionskatalog mit Aufgabenbeschrieben|Leitung', 'Funktionsvereinbarungen pro Person|alle im Staff|ab Saison 2027/28', 'Auswertungen: Budget und Ist, Vorjahr, J+S, Anwesenheit|Leitung']],
-  ['Löhne und Zahlungen', ['Einsätze erfassen, auch aus dem NDS|Leitung, Trainer', 'Entschädigung bestätigen und freigeben|Sportchef, Vorstand', 'Teamspesen mit Foto der Quittung|Trainer, Sportchef', 'Zahlungsdatei für die TKB|Geschäftsstelle', 'Buchungen für bexio|Geschäftsstelle', 'Belege, auch alle als ZIP|alle im Staff', 'Lohnausweise|alle im Staff', 'Ausrüstungsgutschein statt Lohn|alle im Staff|einschaltbar', 'Nachtrag früherer Halbjahre|Geschäftsstelle']],
+  ['Löhne und Zahlungen', ['Einsätze erfassen, auch aus dem NDS|Leitung, Trainer', 'Entschädigung bestätigen und freigeben|Sportchef, Vorstand', 'Teamspesen mit Foto der Quittung|Trainer, Sportchef', 'Teamkasse mit Obergrenze, auch für Buskilometer|Trainer, Sportchef|ab Saison 2027/28', 'Zahlungsdatei für die TKB|Geschäftsstelle', 'Buchungen für bexio|Geschäftsstelle', 'Belege, auch alle als ZIP|alle im Staff', 'Lohnausweise|alle im Staff', 'Ausrüstungsgutschein statt Lohn|alle im Staff|einschaltbar', 'Nachtrag früherer Halbjahre|Geschäftsstelle']],
   ['Mitglieder und Staff', ['Online-Anmeldung für neue Mitglieder, Trainer und Funktionäre|Familien, Geschäftsstelle', 'Zentrale Mitgliederliste mit Foto|Leitung', 'Foto ändern über Club Corner und Sportmember|Geschäftsstelle', 'Staff mit eigener Seite pro Person|Leitung', 'Eigene Adresse und IBAN selber pflegen|alle im Staff', 'Import aus Club Corner|Geschäftsstelle', 'Abgleich mit Sportmember pro Team|Geschäftsstelle', 'Team-Zuordnung zwischen den Systemen|Admin', 'WhatsApp-Nachrichten vorbereiten|Leitung']],
   ['Team und Training', ['Trainer-Start mit Training, nächstem Spiel und Offenem|Trainer', 'Geburtstage zwischen zwei Trainings|Trainer', 'Team-Seite mit Spielern, Staff und Budget|Trainer, Leitung', 'Spielerbewertung G bis D pro Halbjahr|Trainer, Sportchef', 'Rangliste und Warteliste fürs Team|Sportchef', 'Namen lernen mit Fotos|Trainer', 'Training abmelden|Trainer']],
   ['Spiele und Aufstellung', ['Kommende und vergangene Spiele mit Resultat|Trainer', 'Aufstellung für 11er, 9er, 7er, 6er und 4er|Trainer', 'Taktik mit 6 Phasen, zum Speichern|Trainer', 'Viertel und Wechsel mit fairer Spielzeit|Trainer', 'Spieluhr mit Countdown, beim 6er und 4er mit Ton|Trainer', 'Resultat mit Torschütze und Assist|Trainer', 'Nachbereitung mit Notizen und Trainingsziel|Trainer', 'Rückennummern pro Team|Trainer', 'Gäste aus anderen Teams für ein Spiel|Trainer']],
@@ -7031,12 +7119,12 @@ const buName = b => b.teamId ? tname(b.teamId) : b.titel || 'belegt';
 const buWann = b => b.zeitOffen ? `${ppDatTxt(buTag(b.von))}${buTag(b.von) === buTag(b.bis) ? '' : ' bis ' + ppDatTxt(buTag(b.bis))}, Zeit noch offen` : b.art === 'testspiel' || buTag(b.von) === buTag(b.bis) ? `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)}${b.art === 'testspiel' ? '' : ' bis ' + buZeit(b.bis)}` : `${ppDatTxt(buTag(b.von))}, ${buZeit(b.von)} bis ${ppDatTxt(buTag(b.bis))}, ${buZeit(b.bis)}`;
 const buKosten = b => b.kosten == null ? 'auf Anfrage' : +b.kosten ? 'CHF ' + chf0(b.kosten) : 'gratis';
 /* Gleiche Regel wie bu_tarif() in der Datenbank, hier nur für die Vorschau im Formular */
-function buTarif(tage, tid){ const t = idx.t[tid] || {}, jung = ['Kinderfussball', 'Junioren'].includes(t.kategorie) || /^Juniorinnen/i.test(t.name || ''); return tage > 8 ? null : tage <= 2 || jung ? 0 : tage * 75; }
+function buTarif(tage, tid){ return tage > 8 ? null : tage <= 2 || istNachwuchs(idx.t[tid]) ? 0 : tage * 75; }
 const buTeams = art => { const alle = art === 'bus' ? ui.bu.darfBus : ui.bu.darfTest; return (alle ? (art === 'bus' ? D.teams.filter(t => t.aktiv !== false) : ppTeams()) : spMeineTeams(S())).filter(t => art === 'bus' || !OHNE_PLATZ.includes(t.kategorie)); };
 const buKann = art => src?.kind === 'sb' && !src.vorschau && buTeams(art).length > 0;
 async function buLaden(){
   if (ui.bu?.laden) return; const alt = ui.bu; ui.bu = {...(alt || {}), laden: true};
-  try { const [bu, bl] = await Promise.all([sbRpc('bu_liste'), sbRpc('bl_liste').catch(() => null)]); ui.bl = bl; ui.bu = {...bu, ok: true};
+  try { const [bu, bl] = await Promise.all([sbRpc('bu_liste'), sbRpc('bl_liste').catch(() => null)]); ui.bl = bl; ui.bk = {}; ui.bu = {...bu, ok: true};
     if (src?.modus === 'trainer') { Object.assign(ui.bu, {darfTest: false, darfBus: false}); if (ui.bl) ui.bl.leitung = false; } }
   catch(e){ ui.bu = {ok: true, buchungen: [], err: e.status === 404 || /schema cache|does not exist|Could not find/i.test(e.message) ? 'fehlt' : e.message}; }
   if (['buchungen', 'mein', 'teamseite'].includes(ui.view)) render();
@@ -7139,28 +7227,48 @@ function buTestDialog(id){
     <p class="hint">Der Spiko bekommt eine Mail und prüft das Spiel. Du bekommst danach Bescheid.</p>`, buKnoepfe('Anfrage senden'));
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.gegner.trim()) { toast('Gegner angeben'); return; } buTun('bu_anfragen', {d: {art: 'testspiel', von: id, ...f}}, 'Anfrage gesendet'); };
 }
+/* Zweck der Fahrt: bestimmt, wer den Treibstoff bezahlt. Belastet werden nur Fahrten ab Saison 2027/28 (tkNeu). */
+const BU_ZWECK = [['spiel', 'Meisterschaft, Cup, Turnier des Verbands', 'Den Treibstoff bezahlt der Verein.'], ['testspiel', 'Testspiel', 'Kilometer gehen zulasten der Teamkasse.'],
+  ['anlass', 'Anderes Turnier oder Teamanlass', 'Kilometer gehen zulasten der Teamkasse.'], ['trainingslager', 'Trainingslager', 'Kilometer gehen zulasten des Budgets Trainingslager.']];
+const buZweck = b => BU_ZWECK.find(z => z[0] === b.zweck)?.[1] || '';
+/* Vorschau der Kilometerpauschale für eine Fahrt: null = keine (Verein bezahlt oder alte Saison) */
+function buKmPreis(vonTag, zweck, tid, km, bid){
+  const sid = bkSaison(vonTag + 'T12:00'), s = D.saisons.find(x => x.id === sid) || (sid >= TK_AB ? {id: sid, teamEckdaten: {}, teamBudget: {}} : null);
+  if (!s || !tkNeu(s) || !zweck || zweck === 'spiel') return null;
+  const satz = bkSatz(s), lager = zweck === 'trainingslager', tb = s.teamBudget[tid], st = tb && !lager && num(tb.teamkasse) ? tkStand(s, tid) : null;
+  const alt = bid ? bkTeam(s, tid).find(x => x.id === bid && x.zweck !== 'trainingslager') : null, frei = st ? Math.max(0, Math.round((st.frei + num(alt?.betrag)) * 100) / 100) : null;
+  return {s, satz, lager, betrag: r05(num(km) * satz), frei};
+}
 function buBusDialog(id, bid){
   const b = bid && buFind(bid), t = b ? [idx.t[b.teamId]].filter(Boolean) : buTeams('bus'), lokal = d => { const x = new Date(d); return [ppIso(x), buZeit(x)]; };
   let [tag, o] = b ? [lokal(b.von)[0], b.objekt] : id.split('|'), [von, bis, bisTag] = b && !b.zeitOffen ? [lokal(b.von)[1], lokal(b.bis)[1], lokal(b.bis)[0]] : ['08:00', '18:00', b ? lokal(b.bis)[0] : tag];
   const amTag = (obj, d) => ui.bu.buchungen.filter(x => x.objekt === obj && buAktiv(x) && x.id !== bid && buTag(x.von) <= d && buTag(x.bis) >= d);
   const letzte = b ? null : amTag(o, tag).map(x => buTag(x.bis) === tag ? buZeit(x.bis) : '23:59').sort().pop(); if (letzte && letzte < '21:00') { von = letzte; bis = '22:00'; }
+  const mitZweck = !!ui.bu.zweckOk;
   dialog(b ? 'Busfahrt ändern' : 'Bus anfragen', `<div class="form">${b ? `<p class="w2" style="margin:0"><b>${esc(buBus(o))}, ${esc(buName(b))}</b></p>` : fs('objekt', 'Bus', o, BU_BUSSE.map(([k, n, p]) => [k, `${n}, ${p}`]), 'w2') + fs('teamId', 'Team', t[0]?.id, t.map(x => [x.id, x.name]), 'w2')}
       ${ff('vonTag', 'Abfahrt', tag, 'date')}${ff('vonZeit', 'Zeit', von, 'time')}${ff('bisTag', 'Rückgabe', bisTag, 'date')}${ff('bisZeit', 'Zeit', bis, 'time')}</div><div id="buBelegt"></div><div class="form" style="margin-top:10px">
-      ${ff('gegner', 'Gegner oder Zweck', b?.gegner, 'text', 'w2')}${ff('ort', 'Ort', b?.ort)}${ff('spielzeit', 'Spielzeit (falls Spiel)', b?.spielzeit, 'time')}
+      ${ff('gegner', mitZweck ? 'Gegner oder Anlass' : 'Gegner oder Zweck', b?.gegner, 'text', 'w2')}${ff('ort', 'Ort', b?.ort)}${ff('spielzeit', 'Spielzeit (falls Spiel)', b?.spielzeit, 'time')}
       ${b ? '' : fs('fahrerId', 'Fahrer/in', src.personId || '', [['', 'andere Person']], 'w2') + ff('fahrerText', 'Name der anderen Person', '', 'text', 'w2') + ff('bemerkung', 'Bemerkung (freiwillig)', '', 'text', 'w2')}</div>
+    ${mitZweck ? `<fieldset class="buwahl buzweck"><legend>Zweck der Fahrt</legend>${BU_ZWECK.map(([k, n, t]) => `<label><input type="radio" name="zweck" value="${k}" ${b?.zweck === k ? 'checked' : ''}><span><b>${n}</b><small data-zweck="${k}">${t}</small></span></label>`).join('')}</fieldset>
+      <div class="form" id="buKm" style="margin-top:10px">${ff('kmPlan', 'Kilometer hin und zurück, geschätzt', b?.kmPlan ?? '', 'number', 'w2')}</div>` : ''}
     <div class="notice" id="buPreis" style="margin-top:10px"></div><p class="hint">${b ? '' : 'Fahren darf nur, wer den passenden Führerausweis hat. '}Zeit für Hinweg, Rückweg und Tanken einrechnen.</p>`, buKnoepfe(b ? 'Speichern' : 'Anfrage senden'));
-  const el = n => $(`#dlgBody [name=${n}]`);
+  const el = n => $(`#dlgBody [name=${n}]`), kmFeld = el('kmPlan');
   const pruefen = () => { const f = formData(), n = f.vonTag && f.bisTag >= f.vonTag ? Math.round((ppDat(f.bisTag) - ppDat(f.vonTag)) / 864e5) + 1 : 0, v = new Date(`${f.vonTag}T${f.vonZeit}`), e = new Date(`${f.bisTag}T${f.bisZeit}`), ok = n && e > v;
-    $('#buPreis').innerHTML = ok ? `${n} ${n === 1 ? 'Tag' : 'Tage'}: <b>${buKosten({kosten: buTarif(n, b ? b.teamId : f.teamId)})}</b>` : 'Die Rückgabe muss nach der Abfahrt sein.';
+    const zw = mitZweck ? $('#dlgBody [name=zweck]:checked')?.value || '' : '', tid = b ? b.teamId : f.teamId, neu = mitZweck && bkSaison(`${f.vonTag || tag}T12:00`) >= TK_AB, kp = neu ? buKmPreis(f.vonTag || tag, zw, tid, f.kmPlan, bid) : null;
+    if (mitZweck) { $('#dlgBody').querySelectorAll('[data-zweck]').forEach(x => { x.style.display = neu ? '' : 'none'; }); $('#buKm').style.display = kp ? '' : 'none'; if (kp && !ui.bk?.[kp.s.id]?.ok) bkLaden(kp.s).then(() => { if (kmFeld.isConnected) pruefen(); }); }
+    $('#buPreis').innerHTML = ok ? `Miete für ${n} ${n === 1 ? 'Tag' : 'Tage'}: <b>${buKosten({kosten: buTarif(n, tid)})}</b>${!neu || !zw ? '' : !kp ? '<br>Treibstoff: <b>bezahlt der Verein</b>' : `<br>Kilometer: ${num(f.kmPlan) ? `${chf0(f.kmPlan)} km × CHF ${chf(kp.satz)} = <b>CHF ${chf(kp.betrag)}</b>` : `<b>CHF ${chf(kp.satz)} pro km</b>`}, zulasten ${kp.lager ? 'Budget Trainingslager' : 'Teamkasse'}${kp.frei == null ? '' : ` (noch frei: CHF ${chf(kp.frei)})`}. Es zählen die Kilometer aus dem Logbuch.`}` : 'Die Rückgabe muss nach der Abfahrt sein.';
     const obj = f.objekt || o, l = ok ? ui.bu.buchungen.filter(x => x.objekt === obj && buAktiv(x) && x.id !== bid && buTag(x.von) <= f.bisTag && buTag(x.bis) >= f.vonTag) : [], krach = l.some(x => new Date(x.von) < e && new Date(x.bis) > v);
     $('#buBelegt').innerHTML = l.length ? `<div class="notice${krach ? ' warn' : ''}" style="margin-top:10px">${krach ? '<b>Zeiten überschneiden sich.</b> ' : ''}Schon belegt: ${l.map(x => esc(`${buKurz(buTag(x.von))} ${x.zeitOffen ? 'Zeit noch offen (08:00 bis 20:00)' : buBusZeit(x, buTag(x.von))} ${buName(x)}`)).join(' · ')}</div>` : '';
     if (!b) el('fahrerText').closest('label').style.display = f.fahrerId ? 'none' : ''; };
   const fahrer = async () => { const tid = el('teamId').value, l = await sbRpc('bu_fahrer', {tid}).catch(() => []); if (!el('teamId') || el('teamId').value !== tid) return; const w = l.some(x => x.id === src.personId) ? src.personId : l[0]?.id || '';
     el('fahrerId').innerHTML = l.map(x => `<option value="${esc(x.id)}" ${x.id === w ? 'selected' : ''}>${esc(x.name)}</option>`).join('') + '<option value="">andere Person</option>'; pruefen(); };
-  $('#dlgBody').querySelectorAll('.form').forEach(x => { x.onchange = e => { if (e.target.name === 'teamId') fahrer(); if (e.target.name === 'vonTag' && el('bisTag').value < e.target.value) el('bisTag').value = e.target.value; pruefen(); }; });
+  $('#dlgBody').querySelectorAll('.form,.buzweck').forEach(x => { x.onchange = e => { if (e.target.name === 'teamId') fahrer(); if (e.target.name === 'vonTag' && el('bisTag').value < e.target.value) el('bisTag').value = e.target.value; pruefen(); }; });
   pruefen(); if (!b) fahrer();
   $('#dlgFoot .pri').onclick = e => { e.preventDefault(); const f = formData(); if (!f.vonTag || !f.bisTag || !f.vonZeit || !f.bisZeit) { toast('Abfahrt und Rückgabe mit Zeit angeben'); return; } if (!f.gegner.trim()) { toast('Gegner oder Zweck angeben'); return; } if (!f.ort.trim()) { toast('Ort angeben'); return; }
-    const d = {gegner: f.gegner, ort: f.ort, spielzeit: f.spielzeit, von: `${f.vonTag}T${f.vonZeit}`, bis: `${f.bisTag}T${f.bisZeit}`};
+    const zweck = mitZweck ? $('#dlgBody [name=zweck]:checked')?.value || '' : '', kp = mitZweck ? buKmPreis(f.vonTag, zweck, b ? b.teamId : f.teamId, f.kmPlan, bid) : null; if (mitZweck && !zweck) { toast('Zweck der Fahrt wählen'); return; }
+    if (kp && !(num(f.kmPlan) > 0)) { toast('Kilometer schätzen, hin und zurück'); return; }
+    if (kp && kp.frei != null && kp.betrag > kp.frei) { toast(`Die Teamkasse reicht nicht: noch CHF ${chf(kp.frei)} frei`); return; }
+    const d = {...(mitZweck ? {zweck, kmPlan: kp ? Math.round(num(f.kmPlan)) : null} : {}), gegner: f.gegner, ort: f.ort, spielzeit: f.spielzeit, von: `${f.vonTag}T${f.vonZeit}`, bis: `${f.bisTag}T${f.bisZeit}`};
     if (b) buTun('bu_aendern', {bid, d}, 'Gespeichert', false); else buTun('bu_anfragen', {d: {...d, art: 'bus', objekt: f.objekt, teamId: f.teamId, fahrerId: f.fahrerId, fahrerText: f.fahrerId ? '' : f.fahrerText, bemerkung: f.bemerkung}}, 'Anfrage gesendet'); };
 }
 /* Spiko wählt: Spiel über den Verband (Club Corner) oder nur intern */
@@ -7176,7 +7284,7 @@ function buGrundDialog(id, ab){
 }
 function buDetail(id){
   const b = buFind(id), z = (k, v) => v ? `<span class="muted">${k}</span><b>${esc(v)}</b>` : '';
-  dialog(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) : b.art === 'sperre' ? buBus(b.objekt) + ' gesperrt' : 'Testspiel', `<div class="budat">${z(b.art === 'sperre' ? 'Grund' : 'Team', buName(b))}${z(b.art === 'bus' ? 'Gegner oder Zweck' : 'Gegner', b.gegner)}${z('Ort', b.ort)}${z('Spielzeit', b.spielzeit)}${z('Wann', buWann(b))}${z('Stand', BU_STATUS[b.status][0])}${z('Verband', buVerband(b))}${z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}${z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}${b.art === 'bus' ? z('Ausweis', awHinweis(b)) : ''}</div>`,
+  dialog(b.art === 'bus' ? 'Bus ' + buBus(b.objekt) : b.art === 'sperre' ? buBus(b.objekt) + ' gesperrt' : 'Testspiel', `<div class="budat">${z(b.art === 'sperre' ? 'Grund' : 'Team', buName(b))}${z(b.art === 'bus' ? (b.zweck ? 'Gegner oder Anlass' : 'Gegner oder Zweck') : 'Gegner', b.gegner)}${b.art === 'bus' ? z('Zweck', buZweck(b)) + z('Kilometer', b.kmPlan ? `rund ${chf0(b.kmPlan)} km, geschätzt` : '') : ''}${z('Ort', b.ort)}${z('Spielzeit', b.spielzeit)}${z('Wann', buWann(b))}${z('Stand', BU_STATUS[b.status][0])}${z('Verband', buVerband(b))}${z('Fahrer/in', [b.fahrer, b.fahrerTel].filter(Boolean).join(', '))}${z('Kontakt Gegner', b.kontakt)}${z('Bemerkung', b.bemerkung)}${b.art === 'bus' ? z('Ausweis', awHinweis(b)) : ''}</div>`,
     `${(b.mein && b.art !== 'sperre' || buDarf(b)) && !src.vorschau && new Date(b.bis) > new Date() ? `${b.art === 'bus' ? `<button class="btn" value="aend">${b.zeitOffen ? 'Zeit eintragen' : 'Ändern'}</button>` : ''}<button class="btn" value="ab" style="margin-right:auto">${b.art === 'sperre' ? 'Sperre entfernen' : 'Löschen'}</button>` : ''}<button class="btn" value="cancel">Schliessen</button>`, v => { if (v === 'ab') buGrundDialog(id, true); if (v === 'aend') buBusDialog('', id); });
 }
 function buSperreDialog(){
@@ -7266,13 +7374,16 @@ async function awWeg(){
 }
 /* Leitung: Logbuch pro Bus und Stand der Ausweise */
 const blFotoKnopf = (pfad, titel) => pfad ? `<button class="btn sm" data-act="blFoto" data-id="${esc(pfad + '|' + titel)}" title="Foto ansehen" aria-label="Foto ansehen: ${esc(titel)}">📷</button>` : '';
+/* Betrag für das Team: nur Testspiele, Anlässe und Trainingslager ab Saison 2027/28 */
+const blChf = (b, km) => { const s = D.saisons.find(x => x.id === bkSaison(b.von)); return km == null || !b.teamId || !b.zweck || b.zweck === 'spiel' || !tkNeu(s) ? null : r05(km * bkSatz(s)); };
+const blBelastung = (b, km) => { const c = blChf(b, km); return c == null ? '' : `<div class="hint">CHF ${chf(c)}, ${b.zweck === 'trainingslager' ? 'Trainingslager' : 'Teamkasse'}</div>`; };
 function blLogHTML(){
   const jetzt = new Date(), zelle = (l, art) => l ? `${blFotoKnopf(l.foto, art)} ${blKm(l.km)} <button class="btn sm" data-act="blKmDialog" data-id="${l.id}" title="Kilometerstand korrigieren" aria-label="Kilometerstand korrigieren">✎</button>` : null;
   return BU_BUSSE.map(([o, n]) => { const f = ui.bl.fahrten.filter(x => x.objekt === o), offen = ui.bl.maengel.filter(x => x.objekt === o).length;
     return `<div class="card"><h2>${n}${ui.bl.km[o] ? `, ${blKm(ui.bl.km[o])} km` : ''}<span>${offen ? `<span class="tag eins">${offen} ${offen === 1 ? 'Mangel' : 'Mängel'} offen</span> ` : ''}${f.length ? `<button class="btn sm" data-act="blExcel" data-id="${o}">Als Excel</button>` : ''}</span></h2>
       ${f.length ? `<div class="tw" style="max-height:none"><table><thead><tr><th>Fahrt</th><th>Team, Fahrer/in</th><th>Abfahrt</th><th>Rückgabe</th><th>km</th><th>Tank</th><th>Zustand</th><th></th></tr></thead><tbody>${f.map(b => { const a = blVon(b.id, 'abfahrt'), r = blVon(b.id, 'rueckgabe'), vorbei = new Date(b.bis) < jetzt, fehlt = vorbei ? '<span class="tag red">fehlt</span>' : '<span class="tag">offen</span>';
         const m = [a, r].filter(x => x?.mangel);
-        return `<tr><td>${esc(buKurz(buTag(b.von)))}${b.ort ? `<div class="hint">${esc(b.ort)}</div>` : ''}</td><td><b>${esc(b.teamId ? tname(b.teamId) : b.gegner || '')}</b><div>${esc(b.fahrer || '')}</div></td><td style="white-space:nowrap">${zelle(a, 'Abfahrt') || fehlt}</td><td style="white-space:nowrap">${zelle(r, 'Rückgabe') || fehlt}</td><td>${a && r ? blKm(r.km - a.km) : ''}</td><td>${r ? BL_TANK[r.tank] || '' : ''}</td>
+        return `<tr><td>${esc(buKurz(buTag(b.von)))}${b.ort ? `<div class="hint">${esc(b.ort)}</div>` : ''}${b.zweck ? `<div class="hint">${esc(buZweck(b))}</div>` : ''}</td><td><b>${esc(b.teamId ? tname(b.teamId) : b.gegner || '')}</b><div>${esc(b.fahrer || '')}</div></td><td style="white-space:nowrap">${zelle(a, 'Abfahrt') || fehlt}</td><td style="white-space:nowrap">${zelle(r, 'Rückgabe') || fehlt}</td><td>${a && r ? blKm(r.km - a.km) : ''}${blBelastung(b, a && r ? r.km - a.km : null)}</td><td>${r ? BL_TANK[r.tank] || '' : ''}</td>
           <td style="white-space:normal">${m.length ? m.map(x => `<div style="margin:2px 0"><span class="tag ${x.erledigtAm ? 'pau' : 'eins'}">${x.erledigtAm ? 'erledigt' : 'Mangel'}</span> ${esc(x.mangel)} ${blFotoKnopf(x.mangelFoto, x.mangel)} <button class="btn sm" data-act="blErledigt" data-id="${x.id}">${x.erledigtAm ? 'Wieder öffnen' : 'Erledigt'}</button></div>`).join('') : a || r ? 'in Ordnung' : ''}</td>
           <td>${!r && vorbei ? `<button class="btn sm" data-act="blErinnern" data-id="${esc(b.id)}|rueckgabe">Erinnern</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Noch keine Fahrten.</p>'}</div>`; }).join('');
 }
@@ -7302,9 +7413,9 @@ function blKmDialog(id){
 async function blExcel(o){
   try { xlLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', () => window.ExcelJS).catch(e => { xlLib = null; throw e; }); await xlLib; } catch(e){ return toast('Excel konnte nicht geladen werden'); }
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Logbuch ' + buBus(o));
-  ws.addRow(['Abfahrt', 'Rückgabe', 'Team', 'Fahrer/in', 'Zweck', 'Ort', 'km Abfahrt', 'km Rückgabe', 'Gefahren', 'Tank', 'Mangel', 'Mangel erledigt']).font = {bold: true};
+  ws.addRow(['Abfahrt', 'Rückgabe', 'Team', 'Fahrer/in', 'Gegner oder Anlass', 'Zweck', 'Ort', 'km Abfahrt', 'km Rückgabe', 'Gefahren', 'CHF Team', 'Tank', 'Mangel', 'Mangel erledigt']).font = {bold: true};
   ui.bl.fahrten.filter(b => b.objekt === o).forEach(b => { const a = blVon(b.id, 'abfahrt'), r = blVon(b.id, 'rueckgabe'), m = [a, r].filter(x => x?.mangel);
-    ws.addRow([`${blTag(b.von)} ${buZeit(b.von)}`, `${blTag(b.bis)} ${buZeit(b.bis)}`, b.teamId ? tname(b.teamId) : '', b.fahrer || '', b.gegner || '', b.ort || '', a?.km ?? null, r?.km ?? null, a && r ? r.km - a.km : null, r ? BL_TANK[r.tank] || '' : '', m.map(x => x.mangel).join('; '), m.length ? m.every(x => x.erledigtAm) ? 'ja' : 'nein' : '']); });
+    ws.addRow([`${blTag(b.von)} ${buZeit(b.von)}`, `${blTag(b.bis)} ${buZeit(b.bis)}`, b.teamId ? tname(b.teamId) : '', b.fahrer || '', b.gegner || '', buZweck(b), b.ort || '', a?.km ?? null, r?.km ?? null, a && r ? r.km - a.km : null, blChf(b, a && r ? r.km - a.km : null), r ? BL_TANK[r.tank] || '' : '', m.map(x => x.mangel).join('; '), m.length ? m.every(x => x.erledigtAm) ? 'ja' : 'nein' : '']); });
   ws.columns.forEach(c => { c.width = 17; }); const u = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()])), a = document.createElement('a'); a.href = u; a.download = `Logbuch_${buBus(o)}_${ppIso(new Date())}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
 }
 /* Hinweis zum Ausweis bei einer Fahrt, die Fahrt bleibt gültig */
@@ -7596,7 +7707,7 @@ V.mein = () => {
     <div class="trb"><button class="btn" data-act="nav" data-v="namen">Namen lernen</button>${bwDarf() ? '<button class="btn" data-act="nav" data-v="bewertung">Bewerten</button>' : ''}</div></div>`;
   const geb = g?.l.length ? `<div class="card mhk"><h2>Geburtstage<small style="margin-left:auto">${esc(buKurz(g.von))} bis ${esc(buKurz(g.bis))}</small></h2>${g.l.map(q => `<div class="trz">${trKreis(q.p, nr[q.p.ccId], q.heute)}<span><b>${esc(q.p.vorname)} ${esc(q.p.nachname)}</b><small>${q.d < heute ? 'wurde' : 'wird'} ${q.alter}</small></span>${q.heute ? '<span class="tag red">Heute</span>' : `<span class="muted">${esc(buKurz(q.d))}</span>`}</div>`).join('')}</div>` : '';
   const a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0}, c = t ? spCalc(s, t.id, hj) : null;
-  const kosten = `<details class="card trkost"${ui.trKost ? ' open' : ''} ontoggle="ui.trKost=this.open"><summary>${ico('spesen')}<span>Teamspesen und Entschädigung</span><i>›</i></summary><div class="mh2">${c ? `<button type="button" data-act="nav" data-v="spesen">Teamspesen<b>CHF ${chf0(c.belege)}</b>${c.ein.length} ${c.ein.length === 1 ? 'Quittung' : 'Quittungen'}</button>` : ''}<button type="button" data-act="nav" data-v="erfassung">Meine Entschädigung<b>CHF ${chf0(a.netto)}</b>${a.brutto ? (s.belege?.[hj]?.[pid]?.status === 'ausbezahlt' ? 'ausbezahlt' : 'voraussichtlich') : 'noch nichts erfasst'}</button></div>${lgKarte(s, pid, hj)}${ztListe(s, hj, true, true)}</details>`;
+  const kosten = `<details class="card trkost"${ui.trKost ? ' open' : ''} ontoggle="ui.trKost=this.open"><summary>${ico('spesen')}<span>Teamspesen und Entschädigung</span><i>›</i></summary><div class="mh2">${c ? `<button type="button" data-act="nav" data-v="spesen">Teamspesen<b>CHF ${chf0(c.belege)}</b>${c.tk ? `Teamkasse: CHF ${chf0(c.tk.frei)} frei` : `${c.ein.length} ${c.ein.length === 1 ? 'Quittung' : 'Quittungen'}`}</button>` : ''}<button type="button" data-act="nav" data-v="erfassung">Meine Entschädigung<b>CHF ${chf0(a.netto)}</b>${a.brutto ? (s.belege?.[hj]?.[pid]?.status === 'ausbezahlt' ? 'ausbezahlt' : 'voraussichtlich') : 'noch nichts erfasst'}</button></div>${lgKarte(s, pid, hj)}${ztListe(s, hj, true, true)}</details>`;
   return `<div class="mhkopf"><h1>Hallo ${esc(p.vorname || '')}</h1><button type="button" data-act="mhSaison" aria-label="Saison und Halbjahr wählen">${esc(s.name.replace(/^Saison\s*/, ''))}, ${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ▾</button></div>
     ${t ? '' : '<div class="card empty">Du bist in dieser Saison keinem Team zugeordnet.</div>'}
     <div class="trg"><div>${blKarten()}${heuteKarte(ids, true)}${tHeute}${spiel}${team}</div><div>${tDann}${geb}${mhAufgaben(s, hj, p, bu)}${ffStartKarte(trAlle(s))}${pushKarte(true)}${kosten}</div></div>`;
@@ -8450,7 +8561,7 @@ function ztDaten(s, hj){
     }
   }
   spMeineTeams(s).forEach(t => {
-    const a = spAbr(s, t.id, hj) || {}, st = a.status || 'offen', c = spCalc(s, t.id, hj), bel = c.ein.filter(x => x.art !== 'waesche'), rf = bel.filter(x => x.pruefung === 'frage').length;
+    const a = spAbr(s, t.id, hj) || {}, st = a.status || 'offen', c = spCalc(s, t.id, hj), bel = c.ein.filter(x => !spWa(x)), rf = bel.filter(x => x.pruefung === 'frage').length;
     const it = {art: 'S', titel: t.name, betrag: c.auszahlung, st}, nb = `${bel.length} ${bel.length === 1 ? 'Quittung' : 'Quittungen'}`;
     if (st === 'offen') {
       if (lt) andere.push({...it, info: bel.length ? `${nb}, noch nicht eingereicht` : 'noch nichts erfasst', bei: 'Trainer', akt: stKnopf('spOpen', 'Ansehen', 0, `data-id="${t.id}"`, 1)});
@@ -11888,10 +11999,27 @@ const vbFind = id => (ui.vb?.l || []).find(v => v.id === id);
 const vbAktuell = (sid, pid) => (ui.vb?.l || []).filter(v => v.saisonId === sid && v.personId === pid && v.status !== 'ersetzt').sort((a, b) => b.version - a.version)[0] || null;
 /* Zuordnungen, die in eine Vereinbarung gehören: mit Person, ohne Aushilfe */
 const vbZuordnungen = (s, pid) => s.zuordnungen.filter(z => z.personId === pid && z.rolle !== 'Aushilfe' && idx.f[z.funktionId]);
+/* Teambudget als Anhang der Vereinbarung (ab Saison 2027/28): Stand beim Erstellen, damit das PDF später gleich bleibt */
+function vbTeambudget(s, tid){
+  const b = s.teamBudget[tid]; if (!tkNeu(s) || !b || !num(b.teamkasse)) return null;
+  const e = s.teamEckdaten[tid] || {}, sf = num(e.spielform), alt = bmS; bmS = s; const satz = sf ? bmPar('waesche' + sf) : 0, busKm = bmPar('busKm'); bmS = alt;
+  return {teamkasse: vbR2(num(b.teamkasse)), tenue: vbR2(num(b.tenue)), satz, pauschal: !!num(e.waeschePauschale), sr: vbR2(num(b.sr)), ueberzieher: vbR2(num(b.ueberzieher)), trainingslager: vbR2(num(b.trainingslager)), busKm};
+}
+const vbBudgets = pos => [...new Map(pos.filter(x => x.teambudget).map(x => [x.teamId, x])).values()];
+function vbBudgetHTML(x){
+  const b = x.teambudget, z = (a, c, t) => `<tr><td><b>${a}</b></td><td class="n">${c}</td><td>${t}</td></tr>`;
+  return `<h3>${esc(x.team)}</h3><table><thead><tr><th style="width:34%">Was</th><th class="n" style="width:24mm">CHF pro Saison</th><th>Regel</th></tr></thead><tbody>
+    ${z('Teamkasse', chf(b.teamkasse), 'Turniere, Teamanlässe, Bus für Testspiele und Anlässe, zusätzliche Wäsche. Das Team entscheidet. Mehr gibt es nicht.')}
+    ${b.pauschal ? z('Wäsche', chf(b.tenue), 'Pauschale, wird mit dem Lohn ausbezahlt.') : num(b.tenue) ? z('Wäsche, höchstens', chf(b.tenue), `CHF ${chf(b.satz)} pro Wäsche nach einem Spiel.`) : ''}
+    ${num(b.sr) ? z('Schiedsrichter', chf(b.sr), 'Richtwert. Bezahlt werden die Spesen gemäss Quittung.') : ''}${num(b.ueberzieher) ? z('Überzieher waschen', chf(b.ueberzieher), 'Für die ganze Saison.') : ''}
+    ${num(b.trainingslager) ? z('Trainingslager', chf(b.trainingslager), 'Eigenes Budget, nur für ein bewilligtes Trainingslager.') : ''}
+    ${z('Vereinsbus', `${chf(b.busKm)} / km`, 'Meisterschaft, Cup und Turniere des Verbands bezahlt der Verein. Testspiele und Anlässe gehen zulasten der Teamkasse, Trainingslager zulasten des eigenen Budgets.')}</tbody></table>`;
+}
 function vbPos(s, z){
   const f = idx.f[z.funktionId] || {}, a = art(z);
   const p = {zuordnungId: z.id, funktionId: z.funktionId, funktion: f.name || z.funktionId, rolle: z.rolle || '', teamId: z.teamId, team: tname(z.teamId), art: a, spesenanteil: num(f.spesenanteil),
     h1: vbR2(budgetHJ(z, 'H1')), h2: vbR2(budgetHJ(z, 'H2')), total: vbR2(budget(z)), beschrieb: fbAkt(z.funktionId, s.id)?.version || null};
+  const tb = vbTeambudget(s, z.teamId); if (tb) p.teambudget = tb;
   if (a === 'einheiten') Object.assign(p, {einheiten: num(z.einheitenBudget), ansatz: vbR2(ansatzEff(z)), formel: ansatzM(z) ? 'Ansatz aus Budget' : `(${num(z.grund)} Grund + ${num(z.js)} J+S + ${num(z.treue)} Treue) × ${num(z.faktor) || 1}`});
   if (a === 'einsatz') Object.assign(p, {einsaetze: num(z.budgetEinsaetze), ansatz: vbR2(ansatzE(z)), bonusAb: num(f.bonusAb), bonus: num(f.bonus)});
   return p;
@@ -12054,14 +12182,14 @@ function vbPdfHTML(v){
     <h3>2. Abrechnung und Auszahlung</h3>
     <div>Abrechnung halbjährlich in FCF Staff, Auszahlung im Dezember und Juni.${sp.length ? ` Davon gelten ${sp.join(' bzw. ')} % als Spesen.` : ''} AHV-Abzug, sobald die Jahresentschädigung über der Freigrenze liegt.<br>Bestätigt durch den Bereich, freigegeben durch den Vorstand. Statt Auszahlung ist ein Ausrüstungsgutschein oder ein Verzicht zugunsten des Vereins möglich.</div>
     <h3>3. Weitere Bestimmungen</h3>
-    <div>Aufgaben, Erwartungen und Voraussetzungen stehen im Funktionsbeschrieb im Anhang.<br>Wechsel oder Rücktritt während der Saison: Abrechnung bis zum letzten Einsatz, Pauschalen anteilig nach Monaten. Änderungen nur mit neuer Version dieser Vereinbarung.<br>Es gelten der Ehrenkodex des ${esc(D.verein?.name || 'FC Frauenfeld')} und die Datenschutzerklärung.</div>
+    <div>Aufgaben, Erwartungen und Voraussetzungen stehen im Funktionsbeschrieb im Anhang.<br>Wechsel oder Rücktritt während der Saison: Abrechnung bis zum letzten Einsatz, Pauschalen anteilig nach Monaten. Änderungen nur mit neuer Version dieser Vereinbarung.<br>Es gelten der Ehrenkodex des ${esc(D.verein?.name || 'FC Frauenfeld')} und die Datenschutzerklärung.${vbBudgets(pos).length ? '<br>Das Entschädigungs- und Spesenreglement für Trainer und das Teambudget im Anhang sind Bestandteil dieser Vereinbarung.' : ''}</div>
     <h3>4. Zeichnung und Zustimmung</h3>
     <table><tr><td style="border:none;width:50%;vertical-align:top"><span class="vlab">Für den Verein</span><br>
       ${v.bestaetigtAm ? `Bestätigt durch den Bereich:<br><b>${esc(v.bestaetigtName || vbWer(v.bestaetigtVon))}</b>, ${esc(vbDat(v.bestaetigtAm))}<br>` : '<span class="vmu">Noch nicht bestätigt</span><br>'}
       ${v.freigabeAm ? `Gezeichnet durch den Vorstand:<br><b>${esc(v.freigabeName || vbWer(v.freigabeVon))}</b>, ${esc(vbDat(v.freigabeAm))}` : '<span class="vmu">Noch nicht freigegeben</span>'}</td>
       <td style="border:none;vertical-align:top"><span class="vlab">Funktionär/in</span><br>${person}</td></tr></table>
     <div class="vfnl">Frage zur Vereinbarung? In FCF Staff unter «Meine Entschädigung › Dokumente» auf «Frage melden» tippen, mit der Nr. ${esc(v.nr)}.</div>
-    ${anhang.length ? `</div><div class="printlist vspdf" style="break-before:page"><div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">Anhang</span><span class="vf">Funktionsbeschriebe</span></h2><div class="vsub">zur Vereinbarung ${esc(v.nr)} · ${esc(pname(p))}</div></div></div>${anhang.join('')}` : ''}</div>`;
+    ${anhang.length ? `</div><div class="printlist vspdf" style="break-before:page"><div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">Anhang</span><span class="vf">Funktionsbeschriebe</span></h2><div class="vsub">zur Vereinbarung ${esc(v.nr)} · ${esc(pname(p))}</div></div></div>${anhang.join('')}` : ''}${vbBudgets(pos).length ? `</div><div class="printlist vspdf" style="break-before:page"><div class="vkopf"><img src="logo.png" class="vlogo"><div class="vt"><h2><span class="vd">Anhang</span><span class="vf">Teambudget</span></h2><div class="vsub">zur Vereinbarung ${esc(v.nr)} · ${esc(pname(p))}</div></div></div>${vbBudgets(pos).map(vbBudgetHTML).join('')}` : ''}</div>`;
 }
 async function vbPdf(id){
   const v = vbFind(id) || ui.vbMein?.find(x => x.id === id); if (!v) return;
@@ -12082,7 +12210,7 @@ function vbMeineKarte(){
   const regel = x => x.art === 'einheiten' ? `pro Einheit, ${chf0(x.einheiten)} Einheiten (${(x.einheiten / 2).toLocaleString('de-CH')} pro Halbjahr)` : x.art === 'einsatz' ? `pro Einsatz, ${chf0(x.einsaetze)} Einsätze` : 'Pauschale pro Halbjahr';
   const zeilen = pos.map(x => `<span class="muted">Funktion</span><span><b>${esc(x.funktion)}</b> · ${esc(x.team)}</span><span class="muted">Abrechnung</span><span>${esc(regel(x))}</span>`).join('');
   return `<div class="card" ${offen ? 'style="border:2px solid var(--accent)"' : ''}><h2>✍ Meine Vereinbarung ${esc(sn)} <small>${offen ? `bitte bis ${frist} bestätigen` : v.status === 'frage' ? 'deine Frage ist beim Bereich' : `angenommen am ${esc(vbDat(v.antwortAm || v.papierAm))}`}</small></h2>
-    <div class="vbgrid">${zeilen}<span class="muted">Entschädigung</span><span><b>CHF ${chf0(v.total)}</b> brutto pro Saison${pos.some(x => x.art !== 'pauschal') ? ' (Richtwert)' : ''}</span>
+    <div class="vbgrid">${zeilen}<span class="muted">Entschädigung</span><span><b>CHF ${chf0(v.total)}</b> brutto pro Saison${pos.some(x => x.art !== 'pauschal') ? ' (Richtwert)' : ''}</span>${vbBudgets(pos).map(x => `<span class="muted">Teambudget</span><span>${esc(x.team)}: Teamkasse CHF ${chf0(x.teambudget.teamkasse)}${num(x.teambudget.tenue) ? `, Wäsche ${x.teambudget.pauschal ? '' : 'höchstens '}CHF ${chf0(x.teambudget.tenue)}` : ''}</span>`).join('')}
       ${v.freigabeAm ? `<span class="muted">Freigegeben</span><span>${esc(v.freigabeName || vbWer(v.freigabeVon))} (Vorstand), ${esc(vbDat(v.freigabeAm))}</span>` : ''}
       ${v.antwort ? `<span class="muted">Antwort</span><span style="white-space:pre-wrap">${esc(v.antwort)}</span>` : ''}</div>
     <div class="toolbar"><button class="btn" data-act="vbPdf" data-id="${esc(v.id)}">📄 PDF</button><span class="sp"></span>${offen ? `<button class="btn" data-act="vbFrage" data-id="${esc(v.id)}">❓ Frage melden</button><button class="btn pri" data-act="vbJa" data-id="${esc(v.id)}">✓ Einverstanden</button>` : ''}</div>
@@ -13585,14 +13713,21 @@ document.addEventListener('click', e => {
     spEdit: () => { ui.spEdit = ui.spEdit === id ? null : id; render(); setTimeout(() => { const f = $('#spForm'); f?.scrollIntoView({block: 'nearest', behavior: 'smooth'}); f?.querySelector('[name=betrag]:not([hidden]),[name=anzahl]:not([hidden])')?.focus(); }, 30); },
     spEditAbbr: () => { ui.spEdit = null; render(); },
     spAdd: async () => { const f = $('#spForm'), g = n => f.querySelector(`[name=${n}]`), s = S(), tid = f.dataset.team, hj = f.dataset.hj, alt = f.dataset.edit ? (s.ausgaben || []).find(a => a.id === f.dataset.edit) : null;
-      const art = g('art').value, wa = art === 'waesche', c0 = spCalc(s, tid, hj);
+      const art = g('art').value, wa = spWa({art}), c0 = spCalc(s, tid, hj);
       if (wa ? !(num(g('anzahl').value) > 0) : !isSet(g('betrag').value)) return toast(wa ? 'Anzahl Spiele fehlt' : 'Betrag fehlt');
       if (!g('personId').value) return toast('Bitte wählen, wer Anrecht auf den Betrag hat');
       const nid = alt ? alt.id : uid('a'), file = g('beleg')?.files?.[0]; let beleg = alt?.beleg || '';
+      const anz = wa ? Math.round(num(g('anzahl').value)) : '';
+      let neu = {datum: g('datum').value, art, positionId: spArtDef(s, art)[2], text: g('text').value || (wa ? `Wäsche ${anz} ${anz === 1 ? 'Spiel' : 'Spiele'}` : ''), betrag: wa ? Math.round(anz * c0.satzW * 100) / 100 : num(g('betrag').value), beleg, personId: g('personId').value, anzahl: anz};
+      if (tkNeu(s)) {   // Obergrenze Teamkasse und Wäsche
+        await bkLaden(s); const k = tkKuerzen(s, tid, neu, c0.satzW, nid);
+        if (!k.x) return hinweis(art === 'waesche' ? 'Das Maximum für die Wäsche ist erreicht. Weitere Wäschen kannst du als «Zusätzliche Wäsche» aus der Teamkasse bezahlen.' : wa && k.rest > 0 ? `In der Teamkasse sind nur noch CHF ${chf(k.rest)} frei. Das reicht nicht für eine Wäsche.` : 'Die Teamkasse ist aufgebraucht. Mehr kann der Verein in dieser Saison nicht bezahlen.');
+        if (k.gekuerzt && !await frage(art === 'waesche' ? `Bis zum Maximum sind noch ${k.x.anzahl} ${k.x.anzahl === 1 ? 'Wäsche' : 'Wäschen'} frei. ${k.x.anzahl} statt ${anz} speichern? Weitere kannst du als «Zusätzliche Wäsche» aus der Teamkasse bezahlen.` : `In der Teamkasse sind noch CHF ${chf(k.rest)} frei. Von CHF ${chf(neu.betrag)} werden CHF ${chf(k.x.betrag)} ausbezahlt, den Rest bezahlt das Team.`, `Mit CHF ${chf(k.x.betrag)} speichern`)) return;
+        neu = k.x;
+      }
       if (file) { if (file.size > 10485760) return toast('Beleg ist grösser als 10 MB'); const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, ''); beleg = alt ? `${s.id}/${tid}/${nid}_${Date.now().toString(36)}.${ext}` : `${s.id}/${tid}/${nid}.${ext}`;
         try { toast('Beleg wird hochgeladen …'); await spUpload(beleg, file); } catch(e){ return toast('Upload fehlgeschlagen: ' + e.message); } }
-      const anz = wa ? Math.round(num(g('anzahl').value)) : '';
-      const neu = {datum: g('datum').value, art, positionId: SP_ART.find(x => x[0] === art)[2], text: g('text').value || (wa ? `Wäsche ${anz} ${anz === 1 ? 'Spiel' : 'Spiele'}` : ''), betrag: wa ? Math.round(anz * c0.satzW * 100) / 100 : num(g('betrag').value), beleg, personId: g('personId').value, anzahl: anz};
+      neu.beleg = beleg;
       if (alt) { const geaendert = Object.keys(neu).some(k => String(neu[k] ?? '') !== String(alt[k] ?? '')); Object.assign(alt, neu); if (geaendert) alt.pruefung = null; ui.spEdit = null; toast(geaendert ? 'Eintrag geändert' : 'Keine Änderung'); }   // jede Änderung: Leitung prüft neu
       else (s.ausgaben ||= []).push({id: nid, teamId: tid, halbjahr: hj, erfasstVon: src?.user || '', ...neu});
       persist(); render(); },
@@ -13651,7 +13786,7 @@ document.addEventListener('click', e => {
     zlRueck: () => zlRueck(id),
     zlFilterWeg: () => { azSel().clear(); ui.q.azTeam = ''; render(); },
     bxDatei: () => bxDialog(),
-    spEinreichen: () => { const s = S(), a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); if (!a.empfaengerId) return toast('Bitte zuerst wählen, an wen ausbezahlt wird'); if (!isSet(a.spiele)) a.spiele = spCalc(s, ui.spTeam, ui.hj || 'H1').spieleVorschlag; a.status = 'eingereicht'; a.eingereichtAm = new Date().toISOString(); a.eingereichtVon = src?.user || ''; persist(); render(); toast('Zur Prüfung eingereicht'); },
+    spEinreichen: async () => { const s = S(); await bkLaden(s); const zv = tkZuviel(s, ui.spTeam, ui.hj || 'H1'); if (zv) return hinweis(zv); const a = spAbrSet(s, ui.spTeam, ui.hj || 'H1'); if (!a.empfaengerId) return toast('Bitte zuerst wählen, an wen ausbezahlt wird'); if (!tkNeu(s) && !isSet(a.spiele)) a.spiele = spCalc(s, ui.spTeam, ui.hj || 'H1').spieleVorschlag; a.status = 'eingereicht'; a.eingereichtAm = new Date().toISOString(); a.eingereichtVon = src?.user || ''; persist(); render(); toast('Zur Prüfung eingereicht'); },
     spFreigeben: () => spFreigeben([id || ui.spTeam]),
     stTab: () => { ui[el.dataset.k] = id || ''; selSet(el.dataset.k).clear(); render(); },
     spMehr: () => { const v = el.dataset.v, ids = [...selSet('spTab')]; if (v === 'leer') { selSet('spTab').clear(); render(); } else if (v === 'frei') spFreigeben(ids); else if (v === 'zurueck') spStufeZurueck(ids); else if (v === 'erinnern') spesenErinnerung(ids); },
