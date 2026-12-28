@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Gutschein Beizli</title>
+<link rel="icon" href="logo.png">
+<!-- Seite fürs Beizli: Gutschein für eine Konsumation prüfen und einlösen (supabase/konsumation.sql, Funktionen kg_beizli und kg_einloesen).
+     Der Link mit dem Schlüssel (#k=…) öffnet die Kasse. Der QR-Code des Spielers enthält diese Seite mit ?c=CODE: ohne Schlüssel sieht der Spieler dort seinen Gutschein. -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#17191d;font:17px/1.4 Inter,system-ui,-apple-system,Arial,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-bottom:4px solid #c8102e}header img{height:44px}header b{font-size:19px}header small{display:block;color:#5b6270}
+main{max-width:640px;margin:0 auto;padding:14px 14px 60px}.k{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ja{background:#17794a;color:#fff}.nein{background:#b3211b;color:#fff}.k h1{margin:0 0 4px;font-size:28px;line-height:1.15}.k p{margin:4px 0}
+button,input{font:inherit;border-radius:12px;border:1px solid #cdd2da;padding:14px 16px;min-height:52px}button{cursor:pointer;background:#fff;color:#17191d}.gr{width:100%;font-weight:700;font-size:20px;border:0;margin-top:12px}
+.bet{display:flex;gap:10px;align-items:center;margin-top:12px}.bet input{width:130px;font-size:22px;font-weight:700;text-align:right}
+.z{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-top:8px;background:#fff}.z.weg{opacity:.6}.z span{color:#5b6270;white-space:nowrap}h2{font-size:18px;margin:4px 0}.h{color:#5b6270;font-size:15px}#s{width:100%}video{width:100%;border-radius:12px;background:#000;max-height:60vh;object-fit:cover}.qr{max-width:300px;margin:12px auto;background:#fff}.qr svg{width:100%;height:auto;display:block}.pri{background:#c8102e;color:#fff}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt=""><div><b>Gutschein Beizli</b><small id="tag"></small></div></header>
+<main id="m"><p>Lade …</p></main>
+<script>
+const $ = s => document.querySelector(s), esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])), chf = b => Number(b).toFixed(2);
+const URL0 = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY0 = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
+const speicher = {hol: () => { try { return localStorage.getItem('fcf_beizli') || ''; } catch(e){ return ''; } }, setz: v => { try { localStorage.setItem('fcf_beizli', v); } catch(e){} }};
+let key = new URLSearchParams(location.hash.slice(1)).get('k') || '', code = (new URLSearchParams(location.search).get('c') || '').toUpperCase(), liste = [], wahl = null, meldung = '';
+if (key) speicher.setz(key); else key = speicher.hol();
+if (key) history.replaceState(null, '', `${location.pathname}#k=${key}`);   // Schlüssel bleibt in der Adresse: so funktioniert auch ein Lesezeichen, falls das Handy den Speicher leert
+$('#tag').textContent = new Date().toLocaleDateString('de-CH', {weekday: 'long', day: 'numeric', month: 'long'});
+async function rpc(fn, daten){
+  const r = await fetch(`${URL0}/rest/v1/rpc/${fn}`, {method: 'POST', headers: {apikey: KEY0, 'Content-Type': 'application/json'}, body: JSON.stringify(daten)}), j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(j?.message || 'Keine Verbindung'); return j;
+}
+function zeig(){
+  const x = wahl && liste.find(l => l.id === wahl), q = ($('#s')?.value || '').toLowerCase();
+  const karte = x ? x.betrag == null
+      ? `<div class="k ja"><h1>${esc(x.name)}</h1><p>${esc(x.team)}, heute gegen ${esc(x.gegner || '–')}</p><p><b>Eine Konsumation bis CHF ${chf(x.max)}</b></p><div class="bet"><label for="b">CHF</label><input id="b" type="number" inputmode="decimal" step="0.05" min="0" max="${x.max}" value="${chf(x.max)}"></div><button class="gr" id="ok">Einlösen</button></div>`
+      : `<div class="k ${meldung === 'ok' ? 'ja' : 'nein'}"><h1>${meldung === 'ok' ? '✓ Eingelöst' : 'Schon eingelöst'}</h1><p><b>${esc(x.name)}</b>, ${esc(x.team)}</p><p>CHF ${chf(x.betrag)} um ${esc(x.um)}</p>${meldung === 'ok' ? '<button id="weg">Zurücknehmen</button>' : ''}</div>`
+    : meldung ? `<div class="k nein"><h1>Nicht gültig</h1><p>${esc(meldung)}</p></div>` : '';
+  const teams = [...new Set(liste.map(l => l.team))], ein = liste.filter(l => l.betrag != null);
+  $('#m').innerHTML = karte + (liste.length ? '<div class="k" id="scan" style="padding:12px"><button class="gr pri" id="cam" style="margin:0">📷 QR-Code scannen</button></div>' : '') + (liste.length ? `<div class="k"><h2>Ohne QR-Code: Name antippen</h2><input id="s" type="search" placeholder="Name suchen" aria-label="Name suchen" value="${esc(q)}">` + teams.map(t => { const l = liste.filter(y => y.team === t && y.name.toLowerCase().includes(q)); return l.length ? `<h2 style="margin-top:16px">${esc(t)}</h2><div class="h">gegen ${esc(l[0].gegner || '–')}</div>` + l.map(y => `<button class="z${y.betrag != null ? ' weg' : ''}" data-id="${esc(y.id)}"><b>${esc(y.name)}</b><span>${y.betrag != null ? `✓ CHF ${chf(y.betrag)}` : 'offen'}</span></button>`).join('') : ''; }).join('') + `</div><p class="h">Heute eingelöst: ${ein.length} von ${liste.length}, total CHF ${chf(ein.reduce((a, l) => a + Number(l.betrag), 0))}</p>` : karte ? '' : '<div class="k"><h2>Heute gibt es keine Gutscheine</h2><p class="h">Es ist kein Heimspiel freigegeben.</p></div>');
+  if ($('#cam')) $('#cam').onclick = scannen;
+  $('#s')?.addEventListener('input', () => { zeig(); const s = $('#s'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); });
+  document.querySelectorAll('.z').forEach(b => b.onclick = () => { wahl = b.dataset.id; meldung = ''; zeig(); scrollTo(0, 0); });
+  const senden = async (betrag, m) => { const id = wahl; document.querySelectorAll('.k button').forEach(b => b.disabled = true);
+    try { liste = await rpc('kg_einloesen', {p_schluessel: key, p_id: id, p_betrag: betrag}); meldung = m; } catch(e){ alert(e.message); try { liste = await rpc('kg_beizli', {p_schluessel: key}); } catch(e2){} meldung = ''; } zeig(); };
+  if ($('#ok')) $('#ok').onclick = () => { const b = Number($('#b').value); if (!(b > 0 && b <= x.max)) return alert(`Betrag bis CHF ${chf(x.max)} eingeben`); senden(b, 'ok'); };
+  if ($('#weg')) $('#weg').onclick = () => senden(null, '');
+}
+/* Kamera: jsQR liest das Bild. Geht die Kamera nicht, hilft die Namensliste. */
+let strom = null;
+const lade = (url, da) => da() ? Promise.resolve() : new Promise((ok, err) => { const x = document.createElement('script'); x.src = url; x.onload = ok; x.onerror = () => err(new Error('Keine Verbindung')); document.head.append(x); });
+const stopp = () => { strom?.getTracks().forEach(t => t.stop()); strom = null; };
+async function scannen(){
+  const box = $('#scan'); if (strom) { stopp(); return zeig(); }
+  try { await lade('fussball/jsqr.js', () => window.jsQR); strom = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}); }
+  catch(e){ stopp(); box.innerHTML = '<p style="margin:4px">Die Kamera geht nicht. Bitte den Namen in der Liste antippen.</p>'; return; }
+  box.innerHTML = '<video playsinline muted></video><button class="gr" id="cam">Abbrechen</button>'; $('#cam').onclick = scannen;
+  const v = box.querySelector('video'), cv = document.createElement('canvas'), cx = cv.getContext('2d', {willReadFrequently: true}); v.srcObject = strom; await v.play();
+  const lies = () => { if (!strom || !v.isConnected) return stopp();
+    if (v.videoWidth) { const f = Math.min(1, 640 / v.videoWidth); cv.width = v.videoWidth * f; cv.height = v.videoHeight * f; cx.drawImage(v, 0, 0, cv.width, cv.height); const q = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+      const c = q && (q.data.match(/[?&]c=([A-Z0-9-]+)/i) || [])[1]; if (c) { stopp(); return pruefen(c.toUpperCase()); } if (q?.data) { stopp(); wahl = null; meldung = 'Das ist kein Gutschein fürs Beizli.'; return zeig(); } }
+    setTimeout(lies, 120); }; lies();
+}
+async function pruefen(c){
+  try { liste = await rpc('kg_beizli', {p_schluessel: key}); } catch(e){ alert(e.message); }
+  wahl = liste.find(l => l.code === c)?.id || null; meldung = wahl ? '' : 'Für diesen Spieler ist heute kein Gutschein freigegeben.'; zeig(); scrollTo(0, 0);
+}
+async function start(){
+  if (!key && code) {   // Ansicht für den Spieler
+    $('#m').innerHTML = '<div class="k" style="text-align:center"><h1>Dein Gutschein</h1><p>Eine Konsumation im Beizli am Tag eines Heimspiels, wenn du im Aufgebot bist.</p><div class="qr"></div><p class="h">' + esc(code) + '</p><p class="h">Zeig den QR-Code an der Kasse. Wer ihn am Spieltag nicht braucht, verliert ihn für diesen Tag. Speichere die Seite als Lesezeichen, der Code gilt für jedes Heimspiel.</p></div>';
+    try { await lade('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js', () => window.qrcode); const q = qrcode(0, 'M'); q.addData(`${location.origin}${location.pathname}?c=${encodeURIComponent(code)}`); q.make(); $('.qr').innerHTML = q.createSvgTag({cellSize: 5, margin: 2, scalable: true}); } catch(e){ $('.qr').textContent = 'QR-Code nicht verfügbar. Nenne an der Kasse deinen Namen.'; }
+    return; }
+  if (!key) { $('#m').innerHTML = `<div class="k"><h2>Seite fürs Beizli</h2><p>Bitte den Link vom Verein öffnen.</p></div>`; return; }
+  try { liste = await rpc('kg_beizli', {p_schluessel: key}); } catch(e){ $('#m').innerHTML = `<div class="k nein"><h1>${esc(e.message)}</h1><p>Der Verein kann dir den aktuellen Link schicken.</p></div>`; return; }
+  if (code) { wahl = liste.find(l => l.code === code)?.id || null; if (!wahl) meldung = 'Für diesen Spieler ist heute kein Gutschein freigegeben.'; }
+  zeig();
+}
+start(); addEventListener('hashchange', () => location.reload()); setInterval(() => { if (key && !strom && document.visibilityState === 'visible' && !$('#ok') && !($('#s')?.value)) rpc('kg_beizli', {p_schluessel: key}).then(l => { liste = l; zeig(); }).catch(() => {}); }, 30000);
+</script>
+</body>
+</html>

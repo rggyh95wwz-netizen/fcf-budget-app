@@ -79,6 +79,20 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
       nachher: async () => { const jetzt = new Date().toLocaleString("de-CH", { timeZone: "Europe/Zurich", dateStyle: "short", timeStyle: "short" });
         await db.from("gutscheine").update({ notiz: `Mail gesendet ${jetzt} von ${info.email}` }).eq("saisonId", g.saisonId).eq("id", g.id); } };
   } },
+  // Persönlicher QR-Code für eine Konsumation im Beizli an den Spieler (konsum_codes, supabase/konsumation.sql)
+  konsumation: { rollen: LEITUNG, bauen: async ({ db, info, body, verein, origin }) => {
+    const mid = String(body.mitglied || ""); if (!mid) throw new Fehler(400, "Spieler fehlt");
+    const [{ data: c, error }, { data: m }] = await Promise.all([db.from("konsum_codes").select("*").eq("mitgliedId", mid).maybeSingle(), db.from("mitglieder").select("vorname").eq("ccId", mid).maybeSingle()]);
+    if (error) throw new Fehler(500, "Datenbank: " + error.message);
+    if (!c) throw new Fehler(404, "Kein QR-Code für diesen Spieler");
+    if (!c.mail) throw new Fehler(422, "Für diesen Spieler ist keine E-Mail hinterlegt");
+    const link = new URL("beizli.html", origin).href + "?c=" + encodeURIComponent(c.code), ab = String(body.absender || info.email);
+    const satz = `An jedem Heimspiel, bei dem du im Aufgebot bist, bezahlt dir der ${verein} eine Konsumation im Beizli.`, wie = "Öffne den Link und zeig den QR-Code an der Kasse. Er gilt nur am Spieltag und nur einmal pro Tag. Was du nicht brauchst, verfällt. Speichere die Seite als Lesezeichen, der Code bleibt immer gleich.";
+    return { an: c.mail, ref: c.code, betreff: "Dein Gutschein fürs Beizli",
+      text: [`Hallo ${m?.vorname || ""}`.trim(), "", satz, "", `Dein QR-Code: ${link}`, "", wie, "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(m?.vorname || "")}</p><p>${esc(satz)}</p>${knopf(link, "Mein QR-Code")}<p>${esc(wie)}</p>`, ab),
+      nachher: async () => { await db.from("konsum_codes").update({ gesendetAm: new Date().toISOString() }).eq("mitgliedId", mid); } };
+  } },
   // Einladung in die App an einen eingetragenen Zugang (nur Admin)
   einladung: { rollen: ["admin"], bauen: async ({ db, info, body, verein, origin }) => {
     const email = String(body.email || "").trim().toLowerCase(); if (!email) throw new Fehler(400, "E-Mail fehlt");
