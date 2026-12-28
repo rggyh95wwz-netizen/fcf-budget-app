@@ -371,6 +371,7 @@ def kapitel_liste():
             ['221', 'Trainerreglement und neues Busreglement ab 2027/28 als Entwurf verlinkt', '`REGLEMENTE` (`entwurf`)'],
             ['222', 'Sponsoring-Pakete: Bild pro Option, Kacheln in der Beschreibung. Speichern eines Pakets geht wieder', '`pkOptZeile()`, `absaetze()` in `pakete-widget.js` und `sponsoring.html`'],
             ['226', 'Sponsoring-Pakete: Hochkantbild pro Element für WhatsApp, zwei Darstellungen, Text mit Link', '`pkInhalt()`, `pkBildMachen()`, `pkWhatsapp()`'],
+            ['227', 'Mädchen-Plakat ohne FF17 (dort gelten die normalen Teamsponsoren)', '`pakete/maedchen.jpg`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
