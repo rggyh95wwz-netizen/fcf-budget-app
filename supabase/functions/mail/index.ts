@@ -24,7 +24,13 @@ async function emailVon(db: SupabaseClient, personId: string) {
   const an = String(pp?.email || "").trim(); if (!an) throw new Fehler(422, "Für diese Person ist keine E-Mail hinterlegt");
   return { an, vorname: p?.vorname || "", name: `${p?.vorname || ""} ${p?.nachname || ""}`.trim() };
 }
-
+// Empfänger eines Schuhgeld-Gutscheins (Vorname aus der Mitgliederliste)
+async function spielerVon(db: SupabaseClient, g: any) {
+  const an = String(g.mail || "").trim(); if (!an) throw new Fehler(422, "Auf dem Gutschein ist keine E-Mail hinterlegt");
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(an)) throw new Fehler(422, "Die E-Mail auf dem Gutschein ist ungültig");
+  const { data: m } = await db.from("mitglieder").select("vorname").eq("ccId", g.mitgliedId).maybeSingle();
+  return { an, vorname: m?.vorname || g.empfaenger || "", name: g.empfaenger || "" };
+}
 
 const HJT: Record<string, string> = { H1: "1. Halbjahr (Vorrunde)", H2: "2. Halbjahr (Rückrunde)" };
 // App-Adresse für Links in Mails: nur bekannte Adressen, nie ein beliebiger Origin-Header (sonst könnte eine gefälschte Anfrage fremde Links in Mails setzen)
@@ -52,7 +58,8 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     if (error) throw new Fehler(500, "Datenbank: " + error.message);
     if (!g) throw new Fehler(404, "Gutschein nicht gefunden");
     if (g.status !== "versendet") throw new Fehler(409, `Gutschein ist ${g.status}`);
-    const [t, { data: set }, { data: team }] = await Promise.all([emailVon(db, g.personId),
+    const schuh = g.setId === "schuh";   // Schuhgeld: Spieler sind keine Personen im Staff, Adresse und Name stehen auf dem Gutschein
+    const [t, { data: set }, { data: team }] = await Promise.all([schuh ? spielerVon(db, g) : emailVon(db, g.personId),
       g.setId ? db.from("ausstattung_sets").select("name,inhalt,link").eq("id", g.setId).maybeSingle() : Promise.resolve({ data: null }),
       db.from("teams").select("name").eq("id", g.teamId).maybeSingle()]);
     const shop = String(ein.einstellungen?.shopEmail || "").trim();
@@ -60,12 +67,13 @@ const TYPEN: Record<string, { rollen: string[]; bauen: (c: Ctx) => Promise<Mail>
     const shopUrl = set?.link ? (/^https?:\/\//.test(set.link) ? set.link : "https://" + set.link) : "";
     const zeilen: [string, string][] = [["Set", set?.name || ""], ["Inhalt", set?.inhalt || ""], ["Betrag", `CHF ${chf(g.betrag)}`], ["Team", team?.name || ""], ["Gültig bis", datum(g.gueltigBis)], ["Code", g.code]];
     const hinweis = "Der Gutschein ist als PDF angehängt. Zeig ihn im Shop vor (QR-Code). Grössen wählst du direkt im Shop, die Rechnung geht an den Verein.";
-    const ab = absender || info.email;
-    return { an: t.an, cc: shop, personId: g.personId, ref: g.code, betreff: `Gutschein Trainer-Ausstattung ${g.code}`,
-      text: [`Hallo ${t.vorname}`, "", `Du erhältst einen Gutschein für deine Trainer-Ausstattung beim ${verein}.`, "", ...zeilen.filter((z) => z[1]).map(([l, v]) => `${l}: ${v}`), shopUrl ? `Shop: ${shopUrl}` : "", "", hinweis, `Für den Shop: ${link}`, "", "Sportliche Grüsse", ab].join("\n"),
-      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>Du erhältst einen Gutschein für deine Trainer-Ausstattung beim ${esc(verein)}.</p>
+    const ab = absender || info.email, titel = schuh ? "Gutschein Schuhgeld" : "Gutschein Trainer-Ausstattung";
+    const satz = schuh ? `Du erhältst dein Schuhgeld beim ${verein} als Gutschein.` : `Du erhältst einen Gutschein für deine Trainer-Ausstattung beim ${verein}.`;
+    return { an: t.an, cc: shop, personId: g.personId || undefined, ref: g.code, betreff: `${titel} ${g.code}`,
+      text: [`Hallo ${t.vorname}`, "", satz, "", ...zeilen.filter((z) => z[1]).map(([l, v]) => `${l}: ${v}`), shopUrl ? `Shop: ${shopUrl}` : "", "", hinweis, `Für den Shop: ${link}`, "", "Sportliche Grüsse", ab].join("\n"),
+      html: rahmen(`<p>Hallo ${esc(t.vorname)}</p><p>${esc(satz)}</p>
         <table style="border-collapse:collapse;font-size:14px">${zeilen.filter((z) => z[1]).map(([l, v]) => `<tr><td style="color:#666;padding:3px 14px 3px 0">${esc(l)}</td><td>${l === "Code" ? `<b style="font-family:monospace;font-size:15px">${esc(v)}</b>` : esc(v)}</td></tr>`).join("")}
-        ${shopUrl ? `<tr><td style="color:#666;padding:3px 14px 3px 0">Shop</td><td><a href="${esc(shopUrl)}">Zum Set im Shop</a></td></tr>` : ""}</table>
+        ${shopUrl ? `<tr><td style="color:#666;padding:3px 14px 3px 0">Shop</td><td><a href="${esc(shopUrl)}">${schuh ? "Zum Shop" : "Zum Set im Shop"}</a></td></tr>` : ""}</table>
         <p>${hinweis}</p><p style="font-size:12px;color:#666">Für den Shop: <a href="${esc(link)}">Gutschein online prüfen</a></p>`, ab),
       anhaenge: pdf ? [{ filename: `Gutschein_${g.code}.pdf`, content: pdf, encoding: "base64", contentType: "application/pdf" }] : [],
       nachher: async () => { const jetzt = new Date().toLocaleString("de-CH", { timeZone: "Europe/Zurich", dateStyle: "short", timeStyle: "short" });
