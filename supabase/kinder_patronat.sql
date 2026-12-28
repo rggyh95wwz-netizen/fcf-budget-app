@@ -101,7 +101,7 @@ grant execute on function kinder_dank_web() to anon, authenticated;
 insert into sponsor_pakete (id, titel, untertitel, gruppe, beschreibung, leistungen, rhythmus, laufzeit, beginn, status, pos, optionen) values
 ('kind', 'Kinder-Patronat', 'Schenken Sie einem Kind ein Jahr Fussball', 'Patronate',
  E'Nicht jede Familie kann sich den Mitgliederbeitrag leisten. Mit einem Patronat übernehmen Sie ihn für ein Kind im FC Frauenfeld, ein Jahr lang.\n\nDas Kind und seine Familie bleiben anonym, auch Ihnen gegenüber.\n\nBleibt am Ende der Saison etwas übrig, kommt es trotzdem Kindern zugute: Wir nehmen es in die nächste Saison mit oder senken damit die Kosten des Fussballcamps für alle Teilnehmenden.',
- E'Eine persönliche Bestätigung, sobald Ihr Beitrag eingesetzt ist.\nEine Einladung an ein Heimspiel.\nAuf Wunsch ein öffentlicher Dank mit Namen oder Logo auf dieser Seite.',
+ E'Eine persönliche Bestätigung, sobald Ihr Beitrag eingesetzt ist.\nAuf Wunsch ein öffentlicher Dank mit Namen oder Logo auf dieser Seite.',
  'einmalig', 'eine Saison, keine automatische Verlängerung', '2027-07-01', 'entwurf', 22,
  '[{"id":"kind","name":"Kinder-Patronat","betrag":450,"preisText":"CHF 450 pro Kind und Jahr","hinweis":"Auch für mehrere Kinder oder mit einem kleineren Betrag ab CHF 50","kurz":"Ein Jahr Fussball für ein Kind, dessen Familie sich den Beitrag nicht leisten kann","unbegrenzt":true}]')
 on conflict (id) do nothing;
