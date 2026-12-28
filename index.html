@@ -934,7 +934,7 @@ const BG_NEU = [
   ['Teamkasse und Lager', 'Das Team entscheidet bis zum Betrag', ['teamkasse', 'trainingslager']],
   ['Material und Ausstattung', 'Der Verein kauft ein und bezahlt', ['material', 'ausstattung', 'apps']],
   ['Zusatzleistungen', 'Nur einzelne Teams, vor allem Aktive', ['ausruestung', 'veo', 'schuhgeld', 'verpflegung']]];
-const BG_NAME = {waesche: 'Wäschedienst', tenue: 'Wäsche Spiele (Maximum)', bussen: 'Bussen'};
+const BG_NAME = {waesche: 'Wäschedienst', tenue: 'Wäsche Spiele (Maximum)', bussen: 'Bussen', veo: 'Video-Analyse'};
 /* Positionen einer Saison mit Gruppe, Name und Reihenfolge. lohn = läuft über die Entschädigung, nicht über die Teamspesen. Unbekannte Positionen bleiben in ihrer Gruppe. */
 function bPos(s){
   if (!tkNeu(s)) return D.budgetPositionen.map(p => ({...p, lohn: p.gruppe === 'Betreuung'}));
@@ -2647,7 +2647,7 @@ V.budgetlog = () => {
 /* ---------- Teamspesen: laufend erfassen, pro Halbjahr zur Prüfung einreichen, freigeben, auszahlen ---------- */
 const SP_ART = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turniergebühr', 'turnierspesen'], ['teamapp', 'Team-App', 'apps'], ['veo', 'VEO Video-Analyse', 'veo'], ['teamkasse', 'Teamkasse', 'teamkasse'], ['ueberzieher', 'Wäsche Überzieher', ''], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
 /* Ab Saison 2027/28 (tkNeu): Turniere, Teamanlässe und zusätzliche Wäsche gehen zulasten der Teamkasse, die Team-App fällt weg */
-const SP_ART_NEU = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turnier', 'teamkasse'], ['teamkasse', 'Teamanlass', 'teamkasse'], ['waeschetk', 'Zusätzliche Wäsche', 'teamkasse'], ['veo', 'VEO Video-Analyse', 'veo'], ['ueberzieher', 'Wäsche Überzieher', 'ueberzieher'], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
+const SP_ART_NEU = [['schiri', 'Schiedsrichter', 'sr'], ['turnier', 'Turnier', 'teamkasse'], ['teamkasse', 'Teamanlass', 'teamkasse'], ['waeschetk', 'Zusätzliche Wäsche', 'teamkasse'], ['veo', 'Video-Analyse', 'veo'], ['ueberzieher', 'Wäsche Überzieher', 'ueberzieher'], ['diverses', 'Diverses (Weiterbildung etc.)', ''], ['waesche', 'Wäsche Spiele', 'tenue']];
 const TK_ARTEN = ['turnier', 'teamkasse', 'waeschetk'];
 const spArten = s => tkNeu(s) ? SP_ART_NEU : SP_ART;
 const spArtDef = (s, k) => spArten(s).find(x => x[0] === (k || 'diverses')) || SP_ART.find(x => x[0] === k) || SP_ART.find(x => x[0] === 'diverses');
@@ -5671,7 +5671,7 @@ const HILFE = [
     'Datenschutz: Nach einem Jahr fragt die App die Eltern per E-Mail, ob das Kind auf der Liste bleiben soll. Kommt innert 30 Tagen keine Antwort, löscht sie Angaben und Bewertungen. Eltern können ihr Kind jederzeit über den Link in der E-Mail austragen.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und bestätigen', [
-    'Team und Halbjahr wählen. Trainer erfassen die Spesen mit Foto der Quittung. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, VEO, Wäsche Überzieher, Diverses und «Wäsche Spiele». Bei der Wäsche trägt man die Anzahl Spiele ein, der Betrag rechnet sich aus dem Ansatz der Spielform.',
+    'Team und Halbjahr wählen. Trainer erfassen die Spesen mit Foto der Quittung. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, Video-Analyse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Bei der Wäsche trägt man die Anzahl Spiele ein, der Betrag rechnet sich aus dem Ansatz der Spielform.',
     'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
     'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter. Im PDF erscheinen die Spalte «Anrecht» und die Aufteilung nur, wenn wirklich Geld an jemand anderen als den Empfänger geht.',
     'Die Abrechnung zeigt rechts pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2), das Ist und die Abweichung. Rot heisst über Budget. Es stehen nur Positionen, die erfasst sind oder für dieses Team ein Budget haben. Bis Saison 2026/27 kommt die Teamkasse aus der Position Teamkasse und wird als Eintrag «Teamkasse» erfasst, zum Beispiel für ein Teamevent. Ab 2027/28 steht bei Teamkasse und Wäsche statt des halben Budgets, was in der ganzen Saison noch verfügbar ist. «Wäsche Überzieher» ist ein eigener Eintrag mit Betrag.',
@@ -5803,7 +5803,7 @@ const HILFE = [
     'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
     'Ab Saison 2027/28 ersetzt eine gemeinsame Teamkasse die Positionen Turniere, Teamkasse und Team-App. Formel: CHF 10 pro Spieler/in, dazu CHF 500 pro Mannschaft im Nachwuchs und CHF 150 bei Aktiven und Senioren. Frauen 2. Liga und Herren 1 haben fix CHF 2000. Diese Ansätze änderst du direkt in der Zeile «Teamkasse». Die CHF 0.25 pro km für den Bus stehen unter «Alle Saison-Parameter». Beim ersten Öffnen der neuen Saison rechnet die App die Teamkassen neu.',
     'img:hilfe/matrix_2_teamkasse.webp|Gruppen «Spielbetrieb» und «Teamkasse und Lager» mit den Ansätzen (Beispieldaten)',
-    'Ab Saison 2027/28 ist der Aufwand in fünf Gruppen gegliedert: «Löhne und Entschädigungen» (Auszahlung mit dem Lohn), «Spielbetrieb» (nach Beleg, Wäsche mit Maximum), «Teamkasse und Lager» (das Team entscheidet bis zum Betrag), «Material und Ausstattung» (der Verein kauft ein und bezahlt) und «Zusatzleistungen» (nur einzelne Teams: Ausrüstung neu, VEO, Schuhgeld, Verpflegung). Frühere Saisons zeigen die alten Gruppen. Die Beträge hängen nicht von der Gruppe ab.',
+    'Ab Saison 2027/28 ist der Aufwand in fünf Gruppen gegliedert: «Löhne und Entschädigungen» (Auszahlung mit dem Lohn), «Spielbetrieb» (nach Beleg, Wäsche mit Maximum), «Teamkasse und Lager» (das Team entscheidet bis zum Betrag), «Material und Ausstattung» (der Verein kauft ein und bezahlt) und «Zusatzleistungen» (nur einzelne Teams: Ausrüstung neu, Video-Analyse, Schuhgeld, Verpflegung). Frühere Saisons zeigen die alten Gruppen. Die Beträge hängen nicht von der Gruppe ab.',
     'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.',
     'Oben steht, ob das Budget der Saison noch in Planung oder freigegeben ist. Nach «Budget freigeben» sind die Felder gesperrt, Ändern geht nur mit «Anpassung starten» und Begründung. Alles steht im Budget-Protokoll.']],
   ['budgetlog', '🕘', 'Budget-Protokoll', 'budgetlog', 'Freigabe und Änderungen am Budget', [
@@ -6312,7 +6312,7 @@ const HILFE_TR = [
     'Bist du Trainer bei «Fussball für Alle», siehst du zusätzlich die «Team-Warteliste». Das sind Kinder, die ins Team möchten, aus FCF Play oder über das Anmeldeformular. Du bewertest sie nach einem Training genau gleich wie ein Team. Den Entscheid trifft die Sportleitung.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Teamanlässe und Wäsche', [
     'Du findest die Teamspesen unter «Kosten». Das Team ist oben schon gewählt, du wählst nur noch Saison und Halbjahr.',
-    '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse (z. B. Teamevent), Wäsche Überzieher, Diverses. Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, VEO, Wäsche Überzieher, Diverses.',
+    '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse (z. B. Teamevent), Wäsche Überzieher, Diverses. Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, Video-Analyse, Wäsche Überzieher, Diverses.',
     'img:hilfe/spesen_5_formular.webp|Foto, Art, Betrag, Anrecht: fertig (Beispieldaten)',
     'Bei «Anrecht» wählen, wem das Geld zusteht. Das bist meistens du.',
     'Wäsche: Art «Wäsche Spiele» wählen und die Anzahl Spiele eintragen. Hat jemand anderes gewaschen, diese Person als Anrecht wählen.',
