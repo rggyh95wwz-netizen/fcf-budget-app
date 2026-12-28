@@ -42,6 +42,7 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
 .hin{font-size:12.5px;color:#555;margin-top:4px}
 .buchen{display:inline-block;margin-top:8px;background:var(--rot);color:#fff;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:3px;font-size:14px}
 .buchen:hover{background:var(--rot2)}
+.weiter{margin:8px 0 0 8px;background:#fff;color:#187a3f;border:1px solid #1f8f4e;font:inherit;font-weight:700;font-size:14px;padding:7px 13px;border-radius:3px;cursor:pointer}.weiter:hover{background:#eaf7ef}.weiter:disabled{opacity:.6}
 .box{background:var(--rosa);padding:12px 14px;margin:16px 0 6px;font-size:14px;line-height:1.45}
 .box b{display:block;text-transform:uppercase;font-size:12px;letter-spacing:.06em;margin-bottom:3px}
 .lz{font-size:14px;margin:4px 0 12px}.lz b{text-transform:uppercase;font-size:13px}.lz b::before{content:'•';color:var(--rot);margin-right:6px}
@@ -67,7 +68,7 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
   @page{size:A4;margin:0}
   html,body{background:#fff;height:auto}.nav{display:none}.buch{display:block;overflow:visible;height:auto}
   .blatt{height:297mm;padding:0;page-break-after:always;break-after:page}.seite{width:210mm;height:297mm;max-height:none;box-shadow:none}
-  .innen{overflow:visible}.buchen{display:none}.kacheln{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .innen{overflow:visible}.buchen,.weiter{display:none}.kacheln{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .innen,.titel .innen,.nr,.jahr,.box{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -100,7 +101,7 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
       if (x.aufteilung) li += '<li><b>Verwendung:</b><span>' + esc(x.aufteilung) + '</span></li>';
       if (x.rhythmus && x.rhythmus !== p.rhythmus) li += '<li><b>Rhythmus:</b><span>' + esc(RH[x.rhythmus] || x.rhythmus) + '</span></li>';
       return '<div class="opt' + (x.bild ? ' mit"><img src="' + esc(bild(x.bild)) + '" alt="" loading="lazy"><div>' : '">') + '<h2>' + esc(x.name) + '</h2><ul>' + li + '</ul>' + (x.hinweis ? '<div class="hin">' + esc(x.hinweis) + '</div>' : '') +
-        '<a class="buchen" href="' + FORM + '?paket=' + encodeURIComponent(x.id) + '#sponsoring" target="_top">Jetzt buchen</a>' + (x.bild ? '</div>' : '') + '</div>';
+        '<a class="buchen" href="' + FORM + '?paket=' + encodeURIComponent(x.id) + '#sponsoring" target="_top">' + (x.id === 'kind' ? 'Patronat übernehmen' : 'Jetzt buchen') + '</a><button type="button" class="weiter" data-weiter="' + esc(x.id) + '">Weitersagen</button>' + (x.bild ? '</div>' : '') + '</div>';
     }).join('');
     return seite(titel(p.gruppe || 'Sponsoring', p.titel) + (p.untertitel ? '<p class="unter">' + esc(p.untertitel) + '</p>' : '') +
       ((p.bilder || []).length ? '<div class="bilder' + (p.bilder.length === 1 && (p.optionen || []).some(function (x) { return x.bild; }) ? ' neben' : p.bilder.length === 1 && (p.optionen || []).length === 1 ? ' gross' : '') + '">' + p.bilder.map(function (b) { return '<img src="' + esc(bild(b)) + '" alt="" loading="lazy">'; }).join('') + '</div>' : '') +
@@ -127,6 +128,13 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
     document.getElementById('vor').onclick = function () { zu(akt() + 1); };
     document.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') zu(akt() + 1); if (e.key === 'ArrowLeft') zu(akt() - 1); });
     buch.addEventListener('click', function (e) { var a = e.target.closest('.inh a'); if (!a) return; e.preventDefault(); var z = document.getElementById(a.getAttribute('href').slice(1)); if (z) zu(bl.indexOf(z)); });
+    // «Weitersagen»: Hochkantbild mit Link für WhatsApp (pakete-bild.js, erst beim ersten Klick geladen)
+    buch.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-weiter]'); if (!a || a.disabled) return; a.disabled = true;
+      new Promise(function (ok, nein) { if (window.FCFPaketBild) return ok(); var s = document.createElement('script'); s.src = 'pakete-bild.js'; s.onload = ok; s.onerror = nein; document.head.appendChild(s); })
+        .then(function () { l.forEach(function (p) { (p.optionen || []).forEach(function (o) { if (o.id === a.dataset.weiter) window.FCFPaketBild.teilen(p, o); }); }); })
+        .catch(function () { alert('Das Bild konnte nicht geladen werden. Bitte später nochmals versuchen.'); }).then(function () { a.disabled = false; });
+    });
     var ziel = location.hash.slice(1), el = ziel && document.getElementById(ziel);
     if (el) setTimeout(function () { buch.scrollTo({left: el.offsetLeft}); mark(); }, 50); else mark();
   }
