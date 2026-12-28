@@ -299,7 +299,7 @@ export const PAKETE: Paket[] = [
   { id: "screen", gruppe: "Weitere", label: "Sponsoring-Screen im FCF-Beizli", preis: "ab CHF 200" },
   { id: "beratung", gruppe: "Weitere", label: "Anderes oder persönliche Beratung gewünscht", preis: "" },
 ];
-const SPONS_DS = "Wir verwenden die Angaben nur für die Bearbeitung der Anfrage und die Sponsoring-Partnerschaft (Vertrag, Rechnung, Logo auf Webseite und Werbemitteln). Die Daten liegen auf Servern in der Schweiz (Zürich); Bestätigungsmails versenden wir über Google (Gmail). Kommt keine Partnerschaft zustande, löschen wir die Anfrage spätestens 90 Tage nach Abschluss. Auskunft und Löschung: sponsoring@fcf.ch";
+const SPONS_DS = "Wir verwenden die Angaben nur für die Bearbeitung der Anfrage und die Sponsoring-Partnerschaft (Vertrag, Rechnung, Logo auf Webseite und Werbemitteln, beim Kinder-Patronat Name oder Logo nur auf Wunsch). Die Daten liegen auf Servern in der Schweiz (Zürich); Bestätigungsmails versenden wir über Google (Gmail). Kommt keine Partnerschaft zustande, löschen wir die Anfrage spätestens 90 Tage nach Abschluss. Auskunft und Löschung: sponsoring@fcf.ch";
 
 async function freieKarten(db: SupabaseClient) {
   const [{ data: p }, ts] = await Promise.all([db.from("patronate").select("id,teamId,name,nummer,position,patron,sichtbar,pos").eq("sichtbar", true), teams(db)]);
@@ -326,8 +326,21 @@ async function sponsoringInfo(db: SupabaseClient) {
   return { verein: ein.verein?.name || "FC Frauenfeld", pakete, karten, teams: ts.map((t) => ({ id: t.id, name: t.name, kategorie: t.kategorie })), datenschutz: SPONS_DS };
 }
 
+// Kinder-Patronat (Option «kind»): Private ohne Firma und Logo, freier Betrag, Wahl zum öffentlichen Dank. Vorgabe ist anonym.
+const KIND = "kind", KIND_BETRAG = 450;
+function kinderPruefen(d: Record<string, any>, nurKind: boolean) {
+  const k = d.kinder || {}, privat = nurKind && k.art === "privat", betrag = Number(k.betrag);
+  if (!Number.isInteger(betrag) || betrag < 50 || betrag > 20000) throw new Fehler(400, "Bitte einen Betrag ab CHF 50 in ganzen Franken angeben", "kinderBetrag");
+  const dank = ["name", "logo"].includes(k.dank) ? String(k.dank) : "anonym";
+  if (privat && dank === "logo") throw new Fehler(400, "Ein Logo können nur Firmen zeigen", "dank");
+  return { art: privat ? "privat" : "firma", betrag, dank };
+}
+const kinderText = (b: number) => `CHF ${String(b).replace(/\B(?=(\d{3})+$)/g, "'")}${b % KIND_BETRAG === 0 ? `, ${b / KIND_BETRAG === 1 ? "1 Kind" : `${b / KIND_BETRAG} Kinder`}` : ""}`;
+
 function sponsPruefen(d: Record<string, any>, pakete: Paket[]) {
   const o: Record<string, any> = {};
+  const gew = Array.isArray(d.pakete) ? d.pakete.map((x: unknown) => String(x)) : [], nurKind = gew.length > 0 && gew.every((x: string) => x === KIND);
+  if (gew.includes(KIND)) { o.kinder = kinderPruefen(d, nurKind); if (o.kinder.art === "privat") d = { ...d, firma: `${txt(d.vorname, 60)} ${txt(d.nachname, 60)}`.trim(), webseite: "" }; }
   for (const [k, l, n] of [["firma", "Firma bzw. Name", 120], ["vorname", "Vorname der Kontaktperson", 60], ["nachname", "Nachname der Kontaktperson", 60], ["telefon", "Telefonnummer", 30], ["adresse", "Adresse", 120], ["plz", "Postleitzahl", 10], ["ort", "Ort", 60]] as const) {
     o[k] = txt(d[k], n); if (!o[k]) throw new Fehler(400, `Bitte ${l} angeben`, k);
   }
@@ -339,8 +352,9 @@ function sponsPruefen(d: Record<string, any>, pakete: Paket[]) {
   const pk = pakete.filter((p) => ids.includes(p.id));
   if (!pk.length) throw new Fehler(400, ids.length ? "Das gewählte Paket ist leider nicht mehr verfügbar. Bitte Seite neu laden." : "Bitte mindestens ein Sponsoring-Paket wählen", "pakete");
   o.pakete = pk.map((p) => p.id); o.paketeText = pk.map((p) => p.label + (p.preis ? ` (${p.preis})` : ""));
+  if (o.kinder) o.paketeText = pk.map((p) => p.id === KIND ? `${p.label} (${kinderText(o.kinder.betrag)})` : p.label + (p.preis ? ` (${p.preis})` : ""));
   // Stand des Pakets bei der Anfrage, damit die App den Vertrag genau so anlegen kann
-  o.paketeDetails = pk.map((p) => ({ id: p.id, paketId: p.paketId || "", paket: p.gruppe, option: p.label, preis: p.preis, betrag: p.betrag ?? null, rhythmus: p.rhythmus || "", beginn: p.beginn || null, ende: p.ende || null, teams: p.teams || [], team: !!p.team, spieler: !!p.spieler }));
+  o.paketeDetails = pk.map((p) => ({ id: p.id, paketId: p.paketId || "", paket: p.gruppe, option: p.label, preis: o.kinder && p.id === KIND ? kinderText(o.kinder.betrag) : p.preis, betrag: o.kinder && p.id === KIND ? o.kinder.betrag : p.betrag ?? null, ...(o.kinder && p.id === KIND ? { dank: o.kinder.dank } : {}), rhythmus: p.rhythmus || "", beginn: p.beginn || null, ende: p.ende || null, teams: p.teams || [], team: !!p.team, spieler: !!p.spieler }));
   o.bemerkung = txt(d.bemerkung, 1500);
   if (d.zustimmung !== true) throw new Fehler(400, "Bitte den Datenschutz-Hinweis bestätigen", "zustimmung");
   o.zustimmung = new Date().toISOString();
@@ -362,19 +376,23 @@ async function sponsoringSenden(db: SupabaseClient, body: Record<string, any>, i
     d.patronatId = k.id; d.spieler = `${k.name}${k.nummer ? " #" + k.nummer : ""}`; d.teamId = k.teamId;
   }
   if (!d.teamId && pakete.some((p) => p.team && d.pakete.includes(p.id))) { const t = txt(body.daten?.teamId, 40); if (ts.some((x) => x.id === t)) d.teamId = t; }
-  const v = String(body.dateien?.logo || "");
+  const nurKind = d.kinder && d.pakete.length === 1, ohneLogo = nurKind && d.kinder.dank !== "logo";
+  const v = ohneLogo ? "" : String(body.dateien?.logo || "");
+  const id = "s" + Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+  const dateien: Record<string, unknown>[] = []; let pfad = "";
+  if (!ohneLogo) {
   if (!v) throw new Fehler(400, "Bitte das Logo hochladen", "f_logo");
   const m = v.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!m) throw new Fehler(400, "Logo: Datei nicht lesbar (PNG, JPG oder SVG)", "f_logo");
   if (m[2].length > 4_000_000) throw new Fehler(413, "Logo ist zu gross (max. 3 MB)", "f_logo");
   const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
-  const id = "s" + Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
-  const ext = m[1].split("/")[1].replace("jpeg", "jpg"), pfad = `${id}/logo.${ext}`;
+  const ext = m[1].split("/")[1].replace("jpeg", "jpg"); pfad = `${id}/logo.${ext}`;
   const { error: e1 } = await db.storage.from("anmeldungen").upload(pfad, bytes, { contentType: m[1], upsert: false });
   if (e1) throw new Fehler(500, "Upload fehlgeschlagen, bitte nochmals versuchen");
-  const dateien = [{ typ: "logo", pfad, mime: m[1], kb: Math.round(bytes.length / 1024) }];
+  dateien.push({ typ: "logo", pfad, mime: m[1], kb: Math.round(bytes.length / 1024) });
+  }
   const { error } = await db.from("anmeldungen").insert({ id, rolle: "sponsoring", vorname: d.vorname, nachname: d.firma, geburtsdatum: null, teamId: d.teamId || null, email: d.email, daten: d, dateien, quelle: txt(body.quelle, 40) || "webseite", ip });
-  if (error) { await db.storage.from("anmeldungen").remove([pfad]); throw new Fehler(500, "Speichern fehlgeschlagen, bitte nochmals versuchen"); }
+  if (error) { if (pfad) await db.storage.from("anmeldungen").remove([pfad]); throw new Fehler(500, "Speichern fehlgeschlagen, bitte nochmals versuchen"); }
   await sponsMails(db, d, id, ts.find((t) => t.id === d.teamId)?.name || "", origin).catch(() => {});
   return { ok: true, id };
 }
@@ -387,8 +405,10 @@ async function sponsMails(db: SupabaseClient, d: Record<string, any>, id: string
   const from = `"${Deno.env.get("SMTP_NAME") || verein}" <${user}>`;
   const log = (typ: string, an: string, betreff: string, ok: boolean, fehler?: string) => db.from("mail_log").insert({ typ, an, betreff, von: "formular", ok, fehler: fehler || null, ref: id });
   const was = d.paketeText.join(", ") + (d.spieler ? `, für ${d.spieler}` : "") + (team && !d.spieler ? `, ${team}` : "");
-  const satz = `Vielen Dank für Ihr Interesse an einem Sponsoring beim ${verein}. Wir haben Ihre Anfrage erhalten (${was}) und melden uns in den nächsten Tagen persönlich bei Ihnen.`;
-  const betreff = `Ihre Sponsoring-Anfrage beim ${verein}`;
+  const nurKind = d.kinder && d.pakete.length === 1;
+  const satz = nurKind ? `Herzlichen Dank, dass Sie einem Kind Fussball beim ${verein} ermöglichen. Wir haben Ihre Anfrage erhalten (${was}) und melden uns in den nächsten Tagen persönlich bei Ihnen.`
+    : `Vielen Dank für Ihr Interesse an einem Sponsoring beim ${verein}. Wir haben Ihre Anfrage erhalten (${was}) und melden uns in den nächsten Tagen persönlich bei Ihnen.`;
+  const betreff = nurKind ? `Ihr Kinder-Patronat beim ${verein}` : `Ihre Sponsoring-Anfrage beim ${verein}`;
   try {
     await tr.sendMail({ from, to: d.email, replyTo: "sponsoring@fcf.ch", subject: betreff,
       text: [`Guten Tag ${d.vorname} ${d.nachname}`, "", satz, "", "Sportliche Grüsse", verein].join("\n"),

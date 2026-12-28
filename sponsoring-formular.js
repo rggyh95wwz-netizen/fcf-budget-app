@@ -3,7 +3,7 @@
    <div class="fcf-sponsoring"></div>
    <script src="https://rggyh95wwz-netizen.github.io/fcf-budget-app/sponsoring-formular.js"></script>
    Als Fenster (z. B. aus dem Patronate-Widget): FCFSponsoring.oeffnen({patronatId: 'pt…', paket: 'spieler'}).
-   Pakete, Preise und freie Spieler-Patronate kommen aus FCF Staff (Edge Function «anmeldung», Aktion sponsoring_info). Das Logo ist Pflicht.
+   Pakete, Preise und freie Spieler-Patronate kommen aus FCF Staff (Edge Function «anmeldung», Aktion sponsoring_info). Das Logo ist Pflicht, ausser beim Kinder-Patronat (Option «kind»): Dort gehen auch Private ohne Firma und Logo.
    Vorauswahl per Link: …/sider/sponsoring?paket=<Options-ID> (aus dem Prospekt sponsoring.html, Knopf «Jetzt buchen»). */
 (function () {
   if (window.FCFSponsoring) { window.FCFSponsoring.init(); return; }
@@ -38,6 +38,8 @@
       '.fcf-sp-ok{display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:400;margin-top:6px}.fcf-sp-ok input{margin-top:2px;accent-color:' + RED + '}' +
       '.fcf-sp-btn{background:' + RED + ';color:#fff;border:0;border-radius:999px;padding:12px 26px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;margin-top:16px}.fcf-sp-btn:disabled{opacity:.6;cursor:wait}' +
       '.fcf-sp-fehler{color:' + RED + ';font-weight:700;margin-top:12px;min-height:1em}.fcf-sp .falsch{border-color:' + RED + ' !important;box-shadow:0 0 0 1px ' + RED + '}' +
+      '.fcf-sp-seg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.fcf-sp-seg label{border:1px solid #d1d5db;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px;font-weight:400}.fcf-sp-seg input{position:absolute;opacity:0;width:0}.fcf-sp-seg label.an{background:' + RED + ';border-color:' + RED + ';color:#fff;font-weight:700}.fcf-sp-seg label:focus-within{outline:2px solid ' + RED + ';outline-offset:2px}' +
+      '.fcf-sp-kind{background:#fef7f7;border:1px solid #f3c9cc;border-radius:10px;padding:14px 16px 6px;margin-top:12px}.fcf-sp-kind>b{font-size:14px}' +
       '.fcf-sp-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}' +
       '.fcf-sp-danke{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:20px}' +
       '.fcf-sp-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}' +
@@ -77,6 +79,17 @@
     });
   }
 
+  // Kinder-Patronat: Privat oder Firma, Betrag, öffentlicher Dank nur auf Wunsch
+  function kindHTML() {
+    var seg = function (n, l, an) { return '<div class="fcf-sp-seg">' + l.map(function (x) { return '<label data-wert="' + x[0] + '"><input type="radio" name="' + n + '" value="' + x[0] + '"' + (x[0] === an ? ' checked' : '') + '>' + x[1] + '</label>'; }).join('') + '</div>'; };
+    var wahl = function (w, t, s, an) { return '<label class="fcf-sp-paket" data-dank="' + w + '"><input type="radio" name="dank" value="' + w + '"' + (an ? ' checked' : '') + '><span><b>' + t + '</b><span class="p">' + s + '</span></span></label>'; };
+    return '<div class="fcf-sp-kind" data-zeige="kind" style="display:none"><div data-zeige="art"><b>Ich übernehme das Kinder-Patronat als</b>' + seg('kArt', [['privat', 'Privatperson'], ['firma', 'Firma']], 'privat') + '</div>' +
+      '<b>Für wie viele Kinder?</b>' + seg('kAnz', [['1', '1 Kind'], ['2', '2 Kinder'], ['3', '3 Kinder'], ['frei', 'anderer Betrag']], '1') +
+      '<label class="fcf-sp-f" data-zeige="kBetrag" style="display:none;margin-bottom:14px">Betrag in CHF (ab 50)<input type="text" inputmode="numeric" name="kBetrag" data-feld="kinderBetrag"></label>' +
+      '<p style="margin:0 0 14px;font-size:14px">Ihr Beitrag: <b data-summe>CHF 450</b></p>' +
+      '<b>Dürfen wir Ihnen auf der Webseite danken?</b><div data-feld="dank">' + wahl('anonym', 'Nein, ich möchte anonym bleiben', 'Ihr Name erscheint nirgends.', true) + wahl('name', 'Ja, mit Namen', 'Zum Beispiel «Familie Muster»', false) + wahl('logo', 'Ja, mit unserem Logo', 'Nur für Firmen', false) + '</div>' +
+      '<p style="margin:8px 0;font-size:13px;color:#6b7280">Sie können diese Wahl jederzeit ändern: sponsoring@fcf.ch</p></div>';
+  }
   function formHTML(I, vor) {
     var gruppen = [], g = {};
     I.pakete.forEach(function (p) { if (!g[p.gruppe]) { g[p.gruppe] = []; gruppen.push(p.gruppe); } g[p.gruppe].push(p); });
@@ -98,16 +111,16 @@
         '</select><small>Hier stehen nur Spielerinnen und Spieler, die noch kein Patronat haben.</small></label>' +
       '<label class="fcf-sp-f fcf-sp-voll" data-zeige="team" style="display:none">Team<select name="teamId"><option value="">Noch offen</option>' +
         I.teams.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>'; }).join('') + '</select></label>' +
-      '</div>' +
-      '<h3>Firma und Kontaktperson</h3><div class="fcf-sp-grid">' +
+      '</div>' + (I.pakete.some(function (p) { return p.id === 'kind'; }) ? kindHTML() : '') +
+      '<h3 data-titel="firma">Firma und Kontaktperson</h3><div class="fcf-sp-grid">' +
       feld('firma', 'Firma bzw. Name', true, 'text', ' fcf-sp-voll') + feld('vorname', 'Vorname', true) + feld('nachname', 'Nachname', true) +
       feld('email', 'E-Mail', true, 'email') + feld('telefon', 'Telefon', true, 'tel') + feld('adresse', 'Adresse', true, 'text', ' fcf-sp-voll') +
       feld('plz', 'PLZ', true) + feld('ort', 'Ort', true) + feld('webseite', 'Webseite (wird mit dem Logo verlinkt)', false, 'text', ' fcf-sp-voll') +
       '</div>' +
-      '<h3>Logo <span class="req">*</span></h3>' +
-      '<label class="fcf-sp-logo" data-feld="f_logo"><input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"><span class="fcf-sp-vor">🖼️</span><span><b>Logo hochladen</b><br><small>PNG oder SVG mit transparentem Hintergrund ist ideal, JPG geht auch. Es erscheint so auf der Webseite.</small></span></label>' +
+      '<div data-zeige="logo" style="margin-top:20px"><h3>Logo <span class="req">*</span></h3>' +
+      '<label class="fcf-sp-logo" data-feld="f_logo"><input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"><span class="fcf-sp-vor">🖼️</span><span><b>Logo hochladen</b><br><small>PNG oder SVG mit transparentem Hintergrund ist ideal, JPG geht auch. Es erscheint so auf der Webseite.</small></span></label></div>' +
       '<div class="fcf-sp-grid" style="margin-top:12px">' +
-      '<label class="fcf-sp-f fcf-sp-voll">Name unter dem Logo (falls anders als Firma)<input type="text" name="logoText"></label>' +
+      '<label class="fcf-sp-f fcf-sp-voll" data-zeige="logoText"><span data-titel="logoText">Name unter dem Logo (falls anders als Firma)</span><input type="text" name="logoText"></label>' +
       '<label class="fcf-sp-f fcf-sp-voll">Bemerkung<textarea name="bemerkung" rows="3"></textarea></label></div>' +
       '<div class="fcf-sp-hp" aria-hidden="true"><input type="text" name="hp" tabindex="-1" autocomplete="off"></div>' +
       '<label class="fcf-sp-ok" data-feld="zustimmung"><input type="checkbox" name="zustimmung"><span>' + esc(I.datenschutz) + ' <span class="req">*</span></span></label>' +
@@ -123,12 +136,29 @@
       var mitSpieler = function (an) { return an.some(function (x) { return sp.indexOf(x) >= 0; }); };
       box.innerHTML = formHTML(I, vor);
       var f = box.querySelector('form'), t0 = Date.now(), logo = '', fehlerEl = f.querySelector('.fcf-sp-fehler');
+      var wert = function (n) { var x = f.querySelector('input[name=' + n + ']:checked'); return x ? x.value : ''; }, zeig = function (n, an) { var x = f.querySelector('[data-zeige=' + n + ']'); if (x) x.style.display = an ? '' : 'none'; };
+      // Stand des Kinder-Patronats: null, wenn nicht gewählt
+      function kinder() {
+        var an = [].slice.call(f.querySelectorAll('input[name=paket]:checked')).map(function (x) { return x.value; });
+        if (an.indexOf('kind') < 0) return null;
+        var nur = an.length === 1, privat = nur && wert('kArt') !== 'firma', anz = wert('kAnz');
+        return {nur: nur, art: privat ? 'privat' : 'firma', betrag: anz === 'frei' ? +f.elements.kBetrag.value.replace(/chf|['’\s]|\.(-|–|—|00)?$/gi, '') : 450 * anz, dank: privat && wert('dank') === 'logo' ? 'anonym' : wert('dank') || 'anonym'};
+      }
       function sicht() {
         var an = [].slice.call(f.querySelectorAll('input[name=paket]:checked')).map(function (x) { return x.value; });
         [].forEach.call(f.querySelectorAll('.fcf-sp-paket'), function (l) { l.classList.toggle('an', l.querySelector('input').checked); });
         var team = I.pakete.some(function (p) { return p.team && an.indexOf(p.id) >= 0; });
         f.querySelector('[data-zeige=spieler]').style.display = mitSpieler(an) ? '' : 'none';
         f.querySelector('[data-zeige=team]').style.display = team ? '' : 'none';
+        var k = kinder(), privat = !!k && k.art === 'privat', logoNoetig = !k || !k.nur || k.dank === 'logo';
+        if (privat && wert('dank') === 'logo') f.querySelector('input[name=dank][value=anonym]').checked = true;
+        zeig('kind', !!k); zeig('art', !!k && k.nur); zeig('kBetrag', !!k && wert('kAnz') === 'frei'); zeig('logo', logoNoetig); zeig('logoText', logoNoetig || k.dank === 'name');
+        [].forEach.call(f.querySelectorAll('.fcf-sp-seg label'), function (l) { l.classList.toggle('an', l.querySelector('input').checked); });
+        var dl = f.querySelector('[data-dank=logo]'); if (dl) dl.style.display = privat ? 'none' : '';
+        ['firma', 'webseite'].forEach(function (n) { f.elements[n].closest('label').style.display = privat ? 'none' : ''; });
+        f.querySelector('[data-titel=firma]').textContent = privat ? 'Ihre Angaben' : 'Firma und Kontaktperson';
+        f.querySelector('[data-titel=logoText]').textContent = k && k.nur && k.dank === 'name' ? 'So soll der Name auf der Webseite stehen' : 'Name unter dem Logo (falls anders als Firma)';
+        if (k) f.querySelector('[data-summe]').textContent = k.betrag >= 50 ? 'CHF ' + String(k.betrag).replace(/\B(?=(\d{3})+$)/g, "'") : 'noch offen';
       }
       function fehler(msg, feld) {
         fehlerEl.textContent = msg || '';
@@ -139,13 +169,14 @@
       sicht();
       if (vor.paket && vor.scroll) { var gew = f.querySelector('input[name=paket]:checked'); if (gew) setTimeout(function () { gew.closest('label').scrollIntoView({behavior: 'smooth', block: 'center'}); }, 300); }
       f.addEventListener('change', function (e) {
-        if (e.target.name === 'paket') sicht();
+        if (/^(paket|kArt|kAnz|dank|kBetrag)$/.test(e.target.name)) sicht();
         if (e.target.name === 'logo') {
           var vorEl = f.querySelector('.fcf-sp-vor'); logo = ''; vorEl.textContent = '⏳';
           logoLesen(e.target.files[0]).then(function (u) { logo = u; vorEl.innerHTML = '<img src="' + esc(u) + '" alt="Logo">'; fehler(''); })
             .catch(function (er) { vorEl.textContent = '⚠️'; e.target.value = ''; fehler(er.message, 'f_logo'); });
         }
       });
+      f.addEventListener('input', function (e) { if (e.target.name === 'kBetrag') sicht(); });
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         var v = function (n) { var x = f.elements[n]; return x ? String(x.value || '').trim() : ''; };
@@ -153,13 +184,21 @@
         var d = {firma: v('firma'), vorname: v('vorname'), nachname: v('nachname'), email: v('email'), telefon: v('telefon'), adresse: v('adresse'), plz: v('plz'), ort: v('ort'),
           webseite: v('webseite'), logoText: v('logoText'), bemerkung: v('bemerkung'), pakete: pakete, patronatId: mitSpieler(pakete) ? v('patronatId') : '', teamId: v('teamId'), zustimmung: f.elements.zustimmung.checked};
         if (!pakete.length) return fehler('Bitte mindestens ein Sponsoring-Paket wählen', 'pakete');
+        var k = kinder(), ohneLogo = !!k && k.nur && k.dank !== 'logo';
+        if (k) {
+          if (!(k.betrag >= 50 && k.betrag <= 20000 && k.betrag % 1 === 0)) return fehler('Bitte einen Betrag ab CHF 50 in ganzen Franken angeben', 'kinderBetrag');
+          d.kinder = {art: k.art, betrag: k.betrag, dank: k.dank};
+          if (k.art === 'privat') { d.firma = (d.vorname + ' ' + d.nachname).trim(); d.webseite = ''; }
+          if (ohneLogo && k.dank !== 'name') d.logoText = '';
+        }
         var pflicht = [['firma', 'Firma bzw. Name'], ['vorname', 'Vorname'], ['nachname', 'Nachname'], ['email', 'E-Mail'], ['telefon', 'Telefon'], ['adresse', 'Adresse'], ['plz', 'PLZ'], ['ort', 'Ort']];
+        if (k && k.art === 'privat') pflicht.shift();
         for (var i = 0; i < pflicht.length; i++) if (!d[pflicht[i][0]]) return fehler('Bitte ' + pflicht[i][1] + ' angeben', pflicht[i][0]);
         if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/i.test(d.email)) return fehler('Bitte eine gültige E-Mail angeben', 'email');
-        if (!logo) return fehler('Bitte das Logo hochladen', 'f_logo');
+        if (!ohneLogo && !logo) return fehler('Bitte das Logo hochladen', 'f_logo');
         if (!d.zustimmung) return fehler('Bitte den Datenschutz-Hinweis bestätigen', 'zustimmung');
         var b = f.querySelector('.fcf-sp-btn'); b.disabled = true; b.textContent = 'Wird gesendet …'; fehler('');
-        api({aktion: 'sponsoring', daten: d, dateien: {logo: logo}, hp: v('hp'), ms: Date.now() - t0, quelle: quelle || 'webseite'})
+        api({aktion: 'sponsoring', daten: d, dateien: ohneLogo ? {} : {logo: logo}, hp: v('hp'), ms: Date.now() - t0, quelle: quelle || 'webseite'})
           .then(function () {
             infoP = null;
             box.innerHTML = '<div class="fcf-sp fcf-sp-danke"><h3 style="margin-top:0">Herzlichen Dank!</h3><p>Ihre Anfrage ist bei uns eingegangen. Sie erhalten gleich eine Bestätigung per E-Mail, und wir melden uns in den nächsten Tagen persönlich bei Ihnen.</p><p>Sportliche Grüsse<br>' + esc(I.verein) + '</p></div>';

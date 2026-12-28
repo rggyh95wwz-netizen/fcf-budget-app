@@ -260,7 +260,7 @@ def kapitel_liste():
         svg(112, kasten(2, 30, 150, 50, 'Sportmember-CMS (Holdsport)', 'div und script', GELB) + pfeil([(154, 55), (200, 55)]) + kasten(202, 30, 150, 50, '*-widget.js', 'GitHub Pages, eigenes CSS', ROT) + pfeil([(354, 44), (420, 24)]) + pfeil([(354, 66), (420, 88)]) + kasten(422, 2, 276, 44, 'Funktionen mit _web', 'anon-Schlüssel, nur öffentliche Angaben', BLAU) + kasten(422, 64, 276, 44, 'Edge Function heimspiele', 'Kalender football.ch', GRUEN), 'Widgets'),
         tab(['Widget', 'Quelle', 'Steht auf'], [
             ['startseite', 'heimspiele, `au_widget`, `sponsoren_matchball`', 'Startseite: Spiele, Matchprogramm'], ['team', 'heimspiele, `au_widget`, `kontakte_web`, `sponsoren_web`', 'Teamseiten'], ['matchprogramm', '`au_widget`', 'einzeln, wenn kein Team-Widget da ist'], ['heimspiele', 'heimspiele, `sponsoren_web`', 'Bild für WhatsApp'],
-            ['sponsoren, patronate, pakete', '`sponsoren_web`, `sponsoren_start`, Tabelle `patronate`, `sponsor_pakete_web`', 'Sponsoring'], ['kontakte', '`kontakte_web`', 'Kontaktseiten'], ['trainings', '`training_web`', 'Trainingsbetrieb, Zeile auf den Teamseiten'], ['belegung', '`belegung_web`', 'Kunstrasen und Busse'],
+            ['sponsoren, patronate, pakete', '`sponsoren_web`, `sponsoren_start`, Tabelle `patronate`, `sponsor_pakete_web`, `kinder_dank_web`', 'Sponsoring'], ['kontakte', '`kontakte_web`', 'Kontaktseiten'], ['trainings', '`training_web`', 'Trainingsbetrieb, Zeile auf den Teamseiten'], ['belegung', '`belegung_web`', 'Kunstrasen und Busse'],
             ['news, bericht/seite', '`matchberichte_web`, `matchbericht_web`', 'Startseite, Teamseiten, Seite «News»'], ['fussball, angebote', '`ff_web`, `angebote_web`', 'Fussball für Alle, Kurse'], ['infoscreen', '`pp_infoscreen`', 'Bildschirm vor Ort'], ['app, sportanlage', 'keine Daten', 'Werbung, Info']], [44, 0, 50]),
         p('Widgets laufen auf einer fremden Seite. Alle CSS-Klassen beginnen mit `fcf-`, globale Namen beginnen mit `fcf`, und ein Fehler lässt den Platz leer, statt die Seite zu stören. Einbau-Texte stehen in der Liste `WIDGETS` in `index.html`.'),
         h2('News, Matchberichte und Video'),
@@ -372,6 +372,7 @@ def kapitel_liste():
             ['222', 'Sponsoring-Pakete: Bild pro Option, Kacheln in der Beschreibung. Speichern eines Pakets geht wieder', '`pkOptZeile()`, `absaetze()` in `pakete-widget.js` und `sponsoring.html`'],
             ['226', 'Sponsoring-Pakete: Hochkantbild pro Element für WhatsApp, zwei Darstellungen, Text mit Link', '`pkInhalt()`, `pkBildMachen()`, `pkWhatsapp()`'],
             ['227', 'Mädchen-Plakat ohne FF17 (dort gelten die normalen Teamsponsoren)', '`pakete/maedchen.jpg`'],
+            ['228', 'Kinder-Patronate: Formular für Private und Firmen, Topf pro Saison, Dank auf Wunsch. Mädchen-Plakat ohne Jacken und T-Shirts', '`kpListe()`, `kpDialog()`, `kpEinsatz()`, `supabase/kinder_patronat.sql`, Function `anmeldung`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
