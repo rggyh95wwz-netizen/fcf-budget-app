@@ -157,7 +157,7 @@ tr.zwd td{border-top:0}tr.zwd td:first-child{font-size:12px}
 .bmtw{max-height:calc(100vh - 260px)}table.bm td,table.bm th{padding:3px 4px;white-space:nowrap}table.bm td:first-child{min-width:230px}table.bm tr.grp td{font-weight:700}
 #main input.bmi,i.bmi{width:66px;min-width:0;height:24px;box-sizing:border-box;font:inherit;font-size:12.5px;text-align:right;padding:2px 6px;border:1px solid color-mix(in srgb,var(--text) 22%,transparent);border-radius:5px;background:var(--panel);color:var(--text);font-variant-numeric:tabular-nums}
 #main input.bmi.calc,i.bmi.calc{background:color-mix(in srgb,var(--muted) 16%,var(--panel));border-color:transparent;color:var(--muted);cursor:default}#main .bmi.man{background:color-mix(in srgb,var(--warn) 14%,var(--panel));border-color:var(--warn);font-weight:600}
-#main .bmi.bmf{width:54px}#main .bmi.chg{border:2px solid var(--accent);background:var(--accentSoft)}table.bm td{position:relative}.bmreset{position:absolute;right:-2px;top:-3px;border:0;background:none;color:var(--warn);font-size:12px;cursor:pointer;padding:0}
+#main .bmi.bmf{width:54px}#main .bmi[data-bmp=tkFix]{width:66px}#main .bmi.chg{border:2px solid var(--accent);background:var(--accentSoft)}table.bm td{position:relative}.bmreset{position:absolute;right:-2px;top:-3px;border:0;background:none;color:var(--warn);font-size:12px;cursor:pointer;padding:0}
 #main select.bmsel{width:auto;font-size:12px;padding:2px 4px;height:24px}.bmleg i{display:inline-block;width:22px;height:13px;padding:0;vertical-align:middle;margin:0 3px 0 10px}.bmpar{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px}.bmpar label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
 .muted{color:var(--muted)}.pos{color:var(--ok)}.neg{color:var(--accent)}
 .bars .row{display:grid;grid-template-columns:190px 1fr 110px;gap:10px;align-items:center;padding:4px 0}
@@ -711,7 +711,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 214';
+const APP_VERSION = 'PR 215';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -5649,10 +5649,10 @@ const HILFE = [
     'Datenschutz: Nach einem Jahr fragt die App die Eltern per E-Mail, ob das Kind auf der Liste bleiben soll. Kommt innert 30 Tagen keine Antwort, löscht sie Angaben und Bewertungen. Eltern können ihr Kind jederzeit über den Link in der E-Mail austragen.',
     '⚙ Teams (nur Admin): festlegen, welche Teams mit welchen Gewichten bewertet werden.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Spesen der Teams erfassen, prüfen und bestätigen', [
-    'Team und Halbjahr wählen. Trainer erfassen die Spesen mit Foto der Quittung. Arten: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Bei der Wäsche trägt man die Anzahl Spiele ein, der Betrag rechnet sich aus dem Ansatz der Spielform. Hat das Team eine Wäsche-Pauschale, läuft die Wäsche über den Lohn und zählt in den Teamspesen nicht.',
+    'Team und Halbjahr wählen. Trainer erfassen die Spesen mit Foto der Quittung. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse, Wäsche Überzieher, Diverses und «Wäsche Spiele». Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, VEO, Wäsche Überzieher, Diverses und «Wäsche Spiele». Bei der Wäsche trägt man die Anzahl Spiele ein, der Betrag rechnet sich aus dem Ansatz der Spielform. Hat das Team eine Wäsche-Pauschale, läuft die Wäsche über den Lohn und zählt in den Teamspesen nicht.',
     'Jeder Eintrag braucht ein «Anrecht»: die Person, der der Betrag zusteht. Ohne Wahl gilt der Empfänger der Auszahlung. Das Anrecht kannst du in der Liste ändern, solange die Abrechnung offen ist.',
     'Pro Team gibt es eine Abrechnung und eine Auszahlung. Unter «Aufteilung nach Anrecht» steht, wem wie viel zusteht und was der Empfänger weitergeben muss. Beispiel: Ruth hat 5 Mal gewaschen, ausbezahlt wird an Joel, also gibt Joel Ruth ihren Betrag weiter. Im PDF erscheinen die Spalte «Anrecht» und die Aufteilung nur, wenn wirklich Geld an jemand anderen als den Empfänger geht.',
-    'Die Abrechnung zeigt rechts pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2), das Ist und die Abweichung. Rot heisst über Budget. Es stehen nur Positionen, die erfasst sind oder für dieses Team ein Budget haben. Die Teamkasse kommt aus dem Teambudget (Position Teamkasse) und wird als Eintrag «Teamkasse» erfasst, zum Beispiel für ein Teamevent. «Wäsche Überzieher» ist ein eigener Eintrag mit Betrag.',
+    'Die Abrechnung zeigt rechts pro Position das Budget fürs Halbjahr (Saisonbudget der Position geteilt durch 2), das Ist und die Abweichung. Rot heisst über Budget. Es stehen nur Positionen, die erfasst sind oder für dieses Team ein Budget haben. Bis Saison 2026/27 kommt die Teamkasse aus der Position Teamkasse und wird als Eintrag «Teamkasse» erfasst, zum Beispiel für ein Teamevent. Ab 2027/28 steht bei Teamkasse und Wäsche statt des halben Budgets, was in der ganzen Saison noch verfügbar ist. «Wäsche Überzieher» ist ein eigener Eintrag mit Betrag.',
     'Ab Saison 2027/28 gilt die Teamkasse für die ganze Saison. Turniere, Teamanlässe, zusätzliche Wäsche und der Bus für Testspiele und Anlässe gehen alle aus diesem Topf. Die Karte «Teamkasse» zeigt, was noch frei ist. Die Team-App bezahlt der Verein zentral.',
     'img:hilfe/spesen_6_teamkasse.webp|Karte Teamkasse: was frei ist und wofür das Geld gebraucht wurde (Beispieldaten)',
     'Mehr als die Teamkasse gibt es nicht: Ist eine Quittung höher als der Rest, speichert die App nur den Rest und zeigt das an. Gleich ist es bei der Wäsche: Sie wird pro Spiel bezahlt, höchstens bis zum Betrag im Budget. Weitere Wäschen gehen mit der Art «Zusätzliche Wäsche» zulasten der Teamkasse. Ist ein Team trotzdem darüber, zum Beispiel weil die Busfahrt länger war, geht «Einreichen» und «Bestätigen» erst nach einer Korrektur. Für die Saison 2026/27 ändert sich nichts.',
@@ -5779,7 +5779,8 @@ const HILFE = [
     'Oben die Parameter der Saison (z. B. CHF pro Einheit, Ausstattung pro Staff). Darunter pro Team die Eckdaten wie Einheiten, Staff, Wäsche-Pauschale.',
     'img:hilfe/matrix_1_team.webp|Budget-Matrix für ein Team (Beispieldaten)',
     'Die Budgetpositionen werden aus den Formeln berechnet. Überschreibst du einen Wert, wird er markiert. ↺ setzt ihn auf die Formel zurück.',
-    'Ab Saison 2027/28 ersetzt eine gemeinsame Teamkasse die Positionen Turniere, Teamkasse und Team-App. Formel: CHF 10 pro Spieler/in, dazu CHF 500 pro Mannschaft im Nachwuchs und CHF 150 bei Aktiven und Senioren. Frauen 2. Liga und Herren 1 haben fix CHF 2000. Diese Ansätze und die CHF 0.25 pro km für den Bus änderst du in der Zeile «Teamkasse» oder unter «Alle Saison-Parameter». Beim ersten Öffnen der neuen Saison rechnet die App die Teamkassen neu.',
+    'Ab Saison 2027/28 ersetzt eine gemeinsame Teamkasse die Positionen Turniere, Teamkasse und Team-App. Formel: CHF 10 pro Spieler/in, dazu CHF 500 pro Mannschaft im Nachwuchs und CHF 150 bei Aktiven und Senioren. Frauen 2. Liga und Herren 1 haben fix CHF 2000. Diese Ansätze änderst du direkt in der Zeile «Teamkasse». Die CHF 0.25 pro km für den Bus stehen unter «Alle Saison-Parameter». Beim ersten Öffnen der neuen Saison rechnet die App die Teamkassen neu.',
+    'img:hilfe/matrix_2_teamkasse.webp|Zeile «Teamkasse» mit den Ansätzen (Beispieldaten)',
     'Ist die Wäsche-Pauschale aktiv, legt die App pro Team automatisch eine Funktion «Wäsche-Pauschale» an, zuerst ohne Person.',
     'Oben rechts kannst du ein einzelnes Team wählen. «Budget bearbeiten» auf der Team-Seite und ein Klick auf ein Team unter Auswertungen › Budget Teams öffnet die Matrix direkt nur für dieses Team. «‹ zurück zur Team-Seite» bringt dich wieder zurück, «Alle Teams» zeigt wieder alle.',
     'Oben steht, ob das Budget der Saison noch in Planung oder freigegeben ist. Nach «Budget freigeben» sind die Felder gesperrt, Ändern geht nur mit «Anpassung starten» und Begründung. Alles steht im Budget-Protokoll.']],
@@ -6008,9 +6009,10 @@ const HILFE = [
     'Beim Bestätigen wählt der Spiko: «Verbandsspiel» (im Club Corner eingetragen) oder «Nur intern» (nicht über den Verband). Danach geht eine Mail mit Kalendereintrag ans Team, und das Spiel steht in der Platzplanung unter Heimspiele. Die Garderobe trägt der Platzwart ein.',
     'img:hilfe/testspiele_2_bestaetigen.webp|Bestätigen: über den Verband oder nur intern',
     'Busse: Anfragen gehen an bus@fcf.ch und werden von Geschäftsstelle, Admin oder Sportchef bestätigt. 1 bis 2 Tage sind gratis, 3 bis 8 Tage kosten CHF 75 pro Tag (Nachwuchs gratis), länger auf Anfrage.',
-    'Jede Fahrt hat Abfahrt, Rückgabe, Gegner oder Zweck, Ort und Spielzeit. Pro Tag sind mehrere Fahrten mit demselben Bus möglich. Mit «Ändern» passt das Team die Zeiten selber an. Bei Fahrten aus dem alten Busplan steht «Zeit offen»: Sie halten den Bus von 8 bis 20 Uhr frei, bis jemand die Zeit einträgt.',
+    'Jede Fahrt hat Abfahrt, Rückgabe, Gegner oder Anlass, Ort, Spielzeit und Zweck. Pro Tag sind mehrere Fahrten mit demselben Bus möglich. Mit «Ändern» passt das Team die Zeiten selber an. Bei Fahrten aus dem alten Busplan steht «Zeit offen»: Sie halten den Bus von 8 bis 20 Uhr frei, bis jemand die Zeit einträgt.',
     'img:hilfe/busse_1_plan.webp|Busplan einer Woche mit mehreren Fahrten pro Tag (Beispieldaten)',
-    'Zweck der Fahrt: Das Team wählt Meisterschaft, Testspiel, Anlass oder Trainingslager. Ab 1. Juli 2027 bestimmt der Zweck, wer den Treibstoff bezahlt. Meisterschaft, Cup und Turniere des Verbands bezahlt der Verein. Testspiele und Anlässe kosten CHF 0.25 pro km aus der Teamkasse, Trainingslager gehen aus dem eigenen Budget. Die Miete kommt separat dazu. Bis zur Rückgabe zählen die geschätzten Kilometer, danach die Kilometer aus dem Logbuch. Reicht die Teamkasse nicht, lässt sich die Anfrage nicht senden.',
+    'Zweck der Fahrt: Das Team wählt Meisterschaft, Testspiel, Anlass oder Trainingslager. Bis Ende Juni 2027 kostet das die Teams nichts, der Verein sieht so, wofür die Busse gebraucht werden. Bei älteren Buchungen fehlt der Zweck, mit «Ändern» lässt er sich ergänzen. Ab 1. Juli 2027 bestimmt der Zweck, wer den Treibstoff bezahlt. Meisterschaft, Cup und Turniere des Verbands bezahlt der Verein. Testspiele und Anlässe kosten CHF 0.25 pro km aus der Teamkasse, Trainingslager gehen aus dem eigenen Budget. Die Miete kommt separat dazu. Bis zur Rückgabe zählen die geschätzten Kilometer, danach die Kilometer aus dem Logbuch. Reicht die Teamkasse nicht, lässt sich die Anfrage nicht senden.',
+    'img:hilfe/busse_7_zweck.webp|Zweck wählen, darunter Miete und Kilometer (Beispieldaten)',
     'Bei einer eigenen Fahrt siehst du, wer den Bus vorher hatte und wer ihn danach hat, mit Telefon.',
     'Logbuch (Reiter Vereinsbusse › Logbuch): Am Tag der Fahrt erfasst die Fahrerin oder der Fahrer Abfahrt und Rückgabe mit Foto vom Kilometerstand, dazu Tank und Zustand. Du siehst pro Bus alle Fahrten, kannst einen Kilometerstand mit ✎ korrigieren, an eine fehlende Rückgabe erinnern und alles als Excel laden. Ab 1. Juli 2027 steht bei den Kilometern auch der Betrag, den das Team bezahlt.',
     'img:hilfe/busse_2_logbuch.webp|Logbuch pro Bus, mit gemeldetem Mangel (Beispieldaten)',
@@ -6288,14 +6290,14 @@ const HILFE_TR = [
     'Bist du Trainer bei «Fussball für Alle», siehst du zusätzlich die «Team-Warteliste». Das sind Kinder, die ins Team möchten, aus FCF Play oder über das Anmeldeformular. Du bewertest sie nach einem Training genau gleich wie ein Team. Den Entscheid trifft die Sportleitung.']],
   ['spesen', '🧾', 'Teamspesen', 'spesen', 'Geld zurück für Schiri, Turniere, Teamanlässe und Wäsche', [
     'Du findest die Teamspesen unter «Kosten». Das Team ist oben schon gewählt, du wählst nur noch Saison und Halbjahr.',
-    '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen. Arten: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse (z. B. Teamevent), Wäsche Überzieher, Diverses.',
+    '«📷 Quittung fotografieren» drücken, dann Art und Betrag eintragen. Arten bis Saison 2026/27: Schiedsrichter, Turniergebühr, Team-App, VEO, Teamkasse (z. B. Teamevent), Wäsche Überzieher, Diverses. Ab 2027/28: Schiedsrichter, Turnier, Teamanlass, Zusätzliche Wäsche, VEO, Wäsche Überzieher, Diverses.',
     'img:hilfe/spesen_5_formular.webp|Foto, Art, Betrag, Anrecht: fertig (Beispieldaten)',
     'Bei «Anrecht» wählen, wem das Geld zusteht. Das bist meistens du.',
     'Wäsche: Art «Wäsche Spiele» wählen und die Anzahl Spiele eintragen. Hat jemand anderes gewaschen, diese Person als Anrecht wählen.',
     '«Speichern». Pro Team geht die ganze Auszahlung an eine Person. Steht bei einem Eintrag jemand anderes beim Anrecht, zeigt das PDF, wem sie was weitergeben muss.',
     'Ab Saison 2027/28 zeigt die Karte «Teamkasse», wie viel dein Team noch frei hat. Daraus bezahlt ihr Turniere, Teamanlässe, zusätzliche Wäsche und den Bus für Testspiele und Anlässe. Ihr entscheidet selber. Ist die Kasse leer, gibt es bis Ende Saison nichts mehr. Die Team-App bezahlt der Verein.',
     'img:hilfe/spesen_6_teamkasse.webp|So viel ist noch frei (Beispieldaten)',
-    'Die Wäsche nach Spielen hat ab 2027/28 ein eigenes Maximum. Es steht in derselben Karte. Braucht ihr mehr, wählt ihr die Art «Zusätzliche Wäsche».',
+    'Die Wäsche nach Spielen hat ab 2027/28 ein eigenes Maximum. Es steht in derselben Karte. Braucht ihr mehr, wählt ihr die Art «Zusätzliche Wäsche». Ist eine Quittung höher als der Rest, fragt die App nach und speichert nur, was noch frei ist.',
     'Hast du dein Spesenblatt in Excel? Oben in der Karte «📥 Excel importieren» wählen, die App übernimmt die Einträge.',
     'Ende Halbjahr: «Zur Prüfung einreichen» drücken. Der Knopf steht oben in der Karte «Teamspesen».',
     'img:hilfe/spesen_3_erfassen.webp|Oben siehst du, wo deine Abrechnung steht (Beispieldaten)',
@@ -6329,7 +6331,7 @@ const HILFE_TR = [
     'Testspiel: spätestens 7 Tage vorher anfragen.',
     'Fällt es aus? «Löschen» antippen und den Grund angeben. Der Termin ist dann für andere frei, alle Betroffenen bekommen eine Mail. Den Gegner informierst du selber.',
     'Bus: Abfahrt, Rückgabe, Ort und Spielzeit eintragen. So kann am gleichen Tag noch ein anderes Team fahren. Steht «Zeit eintragen», fehlt die Zeit noch.',
-    'Wähle auch den Zweck der Fahrt. Ab 1. Juli 2027 bezahlt der Verein den Treibstoff nur für Meisterschaft, Cup und Turniere des Verbands. Testspiele und Anlässe kosten CHF 0.25 pro km aus eurer Teamkasse. Schätze die Kilometer hin und zurück, am Schluss zählen die Kilometer aus dem Logbuch. Eine Miete für den Bus kommt separat dazu.',
+    'Wähle auch den Zweck der Fahrt. Bis Ende Juni 2027 kostet dich das nichts. Ab 1. Juli 2027 bezahlt der Verein den Treibstoff nur für Meisterschaft, Cup und Turniere des Verbands. Testspiele und Anlässe kosten CHF 0.25 pro km aus eurer Teamkasse. Schätze die Kilometer hin und zurück, am Schluss zählen die Kilometer aus dem Logbuch. Eine Miete für den Bus kommt separat dazu.',
     'img:hilfe/busse_4_handy.webp|Busplan: Pro Tag sind mehrere Fahrten möglich (Beispieldaten)',
     'img:hilfe/busse_5_anfragen.webp|Bus anfragen: Du siehst sofort, was es kostet (Beispieldaten)',
     'img:hilfe/busse_7_zweck.webp|Zweck wählen: Du siehst, wer die Kilometer bezahlt (Beispieldaten)',
@@ -6474,7 +6476,7 @@ const HILFE_ZWECK = {
 "ansicht": "Wer mehrere Aufgaben im Verein hat, sieht nur, was er gerade braucht. Als Trainer dein Team, als Sportchef deinen Bereich.",
 "tagesplan": "Jedes Team weiss, auf welchem Platz und in welcher Garderobe es ist. Einmal eingeteilt, sehen es die Trainer auf dem Handy und alle vor Ort auf dem Infoscreen.",
 "grundplan": "Der feste Wochenplan im Sommer. Er ist die Vorlage für den Tagesplan und zeigt, wann es auf den Plätzen eng wird.",
-"vereinbarungen": "Jede Person weiss schriftlich, was ihre Aufgabe ist und was sie dafür bekommt. Alles läuft in der App, vom Entwurf bis zum «Einverstanden».",
+"vereinbarungen": "Jede Person weiss schriftlich, was ihre Aufgabe ist und was sie dafür bekommt. Ab 2027/28 steht auch das Budget des Teams dabei. Alles läuft in der App, vom Entwurf bis zum «Einverstanden».",
 "whatsapp": "Viele Eltern lesen WhatsApp eher als Mails. Du schreibst einmal und sendest die Nachricht persönlich an jede Person, ohne Nummern abzutippen.",
 "webseite": "Spiele, Sponsoren und Belegung auf der Webseite sind immer aktuell, ohne dass jemand etwas nachträgt.",
 "statistik": "Für Auswertungen und Entscheide: Wohin geht das Geld, welches Team kostet wie viel, kommen die budgetierten J+S-Beiträge wirklich herein, und wer braucht bald einen J+S-Wiederholungskurs?",
@@ -6485,7 +6487,7 @@ const HILFE_ZWECK = {
 "ausstattung": "Trainer bekommen ihre Vereinskleider über einen Gutschein statt über Bargeld oder Rückerstattung. Der Verein behält Betrag und Budget im Griff, der Shop rechnet direkt mit dem Verein ab.",
 "einloesen": "Damit der Shop einen Gutschein sicher prüfen und einlösen kann. Jeder Code gilt nur einmal, und der bezogene Betrag fliesst automatisch ins Teambudget.",
 "teambudget": "Das Budget jedes Teams für die Saison: was es kosten darf und was es einbringt. Grundlage für die Planung und für den Vergleich mit dem Ist.",
-"budgetmatrix": "Plant die Budgets aller Teams nach einheitlichen Regeln statt von Hand. Änderst du einen Ansatz, rechnen alle Teams automatisch neu.",
+"budgetmatrix": "Plant die Budgets aller Teams nach einheitlichen Regeln statt von Hand. Änderst du einen Ansatz, rechnen alle Teams automatisch neu. Ab 2027/28 gehört auch die Teamkasse dazu.",
 "personenbudget": "Legt fest, wer in welchem Team welche Funktion hat und was das kostet. Das ist die Grundlage für alle späteren Auszahlungen.",
 "budgetlog": "Macht nachvollziehbar, wer wann was am Budget geändert hat. Nach der Freigabe braucht jede Anpassung eine Begründung und ist separat aufgelistet.",
 "erfassung": "Hier steht, wie viele Trainings und Spiele effektiv stattgefunden haben, und wie weit jede Entschädigung ist: erfasst, bestätigt (Bereich), freigegeben (Vorstand), ausbezahlt. Daraus berechnet die App, was jede Person im Halbjahr bekommt.",
@@ -6670,6 +6672,16 @@ const BLICK = [
     ['Auszahlen', 'Geschäftsstelle', 'zahlungslauf_1_schritte', [0, .435, .62], 'Alle bestätigten Spesen kommen in eine Datei für die Bank und eine für bexio.']],
   bsp: 'Lena Muster trainiert die Juniorinnen FF-14. Sie erfasst Schiedsrichter 90, Turnier 80 und Team-App 48 Franken, dazu 90 Franken Wäsche von Sina Vorlage. Total 308 Franken, budgetiert waren 1050. Die App zeigt Lena, dass sie Sina 90 Franken weitergibt.',
   auch: 'Entschädigung bestätigen und freigeben, Belege, Lohnausweis'},
+{th: ['spesen', 'spesen'], titel: 'Teamkasse ab Saison 2027/28', bereich: 'Löhne und Zahlungen',
+  wozu: 'Jedes Team bekommt pro Saison einen festen Betrag und entscheidet selber, wofür es ihn braucht. Trainer und Verein sehen jederzeit, was noch frei ist, und niemand gibt mehr aus als geplant.',
+  was: ['Ein Topf für Turniere, Teamanlässe, zusätzliche Wäsche und Busfahrten', 'Gleiche Formel für alle, nur Frauen 2. Liga und Herren 1 haben einen festen Betrag', 'Die App stoppt, wenn die Kasse leer ist', 'Die Kilometer kommen direkt aus dem Logbuch'],
+  wer: 'Trainer, Sportchef', bisher: 'Einzelne Beträge für Turniere, Teamkasse und Team-App, ohne Obergrenze', jetzt: 'Eine Teamkasse pro Saison, für alle sichtbar',
+  s: [['Betrag berechnen', 'Sportchef', 'matrix_2_teamkasse', [0, .02, .74], 'Die Budget-Matrix rechnet: CHF 10 pro Spieler/in und ein Betrag pro Mannschaft.'],
+    ['Festhalten', 'Sportchef', 'vereinbarungen_2_teambudget', [.04, .3, .62], 'Das Teambudget steht im Anhang der Vereinbarung.'],
+    ['Zweck wählen', 'Trainer', 'busse_7_zweck', [0, .2, 1], 'Bei der Busanfrage siehst du, wer die Kilometer bezahlt und was sie kosten.'],
+    ['Stand sehen', 'Trainer', 'spesen_6_teamkasse', [0, 0, 1], 'Die Karte zeigt, was noch frei ist und wofür das Geld gebraucht wurde.']],
+  bsp: 'Die Juniorinnen FF-14 haben 660 Franken. Ein Turnier kostet 120, das Teamessen 95 und zwei Busfahrten 26 Franken. Es bleiben 419 Franken frei.',
+  auch: 'Maximum für die Wäsche, eigenes Budget für Trainingslager'},
 {th: ['zahlungen', 'auszahlung'], titel: 'Auszahlen, Belege und Lohnausweis', bereich: 'Löhne und Zahlungen',
   wozu: 'Am Ende des Halbjahrs bekommen viele Personen Geld. Die Geschäftsstelle erledigt das in einem Durchgang, und Buchhaltung und Steuern sind gleich mit dabei.',
   was: ['Fünf Schritte, die durch die Auszahlung führen', 'Eine Datei für die Bank, eine für bexio', 'Beleg für jede Person, auch alle zusammen als ZIP', 'Lohnausweise für das Kalenderjahr'],
@@ -6764,7 +6776,7 @@ const BLICK = [
   wozu: 'Zwei Busse für alle Teams: Es muss klar sein, wer wann fährt, in welchem Zustand der Bus ist und ob die Person am Steuer fahren darf. Das klärt die App, ohne dass jemand Listen führt.',
   was: ['Freie Tage sehen und direkt anfragen', 'Kosten stehen schon bei der Anfrage da, ab Juli 2027 auch die Kilometer', 'Logbuch mit Foto vom Kilometerstand', 'Mängel gehen sofort an die zuständige Stelle'],
   wer: 'Trainer, Geschäftsstelle', bisher: 'Anfragen über ein Postfach', jetzt: 'Busplan für alle, mehrere Fahrten pro Tag möglich',
-  s: [['Anfragen', 'Trainer', 'busse_5_anfragen', [0, .09, 1], 'Freien Tag antippen, Zeit und Ort eintragen. Der Bus ist sofort für das Team reserviert.'],
+  s: [['Anfragen', 'Trainer', 'busse_5_anfragen', [0, .09, 1], 'Freien Tag antippen, Zeit, Ort und Zweck eintragen. Der Bus ist sofort für das Team reserviert.'],
     ['Bestätigen', 'Geschäftsstelle', 'busse_1_plan', [0, .4, .8], 'Die Geschäftsstelle sieht alle Anfragen im Plan und bestätigt. Das Team bekommt eine Mail.'],
     ['Abfahren', 'Fahrer/in', 'busse_6_abfahrt', [0, .18, 1], 'Kilometerstand fotografieren, Zustand wählen, losfahren. Bei der Rückgabe kommt der Tank dazu.'],
     ['Überblick behalten', 'Geschäftsstelle', 'busse_2_logbuch', [.39, .29, .61], 'Jede Fahrt steht im Logbuch. Gemeldete Mängel bleiben offen, bis sie erledigt sind.']],
@@ -6909,7 +6921,7 @@ function ueberblickHTML(){
     ['Vereinbarungen', 'Pro Person und Saison eine Vereinbarung mit Aufgaben und Betrag. Die Person bestätigt sie in der App.', 'Bereich, Vorstand, alle (eigene)'],
     ['Entschädigung', 'Trainings und Spiele aus der NDS (J+S) importieren. Der Bereich bestätigt, der Vorstand gibt frei.', 'Sportchef, Vorstand, Admin'],
     ['Auszahlung', 'Belege, Zahlungsdatei TKB, Buchungen für Bexio, Info-Mails, Lohnausweise und alle Belege als ZIP.', 'Admin, Geschäftsstelle'],
-    ['Teamspesen', 'Quittung fotografieren, Ende Halbjahr einreichen. Der Bereich prüft und bestätigt, dann wird ausbezahlt.', 'Trainer, Sportchef, Admin'],
+    ['Teamspesen', 'Quittung fotografieren, Ende Halbjahr einreichen. Der Bereich prüft und bestätigt, dann wird ausbezahlt. Ab 2027/28 mit Teamkasse und Obergrenze.', 'Trainer, Sportchef, Admin'],
     ['Material & Ausstattung', 'Materiallager mit Bestand, Abgaben an Teams mit Quittung, Gutscheine für Trainer-Kleider, die der Shop per QR-Code einlöst.', 'Materialchef, Admin, Shop'],
     ['Spiele & Aufstellung', 'Kommende und vergangene Spiele, Aufstellung mit Taktik, Wechseln und Gästen, Uhr und Resultat am Spielfeld, Nachbereitung.', 'Trainer, Sportchef, Admin'],
     ['Elternseite zum Spiel', 'Matchprogramm, Live-Stand und Mitteilungen. Namen, Fotos und Namen lernen nur mit PIN, der Trainer gibt frei.', 'Eltern, öffentlich ohne Namen'],
@@ -7230,6 +7242,7 @@ function buTestDialog(id){
 /* Zweck der Fahrt: bestimmt, wer den Treibstoff bezahlt. Belastet werden nur Fahrten ab Saison 2027/28 (tkNeu). */
 const BU_ZWECK = [['spiel', 'Meisterschaft, Cup, Turnier des Verbands', 'Den Treibstoff bezahlt der Verein.'], ['testspiel', 'Testspiel', 'Kilometer gehen zulasten der Teamkasse.'],
   ['anlass', 'Anderes Turnier oder Teamanlass', 'Kilometer gehen zulasten der Teamkasse.'], ['trainingslager', 'Trainingslager', 'Kilometer gehen zulasten des Budgets Trainingslager.']];
+const BU_ZWECK_KURZ = {spiel: 'Meisterschaft, Cup', anlass: 'Turnier, Anlass'};
 const buZweck = b => BU_ZWECK.find(z => z[0] === b.zweck)?.[1] || '';
 /* Vorschau der Kilometerpauschale für eine Fahrt: null = keine (Verein bezahlt oder alte Saison) */
 function buKmPreis(vonTag, zweck, tid, km, bid){
@@ -7383,7 +7396,7 @@ function blLogHTML(){
     return `<div class="card"><h2>${n}${ui.bl.km[o] ? `, ${blKm(ui.bl.km[o])} km` : ''}<span>${offen ? `<span class="tag eins">${offen} ${offen === 1 ? 'Mangel' : 'Mängel'} offen</span> ` : ''}${f.length ? `<button class="btn sm" data-act="blExcel" data-id="${o}">Als Excel</button>` : ''}</span></h2>
       ${f.length ? `<div class="tw" style="max-height:none"><table><thead><tr><th>Fahrt</th><th>Team, Fahrer/in</th><th>Abfahrt</th><th>Rückgabe</th><th>km</th><th>Tank</th><th>Zustand</th><th></th></tr></thead><tbody>${f.map(b => { const a = blVon(b.id, 'abfahrt'), r = blVon(b.id, 'rueckgabe'), vorbei = new Date(b.bis) < jetzt, fehlt = vorbei ? '<span class="tag red">fehlt</span>' : '<span class="tag">offen</span>';
         const m = [a, r].filter(x => x?.mangel);
-        return `<tr><td>${esc(buKurz(buTag(b.von)))}${b.ort ? `<div class="hint">${esc(b.ort)}</div>` : ''}${b.zweck ? `<div class="hint">${esc(buZweck(b))}</div>` : ''}</td><td><b>${esc(b.teamId ? tname(b.teamId) : b.gegner || '')}</b><div>${esc(b.fahrer || '')}</div></td><td style="white-space:nowrap">${zelle(a, 'Abfahrt') || fehlt}</td><td style="white-space:nowrap">${zelle(r, 'Rückgabe') || fehlt}</td><td>${a && r ? blKm(r.km - a.km) : ''}${blBelastung(b, a && r ? r.km - a.km : null)}</td><td>${r ? BL_TANK[r.tank] || '' : ''}</td>
+        return `<tr><td>${esc(buKurz(buTag(b.von)))}${b.ort ? `<div class="hint">${esc(b.ort)}</div>` : ''}${b.zweck ? `<div class="hint">${esc(BU_ZWECK_KURZ[b.zweck] || buZweck(b))}</div>` : ''}</td><td><b>${esc(b.teamId ? tname(b.teamId) : b.gegner || '')}</b><div>${esc(b.fahrer || '')}</div></td><td style="white-space:nowrap">${zelle(a, 'Abfahrt') || fehlt}</td><td style="white-space:nowrap">${zelle(r, 'Rückgabe') || fehlt}</td><td>${a && r ? blKm(r.km - a.km) : ''}${blBelastung(b, a && r ? r.km - a.km : null)}</td><td>${r ? BL_TANK[r.tank] || '' : ''}</td>
           <td style="white-space:normal">${m.length ? m.map(x => `<div style="margin:2px 0"><span class="tag ${x.erledigtAm ? 'pau' : 'eins'}">${x.erledigtAm ? 'erledigt' : 'Mangel'}</span> ${esc(x.mangel)} ${blFotoKnopf(x.mangelFoto, x.mangel)} <button class="btn sm" data-act="blErledigt" data-id="${x.id}">${x.erledigtAm ? 'Wieder öffnen' : 'Erledigt'}</button></div>`).join('') : a || r ? 'in Ordnung' : ''}</td>
           <td>${!r && vorbei ? `<button class="btn sm" data-act="blErinnern" data-id="${esc(b.id)}|rueckgabe">Erinnern</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Noch keine Fahrten.</p>'}</div>`; }).join('');
 }
