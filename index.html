@@ -717,7 +717,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 229';
+const APP_VERSION = 'PR 230';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4645,7 +4645,7 @@ async function pkWhatsapp(p, o, art = 'angebot'){
   const arten = [...PK_ARTEN, ...(!o && p.waBild ? [['eigen', 'Eigenes Bild']] : [])], fertig = {};
   dialog(`WhatsApp: ${o ? o.name.split(': ')[0] : p.titel}`, `<div style="display:flex;gap:14px;flex-wrap:wrap"><div style="flex:0 0 220px"><div id="pkWaArt" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div><div id="pkWaVor"><p class="muted">Bild wird erstellt …</p></div></div>
     <label style="flex:1;min-width:240px">Text<textarea id="pkWaText" rows="${o ? 11 : 14}" style="width:100%;font-size:14px">${esc(M.text(q, o))}</textarea></label></div>
-    <p class="hint">«Teilen» öffnet auf dem Handy direkt WhatsApp mit Bild und Text, dort den Chat wählen. Fehlt der Text, zuerst «Text kopieren» und in WhatsApp einfügen. Am Computer: Bild herunterladen, Text kopieren und beides einfügen.${p.status !== 'aktiv' ? ' <b>Achtung: Das Paket ist noch nicht aktiv, der Link zeigt es erst, wenn es aktiv ist.</b>' : ''}</p>`,
+    <p class="hint"><b id="pkWaTipp"></b> «Teilen» öffnet auf dem Handy direkt WhatsApp mit Bild und Text, dort den Chat wählen. Am Computer öffnet sich WhatsApp mit dem Text, das Bild ist kopiert: im Chat ins Textfeld klicken und einfügen (Cmd+V oder Ctrl+V).${p.status !== 'aktiv' ? ' <b>Achtung: Das Paket ist noch nicht aktiv, der Link zeigt es erst, wenn es aktiv ist.</b>' : ''}</p>`,
     `<button class="btn" value="cancel">Schliessen</button><button type="button" class="btn" data-pkw="bild" disabled>⬇ Bild</button><button type="button" class="btn" data-pkw="text">⧉ Text kopieren</button><button type="button" class="btn pri" data-pkw="teilen" disabled>Teilen</button>`);
   let datei = null, url = null; const box = $('#pkWaVor');
   const zeigen = async a => { art = a; datei = null; $('#pkWaArt').innerHTML = arten.map(([k, l]) => `<button type="button" class="btn sm ${k === a ? 'pri' : ''}" data-pkart="${k}">${l}</button>`).join('');
@@ -4653,14 +4653,14 @@ async function pkWhatsapp(p, o, art = 'angebot'){
     try { fertig[a] = fertig[a] || (a === 'eigen' ? await fetch(pkBild(p.waBild)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }) : await M.bild(q, o, a)); }
     catch(e){ if (box.isConnected && art === a) box.innerHTML = '<p class="muted">Das Bild konnte nicht geladen werden.</p>'; return; }
     if (!box.isConnected || art !== a) return;
-    datei = new File([fertig[a]], `FCF-${o ? o.id : p.id}-${a}.jpg`, {type: fertig[a].type || 'image/jpeg'}); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(fertig[a]);
+    datei = new File([fertig[a]], `FCF-${o ? o.id : p.id}-${a}.jpg`, {type: fertig[a].type || 'image/jpeg'}); M.bereit(datei); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(fertig[a]);
     box.innerHTML = `<img src="${url}" alt="" style="width:220px;border:1px solid #ddd;border-radius:4px">`; $('#dlgFoot').querySelectorAll('[data-pkw]').forEach(b => { b.disabled = false; }); };
   $('#pkWaArt').onclick = e => { const a = e.target.dataset.pkart; if (a && a !== art) zeigen(a); };
   $('#dlgFoot').onclick = async e => { const w = e.target.dataset.pkw; if (!w) return; const t = $('#pkWaText').value;
     if (w === 'text') { try { await navigator.clipboard.writeText(t); toast('Text kopiert'); } catch(err){ $('#pkWaText').select(); toast('Text markiert, mit Ctrl+C kopieren'); } }
     if (!datei) return;
     if (w === 'bild') { const a = document.createElement('a'); a.href = url; a.download = datei.name; a.click(); }
-    if (w === 'teilen') { try { if (navigator.canShare?.({files: [datei]})) await navigator.share({files: [datei], text: t}); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } catch(err){ if (err.name !== 'AbortError') toast('Teilen ging nicht: ' + err.message); } } };
+    if (w === 'teilen') { const m = await M.senden(datei, t); if (m) { toast(m); const h = $('#pkWaTipp'); if (h) h.textContent = m; } } };
   zeigen(art);
 }
 async function pkLink(p){
@@ -6105,7 +6105,7 @@ const HILFE = [
     'Menge: Mit Haken «unbegrenzt» kann die Option beliebig oft gebucht werden (Platin, Gold, Matchball …). Ohne Haken gilt die Anzahl: Sobald so viele laufende Verträge mit dieser Option erfasst sind, verschwindet sie aus Prospekt, Webseite und Formular. Läuft ein Vertrag ab, ist die Option wieder frei.',
     'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Bild für ein Element: «Angebot» oder «Frage», rechts der Text mit Link (Beispieldaten)',
     'Neben jedem Element stehen zwei Knöpfe für die Chats der Teams: «💬 Angebot» macht ein Hochkantbild mit Vorteilen und Preis, «💬 Frage» eines mit «Kennst du eine Firma, die uns hilft?» (beim Kinder-Patronat «Kennst du jemanden, der hilft?»). Im Fenster kannst du zwischen beiden wechseln. «💬 WhatsApp» links macht dasselbe für das ganze Paket.',
-    'Der Text rechts enthält den Link auf das Paket im Prospekt und lässt sich vor dem Teilen ändern. Am Handy öffnet «Teilen» die Auswahl, dort WhatsApp und den Chat wählen. Am Computer: «⬇ Bild» und «⧉ Text kopieren», dann beides in WhatsApp einfügen. Ein Bild selbst kann in WhatsApp kein Link sein, darum steht der Link im Text.',
+    'Der Text rechts enthält den Link auf das Paket im Prospekt und lässt sich vor dem Teilen ändern. Am Handy öffnet «Teilen» die Auswahl, dort WhatsApp und den Chat wählen. Am Computer öffnet «Teilen» WhatsApp mit dem Text und kopiert das Bild: Chat wählen, ins Textfeld klicken und mit Cmd+V oder Ctrl+V einfügen. Ein Bild selbst kann in WhatsApp kein Link sein, darum steht der Link im Text.',
     'Den kurzen Satz auf dem Bild legst du pro Option fest («Satz fürs WhatsApp-Bild»). Ohne Satz nimmt die App den Hinweis. Das Foto kommt von der Option, sonst vom Paket, sonst zeigt das Bild das FCF-Logo.',
     'Weitersagen auf der Webseite: Auf der Seite «Sponsoring» und im Prospekt hat jedes Element den Knopf «Weitersagen». Damit schicken Eltern, Mitglieder und Fans das Bild «Frage» samt Link selber in ihre Chats, ohne Zugang zu FCF Staff. Satz und Foto sind dieselben wie in der App.',
     'img:hilfe/pakete_7_weitersagen.webp|«Weitersagen» auf der Webseite: Bild ansehen und in WhatsApp teilen (Beispieldaten)',
@@ -6797,7 +6797,7 @@ const HILFE_TR = [
     'Pakete: Sponsoring-Angebote mit Optionen und Bildern. Aktive Pakete erscheinen im Prospekt, auf der Seite «Sponsoring» und im Formular. «💬 Angebot» und «💬 Frage» neben jedem Element machen ein Hochkantbild mit Text und Link für WhatsApp, «💬 WhatsApp» eines für das ganze Paket. Auf der Webseite können alle ein Element mit «Weitersagen» teilen.',
     'img:hilfe/pakete_1_liste.png|Pakete: Optionen mit Preis, «frei» oder «vergeben»',
     'Optionen mit Haken «unbegrenzt» kann man beliebig oft buchen. Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option von der Webseite.',
-    'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: auf dem Handy «Teilen», am Computer Bild herunterladen und Text kopieren',
+    'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: auf dem Handy «Teilen», am Computer «Teilen» und das Bild im Chat einfügen',
     'Beim Vertrag oben «Paket / Option» wählen, dann sind Leistung, Betrag, Rhythmus, Laufzeit und Teams ausgefüllt.',
     'Kinder-Patronate: «+ Patron» erfasst eine Person oder Firma, die den Mitgliederbeitrag für ein Kind übernimmt. Bei «Rechnung» auf «Bezahlt» setzen, dann zählt der Betrag für den Topf. Name oder Logo erscheinen nur auf der Webseite, wenn der Patron es wünscht.',
     'img:hilfe/sponsoren_3_kinder.webp|Kinder-Patronate mit Topf pro Saison (Beispieldaten)']],
