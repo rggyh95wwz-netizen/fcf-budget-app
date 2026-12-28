@@ -105,7 +105,7 @@
       <button type="button" class="w" data-w="wa" disabled>${WA}In WhatsApp teilen</button><div class="r"><button type="button" class="n" data-w="bild" disabled>Bild speichern</button><button type="button" class="n" data-w="text">Text kopieren</button></div><div class="m" role="status"></div>`;
     document.body.appendChild(d);
     let datei = null, url = null; const v = d.querySelector('.v'), sag = m => { d.querySelector('.m').textContent = m; }, frei = () => d.querySelectorAll('button:disabled').forEach(b => { b.disabled = false; });
-    bildMachen(p, o, 'frage').then(b => { if (!b) throw new Error('leer'); datei = new File([b], `FC-Frauenfeld-${o.id}.jpg`, {type: 'image/jpeg'}); if (!d.isConnected) return; bereit(datei); url = URL.createObjectURL(b); v.innerHTML = `<img src="${url}" alt="${esc(t)}">`; frei(); })
+    bildMachen(p, o, 'angebot').then(b => { if (!b) throw new Error('leer'); datei = new File([b], `FC-Frauenfeld-${o.id}.jpg`, {type: 'image/jpeg'}); if (!d.isConnected) return; bereit(datei); url = URL.createObjectURL(b); v.innerHTML = `<img src="${url}" alt="${esc(t)}">`; frei(); })
       .catch(() => { v.textContent = 'Das Bild konnte nicht erstellt werden. Text und Link kannst du trotzdem teilen.'; d.querySelector('[data-w=wa]').disabled = false; });
     d.addEventListener('close', () => { if (url) URL.revokeObjectURL(url); d.remove(); });
     d.addEventListener('click', async e => {
