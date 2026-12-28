@@ -715,7 +715,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 220';
+const APP_VERSION = 'PR 221';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -2721,16 +2721,16 @@ function tkStand(s, tid, ohne){
 }
 /* Schiedsrichter: Unter den Junioren C (kleineres Feld, ohne Senioren) regelt der Verein die Spielleitung direkt. Diese Teams rechnen dafür nichts ab, das Budget bleibt beim Verein. Ab 2027/28. */
 const srVerein = (s, tid) => { const sf = num((s.teamEckdaten[tid] || {}).spielform); return tkNeu(s) && sf > 0 && sf < 11 && idx.t[tid]?.kategorie !== 'Senioren'; };
-/* Reglemente als PDF, verlinkt in Vereinbarung, Teamspesen, Busanfrage und Dokumente. «ab» = erste Saison der Fassung. Eine neue Fassung erscheint erst mit frei: true, also nach der Genehmigung durch den Vorstand. */
+/* Reglemente als PDF, verlinkt in Vereinbarung, Teamspesen, Busanfrage und Dokumente. «ab» = erste Saison der Fassung. Eine Fassung erscheint nur mit frei: true. entwurf: true zeigt «Entwurf» dazu, bis der Vorstand sie genehmigt hat. */
 const REGLEMENTE = [
-  {id: 'trainer', ab: '2027-28', name: 'Entschädigungs- und Spesenreglement', info: 'für Trainerinnen und Trainer, gültig ab 1.7.2027', datei: 'reglement-trainer-2027.pdf', frei: false},
+  {id: 'trainer', ab: '2027-28', name: 'Entschädigungs- und Spesenreglement', info: 'für Trainerinnen und Trainer, gültig ab 1.7.2027', datei: 'reglement-trainer-2027.pdf', frei: true, entwurf: true},
   {id: 'bus', ab: '', name: 'Busreglement', info: 'gültig seit 1.8.2021', datei: 'busreglement.pdf', frei: true},
-  {id: 'bus', ab: '2027-28', name: 'Busreglement', info: 'gültig ab 1.7.2027', datei: 'busreglement-2027.pdf', frei: false}];
+  {id: 'bus', ab: '2027-28', name: 'Busreglement', info: 'gültig ab 1.7.2027', datei: 'busreglement-2027.pdf', frei: true, entwurf: true}];
 const regl = (id, sid) => REGLEMENTE.filter(x => x.id === id && x.frei && x.ab <= String(sid || '')).sort((a, b) => b.ab.localeCompare(a.ab))[0] || null;
 const reglLink = (r, text, stil = '') => r ? `<a href="${r.datei}" target="_blank" rel="noopener"${stil}>${text}</a>` : '';
 function reglKarte(s){
   const l = ['trainer', 'bus'].map(k => regl(k, s.id)).filter(Boolean); if (!l.length) return '';
-  return `<div class="card"><h2>Reglemente <small>${esc(s.name)}</small></h2>${l.map(r => `<div class="mein-zeile" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="hint">${esc(r.info)}</div></div>${reglLink(r, '📄 PDF', ' class="btn" style="flex:none;width:auto;text-decoration:none;color:var(--text)"')}</div>`).join('')}</div>`;
+  return `<div class="card"><h2>Reglemente <small>${esc(s.name)}</small></h2>${l.map(r => `<div class="mein-zeile" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="hint">${r.entwurf ? 'Entwurf, ' : ''}${esc(r.info)}</div></div>${reglLink(r, '📄 PDF', ' class="btn" style="flex:none;width:auto;text-decoration:none;color:var(--text)"')}</div>`).join('')}</div>`;
 }
 /* Obergrenze beim Erfassen: höchstens der Rest wird gebucht. Liefert den gekürzten Eintrag, null = nichts mehr frei. */
 function tkKuerzen(s, tid, x, satz, ohne){
@@ -6715,7 +6715,7 @@ const HILFE_TR = [
     'img:hilfe/dokumente_1_handy.webp|Alle Dokumente eines Jahres (Beispieldaten)',
     '₣ Auszahlungen: pro Halbjahr ein Beleg mit Brutto, AHV/ALV-Abzug und Nettobetrag. «Ansehen» zeigt ihn in der App, «📄 PDF» öffnet oder speichert ihn.',
     '🧾 Lohnausweis: pro Kalenderjahr einer über alle deine Entschädigungen. Steht «Entwurf» darauf, ist noch nicht alles ausbezahlt.',
-    '📄 Reglemente: Hier öffnest du die gültigen Reglemente als PDF, zum Beispiel das Busreglement.',
+    '📄 Reglemente: Hier öffnest du das Busreglement und ab Saison 2027/28 das Entschädigungs- und Spesenreglement als PDF. Das Reglement ist auch in den Teamspesen und in deiner Vereinbarung verlinkt. Steht «Entwurf» dabei, hat der Vorstand es noch nicht genehmigt.',
     '🧾 Teamspesen: die eingereichten Spesenabrechnungen deiner Teams, mit Status (eingereicht, bestätigt, ausbezahlt).',
     '✍ Meine Vereinbarung: Ab 2027/28 bekommst du pro Saison eine Funktionsvereinbarung per Mail. Lies sie hier durch und tippe «✓ Einverstanden». Im PDF steht auch das Budget deines Teams. Stimmt etwas nicht, tippe «❓ Frage melden»: Der Bereich antwortet dir oder schickt eine neue Version.',
     '📦 Materialquittungen: was der Materialchef deinen Teams abgegeben hat.',
@@ -12555,7 +12555,7 @@ function vbMeineKarte(){
     <div class="vbgrid">${zeilen}<span class="muted">Entschädigung</span><span><b>CHF ${chf0(v.total)}</b> brutto pro Saison${pos.some(x => x.art !== 'pauschal') ? ' (Richtwert)' : ''}</span>${vbBudgets(pos).map(x => `<span class="muted">Teambudget</span><span>${esc(x.team)}: Teamkasse CHF ${chf0(x.teambudget.teamkasse)}${num(x.teambudget.tenue) ? `, Wäsche ${x.teambudget.pauschal ? '' : 'höchstens '}CHF ${chf0(x.teambudget.tenue)}` : ''}</span>`).join('')}
       ${v.freigabeAm ? `<span class="muted">Freigegeben</span><span>${esc(v.freigabeName || vbWer(v.freigabeVon))} (Vorstand), ${esc(vbDat(v.freigabeAm))}</span>` : ''}
       ${v.antwort ? `<span class="muted">Antwort</span><span style="white-space:pre-wrap">${esc(v.antwort)}</span>` : ''}</div>
-    ${vbBudgets(pos).length && regl('trainer', v.saisonId) ? `<div class="notice" style="margin:14px 0 10px"><b>Bestandteil dieser Vereinbarung</b>${offen ? '<br>Bitte lies das Reglement, bevor du annimmst.' : ''}<br>${reglLink(regl('trainer', v.saisonId), '📄 Reglement lesen', ' class="btn" style="display:inline-block;margin-top:8px;text-decoration:none;color:var(--text)"')}</div>` : ''}
+    ${vbBudgets(pos).length && regl('trainer', v.saisonId) ? `<div class="notice" style="margin:14px 0 10px"><b>Bestandteil dieser Vereinbarung</b>${offen ? '<br>Bitte lies das Reglement, bevor du annimmst.' : ''}<br>${reglLink(regl('trainer', v.saisonId), `📄 Reglement lesen${regl('trainer', v.saisonId).entwurf ? ' (Entwurf)' : ''}`, ' class="btn" style="display:inline-block;margin-top:8px;text-decoration:none;color:var(--text)"')}</div>` : ''}
     <div class="toolbar"><button class="btn" data-act="vbPdf" data-id="${esc(v.id)}">📄 PDF</button><span class="sp"></span>${offen ? `<button class="btn" data-act="vbFrage" data-id="${esc(v.id)}">❓ Frage melden</button><button class="btn pri" data-act="vbJa" data-id="${esc(v.id)}">✓ Einverstanden</button>` : ''}</div>
     <p class="hint" style="margin-bottom:0">${offen ? 'Mit «Einverstanden» bestätigst du die Vereinbarung. Name, Datum und Zeit werden gespeichert und erscheinen auf dem PDF.' : v.status === 'frage' ? `Deine Frage: «${esc(v.frage)}». Du bekommst eine Antwort oder eine neue Version.` : 'Danke! Das PDF kannst du jederzeit speichern.'}</p></div>`;
 }
