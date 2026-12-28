@@ -28,6 +28,7 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
 .unter{font-weight:700;margin:-8px 0 14px}
 .besch p{margin:0 0 10px;line-height:1.45;font-size:15px}
 .bilder{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px}.bilder img{max-width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:4px}
+.bilder.gross img{max-height:380px}
 .bilder.neben{float:right;width:36%;margin:2px 0 10px 16px}.bilder.neben img{width:100%;max-height:none}.kt,.kacheln,.lz{clear:both}
 .opt{border-top:1px solid #d9d9d9;padding:14px 0 12px}
 .opt h2{margin:0 0 6px;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;color:var(--rot);font-size:26px;letter-spacing:.01em}
@@ -102,7 +103,7 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
         '<a class="buchen" href="' + FORM + '?paket=' + encodeURIComponent(x.id) + '#sponsoring" target="_top">Jetzt buchen</a>' + (x.bild ? '</div>' : '') + '</div>';
     }).join('');
     return seite(titel(p.gruppe || 'Sponsoring', p.titel) + (p.untertitel ? '<p class="unter">' + esc(p.untertitel) + '</p>' : '') +
-      ((p.bilder || []).length ? '<div class="bilder' + (p.bilder.length === 1 && (p.optionen || []).some(function (x) { return x.bild; }) ? ' neben' : '') + '">' + p.bilder.map(function (b) { return '<img src="' + esc(bild(b)) + '" alt="" loading="lazy">'; }).join('') + '</div>' : '') +
+      ((p.bilder || []).length ? '<div class="bilder' + (p.bilder.length === 1 && (p.optionen || []).some(function (x) { return x.bild; }) ? ' neben' : p.bilder.length === 1 && (p.optionen || []).length === 1 ? ' gross' : '') + '">' + p.bilder.map(function (b) { return '<img src="' + esc(bild(b)) + '" alt="" loading="lazy">'; }).join('') + '</div>' : '') +
       '<div class="besch">' + absaetze(p.beschreibung) + '</div>' +
       (p.laufzeit ? '<div class="lz"><b>Laufzeit:</b> ' + esc(p.laufzeit) + '</div>' : '') + o +
       (p.leistungen ? '<div class="box"><b>Das erhalten Sie</b>' + esc(p.leistungen).replace(/\n/g, '<br>') + '</div>' : ''), nr, '', p.id);
