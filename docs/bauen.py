@@ -372,7 +372,7 @@ def kapitel_liste():
             ['222', 'Sponsoring-Pakete: Bild pro Option, Kacheln in der Beschreibung. Speichern eines Pakets geht wieder', '`pkOptZeile()`, `absaetze()` in `pakete-widget.js` und `sponsoring.html`'],
             ['226', 'Sponsoring-Pakete: Hochkantbild pro Element für WhatsApp, zwei Darstellungen, Text mit Link', '`pkInhalt()`, `pkBildMachen()`, `pkWhatsapp()`'],
             ['227', 'Mädchen-Plakat ohne FF17 (dort gelten die normalen Teamsponsoren)', '`pakete/maedchen.jpg`'],
-            ['228', 'Kinder-Patronate: Formular für Private und Firmen, Topf pro Saison, Dank auf Wunsch', '`kpListe()`, `kpDialog()`, `kpEinsatz()`, `supabase/kinder_patronat.sql`, Function `anmeldung`'],
+            ['228', 'Kinder-Patronate: Formular für Private und Firmen, Topf pro Saison, Dank auf Wunsch. Mädchen-Plakat ohne Jacken und T-Shirts', '`kpListe()`, `kpDialog()`, `kpEinsatz()`, `supabase/kinder_patronat.sql`, Function `anmeldung`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
