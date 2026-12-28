@@ -715,7 +715,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 221';
+const APP_VERSION = 'PR 222';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -4553,24 +4553,28 @@ const pkBild = p => /^https:\/\//i.test(p || '') ? p : ptBild(p);
 const pkVergeben = o => (ui.so?.v || []).filter(v => v.paket === o.id && (!v.ende || v.ende >= soHeute())).length;
 const pkFrei = o => o.unbegrenzt !== false ? Infinity : Math.max(0, (+o.anzahl || 0) - pkVergeben(o));
 const pkSlug = t => psuNorm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'option';
-function pkOptZeile(o, i){
+function pkOptZeile(o, i, neueBilder = {}){
   const f = (k, l, v, st = '', typ = 'text') => `<label style="display:flex;flex-direction:column;gap:2px;font-size:12px;color:#6b7280;${st}">${l}<input data-f="${k}" type="${typ}" ${typ === 'number' ? 'step="any"' : ''} value="${esc(v ?? '')}" style="width:100%"></label>`;
   return `<div data-pko="${i}" style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin:0 0 8px;display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 12px;align-items:end"><input type="hidden" data-f="id" value="${esc(o.id || '')}">
     ${f('name', 'Option', o.name)}${f('betrag', 'CHF', o.betrag, '', 'number')}${f('preisText', 'Preis-Text (z. B. CHF 2\'000 pro Jahr)', o.preisText)}
     ${f('aufteilung', 'Verwendung (z. B. 500.– Logodruck / 1000.– an FCF)', o.aufteilung, 'grid-column:1/3')}${f('hinweis', 'Hinweis (freiwillig)', o.hinweis)}
     <label style="display:flex;flex-direction:column;gap:2px;font-size:12px;color:#6b7280">Rhythmus<select data-f="rhythmus"><option value="">wie Paket</option>${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${o.rhythmus === k ? 'selected' : ''}>${esc(l.split(' (')[0])}</option>`).join('')}</select></label>
     <div style="display:flex;gap:8px;align-items:center"><label class="chk" style="margin:0"><input type="checkbox" data-f="unbegrenzt" ${o.unbegrenzt !== false ? 'checked' : ''}> unbegrenzt</label><span style="font-size:12px;color:#6b7280">sonst Anzahl</span><input data-f="anzahl" type="number" min="1" value="${esc(o.anzahl ?? 1)}" style="width:60px"></div>
-    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end">${o.id && o.unbegrenzt === false ? `<span class="tag ${pkFrei(o) ? 'eins' : ''}">${pkVergeben(o)} vergeben</span>` : ''}<button type="button" class="btn sm" data-pkweg="${i}" title="Option entfernen">✕ entfernen</button></div></div>`;
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end">${o.id && o.unbegrenzt === false ? `<span class="tag ${pkFrei(o) ? 'eins' : ''}">${pkVergeben(o)} vergeben</span>` : ''}<button type="button" class="btn sm" data-pkweg="${i}" title="Option entfernen">✕ entfernen</button></div>
+    <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:#6b7280"><input type="hidden" data-f="bild" value="${esc(o.bild || '')}">Bild zur Option (freiwillig)
+      ${o.bild ? `<img src="${esc(neueBilder[o.bild]?.url || pkBild(o.bild))}" alt="" style="height:54px;background:#fff;border:1px solid #ddd;border-radius:4px"><button type="button" class="btn sm" data-pkobweg="${i}">✕ Bild entfernen</button>` : `<input type="file" accept="image/*" data-pkobild="${i}">`}</div></div>`;
 }
 function pkDialog(p){
   const neu = !p.id, tids = D.teams.filter(t => t.aktiv !== false && !['VORSTAND', 'KOORD', 'EVENTS', 'MATERIAL', 'SPEZIAL', 'MEDIEN', 'SPONSORING', 'SCHIRI', 'MINISCHIRI'].includes(t.id)).map(t => t.id);
   const gruppen = [...new Set((ui.so.p || []).map(x => x.gruppe).filter(Boolean))];
   let opt = (p.optionen || []).map(o => ({...o})), bilder = [...(p.bilder || [])], waBild = p.waBild || null;
+  const optBild = {};   // neu gewählte Bilder der Optionen, werden erst beim Speichern hochgeladen
+  const optHtml = () => opt.map((o, i) => pkOptZeile(o, i, optBild)).join('');
   const bilderHtml = () => bilder.map((b, i) => `<span style="display:inline-block;position:relative;margin:0 6px 6px 0"><img src="${esc(pkBild(b))}" alt="" style="height:70px;background:#fff;border:1px solid #ddd"><button type="button" class="btn sm" data-pkbweg="${i}" style="position:absolute;top:2px;right:2px;padding:0 5px">✕</button></span>`).join('');
   dialog(neu ? 'Neues Sponsoring-Paket' : p.titel, `<div class="grid2">
     ${ff('titel', 'Titel', p.titel)}<label>Gruppe (Rubrik im Prospekt)<input name="gruppe" list="pkGr" value="${esc(p.gruppe || '')}"><datalist id="pkGr">${gruppen.map(g => `<option value="${esc(g)}">`).join('')}</datalist></label>
     ${ff('untertitel', 'Untertitel', p.untertitel, 'text', 'full')}
-    <label class="full">Beschreibung (Leerzeile = neuer Absatz)<textarea name="beschreibung" rows="5">${esc(p.beschreibung || '')}</textarea></label>
+    <label class="full">Beschreibung (Leerzeile = neuer Absatz; Zeilen mit «+ Titel: Text» werden Kacheln)<textarea name="beschreibung" rows="7">${esc(p.beschreibung || '')}</textarea></label>
     <label class="full">Das erhalten Sie (Gegenleistungen)<textarea name="leistungen" rows="2">${esc(p.leistungen || '')}</textarea></label>
     ${ff('laufzeit', 'Laufzeit (Text)', p.laufzeit, 'text', 'full')}
     ${ff('beginn', 'Beginn (für Verträge)', p.beginn, 'date')}${ff('ende', 'Ende (leer = offen)', p.ende, 'date')}
@@ -4584,18 +4588,21 @@ function pkDialog(p){
     <div class="full"><b style="font-size:13px">Bild für WhatsApp</b> <span class="hint">z. B. ein Plakat; ohne eigenes Bild erstellt die App eins aus Titel und Preisen</span>
       <div id="pkWa" style="margin-top:4px">${waBild ? `<img src="${esc(pkBild(waBild))}" alt="" style="height:90px;background:#fff;border:1px solid #ddd"> <button type="button" class="btn sm" data-pkwaweg="1">✕ entfernen</button>` : ''}</div><input type="file" id="pkWaNeu" accept="image/*"></div></div>
     <h3 style="margin:14px 0 4px">Optionen</h3><p class="hint" style="margin:0 0 6px">Jede Option ist einzeln buchbar. «unbegrenzt» = beliebig oft (z. B. Gold-Sponsor). Ohne Haken gilt die Anzahl: sind alle mit laufendem Vertrag vergeben, verschwindet die Option aus Prospekt und Formular.</p>
-    <div id="pkOpt">${opt.map(pkOptZeile).join('')}</div>
+    <div id="pkOpt">${optHtml()}</div>
     <button type="button" class="btn sm" data-pkoneu="1" style="margin-top:6px">+ Option</button>`,
     `${neu ? '' : '<button type="button" class="btn gefahr" data-pkdel="1" style="margin-right:auto">🗑 Löschen</button>'}<button class="btn" value="cancel" formnovalidate>Abbrechen</button><button class="btn pri" value="ok">Speichern</button>`);
   const body = $('#dlgBody');
   const optLesen = () => [...body.querySelectorAll('#pkOpt [data-pko]')].map(tr => { const o = {}; tr.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim(); }); return o; });
   body.onclick = e => {
     const t = e.target;
-    if (t.dataset.pkoneu) { opt = optLesen(); opt.push({unbegrenzt: true}); $('#pkOpt').innerHTML = opt.map(pkOptZeile).join(''); }
-    else if (t.dataset.pkweg != null) { opt = optLesen(); opt.splice(+t.dataset.pkweg, 1); $('#pkOpt').innerHTML = opt.map(pkOptZeile).join(''); }
+    if (t.dataset.pkoneu) { opt = optLesen(); opt.push({unbegrenzt: true}); $('#pkOpt').innerHTML = optHtml(); }
+    else if (t.dataset.pkweg != null) { opt = optLesen(); opt.splice(+t.dataset.pkweg, 1); $('#pkOpt').innerHTML = optHtml(); }
+    else if (t.dataset.pkobweg != null) { opt = optLesen(); opt[+t.dataset.pkobweg].bild = ''; $('#pkOpt').innerHTML = optHtml(); }
     else if (t.dataset.pkbweg != null) { bilder.splice(+t.dataset.pkbweg, 1); $('#pkBilder').innerHTML = bilderHtml(); }
     else if (t.dataset.pkwaweg) { waBild = null; $('#pkWa').innerHTML = ''; }
   };
+  body.onchange = e => { const t = e.target; if (t.dataset.pkobild == null || !t.files[0]) return;
+    const k = 'neu:' + uid('b'); optBild[k] = {datei: t.files[0], url: URL.createObjectURL(t.files[0])}; opt = optLesen(); opt[+t.dataset.pkobild].bild = k; $('#pkOpt').innerHTML = optHtml(); };
   const hoch = async (file, art) => { const blob = await ptBlob(file, art === 'wa' ? 1600 : 1400), pfad = `pakete/${p.id || 'neu'}-${art}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.jpg`;
     await sbStorage('POST', `object/${PT_BUCKET}/${pfad}`, blob, {'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'Cache-Control': 'max-age=31536000'}); return pfad; };
   $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), b = e.currentTarget;
@@ -4606,13 +4613,13 @@ function pkDialog(p){
     if (!os.length) return toast('Mindestens eine Option erfassen');
     for (const o of os) { if (!o.id) { let k = `${id}-${pkSlug(o.name)}`, n = 2; while (ids.has(k)) k = `${id}-${pkSlug(o.name)}-${n++}`; o.id = k; } if (ids.has(o.id)) return toast(`Options-Kennung ${o.id} gibt es schon in einem anderen Paket`); ids.add(o.id);
       o.betrag = o.betrag === '' ? null : +o.betrag; o.anzahl = o.unbegrenzt ? null : Math.max(1, +o.anzahl || 1); if (!o.preisText && o.betrag) o.preisText = `CHF ${chf0(o.betrag)}`;
-      for (const k of ['rhythmus', 'aufteilung', 'hinweis']) if (!o[k]) delete o[k]; if (o.anzahl == null) delete o.anzahl; }
-    if (/^matchbericht/i.test(f.leistung.trim()) && !$('#dlgBody').querySelector('[data-soteam]:checked')) return toast('Matchbericht: bitte das Team wählen');
+      for (const k of ['rhythmus', 'aufteilung', 'hinweis', 'bild']) if (!o[k]) delete o[k]; if (o.anzahl == null) delete o.anzahl; }
     if (f.beginn && f.ende && f.ende < f.beginn) return toast('Ende liegt vor dem Beginn');
     b.disabled = true; b.textContent = 'Speichere …';
     try {
       p = {...p, id};
       for (const file of $('#pkBildNeu').files) bilder.push(await hoch(file, 'bild'));
+      for (const o of os) if (optBild[o.bild]) { const n = optBild[o.bild]; n.pfad = n.pfad || await hoch(n.datei, 'option'); o.bild = n.pfad; }
       if ($('#pkWaNeu').files[0]) waBild = await hoch($('#pkWaNeu').files[0], 'wa');
       await soSpeichern('sponsor_pakete', {id, titel: f.titel.trim(), untertitel: f.untertitel.trim() || null, gruppe: f.gruppe.trim() || null, beschreibung: f.beschreibung.trim() || null, leistungen: f.leistungen.trim() || null,
         laufzeit: f.laufzeit.trim() || null, beginn: f.beginn || null, ende: f.ende || null, rhythmus: f.rhythmus, status: f.status, pos: f.pos === '' ? 0 : +f.pos, teamWahl: f.teamWahl, spieler: f.spieler,
@@ -4626,7 +4633,7 @@ function pkDialog(p){
 }
 function pkText(p){
   const os = (p.optionen || []).filter(o => pkFrei(o) > 0), rh = {jahr: 'pro Jahr', saison: 'pro Saison', halbjahr: 'pro Halbjahr'};
-  return [`*${p.titel}*`, p.untertitel ? `_${p.untertitel}_` : '', (p.beschreibung || '').trim(), os.length ? os.map(o => `• ${o.name}${o.preisText || o.betrag ? ': ' + (o.preisText || 'CHF ' + chf0(o.betrag)) : ''}${o.rhythmus && rh[o.rhythmus] && !/(pro|einmalig)/.test(o.preisText || '') ? ' ' + rh[o.rhythmus] : ''}`).join('\n') : '',
+  return [`*${p.titel}*`, p.untertitel ? `_${p.untertitel}_` : '', (p.beschreibung || '').trim().replace(/^\s*\+\s+/gm, '• '), os.length ? os.map(o => `• ${o.name}${o.preisText || o.betrag ? ': ' + (o.preisText || 'CHF ' + chf0(o.betrag)) : ''}${o.rhythmus && rh[o.rhythmus] && !/(pro|einmalig)/.test(o.preisText || '') ? ' ' + rh[o.rhythmus] : ''}`).join('\n') : '',
     p.leistungen ? `*Das erhalten Sie:*\n${p.leistungen.trim()}` : '', p.laufzeit ? `Laufzeit: ${p.laufzeit}` : '', `👉 Alle Details und direkt buchen:\n${PK_PROSPEKT}#${p.id}`].filter(Boolean).join('\n\n');
 }
 function pkBildMachen(p){
@@ -4742,6 +4749,7 @@ function soVDialog(v){
     if ((p.teams || []).length) $('#dlgBody').querySelectorAll('[data-soteam]').forEach(x => { x.checked = p.teams.includes(x.dataset.soteam); }); mbHinweis(); };
   $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), b = e.currentTarget;
     if (!f.sponsorId) return toast('Zuerst einen Sponsor erfassen'); if (!f.leistung.trim()) return toast('Leistung fehlt');
+    if (/^matchbericht/i.test(f.leistung.trim()) && !$('#dlgBody').querySelector('[data-soteam]:checked')) return toast('Matchbericht: bitte das Team wählen');
     if (f.beginn && f.ende && f.ende < f.beginn) return toast('Ende liegt vor dem Beginn');
     b.disabled = true;
     try { await soSpeichern('sponsor_vertraege', {id: v.id || uid('sv'), sponsorId: f.sponsorId, leistung: f.leistung.trim(), paket: f.paketOpt || null, paketId: (f.paketOpt && pkVon(f.paketOpt)[0]?.id) || null, betrag: f.betrag === '' ? null : +f.betrag, rhythmus: f.rhythmus, aufWebseite: f.aufWebseite, beginn: f.beginn || null, ende: f.ende || null, notiz: f.notiz.trim() || null,
@@ -5982,13 +5990,13 @@ const HILFE = [
     'Unter Sponsoren › «Pakete» pflegst du alle Sponsoring-Angebote des Vereins an einem Ort. Aktive Pakete erscheinen automatisch an drei Stellen: im Sponsoring-Prospekt zum Durchblättern, auf der Webseite-Seite «Sponsoring» und im Formular «Sponsor werden».',
     'img:hilfe/pakete_1_liste.png|Die Liste: pro Paket die Optionen mit Preis. Bei begrenzten Optionen steht «1 frei» oder durchgestrichen «vergeben».',
     'Oben filterst du nach Aktiv, Entwürfe oder Archiv. «+ Paket» legt ein neues Paket an, «✎ Bearbeiten» öffnet ein bestehendes. «📖 Prospekt öffnen» zeigt den Prospekt so, wie Sponsoren ihn sehen.',
-    'Paket bearbeiten: Titel und Gruppe (Rubrik im Prospekt, z. B. «Frauen und Juniorinnen»), Untertitel, Beschreibung (eine Leerzeile beginnt einen neuen Absatz) und «Das erhalten Sie» (Gegenleistungen). Laufzeit als Text für den Prospekt, Beginn und Ende für die Verträge.',
+    'Paket bearbeiten: Titel und Gruppe (Rubrik im Prospekt, z. B. «Frauen und Juniorinnen»), Untertitel, Beschreibung (eine Leerzeile beginnt einen neuen Absatz, Zeilen wie «+ Spielanalyse: Das Trainerteam wertet jedes Spiel aus» erscheinen als Kacheln) und «Das erhalten Sie» (Gegenleistungen). Laufzeit als Text für den Prospekt, Beginn und Ende für die Verträge.',
     'img:hilfe/pakete_2_editor.png|Paket bearbeiten: Texte, Laufzeit, Status, Teams und Bilder',
     'Status: «Entwurf» ist nur in der App sichtbar, «Aktiv» erscheint öffentlich, «Archiv» blendet ein Paket aus, ohne es zu löschen. «Reihenfolge» bestimmt die Position im Prospekt und auf der Webseite (kleinste Zahl zuerst).',
     'Teams: werden beim Buchen in den Vertrag übernommen (z. B. FF-11, FF-14, FF-17 beim Mädchenfussball). «Team im Formular wählen lassen» fragt den Sponsor nach dem Team, «Spieler/in im Formular angeben» zeigt die Liste der freien Spieler-Patronate.',
     'Bilder im Prospekt: eines oder mehrere Bilder hochladen (z. B. die Tenüs). Bild für WhatsApp: z. B. ein Plakat. Ohne eigenes Bild gestaltet die App beim WhatsApp-Post eins aus Titel und Preisen.',
-    'img:hilfe/pakete_3_optionen.png|Eine Option: Name, Betrag, Preis-Text, Verwendung, Hinweis, Rhythmus und Menge',
-    'Optionen sind das, was ein Sponsor bucht (z. B. «Tenü 1 Front» oder «Gold-Sponsor»). CHF ist der Betrag für den Vertrag, Preis-Text steht so im Prospekt (z. B. «ab CHF 2\'200 einmalig»). Rhythmus «wie Paket» übernimmt den Rhythmus des Pakets.',
+    'img:hilfe/pakete_3_optionen.png|Eine Option: Name, Betrag, Preis-Text, Verwendung, Hinweis, Rhythmus, Menge und Bild (Beispieldaten)',
+    'Optionen sind das, was ein Sponsor bucht (z. B. «Tenü 1 Front» oder «Gold-Sponsor»). CHF ist der Betrag für den Vertrag, Preis-Text steht so im Prospekt (z. B. «ab CHF 2\'200 einmalig»). Rhythmus «wie Paket» übernimmt den Rhythmus des Pakets. «Bild zur Option» zeigt dem Sponsor neben dem Preis, was er erhält, z. B. wo sein Logo steht.',
     'Menge: Mit Haken «unbegrenzt» kann die Option beliebig oft gebucht werden (Platin, Gold, Matchball …). Ohne Haken gilt die Anzahl: Sobald so viele laufende Verträge mit dieser Option erfasst sind, verschwindet sie aus Prospekt, Webseite und Formular. Läuft ein Vertrag ab, ist die Option wieder frei.',
     'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Post: Bild und Text, vor dem Teilen anpassbar',
     '«💬 WhatsApp» erstellt einen Post: links das Bild, rechts der Text mit Beschreibung, Optionen, Gegenleistungen und Link aufs Paket im Prospekt. Den Text kannst du vor dem Teilen ändern. Auf dem Handy öffnet «Teilen» direkt WhatsApp mit Bild und Text. Am Computer «⬇ Bild» herunterladen, «⧉ Text kopieren» und beides in WhatsApp einfügen.',

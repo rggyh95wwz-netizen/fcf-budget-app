@@ -12,7 +12,15 @@
   var RH = {jahr: 'pro Jahr', saison: 'pro Saison', halbjahr: 'pro Halbjahr'};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function bild(p) { return /^https:\/\//i.test(p || '') ? p : p ? SB + '/storage/v1/object/public/patronate/' + String(p).split('/').map(encodeURIComponent).join('/') : ''; }
-  function absaetze(t) { return String(t || '').split(/\n\s*\n/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>'; }).join(''); }
+  // Absätze; Zeilen mit «+ Titel: Text» werden Kacheln, eine Zeile direkt darüber ihre Überschrift
+  function absaetze(t) {
+    return String(t || '').split(/\n\s*\n/).filter(function (x) { return x.trim(); }).map(function (x) {
+      var z = x.trim().split('\n'), k = z.filter(function (l) { return /^\s*\+\s/.test(l); }), r = z.filter(function (l) { return !/^\s*\+\s/.test(l); });
+      if (!k.length) return '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>';
+      return (r.length ? '<p class="fcf-pk-kt">' + esc(r.join(' ').trim().replace(/:$/, '')) + '</p>' : '') + '<div class="fcf-pk-kacheln">' + k.map(function (l) {
+        var m = l.replace(/^\s*\+\s+/, '').match(/^([^:]{1,60}):\s*(.*)$/); return '<div>' + (m ? '<b>' + esc(m[1]) + '</b>' + esc(m[2]) : esc(l.replace(/^\s*\+\s+/, ''))) + '</div>'; }).join('') + '</div>';
+    }).join('');
+  }
   var daten = null;
   function laden() {
     return daten || (daten = fetch(SB + '/rest/v1/rpc/sponsor_pakete_web', {method: 'POST', headers: {apikey: KEY, 'Content-Type': 'application/json'}, body: '{}'})
@@ -28,28 +36,32 @@
       '.fcf-pk h3 .d{display:block;font-weight:300;font-style:italic;font-size:22px;letter-spacing:.04em;color:#333}.fcf-pk h3 .f{display:block;font-weight:800;font-style:italic;font-size:34px;color:' + RED + ';margin-left:.3em}' +
       '.fcf-pk-unter{font-weight:700;margin:0 0 12px}.fcf-pk-oben{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}.fcf-pk-text{flex:1 1 320px}.fcf-pk-text p{margin:0 0 10px;line-height:1.5}' +
       '.fcf-pk-bilder{flex:0 1 320px;display:flex;flex-direction:column;gap:8px}.fcf-pk-bilder img{width:100%;border-radius:4px;background:#fff}' +
+      '.fcf-pk .fcf-pk-kt{font-weight:700;text-transform:uppercase;font-size:12.5px;letter-spacing:.04em;margin:14px 0 8px}.fcf-pk-kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 12px}' +
+      '.fcf-pk-kacheln div{background:#fff;border-left:4px solid ' + RED + ';border-radius:4px;padding:10px 12px;font-size:14px;line-height:1.4}.fcf-pk-kacheln b{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;font-size:20px;line-height:1.1;text-transform:uppercase;color:' + RED + ';margin-bottom:3px}' +
       '.fcf-pk-tab{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:15px}.fcf-pk-tab td{padding:10px 8px;border-top:1px solid #ddd;vertical-align:top}' +
       '.fcf-pk-tab .n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;color:' + RED + ';font-size:20px;width:30%}' +
       '.fcf-pk-tab .p{font-weight:700;white-space:nowrap}.fcf-pk-tab small{display:block;color:#555;font-size:13px;margin-top:2px}.fcf-pk-tab .b{text-align:right;width:1%}' +
+      '.fcf-pk-tab .i{width:300px;padding:14px 16px 14px 0}.fcf-pk-tab .i img{display:block;width:100%;border-radius:6px}.fcf-pk-tab.mit .n{width:22%}.fcf-pk-tab.mit td{padding-top:14px}' +
       '.fcf-pk-btn{display:inline-block;background:' + RED + ';color:#fff!important;border:0;border-radius:3px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}.fcf-pk-btn:hover{background:#b4231f}' +
       '.fcf-pk-info{font-size:14px;margin:8px 0 0;line-height:1.5}.fcf-pk-info b{text-transform:uppercase;font-size:12.5px;letter-spacing:.03em}' +
       '.fcf-pk-box{background:#f3c9cc;padding:10px 14px;margin:12px 0 0;font-size:14px;line-height:1.5}.fcf-pk-box b{display:block;text-transform:uppercase;font-size:12px;letter-spacing:.06em}' +
       '.fcf-pk-fuss{margin:4px 0 0;font-size:15px}.fcf-pk-fuss a{color:' + RED + ';font-weight:700}' +
-      '@media(max-width:600px){.fcf-pk-karte{padding:16px}.fcf-pk-tab td{display:block;border:0;padding:2px 0}.fcf-pk-tab tr{display:block;border-top:1px solid #ddd;padding:10px 0}.fcf-pk-tab .b{text-align:left;width:auto;padding-top:6px}}';
+      '@media(max-width:600px){.fcf-pk-karte{padding:16px}.fcf-pk-tab td{display:block;border:0;padding:2px 0}.fcf-pk-tab tr{display:block;border-top:1px solid #ddd;padding:10px 0}.fcf-pk-tab .b{text-align:left;width:auto;padding-top:6px}.fcf-pk-tab .i,.fcf-pk-tab.mit .n{width:auto}.fcf-pk-tab.mit td{padding-top:2px}.fcf-pk-tab .i{padding:4px 0 8px}}';
     document.head.appendChild(s);
   }
   function karte(p) {
+    var mit = (p.optionen || []).some(function (o) { return o.bild; });
     var os = (p.optionen || []).map(function (o) {
       var rh = o.rhythmus && RH[o.rhythmus] && !/(pro|einmalig)/.test(o.preisText || '') ? ' ' + RH[o.rhythmus] : '';
       var zus = [o.aufteilung, o.hinweis].filter(Boolean).map(esc).join('<br>');
-      return '<tr><td class="n">' + esc(o.name) + '</td><td><span class="p">' + esc(o.preisText || (o.betrag ? 'CHF ' + o.betrag : '')) + rh + '</span>' + (zus ? '<small>' + zus + '</small>' : '') + '</td>' +
+      return '<tr>' + (mit ? '<td class="i">' + (o.bild ? '<img src="' + esc(bild(o.bild)) + '" alt="" loading="lazy">' : '') + '</td>' : '') + '<td class="n">' + esc(o.name) + '</td><td><span class="p">' + esc(o.preisText || (o.betrag ? 'CHF ' + o.betrag : '')) + rh + '</span>' + (zus ? '<small>' + zus + '</small>' : '') + '</td>' +
         '<td class="b"><a class="fcf-pk-btn" data-buchen="' + esc(o.id) + '" href="' + FORM + '?paket=' + encodeURIComponent(o.id) + '#sponsoring">Buchen</a></td></tr>';
     }).join('');
     var bilder = (p.bilder || []).map(function (b) { return '<img src="' + esc(bild(b)) + '" alt="" loading="lazy">'; }).join('');
     return '<div class="fcf-pk-karte" id="paket-' + esc(p.id) + '"><h3><span class="d">' + esc(p.gruppe || 'Sponsoring') + '</span><span class="f">' + esc(p.titel) + '</span></h3>' +
       (p.untertitel ? '<p class="fcf-pk-unter">' + esc(p.untertitel) + '</p>' : '') +
       '<div class="fcf-pk-oben"><div class="fcf-pk-text">' + absaetze(p.beschreibung) + '</div>' + (bilder ? '<div class="fcf-pk-bilder">' + bilder + '</div>' : '') + '</div>' +
-      '<table class="fcf-pk-tab"><tbody>' + os + '</tbody></table>' +
+      '<table class="fcf-pk-tab' + (mit ? ' mit' : '') + '"><tbody>' + os + '</tbody></table>' +
       (p.laufzeit ? '<p class="fcf-pk-info"><b>Laufzeit:</b> ' + esc(p.laufzeit) + '</p>' : '') +
       (p.leistungen ? '<div class="fcf-pk-box"><b>Das erhalten Sie</b>' + esc(p.leistungen).replace(/\n/g, '<br>') + '</div>' : '') +
       '<p class="fcf-pk-fuss" style="margin-top:12px"><a href="' + PROSPEKT + '#' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">Im Prospekt ansehen ›</a></p></div>';

@@ -369,6 +369,7 @@ def kapitel_liste():
             ['219', 'Startseite der Trainer: Zeile «Teamkasse» mit dem freien Betrag, ab 2027/28', '`V.mein`, `tkStand()`'],
             ['220', 'Reglemente als PDF verlinkt (Busreglement live, neue Fassungen erst nach Genehmigung mit `frei`). Schiedsrichter in Spesen und Anhang «Teambudget» erst ab Junioren C, ab 2027/28', '`REGLEMENTE`, `regl()`, `srVerein()`'],
             ['221', 'Trainerreglement und neues Busreglement ab 2027/28 als Entwurf verlinkt', '`REGLEMENTE` (`entwurf`)'],
+            ['222', 'Sponsoring-Pakete: Bild pro Option, Kacheln in der Beschreibung. Speichern eines Pakets geht wieder', '`pkOptZeile()`, `absaetze()` in `pakete-widget.js` und `sponsoring.html`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

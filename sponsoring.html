@@ -28,11 +28,16 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
 .unter{font-weight:700;margin:-8px 0 14px}
 .besch p{margin:0 0 10px;line-height:1.45;font-size:15px}
 .bilder{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px}.bilder img{max-width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:4px}
+.bilder.neben{float:right;width:36%;margin:2px 0 10px 16px}.bilder.neben img{width:100%;max-height:none}.kt,.kacheln,.lz{clear:both}
 .opt{border-top:1px solid #d9d9d9;padding:14px 0 12px}
 .opt h2{margin:0 0 6px;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;color:var(--rot);font-size:26px;letter-spacing:.01em}
 .opt ul{list-style:none;margin:0;padding:0}.opt li{margin:3px 0;font-size:14.5px;display:flex;gap:6px}
 .opt li b{flex:0 0 auto;text-transform:uppercase;font-size:13px;letter-spacing:.02em;padding-top:1px}.opt li b::before{content:'•';color:var(--rot);margin-right:6px}
 .opt li span{flex:1}
+.besch .kt{font-weight:700;text-transform:uppercase;font-size:12.5px;letter-spacing:.04em;margin:0 0 8px}
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:0 0 12px}.kacheln div{background:#fff;border-left:4px solid var(--rot);border-radius:4px;padding:8px 11px;font-size:13px;line-height:1.35}
+.kacheln b{display:block;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-style:italic;font-weight:800;font-size:18px;line-height:1.1;text-transform:uppercase;color:var(--rot);margin-bottom:2px}
+.opt.mit{display:grid;grid-template-columns:200px 1fr;gap:4px 16px;align-items:start}.opt.mit>img{width:100%;border-radius:6px;display:block}.opt.mit h2{font-size:22px}
 .hin{font-size:12.5px;color:#555;margin-top:4px}
 .buchen{display:inline-block;margin-top:8px;background:var(--rot);color:#fff;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:3px;font-size:14px}
 .buchen:hover{background:var(--rot2)}
@@ -56,12 +61,12 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
 .nav button{pointer-events:auto;border:0;background:rgba(255,255,255,.92);width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .punkte{display:flex;gap:6px;pointer-events:auto;max-width:60vw;flex-wrap:wrap;justify-content:center}.punkte i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.45);cursor:pointer}.punkte i.on{background:#fff}
 .lade{color:#fff;display:flex;height:100%;align-items:center;justify-content:center;font-size:18px;text-align:center;padding:20px}
-@media (max-width:520px){.innen{padding:26px 18px 56px}.blatt{padding:8px 6px 60px}.seite{aspect-ratio:auto}}
+@media (max-width:520px){.bilder.neben{float:none;width:auto;margin:6px 0 16px}.kacheln,.opt.mit{grid-template-columns:1fr}.innen{padding:26px 18px 56px}.blatt{padding:8px 6px 60px}.seite{aspect-ratio:auto}}
 @media print{
   @page{size:A4;margin:0}
   html,body{background:#fff;height:auto}.nav{display:none}.buch{display:block;overflow:visible;height:auto}
   .blatt{height:297mm;padding:0;page-break-after:always;break-after:page}.seite{width:210mm;height:297mm;max-height:none;box-shadow:none}
-  .innen{overflow:visible}.buchen{display:none}
+  .innen{overflow:visible}.buchen{display:none}.kacheln{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .innen,.titel .innen,.nr,.jahr,.box{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -76,7 +81,15 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
   var RH = {jahr: 'pro Jahr', saison: 'pro Saison', halbjahr: 'pro Halbjahr', einmalig: 'einmalig'};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function bild(p) { return /^https:\/\//i.test(p || '') ? p : p ? SB + '/storage/v1/object/public/patronate/' + String(p).split('/').map(encodeURIComponent).join('/') : ''; }
-  function absaetze(t) { return String(t || '').split(/\n\s*\n/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>'; }).join(''); }
+  // Absätze; Zeilen mit «+ Titel: Text» werden Kacheln, eine Zeile direkt darüber ihre Überschrift
+  function absaetze(t) {
+    return String(t || '').split(/\n\s*\n/).filter(function (x) { return x.trim(); }).map(function (x) {
+      var z = x.trim().split('\n'), k = z.filter(function (l) { return /^\s*\+\s/.test(l); }), r = z.filter(function (l) { return !/^\s*\+\s/.test(l); });
+      if (!k.length) return '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>';
+      return (r.length ? '<p class="kt">' + esc(r.join(' ').trim().replace(/:$/, '')) + '</p>' : '') + '<div class="kacheln">' + k.map(function (l) {
+        var m = l.replace(/^\s*\+\s+/, '').match(/^([^:]{1,60}):\s*(.*)$/); return '<div>' + (m ? '<b>' + esc(m[1]) + '</b>' + esc(m[2]) : esc(l.replace(/^\s*\+\s+/, ''))) + '</div>'; }).join('') + '</div>';
+    }).join('');
+  }
   function seite(inhalt, nr, kl, id) { return '<section class="blatt" ' + (id ? 'id="' + esc(id) + '"' : '') + '><div class="seite ' + (kl || '') + '"><div class="innen">' + inhalt + '</div>' + (nr ? '<div class="nr">' + nr + '</div>' : '') + '</div></section>'; }
   function titel(d, f) { return '<h1 class="t"><span class="d">' + esc(d) + '</span><span class="f">' + esc(f) + '</span></h1>'; }
   function paketSeite(p, nr) {
@@ -85,11 +98,11 @@ h1.t .f{display:block;font-weight:800;font-style:italic;font-size:clamp(30px,6.4
       if (x.preisText || x.betrag) li += '<li><b>Betrag:</b><span>' + esc(x.preisText || ('CHF ' + x.betrag)) + '</span></li>';
       if (x.aufteilung) li += '<li><b>Verwendung:</b><span>' + esc(x.aufteilung) + '</span></li>';
       if (x.rhythmus && x.rhythmus !== p.rhythmus) li += '<li><b>Rhythmus:</b><span>' + esc(RH[x.rhythmus] || x.rhythmus) + '</span></li>';
-      return '<div class="opt"><h2>' + esc(x.name) + '</h2><ul>' + li + '</ul>' + (x.hinweis ? '<div class="hin">' + esc(x.hinweis) + '</div>' : '') +
-        '<a class="buchen" href="' + FORM + '?paket=' + encodeURIComponent(x.id) + '#sponsoring" target="_top">Jetzt buchen</a></div>';
+      return '<div class="opt' + (x.bild ? ' mit"><img src="' + esc(bild(x.bild)) + '" alt="" loading="lazy"><div>' : '">') + '<h2>' + esc(x.name) + '</h2><ul>' + li + '</ul>' + (x.hinweis ? '<div class="hin">' + esc(x.hinweis) + '</div>' : '') +
+        '<a class="buchen" href="' + FORM + '?paket=' + encodeURIComponent(x.id) + '#sponsoring" target="_top">Jetzt buchen</a>' + (x.bild ? '</div>' : '') + '</div>';
     }).join('');
     return seite(titel(p.gruppe || 'Sponsoring', p.titel) + (p.untertitel ? '<p class="unter">' + esc(p.untertitel) + '</p>' : '') +
-      ((p.bilder || []).length ? '<div class="bilder">' + p.bilder.map(function (b) { return '<img src="' + esc(bild(b)) + '" alt="" loading="lazy">'; }).join('') + '</div>' : '') +
+      ((p.bilder || []).length ? '<div class="bilder' + (p.bilder.length === 1 && (p.optionen || []).some(function (x) { return x.bild; }) ? ' neben' : '') + '">' + p.bilder.map(function (b) { return '<img src="' + esc(bild(b)) + '" alt="" loading="lazy">'; }).join('') + '</div>' : '') +
       '<div class="besch">' + absaetze(p.beschreibung) + '</div>' +
       (p.laufzeit ? '<div class="lz"><b>Laufzeit:</b> ' + esc(p.laufzeit) + '</div>' : '') + o +
       (p.leistungen ? '<div class="box"><b>Das erhalten Sie</b>' + esc(p.leistungen).replace(/\n/g, '<br>') + '</div>' : ''), nr, '', p.id);
