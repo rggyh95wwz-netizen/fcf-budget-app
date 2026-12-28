@@ -394,7 +394,7 @@ create policy lesen on ausstattung_sets for select to authenticated using (true)
 create policy schreiben on ausstattung_sets for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
 grant select, insert, update, delete on ausstattung_sets to authenticated;
 create trigger protokoll_trg after insert or update or delete on ausstattung_sets for each row execute function protokolliere();
-create table if not exists gutscheine ("saisonId" text references saisons(id) on delete cascade, id text not null, code text not null unique, "personId" text, "teamId" text, "setId" text, betrag numeric, "betragEff" numeric, status text, "gueltigBis" text, "erstelltAm" text, "erstelltVon" text, "eingeloestAm" text, "eingeloestVon" text, notiz text, primary key ("saisonId", id));
+create table if not exists gutscheine ("saisonId" text references saisons(id) on delete cascade, id text not null, code text not null unique, "personId" text, "teamId" text, "setId" text, betrag numeric, "betragEff" numeric, status text, "gueltigBis" text, "erstelltAm" text, "erstelltVon" text, "eingeloestAm" text, "eingeloestVon" text, notiz text, "mitgliedId" text, empfaenger text, mail text, primary key ("saisonId", id));
 alter table gutscheine enable row level security;
 create policy lesen on gutscheine for select to authenticated using ((select ist_leitung()) or "personId" = (select app_person()));
 create policy schreiben on gutscheine for all to authenticated using ((select ist_leitung())) with check ((select ist_leitung()));
@@ -409,7 +409,7 @@ begin
   if not found then return json_build_object('gefunden', false); end if;
   select json_build_object('gefunden', true, 'code', g.code, 'status', case when g.status = 'versendet' and g."gueltigBis" < to_char(current_date, 'YYYY-MM-DD') then 'abgelaufen' else g.status end,
     'betrag', g.betrag, 'betragEff', g."betragEff", 'gueltigBis', g."gueltigBis", 'eingeloestAm', g."eingeloestAm",
-    'trainer', (select trim(coalesce(vorname, '') || ' ' || coalesce(nachname, '')) from personen where id = g."personId"),
+    'trainer', coalesce((select trim(coalesce(vorname, '') || ' ' || coalesce(nachname, '')) from personen where id = g."personId"), g.empfaenger),
     'team', (select name from teams where id = g."teamId"),
     'set', (select name from ausstattung_sets where id = g."setId"), 'inhalt', (select inhalt from ausstattung_sets where id = g."setId")) into r;
   return r;
