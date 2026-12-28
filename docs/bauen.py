@@ -266,7 +266,7 @@ def kapitel_liste():
         h2('News, Matchberichte und Video'),
         ablauf('Matchbericht mit Highlight-Video', [('Medien', 'matchberichte.js', ROT), ('bericht/video.js', 'im Browser', ROT), ('youtube', 'Edge Function', GRUEN), ('YouTube', 'Data API v3', GELB), DB], [
             (0, 4, 'mb_speichern: Entwurf, mit basis gegen Überschreiben'), (0, 1, 'Datei von Veo und Logo des Sponsors'), (1, 1, 'Logos einsetzen, Schlussbild anhängen (WebCodecs)'), (0, 2, 'sitzung: Titel, Grösse, Sponsor'), (2, 4, 'Token aus yt_konto lesen'), (2, 3, 'Sitzung zum Hochladen öffnen'), (1, 3, 'Video in Stücken, mit Fortsetzen'), (0, 4, 'mb_status: öffentlich')]),
-        ul('**Rechte:** `mb_teams()` liest `benutzer.medienTeams`. Für die Rolle `medien` ist `app_rolle()` leer, damit bleibt alles ausser News zu. Welche Teams zur Wahl stehen, sagt `MB_TEAMS` in `index.html`, heute nur die Frauen 2. Liga.',
+        ul('**Rechte:** `mb_teams()` liest `benutzer.medienTeams`. Für die Rolle `medien` ist `app_rolle()` leer, damit bleibt alles ausser News zu. `{*}` heisst ganzer Verein (`mb_verein()`), sonst stehen dort die Teams. Gewählt wird in `benMb()` in `index.html`.',
            '**Darstellung:** `bericht/ansicht.js` zeichnet Karte und Bericht für Vorschau, Widgets und Seite. Nur Text, nie HTML aus der Datenbank.',
            '**Logo im Video:** football.ch gibt Bilder nicht zum Bearbeiten frei. Darum liegt eine Kopie unter `patronate/video-logos/`, hinterlegt von Admin oder Geschäftsstelle.',
            '**Zeitstempel:** Dateien von Veo haben an den Szenenwechseln doppelte Zeiten. `bearbeiten()` lässt solche Bilder weg.',
@@ -359,6 +359,7 @@ def kapitel_liste():
             ['207', 'Matchbericht: Matchballsponsor bei Heimspielen neben dem Berichtsponsor', '`matchball()` in `bericht/ansicht.js`, `sponsoren_matchball`'],
             ['208, 209', 'Highlight-Video mit Sponsor direkt auf YouTube laden. Links zur Webseite, Sponsorlogo ersetzen, Löschen in einem Schritt', '`bericht/video.js`, `youtube.sql`, Function `youtube`'],
             ['210', 'Hilfe: eigene Themen für Medien, News, Highlight-Video und deren Einrichtung, mit Bildern', '`HILFE_NEWS`, `HILFE_MEDIEN`, `BLICK`'],
+            ['211', 'News schreiben für den ganzen Verein oder für mehrere Teams, pro Person einstellbar unter «Benutzer»', '`mb_verein()` in `matchberichte.sql`, `benMb()` in `index.html`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 

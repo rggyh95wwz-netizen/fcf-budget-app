@@ -2,7 +2,7 @@
 -- Zwei Arten in einer Tabelle: Matchbericht ("teamId" gesetzt) und normale News (news = true, ohne Spiel, "teamId" leer, erscheint auf der Startseite und/oder bei den Teams in "teams").
 -- Jede News hat ein Enddatum (bis, Standard Ende der Saison). Höchstens drei sind auf der Startseite angepinnt ("pinBis", "pinPos"), das macht nur Admin oder Geschäftsstelle (mb_pin). Abgelaufene Pins gelten von selbst nicht mehr.
 -- Rolle «medien»: sieht nur die Berichte der eigenen Teams. app_rolle() liefert für sie nichts, darum bleiben alle übrigen Tabellen und Funktionen zu. Nur die Funktionen hier lesen "medienTeams" direkt.
--- Wer schon eine andere Rolle hat (z. B. Trainerin), kann mit "medienTeams" zusätzlich Berichte schreiben.
+-- Wer schon eine andere Rolle hat (z. B. Trainerin), kann mit "medienTeams" zusätzlich Berichte schreiben. {*} heisst ganzer Verein: alle Teams und News ohne Team.
 -- Öffentlich ist nur, was veröffentlicht und noch nicht abgelaufen ist, über matchberichte_web und matchbericht_web. Keine Tabelle ist direkt lesbar.
 -- Bilder tragen Tags: q = 'handy' (vorläufig, vom Handy des Teams) oder 'foto' (Fotograf), h = Hauptbild, p = für die Presse, x und y = Bildfokus in Prozent. Sobald ein Bild vom Fotografen da ist, ersetzt es auf der Webseite alle vom Handy.
 -- Dieses Repo ist öffentlich: hier keine Personendaten eintragen.
@@ -67,14 +67,18 @@ create or replace function mb_an(tid text) returns boolean language sql stable s
   select exists (select 1 from benutzer where aktiv and tid = any("medienTeams"))
 $$;
 create or replace function mb_darf(tid text) returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce(tid in (select mb_teams()) or app_rolle() in ('admin', 'sportchef', 'vorstand') or (app_rolle() = 'trainer' and tid in (select app_teams()) and mb_an(tid)), false)
+  select coalesce(tid in (select mb_teams()) or tid is not null and '*' in (select mb_teams()) or app_rolle() in ('admin', 'sportchef', 'vorstand') or (app_rolle() = 'trainer' and tid in (select app_teams()) and mb_an(tid)), false)
 $$;
 -- Leitung: schreibt News für den ganzen Verein und alle Teams. Alle anderen nur für die eigenen Teams
 create or replace function mb_leitung() returns boolean language sql stable security definer set search_path = public as $$
   select coalesce(app_rolle() in ('admin', 'sportchef', 'vorstand'), false)
 $$;
+-- Schreibt für den ganzen Verein, durch die Rolle oder mit {*} in "medienTeams"
+create or replace function mb_verein() returns boolean language sql stable security definer set search_path = public as $$
+  select mb_leitung() or '*' in (select mb_teams())
+$$;
 create or replace function mb_recht(m matchberichte) returns boolean language sql stable security definer set search_path = public as $$
-  select case when not m.news then mb_darf(m."teamId") else mb_leitung() or (cardinality(m.teams) > 0 and not exists (select 1 from unnest(m.teams) t where not mb_darf(t))) end
+  select case when not m.news then mb_darf(m."teamId") else mb_verein() or (cardinality(m.teams) > 0 and not exists (select 1 from unnest(m.teams) t where not mb_darf(t))) end
 $$;
 create or replace function mb_echt() returns void language plpgsql stable security definer set search_path = public as $$
 begin
@@ -97,7 +101,7 @@ create or replace function mb_ich() returns text language sql stable security de
 $$;
 -- Für den Start der App. nur = Rolle «medien», die App zeigt dann nichts anderes
 create or replace function mb_start() returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('nur', coalesce((select rolle = 'medien' from benutzer where lower(email) = (select lower(app_email())) and aktiv), false), 'name', mb_ich(), 'leitung', mb_leitung(),
+  select jsonb_build_object('nur', coalesce((select rolle = 'medien' from benutzer where lower(email) = (select lower(app_email())) and aktiv), false), 'name', mb_ich(), 'leitung', mb_leitung(), 'verein', mb_verein(),
     'teams', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name) order by t.pos), '[]') from teams t where mb_darf(t.id) and (mb_an(t.id) or exists (select 1 from matchberichte m where m."teamId" = t.id))))
 $$;
 
@@ -267,9 +271,9 @@ create or replace function mb_karte(m matchberichte) returns jsonb language sql 
 $$;
 -- Übersicht für die App: alle Berichte und News, die man bearbeiten darf, die Pins der Startseite und die Spiele ohne Bericht
 create or replace function mb_alles() returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('heute', mb_heute(), 'saisonBis', mb_saison_bis(), 'leitung', mb_leitung(), 'pin', coalesce(app_rolle() = 'admin', false),
+  select jsonb_build_object('heute', mb_heute(), 'saisonBis', mb_saison_bis(), 'leitung', mb_leitung(), 'verein', mb_verein(), 'pin', coalesce(app_rolle() = 'admin', false),
     'pins', (select coalesce(jsonb_agg(mb_karte(m) || jsonb_build_object('pinBis', m."pinBis") order by m."pinPos", m."pinBis"), '[]') from matchberichte m where mb_gepinnt(m) and (mb_leitung() or exists (select 1 from mb_teams()) or app_rolle() = 'trainer')),
-    'teams', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'spiel', mb_an(t.id), 'sponsoren', mb_sponsoren(t.id, mb_heute())) order by t.pos), '[]') from teams t where mb_darf(t.id) and (t.aktiv or mb_an(t.id))),
+    'teams', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name, 'spiel', mb_an(t.id) or mb_verein() and coalesce(t.kategorie, '') not in ('Funktionäre', 'Schiedsrichter', 'Offene Angebote'), 'sponsoren', mb_sponsoren(t.id, mb_heute())) order by t.pos), '[]') from teams t where mb_darf(t.id) and (t.aktiv or mb_an(t.id))),
     'berichte', (select coalesce(jsonb_agg(to_jsonb(m) || jsonb_build_object('sponsoren', mb_sponsoren(m."teamId", m.datum), 'gepinnt', mb_gepinnt(m)) order by m.datum desc, m.geaendert desc), '[]') from (select * from matchberichte x where mb_recht(x) order by datum desc, geaendert desc limit 300) m),
     'spiele', (select coalesce(jsonb_agg(to_jsonb(y) - 'r' order by y.datum desc, y."teamId"), '[]') from (
       select distinct on (x."teamId", x.datum) x.* from (
@@ -292,6 +296,6 @@ do $$ declare f text; begin
     execute 'revoke all on function ' || f || ' from public, anon'; execute 'grant execute on function ' || f || ' to authenticated'; end loop;
   foreach f in array array['matchberichte_web(text, int)', 'matchbericht_web(text)'] loop
     execute 'revoke all on function ' || f || ' from public'; execute 'grant execute on function ' || f || ' to anon, authenticated'; end loop;
-  foreach f in array array['mb_teams()', 'mb_an(text)', 'mb_darf(text)', 'mb_schreibt(text)', 'mb_ich()', 'mb_sponsoren(text, date)', 'mb_saison_ab()', 'mb_saison_bis()', 'mb_heute()', 'mb_leitung()', 'mb_echt()', 'mb_recht(matchberichte)', 'mb_schreibt_an(matchberichte)', 'mb_sichtbar(matchberichte)', 'mb_gepinnt(matchberichte)', 'mb_fehlt(matchberichte)', 'mb_bilder(jsonb)', 'mb_fokus(jsonb)', 'mb_karte(matchberichte)'] loop
+  foreach f in array array['mb_teams()', 'mb_an(text)', 'mb_darf(text)', 'mb_schreibt(text)', 'mb_ich()', 'mb_sponsoren(text, date)', 'mb_saison_ab()', 'mb_saison_bis()', 'mb_heute()', 'mb_leitung()', 'mb_verein()', 'mb_echt()', 'mb_recht(matchberichte)', 'mb_schreibt_an(matchberichte)', 'mb_sichtbar(matchberichte)', 'mb_gepinnt(matchberichte)', 'mb_fehlt(matchberichte)', 'mb_bilder(jsonb)', 'mb_fokus(jsonb)', 'mb_karte(matchberichte)'] loop
     execute 'revoke all on function ' || f || ' from public, anon, authenticated'; end loop;
 end $$;
