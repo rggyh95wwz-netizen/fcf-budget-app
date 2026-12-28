@@ -310,7 +310,7 @@ def kapitel_liste():
         ul('Syntax aller Script-Blöcke, dann die App als Admin, Vorstand, Sportchef, Trainer und Shop öffnen. Konsole ohne Fehler.', 'Handybreite 390 px und Computer, hell und dunkel. Nichts darf seitlich scrollen.', 'SQL zuerst auf einem Testprojekt oder lokalem Postgres, zweimal hintereinander. Jede Funktion als falsche Rolle aufrufen und eine Ablehnung erwarten.', 'Summen einer Saison vorher und nachher vergleichen, wenn die Berechnung betroffen ist.', 'Hilfe und dieses Handbuch nachführen.'),
         kurz='Fehler und Prüfliste'))
 
-    l.append(kapitel(12, 'Zuletzt geändert (20. bis 27. Dezember 2026)',
+    l.append(kapitel(12, 'Zuletzt geändert (20. bis 28. Dezember 2026)',
         p('Was in diesen Tagen dazugekommen ist und wo es im Code steht. Die Einzelheiten stehen in der Beschreibung des PRs auf GitHub.'),
         tab(['PR', 'Was', 'Wo im Code'], [
             ['75 bis 78', 'Funktionskatalog, Funktionsvereinbarungen, Menü und Start pro Rolle, Person-Seite', '`funktion_beschrieb.sql`, `vereinbarungen.sql`, `navListe()`, `V.person()`'],
@@ -360,6 +360,9 @@ def kapitel_liste():
             ['208, 209', 'Highlight-Video mit Sponsor direkt auf YouTube laden. Links zur Webseite, Sponsorlogo ersetzen, Löschen in einem Schritt', '`bericht/video.js`, `youtube.sql`, Function `youtube`'],
             ['210', 'Hilfe: eigene Themen für Medien, News, Highlight-Video und deren Einrichtung, mit Bildern', '`HILFE_NEWS`, `HILFE_MEDIEN`, `BLICK`'],
             ['211', 'News schreiben für den ganzen Verein oder für mehrere Teams, pro Person einstellbar unter «Benutzer»', '`mb_verein()` in `matchberichte.sql`, `benMb()` in `index.html`'],
+            ['212, 213', 'Webseite: Seite zum Label «Quality Club», Busreglement als PDF', '`web.css`, `busreglement.pdf`'],
+            ['214', 'Ab Saison 2027/28: Teamkasse mit Obergrenze, Maximum für die Wäsche, Zweck der Busfahrt mit Kilometerpauschale, Anhang «Teambudget» in der Vereinbarung. Frühere Saisons rechnen unverändert', '`tkNeu()`, `tkStand()`, `bkTeam()`, `vbTeambudget()`, SQL `bus_kosten`'],
+            ['215', 'Hilfe zur Teamkasse und zum Zweck der Busfahrt: Texte, Bilder, Ablauf in Bildern', '`HILFE`, `HILFE_TR`, `BLICK`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
