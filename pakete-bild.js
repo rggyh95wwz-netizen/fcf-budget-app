@@ -1,6 +1,6 @@
 /* Hochkantbild und Text für WhatsApp zu einem Sponsoring-Paket oder einem Element daraus. Eine Quelle für alle drei Orte:
    FCF Staff (Sponsoring › Pakete), Webseite (pakete-widget.js) und Prospekt (sponsoring.html). Wird erst beim Klick geladen.
-   window.FCFPaketBild: text(p, o), bild(p, o, art) und teilen(p, o) = Fenster «Weitersagen» für Webseite und Prospekt.
+   window.FCFPaketBild: text(p, o), bild(p, o, art), senden(datei, text) = an WhatsApp geben, teilen(p, o) = Fenster «Weitersagen» für Webseite und Prospekt.
    p.optionen enthält nur, was noch frei ist. */
 (() => {
   if (window.FCFPaketBild) return;
@@ -80,16 +80,32 @@
       '.fcf-ws .w{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:8px;background:#178344;color:#fff;font:700 15px Arial,sans-serif;padding:13px;cursor:pointer}.fcf-ws .w:disabled,.fcf-ws .n:disabled{opacity:.5;cursor:default}.fcf-ws .r{display:flex;gap:8px;margin-top:8px}.fcf-ws .n{flex:1;border:1px solid #bbb;border-radius:8px;background:#fff;color:#1d1d1f;font:400 14px Arial,sans-serif;padding:10px;cursor:pointer}.fcf-ws .m{min-height:20px;margin:8px 0 0;font-size:13px;color:#178344}';
     document.head.appendChild(s);
   }
+  const handy = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), TASTE = /Mac/.test(navigator.userAgent) ? 'Cmd+V' : 'Ctrl+V';
+  /* Die Zwischenablage nimmt nur PNG */
+  const alsPng = async b => { const i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); return new Promise((ok, nein) => c.toBlob(x => x ? ok(x) : nein(new Error('PNG')), 'image/png')); };
+  /* sobald das Bild da ist, schon umwandeln: nach dem Klick muss es schnell gehen, sonst blockiert der Browser das neue Fenster */
+  const pngs = new WeakMap(), bereit = datei => { if (handy || pngs.has(datei)) return; const p = alsPng(datei); p.catch(() => {}); pngs.set(datei, p); };
+  /* Bild und Text an WhatsApp geben, liefert den Hinweis für die Person. Handy: Teilen-Auswahl mit beidem.
+     Computer: WhatsApp nimmt über den Link nur Text an, darum liegt das Bild in der Zwischenablage und wird im Chat eingefügt. */
+  async function senden(datei, t){
+    if (handy && datei && navigator.canShare && navigator.canShare({files: [datei]})) {
+      try { await navigator.share({files: [datei], text: t}); return ''; } catch(e){ return e.name === 'AbortError' ? '' : 'Teilen ging nicht. Bitte das Bild speichern und den Text kopieren.'; }
+    }
+    let kopiert = false;
+    if (datei) try { bereit(datei); const png = pngs.get(datei) || alsPng(datei); await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png': png})]), new Promise((_, nein) => setTimeout(() => nein(new Error('Zeit')), 800))]); kopiert = true; } catch(e){}
+    const w = window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); if (w) try { w.opener = null; } catch(e){}
+    return !w ? 'Der Browser hat WhatsApp blockiert. Bitte Pop-ups erlauben und nochmals klicken.' : kopiert ? `Das Bild ist kopiert. Im Chat ins Textfeld klicken und ${handy ? 'einfügen' : TASTE + ' drücken'}.` : 'WhatsApp hat nur den Text. Bitte das Bild speichern und im Chat anhängen.';
+  }
   function teilen(p, o){
     stil();
-    const handy = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), t = text(p, o);
+    const t = text(p, o);
     const d = document.createElement('dialog'); d.className = 'fcf-ws'; d.setAttribute('aria-label', 'Weitersagen');
     d.innerHTML = `<div class="k"><span>Weitersagen: ${esc(o.name.split(': ')[0])}</span><button type="button" class="z" data-w="zu" aria-label="Schliessen">✕</button></div><div class="v">Bild wird erstellt …</div>
-      <p>${handy ? 'Schicke das Bild in deinen Chat. Der Link zum Angebot ist im Text dabei.' : 'WhatsApp öffnet sich mit Text und Link. Das Bild zuerst speichern und danach im Chat anhängen.'}</p>
-      <button type="button" class="w" data-w="wa"${handy ? ' disabled' : ''}>${WA}In WhatsApp teilen</button><div class="r"><button type="button" class="n" data-w="bild" disabled>Bild speichern</button><button type="button" class="n" data-w="text">Text kopieren</button></div><div class="m" role="status"></div>`;
+      <p>${handy ? 'Schicke das Bild in deinen Chat. Der Link zum Angebot ist im Text dabei.' : `WhatsApp öffnet sich mit Text und Link. Das Bild wird kopiert: im Chat ins Textfeld klicken und <b>${TASTE}</b> drücken.`}</p>
+      <button type="button" class="w" data-w="wa" disabled>${WA}In WhatsApp teilen</button><div class="r"><button type="button" class="n" data-w="bild" disabled>Bild speichern</button><button type="button" class="n" data-w="text">Text kopieren</button></div><div class="m" role="status"></div>`;
     document.body.appendChild(d);
     let datei = null, url = null; const v = d.querySelector('.v'), sag = m => { d.querySelector('.m').textContent = m; }, frei = () => d.querySelectorAll('button:disabled').forEach(b => { b.disabled = false; });
-    bildMachen(p, o, 'frage').then(b => { if (!b) throw new Error('leer'); datei = new File([b], `FC-Frauenfeld-${o.id}.jpg`, {type: 'image/jpeg'}); if (!d.isConnected) return; url = URL.createObjectURL(b); v.innerHTML = `<img src="${url}" alt="${esc(t)}">`; frei(); })
+    bildMachen(p, o, 'angebot').then(b => { if (!b) throw new Error('leer'); datei = new File([b], `FC-Frauenfeld-${o.id}.jpg`, {type: 'image/jpeg'}); if (!d.isConnected) return; bereit(datei); url = URL.createObjectURL(b); v.innerHTML = `<img src="${url}" alt="${esc(t)}">`; frei(); })
       .catch(() => { v.textContent = 'Das Bild konnte nicht erstellt werden. Text und Link kannst du trotzdem teilen.'; d.querySelector('[data-w=wa]').disabled = false; });
     d.addEventListener('close', () => { if (url) URL.revokeObjectURL(url); d.remove(); });
     d.addEventListener('click', async e => {
@@ -98,12 +114,9 @@
       if (w === 'zu') d.close();
       if (w === 'text') try { await navigator.clipboard.writeText(t); sag('Text kopiert'); } catch(err){ sag('Kopieren ging nicht.'); }
       if (w === 'bild' && url) { const a = document.createElement('a'); a.href = url; a.download = datei.name; a.click(); sag('Bild gespeichert'); }
-      if (w === 'wa') {
-        if (handy && datei && navigator.canShare && navigator.canShare({files: [datei]})) { try { await navigator.share({files: [datei], text: t}); } catch(err){ if (err.name !== 'AbortError') sag('Teilen ging nicht. Bitte das Bild speichern und den Text kopieren.'); } }
-        else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
-      }
+      if (w === 'wa') sag(await senden(datei, t));
     });
     d.showModal();
   }
-  window.FCFPaketBild = {text, bild: bildMachen, teilen};
+  window.FCFPaketBild = {text, bild: bildMachen, teilen, senden, bereit};
 })();

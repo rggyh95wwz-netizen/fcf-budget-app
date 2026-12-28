@@ -374,6 +374,7 @@ def kapitel_liste():
             ['227', 'Mädchen-Plakat ohne FF17 (dort gelten die normalen Teamsponsoren)', '`pakete/maedchen.jpg`'],
             ['228', 'Kinder-Patronate: Formular für Private und Firmen, Topf pro Saison, Dank auf Wunsch. Mädchen-Plakat ohne Jacken und T-Shirts', '`kpListe()`, `kpDialog()`, `kpEinsatz()`, `supabase/kinder_patronat.sql`, Function `anmeldung`'],
             ['229', 'Knopf «Weitersagen» auf Sponsorenseite und Prospekt: Hochkantbild mit Link für WhatsApp. Kinder-Patronat mit eigenem Wortlaut', '`pakete-bild.js` (Bild und Text, auch für die App), `weitersagen()` in `pakete-widget.js`'],
+            ['230', 'WhatsApp am Computer: Text im Link, Bild liegt in der Zwischenablage und wird im Chat eingefügt', '`senden()` in `pakete-bild.js`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
