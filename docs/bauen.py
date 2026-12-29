@@ -13,6 +13,46 @@ ZIEL = os.path.join(ROOT, 'docs', 'technik.html')
 ROT, GRAU, BLAU, GRUEN, GELB = ('#fdf1f2', '#c8102e'), ('#f3f4f6', '#999'), ('#eff4ff', '#1d4ed8'), ('#effaf3', '#15803d'), ('#fff8e6', '#b45309')
 e = html.escape
 
+# ---------- Teile des Codes (app/), in der Reihenfolge von index.html ----------
+TEILE = {
+    'grundlagen': 'Version, Formatierung, Index, Berechnung',
+    'datenbank': 'Laden und Speichern, Supabase, Anmeldung, zweiter Faktor',
+    'github': 'Frühere Varianten: lokaler Ordner, GitHub-Schlüssel',
+    'oberflaeche': 'Tabellen, Eingabefelder, Symbole',
+    'menue': 'Menü je Rolle, Links, Ansicht und Team wechseln',
+    'teamseite': 'Team-Seite der Leitung',
+    'budget': 'Budget-Matrix, Freigabe, Budget-Protokoll',
+    'teamspesen': 'Teamspesen, Status, Entschädigung als Schritte, Spesenblatt',
+    'material': 'Materiallager, Quittung, Gutschein-Ausstattung, Mailversand',
+    'meldungen': 'Defekte, Training abmelden, Empfänger der Mails',
+    'patronate': 'Spieler-Patronate',
+    'plaetze': 'Platzplan, Tagesplan, Garderoben, Hallen',
+    'kontakte': 'Kontakte für die Webseite',
+    'sponsoring': 'Sponsoren, Verträge, Pakete, Kinder-Patronate',
+    'hinweise': 'Rückmeldung, rote Balken, Stand der Importe',
+    'gutscheine': 'Ausstattung, Schuhgeld, Konsumation, Einlösen im Shop',
+    'angebote': 'Angebote mit Startcode',
+    'fussball': 'Fussball für Alle (FCF Flex und FCF Play)',
+    'hilfe': 'Texte und Bilder der Hilfe, Ablauf, PDF',
+    'trainer': 'Mein Bereich, Profil',
+    'buchungen': 'Testspiele und Vereinsbus mit Logbuch',
+    'spiele': 'Start (Trainer und Leitung), Spiele, Spieler, Budget Personen',
+    'entschaedigung': 'Vergleich, Halbjahresabschluss, «Zu tun»',
+    'zahlungen': 'Zahlungslauf, Nachtrag früherer Auszahlungen',
+    'belege': 'Belege als ZIP, Lohnausweis, pain.001, bexio-Journal',
+    'auswertungen': 'Auswertungen und Vergleich',
+    'neuanmeldung': 'Formular und Prüfung der Neuanmeldungen, Dialoge',
+    'bewertung': 'Spielerbewertung G bis D, Warteliste',
+    'clubcorner': 'Import und Abgleich der Personen',
+    'teamzuordnung': 'Teams in allen Systemen, WhatsApp-Versand, Funktionskatalog',
+    'vereinbarungen': 'Funktionsvereinbarungen',
+    'nds': 'NDS-Import, Anwesenheit',
+    'pdf': 'Beleg, PDF, Exporte',
+    'mitglieder': 'Mitglieder, Fotos, Sportmember, Aufstellung im Rahmen',
+    'namen': 'Namen lernen',
+    'start': 'Seite «Mitglieder», Klicks (`acts`), `render()`, Start der App. Immer der letzte Teil',
+}
+
 # ---------- Zeichnen ----------
 def umbruch(text, breite, gr):
     zeilen, z = [], ''
@@ -115,7 +155,7 @@ BR, AP, DB, EF, EX = ('Browser', 'index.html', GRAU), ('App', 'index.html', GRAU
 def kapitel_liste():
     l = []
     l.append(kapitel(1, 'Wie die App im Browser arbeitet',
-        p('`index.html` enthält CSS, HTML-Gerüst und das Script der App. Teile des Codes liegen in `app/` und werden als normale Scripts in fester Reihenfolge geladen. Es gibt keinen Build, keine Module und kein Framework. Alle Funktionen liegen im selben Scope, darum findest du alles mit der Suche nach dem Namen. Nach jeder Änderung in `app/` läuft `python3 docs/bauen.py`: es trägt die Prüfsumme in `index.html` ein, sonst zeigen Browser kurz den alten Stand.'),
+        p('`index.html` enthält CSS, HTML-Gerüst und die Liste der Teile. Der Code liegt in `app/`, nach Themen getrennt (Anhang C). Die Teile werden als normale Scripts in fester Reihenfolge geladen: Beim Laden darf ein Teil nur brauchen, was vor ihm steht. Es gibt keinen Build, keine Module und kein Framework. Alle Funktionen liegen im selben Scope, darum findest du alles mit der Suche nach dem Namen. Nach jeder Änderung in `app/` läuft `python3 docs/bauen.py`: es prüft Reihenfolge und doppelte Namen (`docs/pruefen.js`, braucht Node) und trägt die Prüfsumme in `index.html` ein, sonst zeigen Browser kurz den alten Stand. Ein neuer Teil braucht eine Zeile in `index.html` und eine in `TEILE` in `docs/bauen.py`.'),
         h2('Vom Öffnen bis zur ersten Seite'),
         ablauf('Laden der App', [BR, ('Auth', 'Supabase', BLAU), DB], [
             (0, 0, 'URL lesen: ?v, tab, saison, hilfe, anmeldung'), (0, 1, 'Token erneuern (nur ein Tab, navigator.locks)'), (0, 2, 'rpc app_info: Rolle, Person, Version'),
@@ -249,7 +289,7 @@ def kapitel_liste():
         h2('Transferanfragen'),
         p('`mitmachen-widget.js` schickt die Anfrage an die Function `anmeldung` (Aktion `transfer`), sie landet in `tr_anfragen`. `tr_team()` bestimmt das passende Team nach Jahrgang, `einstellungen.zustaendig` den Sportchef für die Mail. Beim Entscheid (`transfer_entscheid`) speichert `tr_entscheid()` zuerst, dann geht die Mail raus. Scheitert sie, nimmt `tr_zurueck()` den Entscheid zurück. Die Adressen der Teams in Sportmember stehen doppelt: im Widget und in `SM_TEAM` der Function.'),
         h2('Von der Webseite zum Mitglied'),
-        p('Der ganze Weg mit Zeitachse steht in der Hilfe der App (`ABLAUF` in `index.html`). Technisch läuft er so:'),
+        p('Der ganze Weg mit Zeitachse steht in der Hilfe der App (`ABLAUF` in `app/hilfe.js`). Technisch läuft er so:'),
         ablauf('Von der Webseite zum Mitglied', [('Widget', 'mitmachen-widget.js', ROT), ('Sportmember', 'Einladungslink pro Team', GELB), ('abgleich', '03:40 UTC, Edge Function', GRUEN), ('FCF Staff', 'Importe, Neuanmeldungen', ROT), ('Club Corner', 'CSV und Lesezeichen', GELB)], [
             (0, 1, 'team_invitation (EINLADUNG)'), (2, 1, 'Mitglieder der zugeordneten Teams lesen'), (2, 2, 'vergleiche(): neu ist «zuviel»'), (2, 3, 'Tabelle abgleich, Mail nur bei Neuem'), (3, 3, 'smSchnuppert: SCHNUPPER_TAGE = 30'), (3, 3, 'smEinladen(): Link ?anmeldung, offen nach EINLADUNG_TAGE = 14'),
             (3, 3, 'Function anmeldung: Tabelle anmeldungen, zwei Mails'), (3, 4, 'von Hand erfassen'), (4, 3, 'Import: anmPersonId() setzt die PersonID'), (3, 1, 'smLesezeichenLauf(): Nummer nachtragen')]),
@@ -359,7 +399,7 @@ def kapitel_liste():
             ['207', 'Matchbericht: Matchballsponsor bei Heimspielen neben dem Berichtsponsor', '`matchball()` in `bericht/ansicht.js`, `sponsoren_matchball`'],
             ['208, 209', 'Highlight-Video mit Sponsor direkt auf YouTube laden. Links zur Webseite, Sponsorlogo ersetzen, Löschen in einem Schritt', '`bericht/video.js`, `youtube.sql`, Function `youtube`'],
             ['210', 'Hilfe: eigene Themen für Medien, News, Highlight-Video und deren Einrichtung, mit Bildern', '`HILFE_NEWS`, `HILFE_MEDIEN`, `BLICK`'],
-            ['211', 'News schreiben für den ganzen Verein oder für mehrere Teams, pro Person einstellbar unter «Benutzer»', '`mb_verein()` in `matchberichte.sql`, `benMb()` in `index.html`'],
+            ['211', 'News schreiben für den ganzen Verein oder für mehrere Teams, pro Person einstellbar unter «Benutzer»', '`mb_verein()` in `matchberichte.sql`, `benMb()` in `app/`'],
             ['212, 213', 'Webseite: Seite zum Label «Quality Club», Busreglement als PDF', '`web.css`, `busreglement.pdf`'],
             ['214', 'Ab Saison 2027/28: Teamkasse mit Obergrenze, Maximum für die Wäsche, Zweck der Busfahrt mit Kilometerpauschale, Anhang «Teambudget» in der Vereinbarung. Frühere Saisons rechnen unverändert', '`tkNeu()`, `tkStand()`, `bkTeam()`, `vbTeambudget()`, SQL `bus_kosten`'],
             ['215', 'Hilfe zur Teamkasse und zum Zweck der Busfahrt: Texte, Bilder, Ablauf in Bildern', '`HILFE`, `HILFE_TR`, `BLICK`'],
@@ -378,8 +418,9 @@ def kapitel_liste():
             ['231', 'Hilfe zu den Sponsoring-Paketen mit neuen Bildern', '`HILFE`, `hilfe/pakete_*`'],
             ['232', 'Demo mit erfundenen Daten: ganze App ohne Anmeldung, Rolle wählbar, ohne Verbindung zur Datenbank', '`index.html?demo`, `demo/demo.js` (nachgestellte Datenbank), `demo/daten.js`'],
             ['233', 'Demo fragt nach einem einfachen Passwort (kein echter Schutz, die Daten sind erfunden)', '`PASS` in `demo/demo.js`'],
-            ['234', 'Gruppe «Links» im Menü: Webseite, Club Corner, Sportmember, Matchcenter, je nach Rolle J+S (NDS), bexio und Nextcloud', '`NAV_LINKS`, `navLinks()` in `index.html`'],
+            ['234', 'Gruppe «Links» im Menü: Webseite, Club Corner, Sportmember, Matchcenter, je nach Rolle J+S (NDS), bexio und Nextcloud', '`NAV_LINKS`, `navLinks()` in `app/menue.js`'],
             ['235', 'Code aufteilen, Schritt 1: Hilfe in eigener Datei, Hinweis, wenn ein Teil nicht lädt', '`app/hilfe.js`, `fcfFehlt()` in `index.html`, `teile()` in `docs/bauen.py`'],
+            ['236', 'Code aufteilen, Schritt 2: der ganze Code in 36 Teilen nach Themen, Prüfung für Reihenfolge und doppelte Namen', '`app/`, `docs/pruefen.js`, Anhang C'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
@@ -392,7 +433,8 @@ def anhang():
     fz = [[f'`{d}`', ', '.join(f)] for d, f in FN.items() if f]
     n = sum(len(set(f)) for f in FN.values())
     return (kapitel(0, f'Anhang A: Alle {len(TAB)} Tabellen', p('Automatisch aus den SQL-Dateien gelesen. Rechte und Prüfungen stehen in derselben Datei wie die Tabelle.'), tab(['Tabelle', 'Spalten', 'Datei'], zeilen, [40, 0, 38]))
-          + kapitel(0, 'Anhang B: Alle Funktionen der Datenbank', p('Steht eine Funktion in mehreren Dateien, gilt die zuletzt ausgeführte.'), tab(['Datei', 'Funktionen'], fz, [40, 0])))
+          + kapitel(0, 'Anhang B: Alle Funktionen der Datenbank', p('Steht eine Funktion in mehreren Dateien, gilt die zuletzt ausgeführte.'), tab(['Datei', 'Funktionen'], fz, [40, 0]))
+          + kapitel(0, f'Anhang C: Die {len(TEILE)} Teile des Codes', p('In der Reihenfolge, in der die App sie lädt. Grenzen folgen dem früheren Aufbau der Datei, einzelne Helfer stehen darum noch bei einem Nachbarthema.'), tab(['Teil', 'Inhalt'], [[f'`app/{k}.js`', v] for k, v in TEILE.items()], [40, 0])))
 
 def wegweiser():
     nach = [('Komponenten im Detail', 'was wo läuft, Storage'), ('Secrets und Zeitpläne', 'Schlüssel, pg_cron'), ('Datenmodell und Datenfluss', 'Tabellen und ihre Beziehungen'), ('Weitere Tabellen, Fussball für Alle', 'nach Bereich'), ('Rollen, Zugänge, Betrieb', 'veröffentlichen, Regeln, Grenzen'), ('Anhang A und B', 'alle Tabellen und Funktionen, aus dem SQL gelesen')]
@@ -403,7 +445,7 @@ def wegweiser():
         h2('Nachschlagen'), ''.join(z(e(a), b) for a, b in nach),
         h2('Wo finde ich was?'),
         tab(['Ich suche', 'Dort'], [
-            ['Eine Seite der App', '`index.html`, Suche nach `V.name`. Der Name steht in der Adresse: `?v=name`'], ['Was ein Knopf macht', '`data-act` im HTML ansehen, dann in `index.html` nach diesem Namen suchen'], ['Wer etwas darf', 'SQL-Datei des Moduls: Policy, Trigger oder Prüfung am Anfang der Funktion'],
+            ['Eine Seite der App', 'Ordner `app/` (Anhang C), Suche nach `V.name`. Der Name steht in der Adresse: `?v=name`'], ['Was ein Knopf macht', '`data-act` im HTML ansehen, dann in `app/` nach diesem Namen suchen'], ['Wer etwas darf', 'SQL-Datei des Moduls: Policy, Trigger oder Prüfung am Anfang der Funktion'],
             ['Warum eine Mail nicht kam', 'Tabelle `mail_log`, bei Eltern `ff_post`, sonst Supabase › Logs › Edge Functions'], ['Wer etwas geändert hat', 'Tabelle `protokoll`, beim Budget `budget_log`'], ['Warum etwas so ist', '`docs/UEBERGABE.md` im privaten Repo fcf-budget und die Beschreibung des PRs']], [52, 0]))
     return t
 
@@ -415,7 +457,10 @@ def teile():
     if neu != alt: open(pfad, 'w', encoding='utf-8', newline='').write(neu)
     da = {f'app/{x}' for x in os.listdir(os.path.join(ROOT, 'app'))}; drin = set(re.findall(r'src="(app/[\w-]+\.js)\?', neu))
     assert da == drin, f'app/ und index.html passen nicht zusammen: {da ^ drin}'
-    print(f'{len(drin)} Teile in app/')
+    reihe = re.findall(r'src="app/([\w-]+)\.js\?', neu); assert reihe == list(TEILE), 'TEILE in docs/bauen.py und index.html haben nicht dieselbe Reihenfolge'
+    import shutil, subprocess
+    if shutil.which('node'): subprocess.run(['node', os.path.join(ROOT, 'docs', 'pruefen.js')], check=True)
+    else: print('ACHTUNG: Node fehlt, Reihenfolge und Namen in app/ wurden nicht geprüft')
 
 def main():
     teile()

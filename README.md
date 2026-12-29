@@ -15,6 +15,6 @@ Die Regeln setzt die Datenbank durch (Row Level Security), siehe [`supabase/sche
 
 ## Entwicklung
 
-`index.html` ist die ganze App (HTML, CSS, JavaScript, keine Abhängigkeiten). Änderungen hier werden über GitHub Pages veröffentlicht.
+`index.html` enthält Gerüst und CSS der App, der Code liegt nach Themen getrennt in `app/` (JavaScript ohne Framework, kein Build). Nach jeder Änderung `python3 docs/bauen.py` ausführen: prüft die Teile und trägt ihre Prüfsummen ein. Änderungen auf `main` werden über GitHub Pages veröffentlicht.
 Die Seite für Eltern liegt in `fussball/`, die Bausteine für die Vereins-Webseite in den Dateien `*-widget.js`, die Hilfebilder in `hilfe/` (nur Beispieldaten).
 Die früheren Varianten (GitHub-Schlüssel, lokaler Ordner) funktionieren nur, solange in der App kein Supabase-Projekt eingetragen ist.
