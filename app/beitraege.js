@@ -1,16 +1,17 @@
 "use strict";
 /* ===== Mitgliederbeiträge: Beträge einstellen, Liste pro Spieler/in, Datei für Club Corner (Reiter in «Mitglieder») =====
    Beitrag = Grundbetrag der Gruppe + Zuschlag Trainings pro Woche + Zuschlag Spiele/Turniere - Abzug für ein eigenes Tenü (pro Team oder Person).
-   Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, r, team: {teamId: {t, s, e}}}. Ohne Eintrag gilt BT_STD (ergibt die Ansätze aus dem Anmeldeformular).
+   Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, r, team: {teamId: {t, s, e}}}. Ohne Eintrag gilt BT_STD: gleiche Struktur wie «Kosten pro Saison» auf der Webseite der Juniorinnen, die Junioren G mit tieferem Grundbetrag.
    Trainings und Spiele kommen aus den Eckdaten des Teams, hier pro Team übersteuerbar.
    Wer spielt, zahlt, auch als Trainer/in oder Funktionär/in (die Funktion wird über den Lohn entschädigt), und zwar für das Team, in dem die Person spielt.
    Periode: 1. August bis 31. Juli. Wer später eintritt, zahlt anteilig nach Tagen ab Eintritt, gerundet auf ganze Franken.
    Ausnahmen pro Person und Saison (Art, Trainings, Spiele, eigenes Tenü, Eintritt, Rechnung an, nicht auf die Liste) stehen in der Tabelle beitrag_person, nie in einstellungen: die lesen auch Trainer. */
-const BT_STD = {g: {jugend: 100, aktive: 150, senioren: 200}, t: {1: 100, 2: 250, 3: 250}, s: {mit: 100, ohne: 0}, r: {tenue: 50}};
-const BT_GRUPPE = {jugend: 'Kinder und Jugend', aktive: 'Aktive', senioren: 'Senioren'};
+const BT_STD = {g: {juniorenG: 75, jugend: 150, aktive: 200, senioren: 175}, t: {1: 75, 2: 150, 3: 225}, s: {mit: 150, ohne: 0}, r: {tenue: 50}};
+const BT_GRUPPE = {juniorenG: 'Junioren G', jugend: 'Kinder und Jugend', aktive: 'Aktive', senioren: 'Senioren'};
 const btSaison = s => D.einstellungen.beitraege?.[s.id] || {};
 const btWert = (s, a, k) => { const v = btSaison(s)[a]?.[k]; return isSet(v) ? num(v) : BT_STD[a][k]; };
-const btGruppe = t => t.kategorie === 'Senioren' ? 'senioren' : t.kategorie === 'Herren' || /^Frauen/.test(t.name) ? 'aktive' : ['Kinderfussball', 'Junioren'].includes(t.kategorie) || /^Juniorinnen/.test(t.name) ? 'jugend' : '';
+const btJung = g => ['juniorenG', 'jugend'].includes(g);
+const btGruppe = t => /^Junioren G\b/.test(t.name) ? 'juniorenG' : t.kategorie === 'Senioren' ? 'senioren' : t.kategorie === 'Herren' || /^Frauen/.test(t.name) ? 'aktive' : ['Kinderfussball', 'Junioren'].includes(t.kategorie) || /^Juniorinnen/.test(t.name) ? 'jugend' : '';
 function btTeam(s, t){
   const e = s.teamEckdaten[t.id] || {}, u = btSaison(s).team?.[t.id] || {}, g = btGruppe(t), n = num(e.trainingsProWoche);
   const tr = u.t || (n > 0 ? Math.min(3, Math.max(1, Math.round(n))) : 0), sp = u.s || (['meisterschaft', 'testspiele', 'turniere', 'turniereMannschaft'].some(k => num(e[k]) > 0) ? 'mit' : 'ohne');
@@ -74,7 +75,7 @@ function btEintritt(s, m, basis){
 /* Teams, in denen eine Trainerin oder ein Trainer selber spielt: ohne die Teams, die sie trainieren. In Club Corner stehen beide Arten zusammen.
    Bleibt nur das trainierte Team: Erwachsenenteam = spielt dort mit, Juniorenteam = spielt nur, wer im Alter der Junioren ist. */
 function btSpieltIn(alle, m, trainiert, jahr){
-  const gross = alle.filter(x => x.g !== 'jugend'), jung = !(jahr - mgJahr(m.geburtstag) > 21), l = jung ? alle : gross, ohne = l.filter(x => !trainiert.has(x.t.id));
+  const gross = alle.filter(x => !btJung(x.g)), jung = !(jahr - mgJahr(m.geburtstag) > 21), l = jung ? alle : gross, ohne = l.filter(x => !trainiert.has(x.t.id));
   return ohne.length ? ohne : l;
 }
 /* Spielerkarten mit Patron (Sponsoring › Patronate) haben keine PersonID: Zuordnung über Name und Team.
@@ -104,7 +105,7 @@ function btZeilen(s){
     if (woher && a.teil) p.push(woher); if (!a.tage) p.push('Eintritt erst nach dieser Periode');
     if (inCC.length > alle.length) p.push((m.trainer ? 'auch Trainer/in' : 'auch Funktionär/in') + ', in Club Corner auch bei ' + inCC.filter(x => !alle.includes(x)).map(x => x.t.name).join(', '));
     if (m.schiri) p.push('auch Schiedsrichter/in');
-    if (b?.g === 'jugend' && +mgJahr(m.geburtstag) && jahr - mgJahr(m.geburtstag) > 21) p.push('Alter passt nicht zum Team');
+    if (btJung(b?.g) && +mgJahr(m.geburtstag) && jahr - mgJahr(m.geburtstag) > 21) p.push('Alter passt nicht zum Team');
     const patron = karten.get(String(m.ccId)) || '', wer = per.zahler || (patron ? 'spieler' : 'selber'); return {m, b, per, x, wer, patron, frei, voll: x.betrag, betrag: a.betrag, ein, a, p};
   });
 }
