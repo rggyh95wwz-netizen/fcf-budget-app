@@ -14,6 +14,7 @@ Die Prüfung auf GitHub (`docs/stand.js`) findet, was ganz fehlt. Ob ein Text no
 **Hilfe** (`app/hilfe.js`)
 - Suche im Text nach der geänderten Funktion. Stimmen Schritte, Namen der Knöpfe und Bilder noch, auch in der Fassung für Trainer (`HILFE_TR`)?
 - Neue Funktion: Thema in `HILFE` oder `HILFE_TR`, Ablauf in `BLICK`, Zeile in `FUNKTIONEN`. Bilder nur mit erfundenen Daten.
+- «FCF Staff auf einen Blick» (`ueberblickHTML()`, zwei Seiten für den Vorstand) und «Funktionen im Bild»: Datum, Saison und Zahlen kommen von selbst, die Texte nicht. Neuer Bereich, neue Rolle, neues fremdes System: dort ergänzen.
 - Steht irgendwo «noch nicht aktiv», «im Test» oder «ab Saison …», das nicht mehr stimmt?
 
 **Handbuch** (`docs/bauen.py` für die Kapitel 1 bis 12, sonst direkt in `docs/technik.html`)

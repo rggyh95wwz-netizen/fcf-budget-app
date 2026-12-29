@@ -35,6 +35,12 @@ const ansichten = new Set([...liste('app', '.js'), 'matchberichte.js'].flatMap(f
 pruefe(ansichten.size > 40, 'docs/stand.js findet die Ansichten (V.name = …) nicht mehr, bitte anpassen');
 for (const v of ansichten) { const t = v in THEMA ? THEMA[v] : v; pruefe(t === null || themen.has(t), `Hilfe: Ansicht «${v}» hat kein Thema in app/hilfe.js. Neues Thema schreiben oder in THEMA (docs/stand.js) auf ein bestehendes zeigen`); }
 
+/* Bilder der Abläufe und Rollen im Überblick für den Vorstand */
+const blick = hilfe.slice(hilfe.indexOf('const BLICK = ['), hilfe.indexOf('const FUNKTIONEN'));
+for (const m of blick.matchAll(/^ +(?:s: \[)?\['[^']*', '[^']*', '([\w.-]+)', \[/gm)) { const b = 'hilfe/' + (m[1].endsWith('.png') ? m[1] : m[1] + '.webp'); pruefe(fs.existsSync(path.join(ROOT, b)), `Hilfe: Bild ${b} fehlt («Funktionen im Bild»)`); }
+const ueberblick = hilfe.slice(hilfe.indexOf('function ueberblickHTML'), hilfe.indexOf('function ueberblickZeigen'));
+for (const m of (lies('app/oberflaeche.js').match(/^const ROLLEN = \{(.*)\};/m) || ['', ''])[1].matchAll(/: '([^' ]+)/g)) pruefe(steht(m[1], ueberblick), `Hilfe: Rolle «${m[1]}» fehlt in «FCF Staff auf einen Blick»`);
+
 /* ---------- Sicherung: service_role muss jede Tabelle lesen dürfen (Standard aus supabase/sicherung.sql) ---------- */
 for (const [f, s] of sql) for (const m of s.matchAll(/revoke (?:all|select)[^;]*? on (?:table )?(?!function|schema|sequence|all )([^;]*?) from ([^;]*)/g)) if (/service_role/.test(m[2]))
   for (const t of m[1].split(',').map(x => x.trim().replace(/^public\./, '').replace(/"/g, '')))
