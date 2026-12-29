@@ -85,6 +85,7 @@ document.addEventListener('change', e => {
 
 const MG_ACTS = {
   mgImporte: () => { ui.view = 'importe'; ui.einTab = 'import'; render(); window.scrollTo(0, 0); },
+  btOk: () => btOk(), btCsv: () => btCsv(), btCsvAndere: () => btCsvAndere(), btZahler: id => btZahlerDialog(id), btExcel: () => btExcel(),
   mgTab: id => { ui.mgTab = id; ui.mgId = null; ui.mgAktiv = null; render(); window.scrollTo(0, 0); },
   mgOpen: id => { ui.mgId = id; ui.mgAktiv = null; render(); window.scrollTo(0, 0); },
   mgZurueck: () => { ui.mgId = null; render(); },
@@ -101,7 +102,7 @@ const MG_ACTS = {
   mgFotoWeg: id => mgFotoLoeschen(id),
   mgFotoNeu: id => mgFotoAendern(id),
   mgPerson: id => personDetail(id),
-  mgNeuLaden: () => { ui.mgUrls = {}; mgLaden(true); },
+  mgNeuLaden: () => { ui.mgUrls = {}; ui.btEin = null; mgLaden(true); },
 };
 
 /* Ohne Team: passiert beim Saisonwechsel oder Teamumbau in Club Corner. «Jung» = unter 23, also wohl Spieler/in, die ein Team braucht */
