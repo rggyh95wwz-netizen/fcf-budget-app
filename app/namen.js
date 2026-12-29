@@ -102,7 +102,7 @@ const MG_ACTS = {
   mgFotoWeg: id => mgFotoLoeschen(id),
   mgFotoNeu: id => mgFotoAendern(id),
   mgPerson: id => personDetail(id),
-  mgNeuLaden: () => { ui.mgUrls = {}; mgLaden(true); },
+  mgNeuLaden: () => { ui.mgUrls = {}; ui.btEin = null; mgLaden(true); },
 };
 
 /* Ohne Team: passiert beim Saisonwechsel oder Teamumbau in Club Corner. «Jung» = unter 23, also wohl Spieler/in, die ein Team braucht */

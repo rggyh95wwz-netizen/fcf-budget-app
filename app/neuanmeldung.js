@@ -344,6 +344,7 @@ function anmListe(){
   $('#anmQ').oninput = e => { ui.anmQ = e.target.value; const p = e.target.selectionStart; anmListe(); const i = $('#anmQ'); i.focus(); i.setSelectionRange(p, p); };
 }
 async function anmPatch(a, felder){
+  ui.btEin = null;   // Eintritte für «Beiträge» neu laden
   const neu = {...felder, geaendert: new Date().toISOString(), geaendertVon: src.user};
   Object.assign(a, neu); a.status = neu.status = felder.status || anmStatusNeu(a);
   await sb(`anmeldungen?id=eq.${encodeURIComponent(a.id)}`, {method: 'PATCH', headers: {Prefer: 'return=minimal'}, body: JSON.stringify(neu)});
@@ -381,6 +382,7 @@ function anmDetail(id){
     </tbody></table></div>
     <div><div id="anmUeb">${anmUebertragen(a)}</div><h3>Ausweis und Foto</h3><div class="anmbilder" id="anmBilder">${(a.dateien || []).length ? a.dateien.map(f => `<a class="anmbild" data-pfad="${esc(f.pfad)}" target="_blank" rel="noopener"><span>${f.mime === 'application/pdf' ? '📄' : '⏳'}</span><small>${esc(ANM_DATEI[f.typ]?.[0] || f.typ)}</small></a>`).join('') : `<p class="muted">${a.dateienGeloescht ? 'Gelöscht am ' + esc(new Date(a.dateienGeloescht).toLocaleDateString('de-CH')) : 'Keine Dateien'}</p>`}</div><p class="hint" data-fotost="${esc(a.id)}">${anmFotoStand(a)}</p>
       <h3>Checkliste</h3><div class="anmcheckl">${anmCheckListe(a).map(([key, l]) => `<label><input type="checkbox" data-haken="${key}" ${ch[key] ? 'checked' : ''} ${key === 'geloescht' && (a.dateien || []).length ? 'disabled' : ''}><span>${esc(l)}${ch[key] ? `<small class="hint"> · ${esc(new Date(ch[key].am).toLocaleDateString('de-CH'))} ${esc(String(ch[key].von || '').split('@')[0])}</small>` : ''}</span></label>`).join('')}</div>
+      ${a.rolle === 'mitglied' ? `<div id="anmBtr">${btAnmBlock(a)}</div>` : ''}
       <div class="form" style="margin-top:12px"><label>Club-Corner-Mitgliedsnummer<input name="ccNr" value="${esc(a.ccNr || '')}" placeholder="nach dem Erfassen"></label>
         ${anmSmTeam(a) ? `<label>Mitgliedsnummer in Sportmember<span style="display:flex;gap:6px;align-items:center"><span class="tag ${a.ccNr ? 'pau' : 'ein'}" id="anmSmNr">${esc(anmSmNr(a))}</span><button type="button" class="btn sm ghost" data-kopie="${esc(anmSmNr(a))}" title="Kopieren">📋</button></span><small class="hint">${a.ccNr ? 'PersonID aus Club Corner.' : 'Vorläufig. Sobald die PersonID eingetragen ist, kommt sie mit dem nächsten Import unter Importe › Sportmember dorthin.'}</small></label>` : ''}
         <label>Status<select name="status">${Object.entries(ANM_STATUS).map(([s2, [l]]) => `<option value="${s2}" ${a.status === s2 ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -397,6 +399,7 @@ function anmDetail(id){
   const B = $('#dlgBody'), fehler = e => toast('Nicht gespeichert: ' + e.message), ueb = () => { const u = $('#anmUeb'); if (u?.isConnected) u.innerHTML = anmUebertragen(a); };
   if (!ui.foRows && foDarf()) foLaden().then(ueb).catch(() => {});
   B.onclick = async e => {
+    if (e.target.closest('[data-ab=beitrag]')) return btAnmRechnen(a);
     const w = e.target.closest('[data-ueb]');
     if (w?.dataset.ueb === 'paket') { w.disabled = true; await anmPaket([a]); await anmLaden(); return anmDetail(a.id); }
     if (e.target.closest('[data-ab=mgfoto]')) return mgFotoAusAnm(a);
