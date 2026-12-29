@@ -69,7 +69,7 @@
     teambudget: LEITUNG ? null : team, team_eckdaten: LEITUNG ? null : r => r.teamId === '_PARAM' || team(r), ausgaben: LEITUNG ? null : team, spesen_abr: LEITUNG ? null : team, material_buchungen: LEITUNG ? null : team,
     erfassung: LEITUNG ? null : r => T.zuordnungen.some(z => z.id === r.zuordnungId && z.personId === ich), belege: LEITUNG ? null : eigene, gutscheine: LEITUNG ? null : eigene, vereinbarungen: LEITUNG ? null : eigene,
     mitglieder: LEITUNG ? null : r => r.appTeams.some(t => teams().has(t)), spieler: LEITUNG ? null : team, bewertungen: LEITUNG ? null : team, anwesenheit: LEITUNG ? null : team, defekte: LEITUNG ? null : r => r.von === mail,
-    anmeldungen: nur('admin', 'geschaeftsstelle'), abgleich: nur('admin', 'geschaeftsstelle'), cc_mitglieder: nur('admin', 'geschaeftsstelle'), mail_log: nur('admin'),
+    anmeldungen: nur('admin', 'geschaeftsstelle'), beitrag_person: nur('admin', 'geschaeftsstelle'), abgleich: nur('admin', 'geschaeftsstelle'), cc_mitglieder: nur('admin', 'geschaeftsstelle'), mail_log: nur('admin'),
     budget_log: LEITUNG ? null : nie, sponsoren: LEITUNG ? null : nie, sponsor_vertraege: LEITUNG ? null : nie, sponsor_rechnungen: LEITUNG ? null : nie, kinder_beitraege: LEITUNG ? null : nie,
   };
   const wert = (v, x) => x === 'null' ? v == null : x === 'true' ? v === true : x === 'false' ? v === false : String(v) === x;
