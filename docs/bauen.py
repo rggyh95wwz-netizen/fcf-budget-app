@@ -378,7 +378,7 @@ def kapitel_liste():
             ['231', 'Hilfe zu den Sponsoring-Paketen mit neuen Bildern', '`HILFE`, `hilfe/pakete_*`'],
             ['232', 'Demo mit erfundenen Daten: ganze App ohne Anmeldung, Rolle wählbar, ohne Verbindung zur Datenbank', '`index.html?demo`, `demo/demo.js` (nachgestellte Datenbank), `demo/daten.js`'],
             ['233', 'Demo fragt nach einem einfachen Passwort (kein echter Schutz, die Daten sind erfunden)', '`PASS` in `demo/demo.js`'],
-            ['234', 'Gruppe «Links» im Menü: Webseite, Club Corner, Sportmember, Matchcenter, je nach Rolle J+S (NDS) und bexio', '`NAV_LINKS`, `navLinks()` in `index.html`'],
+            ['234', 'Gruppe «Links» im Menü: Webseite, Club Corner, Sportmember, Matchcenter, je nach Rolle J+S (NDS), bexio und Nextcloud', '`NAV_LINKS`, `navLinks()` in `index.html`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
