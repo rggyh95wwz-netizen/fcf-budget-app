@@ -1091,11 +1091,10 @@ do $$ declare f regprocedure; begin
 end $$;
 grant execute on function ff_web() to anon;
 grant execute on function ff_absage_holen(text), ff_helfer_holen(), ff_helfer_ok(text, text, text), ff_post_holen(), ff_post_ok(text), ff_kauf_sitzung(text, text), ff_kauf_ok(text, int, text, boolean, text, text, text), ff_kauf_zurueck(text, boolean) to service_role;
--- Nächtliche Sicherung und Edge Function (service_role): keine Namen, Mailadressen oder Telefonnummern von Familien
+-- Edge Function und nächtliche Sicherung (service_role): nur lesen. Angaben zu Familien kommen nur in die verschlüsselte Vollsicherung (30 Tage), nie in die CSV
 revoke all on ff_einstellung, ff_kurse, ff_termine, ff_familien, ff_kinder, ff_karten, ff_anmeldungen, ff_helfer, ff_helfer_mails, ff_zusagen, ff_push, ff_warteliste, ff_team, ff_post, ff_zahlungen from service_role;
-grant select on ff_einstellung, ff_kurse, ff_termine, ff_zusagen, ff_karten, ff_zahlungen to service_role;
-grant select (id, "terminId", "kindId", "karteId", status, anwesend, bezahlt, zurueck, "erstelltAm", "geaendertAm") on ff_anmeldungen to service_role;
-grant select, delete on ff_push to service_role;
+grant select on ff_einstellung, ff_kurse, ff_termine, ff_familien, ff_kinder, ff_karten, ff_anmeldungen, ff_helfer, ff_helfer_mails, ff_zusagen, ff_push, ff_warteliste, ff_team, ff_post, ff_zahlungen to service_role;
+grant delete on ff_push to service_role;
 -- Quittungen des Sportshops: privat. Hochladen, wer verkaufen darf, ansehen die Leitung und wer sie hochgeladen hat. Kein Ändern, kein Löschen.
 create or replace function ff_verkauf_darf() returns boolean language sql stable security definer set search_path = public as $$
   select coalesce((ff_leitung() or app_rolle() = 'shop') and lower(app_email()) = lower(auth.jwt() ->> 'email'), false)

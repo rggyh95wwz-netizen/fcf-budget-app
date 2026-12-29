@@ -11,6 +11,7 @@ create table if not exists tr_anfragen (
 create index if not exists tr_anfragen_am on tr_anfragen (am);
 alter table tr_anfragen enable row level security;   -- keine Policy: Zugriff nur über die Funktionen unten
 revoke all on tr_anfragen from public, anon, authenticated, service_role;
+grant select on tr_anfragen to service_role;         -- nur lesen, für die nächtliche Sicherung (verschlüsselt)
 
 -- Jahr, in dem die laufende Saison begonnen hat (Beginn am 1. Juli, wie im Widget)
 create or replace function tr_saison() returns int language sql stable security definer set search_path = public as $$

@@ -12,6 +12,7 @@ create table if not exists tw_kinder (
   ip text);
 alter table tw_kinder enable row level security;   -- keine Policy: Zugriff nur über die Funktionen unten
 revoke all on tw_kinder from public, anon, authenticated, service_role;
+grant select on tw_kinder to service_role;   -- nur für die verschlüsselte Vollsicherung, siehe sicherung.sql
 
 -- Jahrgänge der Junioren G bis D in der laufenden Saison (Beginn im Juli): der älteste ist 13 Jahre vor dem Saisonstart geboren
 create or replace function tw_ab_jahrgang() returns int language sql stable security definer set search_path = public as $$
