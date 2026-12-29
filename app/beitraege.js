@@ -1,8 +1,8 @@
 "use strict";
 /* ===== Mitgliederbeiträge: Beträge einstellen, Liste pro Spieler/in, Datei für Club Corner (Reiter in «Mitglieder») =====
    Beitrag = Grundbetrag der Gruppe + Zuschlag Trainings pro Woche + Zuschlag Spiele/Turniere - Abzug für ein eigenes Tenü (pro Team oder Person).
-   Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, r, team: {teamId: {t, s, e, n}}}. Ohne Eintrag gilt btStd(): bis 2026/27 BT_ALT (ergibt die Ansätze aus dem Anmeldeformular), ab BT_AB der Vorschlag BT_STD
-   mit der Struktur von «Kosten pro Saison» auf der Webseite der Juniorinnen, die Junioren G mit tieferem Grundbetrag. Das dritte Training kostet nichts extra: alle Teams zahlen gleich viel wie bisher, nur Spezialfälle (ein Training, ohne Spiele) rechnen anders. ok = Beträge beschlossen.
+   Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, r, team: {teamId: {t, s, e, n}}}. Ohne Eintrag gilt btStd(): bis 2026/27 BT_ALT (ergibt die Ansätze aus dem Anmeldeformular), ab BT_AB BT_STD
+   mit der Struktur von «Kosten pro Saison» auf der Webseite der Juniorinnen, die Junioren G mit tieferem Grundbetrag. Das dritte Training kostet nichts extra: alle Teams zahlen gleich viel wie bisher, nur Spezialfälle (ein Training, ohne Spiele) rechnen anders.
    BT_FRUEH: Teams, die schon vor BT_AB nach dem neuen Aufbau rechnen, pro Team umschaltbar (n). btAnsatz() gibt dafür die Saison mit vor: true.
    Trainings und Spiele kommen aus den Eckdaten des Teams, hier pro Team übersteuerbar.
    Wer spielt, zahlt, auch als Trainer/in oder Funktionär/in (die Funktion wird über den Lohn entschädigt), und zwar für das Team, in dem die Person spielt.
@@ -171,7 +171,7 @@ function btReiter(){
   const karte = (t, h, i) => `<div class="card"><h3 style="margin:0">${t}</h3><p class="hint" style="margin:2px 0 8px">${h}</p>${i}</div>`;
   const teams = D.teams.filter(t => t.aktiv !== false && btGruppe(t)).map(t => ({...btTeam(s, t), n: z.filter(x => x.b?.t.id === t.id).length})).filter(x => x.n);
   const kpi = (l, v, i) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${i}</div></div>`;
-  return `${btNeu(s) && !btSaison(s).ok ? '<div class="notice" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 300px"><b>Vorschlag</b> für den neuen Aufbau ab 2027/28, noch nicht beschlossen. Die Teams zahlen gleich viel wie bisher.</span><button class="btn sm" data-act="btOk">Beträge sind beschlossen</button></div>' : ''}<div class="btk">${karte('1. Grundbetrag', 'Pro Jahr', Object.entries(BT_GRUPPE).map(([k, l]) => feld('g', k, l)).join(''))}
+  return `<div class="btk">${karte('1. Grundbetrag', 'Pro Jahr', Object.entries(BT_GRUPPE).map(([k, l]) => feld('g', k, l)).join(''))}
       ${karte('2. Trainings pro Woche', 'Zuschlag', feld('t', 1, '1 Training') + feld('t', 2, '2 Trainings') + feld('t', 3, '3 Trainings'))}
       ${karte('3. Spiele und Turniere', 'Zuschlag', feld('s', 'mit', 'mit') + feld('s', 'ohne', 'ohne'))}
       ${karte('4. Eigenes Tenü', 'Abzug pro Jahr', feld('r', 'tenue', 'Abzug'))}</div>
@@ -196,10 +196,6 @@ function btCsvLaden(name, z, zeilen){
   const q = v => { const t = String(v ?? ''); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   download(name, '\ufeff' + zeilen.map(r => r.map(q).join(';')).join('\r\n') + '\r\n', 'text/csv');
   toast(`${z.length} Personen, ${btFr(btSumme(z))}`);
-}
-async function btOk(){
-  const s = S(); if (!await frage(`Beiträge ${s.name} als beschlossen markieren? Der Hinweis «Vorschlag» verschwindet. Die Beträge bleiben änderbar.`, 'Beschlossen')) return;
-  ((D.einstellungen.beitraege ||= {})[s.id] ||= {}).ok = true; persist(); render();
 }
 function btCsv(){
   const s = S(), z = btExport(s); if (!z.length) return toast('Niemand auf der Liste');
