@@ -227,7 +227,14 @@ def kapitel_liste():
            'Alle Ausgaben bauen auf `abrechnung()`. Ändere die Rechnung nie nur an einer Stelle, und vergleiche vorher und nachher die Summe einer ganzen Saison.'),
         h2('Teamspesen'),
         zustaende('Status der Teamspesen', [('offen', 'Trainer erfasst Quittungen'), ('eingereicht', 'Trainer, ab jetzt gesperrt'), ('geprüft', 'Bereich, Rückfrage pro Quittung'), ('ausbezahlt', 'Geschäftsstelle, mit dem Zahlungslauf')], [GRAU, BLAU, GELB, GRUEN]),
-        p('`ausgaben` sind die einzelnen Quittungen (Foto im Bucket `belege`), `spesen_abr` ist die Abrechnung pro Team und Halbjahr. `spesen_offen()` erlaubt Trainern das Ändern nur, solange die Abrechnung offen ist. `ausgaben.pruefung` hält «ok» oder «frage» fest. Verbandsbussen (`art` busse, ab 2026/27) haben immer `zahlweg` verein, `weiter` und `weiterAn` halten die Weiterverrechnung fest.'), kurz='Status, Rechenweg, Teamspesen, Bank'))
+        p('`ausgaben` sind die einzelnen Quittungen (Foto im Bucket `belege`), `spesen_abr` ist die Abrechnung pro Team und Halbjahr. `spesen_offen()` erlaubt Trainern das Ändern nur, solange die Abrechnung offen ist. `ausgaben.pruefung` hält «ok» oder «frage» fest. Verbandsbussen (`art` busse, ab 2026/27) haben immer `zahlweg` verein, `weiter` und `weiterAn` halten die Weiterverrechnung fest.'),
+        h2('Mitgliederbeiträge'),
+        p('Alles in `app/beitraege.js`, sichtbar für Admin und Geschäftsstelle. `btZeilen(s)` baut die Liste einer Saison: eine Zeile pro Person, bei mehreren Teams zählt das Team mit dem höchsten Beitrag. Alle Dateien kommen aus dieser Liste.'),
+        ul('**Beitrag:** `btRechnen()` zählt Grundbetrag, Trainings und Spiele zusammen und zieht das eigene Tenü ab. Standard ab 2027/28 ist `BT_STD`, vorher `BT_ALT`. Teams mit `btFrueh()` rechnen schon vorher mit `BT_STD`. Geänderte Werte stehen in `einstellungen.beitraege[saison]`.',
+           '**Anteilig:** `btAnteil()` rechnet nach Tagen vom Eintritt bis 31. Juli, auf ganze Franken gerundet.',
+           '**Person:** Abweichungen stehen in `beitrag_person` (Schlüssel Saison und PersonID). «Spielt anderswo: U-Team» ergibt von selbst nur den Grundbetrag (`btUAuto()`).',
+           '**Rechnung an:** `zahler` sagt, wer zahlt, `rechnung` enthält Adresse und Anhänge (Bucket `beitraege`). `btDrauf()` lässt nur Personen in die Datei für Club Corner, die selber zahlen, `btCsvAndere()` gibt die anderen Adressen aus.',
+           '**Nicht verbunden:** Das Anmeldeformular hat eigene feste Beträge (`ANM_BEITRAG_TXT` und Function `anmeldung`). Ändert der Verein die Beiträge, beide Orte anpassen. Von bezahlten Rechnungen weiss die App nichts.'), kurz='Status, Rechenweg, Teamspesen, Mitgliederbeiträge'))
 
     l.append(kapitel(5, 'Mails, Mitteilungen und Zeitpläne',
         p('Alle Mails entstehen auf dem Server. Der Browser schickt nur die **Art** und eine ID, nie einen Empfänger.'),
@@ -314,7 +321,7 @@ def kapitel_liste():
            '**YouTube-Kanal wechseln:** Der Client bei Google läuft im Modus «Personal», freigeben kann nur das Konto, das ihn angelegt hat. Gehört der Kanal einem anderen Konto, dort die YouTube Data API v3 aktivieren, einen Client (Web application, Redirect auf die Function `youtube`) anlegen, die beiden Secrets in Supabase ersetzen und in FCF Staff neu verbinden.'),
         h2('Fremde Systeme'),
         tab(['System', 'Weg', 'Richtung'], [
-            ['Club Corner', 'Lesezeichen holt CSV-Exporte und Fotos als ZIP, Hochladen unter Importe. Keine Schnittstelle', 'herein'], ['NDS (J+S)', 'Excel der Anwesenheitslisten, im Browser gelesen', 'herein'],
+            ['Club Corner', 'Lesezeichen holt CSV-Exporte und Fotos als ZIP, Hochladen unter Importe. Hinaus geht die Liste der Mitgliederbeiträge als CSV (`btCsv()`), der Import dort ist noch nicht geprüft. Keine Schnittstelle', 'beide'], ['NDS (J+S)', 'Excel der Anwesenheitslisten, im Browser gelesen', 'herein'],
             ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). `abgleich` vergleicht jede Nacht ohne Browser und speichert die Liste in der Tabelle `abgleich` (Regeln in `vergleich.ts`, gleich wie `tsAbgleich()` und `tsTrainer()` in der App: immer beide ändern). Änderungen über Excel-Dateien pro Team. Das Lesezeichen `smLesezeichenLauf()` lädt sie mit dem Login der Person über das normale Formular von Sportmember hoch', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
             ['TKB', 'Zahlungsdatei pain.001.001.09, Hochladen im E-Banking', 'hinaus'], ['bexio', 'CSV für Buchungen und Rechnungsliste', 'hinaus'], ['Stripe', 'Checkout und Webhook', 'beide'], ['Veo', 'keine Schnittstelle, das Highlight-Video wird von Hand heruntergeladen', 'herein'], ['YouTube', 'Data API v3, nur Hochladen', 'hinaus']], [30, 0, 22]), kurz='CMS, Widgets, Schnittstellen'))
 
@@ -425,6 +432,7 @@ def kapitel_liste():
             ['237', 'Vollständige Sicherung: Leserecht für die Sicherung, zwei Spalten im Schema ergänzt', '`supabase/sicherung.sql`, `scripts/vollsicherung.py` im Repo fcf-budget'],
             ['238', 'Handbuch und Hilfe nachgeführt: Sicherung, Schlüssel, Fundstellen nach dem Aufteilen, Liste aller Funktionen', '`docs/`, `FUNKTIONEN` in `app/hilfe.js`'],
             ['239', 'Prüfung bei jedem PR: Handbuch, Hilfe und Sicherung müssen zum Code passen. Überblick für den Vorstand ergänzt (Sicherung, Kinder-Patronate)', '`docs/stand.js`, `.github/workflows/pruefen.yml`, `CLAUDE.md`'],
+            ['244', 'Hilfe und Handbuch: Ablauf «Mitgliederbeiträge und Rechnungen» mit Bildern, Rechenweg im Handbuch', '`app/hilfe.js`, `docs/bauen.py`'],
             ['243', 'Mitgliederbeiträge: Suchfeld in der Liste', '`app/beitraege.js`'],
             ['242', 'Mitgliederbeiträge: Anhänge bei «Rechnung an», privat, nur Admin und Geschäftsstelle', '`app/beitraege.js`, `supabase/beitrag_anhaenge.sql`, Bucket `beitraege`'],
             ['241', 'Mitgliederbeiträge: einzelne Teams rechnen schon vor 2027/28 nach dem neuen Aufbau (FF11 und FF14), ab 2027/28 alle Teams, Beiträge pro Team bleiben gleich', '`app/beitraege.js`'],
