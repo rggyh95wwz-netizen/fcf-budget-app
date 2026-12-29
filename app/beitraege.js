@@ -3,7 +3,7 @@
    Beitrag = Grundbetrag der Gruppe + Zuschlag Trainings pro Woche + Zuschlag Spiele/Turniere.
    Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, team: {teamId: {t, s}}}. Ohne Eintrag gilt BT_STD (ergibt die Ansätze aus dem Anmeldeformular).
    Trainings und Spiele kommen aus den Eckdaten des Teams, hier pro Team übersteuerbar.
-   Trainer/innen und Funktionär/innen (Rolle in Club Corner) zahlen nichts, auch wenn sie selber spielen.
+   Funktionär/innen (Rolle in Club Corner) zahlen nichts. Trainer/innen zahlen nur, wenn sie selber spielen, und zwar für das Team, in dem sie spielen.
    Periode: 1. August bis 31. Juli. Wer später eintritt, zahlt anteilig nach Tagen ab Eintritt, gerundet auf ganze Franken.
    Ausnahmen pro Person und Saison (Art, Trainings, Spiele, Eintritt, nicht auf die Liste) stehen in der Tabelle beitrag_person, nie in einstellungen: die lesen auch Trainer. */
 const BT_STD = {g: {jugend: 100, aktive: 150, senioren: 200}, t: {1: 100, 2: 250, 3: 250}, s: {mit: 100, ohne: 0}};
@@ -61,19 +61,27 @@ function btEintritt(s, m, basis){
   const spaeter = x => x && new Date(x) - new Date(basis) > 864e5, z = spaeter(m.erstImport) ? m.erstImport : spaeter(m.spielerSeit) ? m.spielerSeit : '';
   return z ? [ppIso(new Date(z)), 'Eintritt aus dem Import'] : ['', ''];
 }
+/* Teams, in denen eine Trainerin oder ein Trainer selber spielt: ohne die Teams, die sie trainieren. In Club Corner stehen beide Arten zusammen.
+   Bleibt nur das trainierte Team: Erwachsenenteam = spielt dort mit, Juniorenteam = spielt nur, wer im Alter der Junioren ist. */
+function btSpieltIn(alle, m, trainiert, jahr){
+  const gross = alle.filter(x => x.g !== 'jugend'), jung = !(jahr - mgJahr(m.geburtstag) > 21), l = jung ? alle : gross, ohne = l.filter(x => !trainiert.has(x.t.id));
+  return ohne.length ? ohne : l;
+}
 /* Eine Zeile pro Spieler/in. Mehrere Teams: der höchste Beitrag, einmal. */
 function btZeilen(s){
-  const jahr = +String(s.id).slice(0, 4), T = new Map(), basis = mgBasis(ui.mgRows || []);
+  const jahr = +String(s.id).slice(0, 4), T = new Map(), basis = mgBasis(ui.mgRows || []), pcc = new Map(D.personen.filter(p => p.ccId).map(p => [p.id, String(p.ccId)])), tr = new Map();
+  s.zuordnungen.forEach(z => { const c = pcc.get(z.personId); if (c && z.teamId) (tr.get(c) || tr.set(c, new Set()).get(c)).add(z.teamId); });
   const team = id => { if (!T.has(id)) T.set(id, idx.t[id] ? btTeam(s, idx.t[id]) : null); return T.get(id); };
   return (ui.mgRows || []).filter(m => m.aktiv && m.spieler).map(m => {
-    const alle = (m.appTeams?.length ? m.appTeams : mgAppTeams(m.teams)).map(team).filter(x => x && x.g), b = [...alle].sort((x, y) => num(y.betrag) - num(x.betrag))[0], p = [];
-    const frei = [m.trainer && 'Trainer/in', m.funktionaer && 'Funktionär/in'].filter(Boolean).join(', ');
+    const inCC = (m.appTeams?.length ? m.appTeams : mgAppTeams(m.teams)).map(team).filter(x => x && x.g), alle = m.trainer ? btSpieltIn(inCC, m, tr.get(String(m.ccId)) || new Set(), jahr) : inCC, b = [...alle].sort((x, y) => num(y.betrag) - num(x.betrag))[0], p = [];
+    const frei = m.funktionaer ? 'Funktionär/in' : m.trainer && inCC.length && !alle.length ? 'Trainer/in, spielt nicht selber' : '';
     if (frei) return {m, b, per: {}, x: null, frei, voll: 0, betrag: 0, ein: '', a: null, p};
     const per = btP(s, m.ccId), x = btPersonBetrag(s, b, per, m), [ein, woher] = btEintritt(s, m, basis), a = btAnteil(jahr, ein, x.betrag);
     if (!per.art && anderswo(m)) p.push(['spielt anderswo', anderswo(m).art, anderswo(m).verein].filter(Boolean).join(', '));
     if (!b && !per.art) p.push('ohne Team'); else if (x.betrag === null) p.push('Trainings pro Woche fehlen beim Team');
     if (alle.length > 1) p.push('mehrere Teams: ' + alle.map(x => x.t.name).join(', '));
     if (woher && a.teil) p.push(woher); if (!a.tage) p.push('Eintritt erst nach dieser Periode');
+    if (m.trainer) p.push('auch Trainer/in' + (inCC.length > alle.length ? ', in Club Corner auch bei ' + inCC.filter(x => !alle.includes(x)).map(x => x.t.name).join(', ') : ''));
     if (m.schiri) p.push('auch Schiedsrichter/in');
     if (b?.g === 'jugend' && +mgJahr(m.geburtstag) && jahr - mgJahr(m.geburtstag) > 21) p.push('Alter passt nicht zum Team');
     return {m, b, per, x, frei, voll: x.betrag, betrag: a.betrag, ein, a, p};
@@ -109,7 +117,7 @@ function btReiter(){
   return `<div class="btk">${karte('1. Grundbetrag', 'Pro Jahr', Object.entries(BT_GRUPPE).map(([k, l]) => feld('g', k, l)).join(''))}
       ${karte('2. Trainings pro Woche', 'Zuschlag', feld('t', 1, '1 Training') + feld('t', 2, '2 Trainings') + feld('t', 3, '3 Trainings'))}
       ${karte('3. Spiele und Turniere', 'Zuschlag', feld('s', 'mit', 'mit') + feld('s', 'ohne', 'ohne'))}</div>
-    <div class="kpis">${kpi('Auf der Liste', ok.length, `von ${z.length}, ${fr} Trainer und Funktionäre zahlen nichts`)}${kpi('Total', btFr(summe), esc(s.name))}${kpi('Bitte prüfen', pr, 'mehrere Teams, Eintritt, Alter')}</div>
+    <div class="kpis">${kpi('Auf der Liste', ok.length, `von ${z.length}, ${fr} zahlen nichts (Funktionäre, Trainer)`)}${kpi('Total', btFr(summe), esc(s.name))}${kpi('Bitte prüfen', pr, 'Trainer, mehrere Teams, Eintritt, Alter')}</div>
     <div class="card"><h2 style="margin-top:0">Beitrag pro Team <small>Basis für alle im Team</small></h2><div class="tw"><table><thead><tr><th>Team</th><th>Gruppe</th><th>Trainings</th><th>Spiele, Turniere</th><th class="n">Spieler</th><th class="n">Beitrag</th></tr></thead><tbody>
       ${teams.map(x => `<tr><td>${esc(x.t.name)}</td><td>${BT_GRUPPE[x.g]}</td><td><select data-btt="t" data-k="${esc(x.t.id)}" aria-label="Trainings ${esc(x.t.name)}">${x.tr ? '' : '<option value="">fehlt</option>'}${[1, 2, 3].map(n => `<option ${n === x.tr ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
         <td><select data-btt="s" data-k="${esc(x.t.id)}" aria-label="Spiele ${esc(x.t.name)}">${['mit', 'ohne'].map(n => `<option ${n === x.sp ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td class="n">${x.n}</td><td class="n"><b>${x.betrag === null ? '–' : chf0(x.betrag)}</b></td></tr>`).join('')}</tbody></table></div>
