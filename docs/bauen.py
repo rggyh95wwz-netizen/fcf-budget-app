@@ -433,7 +433,7 @@ def kapitel_liste():
             ['237', 'Vollständige Sicherung: Leserecht für die Sicherung, zwei Spalten im Schema ergänzt', '`supabase/sicherung.sql`, `scripts/vollsicherung.py` im Repo fcf-budget'],
             ['238', 'Handbuch und Hilfe nachgeführt: Sicherung, Schlüssel, Fundstellen nach dem Aufteilen, Liste aller Funktionen', '`docs/`, `FUNKTIONEN` in `app/hilfe.js`'],
             ['239', 'Prüfung bei jedem PR: Handbuch, Hilfe und Sicherung müssen zum Code passen. Überblick für den Vorstand ergänzt (Sicherung, Kinder-Patronate)', '`docs/stand.js`, `.github/workflows/pruefen.yml`, `CLAUDE.md`'],
-            ['248', 'Mädchen-Plakat: Laufzeit Januar 2027 bis Dezember 2030', '`pakete/maedchen.jpg`'],
+            ['248', 'Mädchen-Plakat: Laufzeit Januar 2027 bis Dezember 2030, Logo nur auf neu ausgegebenen Tenüs', '`pakete/maedchen.jpg`'],
             ['247', 'Mädchen-Sponsoring: neue Bilder, eines pro Option mit dem Platz des Logos und eines vom ganzen Set mit Bag', '`pakete/maedchen-*.jpg`, `pakete/maedchen.jpg`'],
             ['246', 'Mädchen-Sponsoring: Plakat mit neuem Text, Tenüs heissen nach der Farbe', '`pakete/maedchen.jpg`'],
             ['245', 'Feste Nummern der Mädchenteams FF09, FF11 und FF14: automatisch vergeben, verschieben, nach dem Druck sperren. Menüpunkt für Shop, Leitung und Trainerteam', '`app/nummern.js`, `supabase/tenue_nummern.sql`, `tn_liste()`, `tn_setzen()`, `tn_gedruckt()`'],
