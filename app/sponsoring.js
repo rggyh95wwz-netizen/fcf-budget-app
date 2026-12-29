@@ -97,6 +97,7 @@ function pkOptZeile(o, i, neueBilder = {}){
   return `<div data-pko="${i}" style="border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin:0 0 8px;display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px 12px;align-items:end"><input type="hidden" data-f="id" value="${esc(o.id || '')}">
     ${f('name', 'Option', o.name)}${f('betrag', 'CHF', o.betrag, '', 'number')}${f('preisText', 'Preis-Text (z. B. CHF 2\'000 pro Jahr)', o.preisText)}
     ${f('aufteilung', 'Verwendung (z. B. 500.– Logodruck / 1000.– an FCF)', o.aufteilung, 'grid-column:1/3')}${f('hinweis', 'Hinweis (freiwillig)', o.hinweis)}
+    ${f('ende', 'Ende (leer = wie Paket)', o.ende, '', 'date')}
     ${f('kurz', 'Satz fürs WhatsApp-Bild (freiwillig, z. B. Ihr Logo vorne auf dem Tenü aller Mädchenteams)', o.kurz, 'grid-column:1/-1')}
     <label style="display:flex;flex-direction:column;gap:2px;font-size:12px;color:#6b7280">Rhythmus<select data-f="rhythmus"><option value="">wie Paket</option>${Object.entries(SO_RHYTHMUS).map(([k, l]) => `<option value="${k}" ${o.rhythmus === k ? 'selected' : ''}>${esc(l.split(' (')[0])}</option>`).join('')}</select></label>
     <div style="display:flex;gap:8px;align-items:center"><label class="chk" style="margin:0"><input type="checkbox" data-f="unbegrenzt" ${o.unbegrenzt !== false ? 'checked' : ''}> unbegrenzt</label><span style="font-size:12px;color:#6b7280">sonst Anzahl</span><input data-f="anzahl" type="number" min="1" value="${esc(o.anzahl ?? 1)}" style="width:60px"></div>
@@ -153,8 +154,8 @@ function pkDialog(p){
     if (!os.length) return toast('Mindestens eine Option erfassen');
     for (const o of os) { if (!o.id) { let k = `${id}-${pkSlug(o.name)}`, n = 2; while (ids.has(k)) k = `${id}-${pkSlug(o.name)}-${n++}`; o.id = k; } if (ids.has(o.id)) return toast(`Options-Kennung ${o.id} gibt es schon in einem anderen Paket`); ids.add(o.id);
       o.betrag = o.betrag === '' ? null : +o.betrag; o.anzahl = o.unbegrenzt ? null : Math.max(1, +o.anzahl || 1); if (!o.preisText && o.betrag) o.preisText = `CHF ${chf0(o.betrag)}`;
-      for (const k of ['rhythmus', 'aufteilung', 'hinweis', 'kurz', 'bild']) if (!o[k]) delete o[k]; if (o.anzahl == null) delete o.anzahl; }
-    if (f.beginn && f.ende && f.ende < f.beginn) return toast('Ende liegt vor dem Beginn');
+      for (const k of ['rhythmus', 'aufteilung', 'hinweis', 'kurz', 'bild', 'ende']) if (!o[k]) delete o[k]; if (o.anzahl == null) delete o.anzahl; }
+    if (f.beginn && [f.ende, ...os.map(o => o.ende)].some(x => x && x < f.beginn)) return toast('Ende liegt vor dem Beginn');
     b.disabled = true; b.textContent = 'Speichere …';
     try {
       p = {...p, id};
@@ -274,7 +275,7 @@ function soVDialog(v){
   const pkVon = id => { for (const p of so.p || []) { const o = (p.optionen || []).find(x => x.id === id); if (o) return [p, o]; } return []; };
   $('#dlgBody [name=paketOpt]').onchange = e => { const [p, o] = pkVon(e.target.value), F = n => $(`#dlgBody [name=${n}]`); if (!o) return;
     F('leistung').value = `${o.name}${p.titel !== o.name ? ' · ' + p.titel : ''}`; if (o.betrag != null) F('betrag').value = o.betrag; F('rhythmus').value = o.rhythmus || p.rhythmus || 'einmalig';
-    if (!F('beginn').value) F('beginn').value = p.beginn && p.beginn > soHeute() ? p.beginn : soHeute(); if (p.ende) F('ende').value = p.ende;
+    if (!F('beginn').value) F('beginn').value = p.beginn && p.beginn > soHeute() ? p.beginn : soHeute(); if (o.ende || p.ende) F('ende').value = o.ende || p.ende;
     if ((p.teams || []).length) $('#dlgBody').querySelectorAll('[data-soteam]').forEach(x => { x.checked = p.teams.includes(x.dataset.soteam); }); mbHinweis(); };
   $('#dlgFoot .pri').onclick = async e => { e.preventDefault(); const f = formData(), b = e.currentTarget;
     if (!f.sponsorId) return toast('Zuerst einen Sponsor erfassen'); if (!f.leistung.trim()) return toast('Leistung fehlt');
@@ -421,9 +422,9 @@ async function soAusAnfrage(a){
     const f = (a.dateien || []).find(x => x.typ === 'logo');
     if (f) s.logo = await soLogoHoch(s, await (await fetch(await anmDateiUrl(f.pfad))).blob());
     await soSpeichern('sponsoren', s);
-    const start = soHeute();
+    const start = soHeute(), optEnde = id => (ui.so.p || []).flatMap(p => p.optionen || []).find(o => o.id === id)?.ende;   // eigenes Ende der Option geht dem Ende des Pakets vor
     for (const x of (d.paketeDetails || [])) await soSpeichern('sponsor_vertraege', x.id === 'kind' ? kpVertrag(a, x, s.id) : {id: uid('sv'), sponsorId: s.id, leistung: `${x.option}${x.paket && x.paket !== x.option ? ' · ' + x.paket : ''}${x.spieler && d.spieler ? ' ' + d.spieler : ''}`, paket: x.id, paketId: x.paketId || null,
-      betrag: x.betrag ?? null, rhythmus: SO_RHYTHMUS[x.rhythmus] ? x.rhythmus : 'einmalig', aufWebseite: !x.spieler, beginn: x.beginn && x.beginn > start ? x.beginn : start, ende: x.ende || null,
+      betrag: x.betrag ?? null, rhythmus: SO_RHYTHMUS[x.rhythmus] ? x.rhythmus : 'einmalig', aufWebseite: !x.spieler, beginn: x.beginn && x.beginn > start ? x.beginn : start, ende: optEnde(x.id) || x.ende || null,
       teams: (x.teams || []).length ? x.teams : a.teamId && x.team ? [a.teamId] : [], notiz: `Aus Online-Anfrage (${x.preis || 'Preis offen'}), Betrag und Laufzeit prüfen`});
     if (!(d.paketeDetails || []).length) for (const t of (d.paketeText || [])) { const m = t.match(/CHF ([\d']+)/), betrag = m ? +m[1].replace(/'/g, '') : null, lst = t.replace(/\s*\(.*\)$/, '').split(':')[0];
       await soSpeichern('sponsor_vertraege', {id: uid('sv'), sponsorId: s.id, leistung: lst + (d.spieler && /Spieler/.test(lst) ? ' ' + d.spieler : ''), betrag, rhythmus: /pro Jahr/.test(t) ? 'jahr' : /einmalig|ab CHF|Heimspiel/.test(t) && !/Saison/.test(t) ? 'einmalig' : 'saison', aufWebseite: !/Spieler/.test(lst), beginn: start, ende: null, teams: a.teamId && !/Spieler/.test(lst) ? [a.teamId] : [], notiz: 'Aus Online-Anfrage, Betrag und Laufzeit prüfen'}); }
