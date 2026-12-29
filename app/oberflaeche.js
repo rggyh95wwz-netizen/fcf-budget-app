@@ -189,6 +189,7 @@ ICONS.sponsoringpakete = 'M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8a1.4 1.4 0 0 1 0 2l-7
 ICONS.tagesplan = 'M4 5h16v14H4zM12 5v14M4 9.5h3v5H4M20 9.5h-3v5h3M12 9.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4';
 ICONS.webseite = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17';
 ICONS.sponsorenstart = 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20';
+ICONS.nummern = 'M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0M10.5 12l1.5-1v6';
 /* Symbol als Inline-SVG, sonst der alte Text (Emoji) als Ersatz */
 ICONS.ablauf = 'M5 6.5a2 2 0 1 0 .01 0M19 17.5a2 2 0 1 0 .01 0M7 6.5h8a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8';
 const ico = (id, ersatz = '', inl = false) => ICONS[id] ? `<svg class="ico${inl ? ' inl' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[id]}"/></svg>` : ersatz;
@@ -197,7 +198,7 @@ const NAV = [
   ['Teams und Personen', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Staff'], ['mitglieder', '📷', 'Mitglieder']]],
   ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]],
-  ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['aufstellung', '⚽', 'Aufstellung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung'], ['buchungen', '📅', 'Buchungen']]],
+  ['Sport', [['bewertung', '⭐', 'Spielerbewertung'], ['aufstellung', '⚽', 'Aufstellung'], ['namen', '🎓', 'Namen lernen'], ['platzplan', '⚽', 'Platzplanung'], ['buchungen', '📅', 'Buchungen'], ['nummern', '👕', 'Nummern Mädchen']]],
   ['Material', [['material', '📦', 'Materiallager'], ['ausstattung', '🎽', 'Trainer-Ausstattung'], ['defekte', '📋', 'Defekte']]],
   ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'News'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand']]],
   ['System', [['benutzer', '👥', 'Benutzer'], ['einstellungen', '⚒', 'Einstellungen'], ['importe', '⇆', 'Importe'], ['hilfe', '?', 'Hilfe']]],
@@ -234,9 +235,9 @@ function meldenDialog(){
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle', medien: 'Medien & Matchberichte'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle'], ['medien', 'Medien & Matchberichte']];
 const MB_ROLLEN = ['admin', 'geschaeftsstelle', 'sportchef', 'vorstand'];   // schreiben News für den ganzen Verein, gleich wie mb_leitung() in der Datenbank
-const TRAINER_VIEWS = ['berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['nummern', 'berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Entschädigung', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['nummern', 'berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){

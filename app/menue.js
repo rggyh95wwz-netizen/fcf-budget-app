@@ -67,7 +67,7 @@ function ansWaehlen(m){
   aufWeg();
   if (!ansichten().some(a => a.id === m)) return;
   ansRolle(m); ansAktiv = m; ansSpeichern({modus: m}); try { sessionStorage.setItem(ANS_SESS, src.user); } catch(e){}
-  ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null; ui.bk = {}; ui.ff = null; ui.ffId = ''; ui.ffKurs = '';
+  ui.ansFrage = false; ui.sheet = false; ui.q = {}; ui.spTeam = ''; ui.bmTeam = ''; ui.ztTyp = ''; ui.bu = null; ui.bl = null; ui.tn = null; ui.bk = {}; ui.ff = null; ui.ffId = ''; ui.ffKurs = '';
   if (m === 'sportchef') ui.sc = src.personId;
   else { let g = null; try { g = localStorage.getItem('fcf_sc'); } catch(e){} ui.sc = g ?? (scListe().includes(src.personId) ? src.personId : ''); }
   ui.view = istTrainer() ? 'mein' : 'dashboard'; render(); window.scrollTo(0, 0);
@@ -108,7 +108,7 @@ function ansDialog(){
 }
 const NAV_BEREICH = [
   ['Start', [['dashboard', '◧', 'Start']]],
-  ['Mein Bereich', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Staff'], ['buchungen', '📅', 'Buchungen'], ['bewertung', '⭐', 'Spielerbewertung'], ['platzplan', '⚽', 'Platzplanung']]],
+  ['Mein Bereich', [['teamseite', '▣', 'Teams'], ['personen', '☺', 'Staff'], ['buchungen', '📅', 'Buchungen'], ['bewertung', '⭐', 'Spielerbewertung'], ['platzplan', '⚽', 'Platzplanung'], ['nummern', '👕', 'Nummern Mädchen']]],
   ['Saison planen', [['budgetmatrix', '▦', 'Budget-Matrix'], ['personenbudget', '👤', 'Budget Personen'], ['vereinbarungen', '✍', 'Vereinbarungen']]],
   ['Abrechnen', [['erfassung', '✎', 'Entschädigung'], ['spesen', '🧾', 'Teamspesen'], ['schuhgeld', '👟', 'Schuhgeld'], ['konsum', '🥤', 'Gutschein Beizli']]],
   ['Hilfe', [['hilfe', '?', 'Hilfe']]],
@@ -119,7 +119,7 @@ function navListe(){
   if (src?.kind === 'sb' && rolle() === 'medien') return [['News', [['berichte', '📰', 'News']]], ['Hilfe', [['hilfe', '?', 'Hilfe']]]];
   if (src?.modus === 'sportchef') { const s = D && S(), da = {schuhgeld: !!s && tkNeu(s) && sgTeams(s).length > 0, konsum: !!s && kgTeams(s).length > 0}; return NAV_BEREICH.map(([g, it]) => [g, it.filter(x => da[x[0]] !== false)]); }   // Gutscheine nur, wenn der Bereich ein Budget dafür hat
   if (src?.modus === 'trainer') return navListeRoh().filter(g => !['Sponsoring', 'Webseite', 'Platzplanung'].includes(g[0])).map(([g, it]) => [g, it.filter(x => !['material', 'defekte'].includes(x[0]))]);   // Zusatzaufgaben im Verein stehen in der eigenen Rolle
-  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen', 'mitglieder'] : ['anmeldungen', 'mitglieder']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], nlDarf() ? [] : ['namen'], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', 'teamzuordnung', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen', 'buchungen'], angDarf() ? [] : ['angebote'], ffDarf() ? [] : ['fussball'], mbDarf() ? [] : ['berichte']);
+  const nav = navListeRoh(), weg = (src?.kind === 'sb' && (istAdmin() || istGS()) ? [] : src?.kind === 'sb' ? ['benutzer', 'anmeldungen', 'mitglieder'] : ['anmeldungen', 'mitglieder']).concat(src?.kind === 'sb' && !bwDarf() ? ['bewertung'] : [], nlDarf() ? [] : ['namen'], istVorstand() ? ['einloesen', 'defekt', 'abmelden'] : [], src?.kind === 'sb' && !(istAdmin() || istGS()) ? ['zahlungslauf'] : [], src?.kind === 'sb' && istAdmin() && !src.vorschau ? [] : ['sportmember', 'mitgliederabgleich', 'teamzuordnung', ...(src?.kind === 'sb' ? ['importe'] : [])], readOnly() ? ['importe'] : [], src?.kind === 'sb' && (istAdmin() || istGS()) && !src.vorschau || src?.kind === 'files' ? [] : ['whatsapp'], src?.kind === 'sb' && soDarf() ? [] : ['sponsoren'], src?.kind === 'sb' ? [] : ['kontakte', 'vereinbarungen', 'buchungen'], angDarf() ? [] : ['angebote'], ffDarf() ? [] : ['fussball'], tnDarf() ? [] : ['nummern'], mbDarf() ? [] : ['berichte']);
   let r = weg.length ? nav.map(([g, it]) => [g, it.filter(x => !weg.includes(x[0]))]).filter(g => g[1].length) : nav;
   const alle = r.flatMap(g => g[1]).map(x => x[0]);
   if (!alle.includes('sponsoren') && alle.includes('patronate') && src?.kind === 'sb' && !istTrainer()) r = r.map(([g, it]) => g === '_' ? [g, it.filter(x => x[0] !== 'patronate')] : [g, it]).map(([g, it]) => g === 'Verein' ? [g, [['patronate', '🤝', 'Patronate'], ...it]] : [g, it]);
@@ -128,7 +128,7 @@ function navListe(){
 function trNav(){
   const t = D && trTeam(), sp = trSport(t) && foDarf(), f = foDarf();
   return [['Start', [['mein', '⌂', 'Start']]],
-    [t ? t.name : 'Mein Team', [['teamseite', '▣', sp ? 'Spieler' : 'Team-Seite'], ...(sp ? [['spiele', '⚽', 'Spiele']] : []), ['buchungen', '📅', 'Buchungen']]],
+    [t ? t.name : 'Mein Team', [['teamseite', '▣', sp ? 'Spieler' : 'Team-Seite'], ...(sp ? [['spiele', '⚽', 'Spiele']] : []), ['buchungen', '📅', 'Buchungen'], ...(tnDarf() && TN_TEAMS.includes(t?.id) ? [['nummern', '👕', 'Nummern']] : [])]],
     ['Kosten', [['spesen', '🧾', 'Teamspesen'], ['erfassung', '✎', 'Meine Entschädigung'], ...(t && kgHat(S(), t.id) ? [['konsum', '🥤', 'Gutschein Beizli']] : [])]],
     ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []),
     ['Verein', [['fussball', '⚽', 'Fussball für Alle'], ...(mbDarf() ? [['berichte', '📰', 'News']] : []), ...(matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])]],
@@ -136,8 +136,8 @@ function trNav(){
     ['_', [...(f && sp ? [['aufstellung', '⚽', 'Spiel'], ['namen', '🎓', 'Namen lernen']] : []), ...(bwDarf() ? [['bewertung', '⭐', 'Spielerbewertung']] : []), ['personenbudget', '👤', 'Mein Budget'], ['auszahlung', '📄', 'Meine Dokumente'], ['abmelden', '🚫', 'Training abmelden'], ['defekt', '🛠', 'Defekt melden']]]];
 }
 function navListeRoh(){
-  if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['konsum', '🥤', 'Gutschein Beizli'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'News'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['angebote', '🎫', 'Kurse mit Startcode']]]];
-  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen'], ...(mbDarf() ? [['berichte', '📰', 'News']] : [])]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : trNav();
+  if (istGS()) return [['Start', [['dashboard', '◧', 'Start']]], ['Saison planen', [['funktionen', '⚙', 'Funktionskatalog'], ['vereinbarungen', '✍', 'Vereinbarungen']]], ['Abrechnen', [['spesen', '🧾', 'Teamspesen'], ['konsum', '🥤', 'Gutschein Beizli'], ['zahlungslauf', '₣', 'Zahlungslauf'], ['auszahlung', '📄', 'Belege und Lohnausweise']]], ['Verein', [['anmeldungen', '📝', 'Neuanmeldungen'], ['sponsoren', '🏢', 'Sponsoring'], ['kontakte', '☎', 'Kontakte Webseite'], ['berichte', '📰', 'News'], ['fussball', '🎫', 'Angebote'], ['whatsapp', '💬', 'WhatsApp-Versand'], ['buchungen', '📅', 'Buchungen'], ['nummern', '👕', 'Nummern Mädchen']]], ['System', [['hilfe', '?', 'Hilfe']]], ['_', [['person', '☺', 'Person'], ['patronate', '🤝', 'Patronate'], ['defekt', '🛠', 'Defekt melden'], ['abmelden', '🚫', 'Training abmelden'], ['angebote', '🎫', 'Kurse mit Startcode']]]];
+  return src?.kind === 'sb' && rolle() === 'shop' ? [['Shop', [['fussball', '🎫', 'Angebote'], ['einloesen', '🎟', 'Gutschein einlösen'], ['nummern', '👕', 'Nummern Mädchen'], ...(mbDarf() ? [['berichte', '📰', 'News']] : [])]], ['_', [['angebote', '🎫', 'Kurse mit Startcode']]]] : !src || src.kind !== 'sb' || !istTrainer() ? NAV : trNav();
 }
 /* Links zu den anderen Systemen des Vereins, unten im Menü und am Handy unter «Mehr». Öffnen in einem neuen Tab. wer = nur diese Rollen, sonst alle */
 const NAV_LINKS = [
@@ -152,7 +152,7 @@ const NAV_LINKS = [
 const navLinks = () => !src ? [] : NAV_LINKS.filter(l => !l.wer || l.wer.includes(rolle()));
 const navLinkHTML = l => `<a href="${l.url}" target="_blank" rel="noopener" data-tip="${l.name}" aria-label="${l.name}, öffnet in neuem Tab"><span>${ico(l.icon)}</span>${l.name}`;
 /* Hauptpunkte unten in der App-Leiste, je Rolle (Rest unter «Mehr») */
-const APP_TABS = {trainer: [['mein', 'Start'], ['teamseite', ''], ['spiele', 'Spiele'], ['spesen', 'Kosten']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']], medien: [['berichte', 'News'], ['hilfe', 'Hilfe']]};
+const APP_TABS = {trainer: [['mein', 'Start'], ['teamseite', ''], ['spiele', 'Spiele'], ['spesen', 'Kosten']], leitung: [['dashboard', 'Start'], ['teamseite', 'Teams'], ['erfassung', 'Entschädigung'], ['spesen', 'Spesen']], shop: [['einloesen', 'Einlösen'], ['fussball', 'Angebote'], ['nummern', 'Nummern']], gs: [['dashboard', 'Start'], ['spesen', 'Spesen'], ['zahlungslauf', 'Zahlung'], ['auszahlung', 'Belege']], medien: [['berichte', 'News'], ['hilfe', 'Hilfe']]};
 function renderNav(){
   const nav = navListe(), rail = document.documentElement.classList.contains('rail');
   $('#nav').innerHTML = `<div class="brand"><img class="logo" src="logo.png" alt="${esc(D.verein.kurz || 'FCF')}"><div><b>FCF Staff</b><small>${esc(D.verein.name)}</small></div><button class="navtog" data-act="navRail" title="Menü ${rail ? 'aufklappen' : 'einklappen'}">${rail ? '»' : '«'}</button></div>` +

@@ -383,7 +383,7 @@ async function hsDialog(wahl){
   if ($('#dlg').open) $('#dlgBody').innerHTML = body; else dialog('Spiele teilen', body, '<button class="btn" value="cancel">Schliessen</button>');
 }
 const BU_ACTS = {
-  ...FF_ACTS,
+  ...FF_ACTS, ...TN_ACTS,
   ...BL_ACTS, hsDialog, hsTeilen: () => fcfHeimspiele.teile(ui.hsBild), hsSichern: () => fcfHeimspiele.laden(ui.hsBild),
   angNeu: () => angDialog(), angBearbeiten: angDialog, angVerkauf: angVerkaufDialog, angCode: angCodeDialog, angStorno: angStornoDialog, angNeuLaden: () => angLaden(), angZeigen: id => { ui.angId = id; ui.angSm = ''; render(); window.scrollTo(0, 0); },
   angAbgleich: () => { ui.angSm = $('#angSm').value; render(); }, angWeb: () => buCopy(wdCode(WIDGETS.findIndex(w => w[3] === 'angebote-widget.js')), 'Kopiert, auf der Webseite als HTML einfügen'),

@@ -653,6 +653,14 @@ const HILFE = [
     '«Für Trainer und auf der Webseite sichtbar»: Solange der Schalter aus ist, sehen Trainer und Besucher der Webseite nichts. Eingeschaltet stehen die Trainingszeiten im Winter mit Halle und Kontaktperson auf dem Start der Trainer. Auf der Webseite («Trainingsbetrieb» und Teamseiten) stehen Team, Tag, Zeit und Ort, nie die Kontaktperson. Provisorische Slots und Slots ohne Team erscheinen dort nicht.',
     '«⇩ PDF» macht den Aushang: Kunstrasen und Hallen auf einer Seite (A4 quer), ohne Kontaktpersonen und Telefonnummern. Die Hinweise unten auf dem Blatt änderst du beim Winter (✎).',
     'Bearbeiten können Admin und Sportchef. Die Telefonnummern sieht man nur mit Anmeldung, sie erscheinen nie auf dem Infoscreen.']],
+  ['nummern', '👕', 'Nummern Mädchen', 'nummern', 'Feste Nummern für FF09, FF11 und FF14', [
+    'Jede Spielerin bis und mit FF14 hat eine feste Nummer. Damit bestellen die Eltern im Shop beide Tenüs als Set. Die Seite sehen Admin, Geschäftsstelle, Sportchef, Shop und das Trainerteam von FF11 und FF14.',
+    'img:hilfe/nummern_1_liste.webp|Pro Zeile eine Nummer, pro Spalte ein Jahrgang (Beispieldaten)',
+    'Die Nummer kommt von selbst, sobald eine Spielerin im Kader ist: die kleinste freie ab 2. Die 1 bleibt frei. Wer aufhört oder das FF14 verlässt, gibt die Nummer frei.',
+    'Die gleiche Nummer gibt es nur zweimal, wenn die Jahrgänge mindestens 4 Jahre auseinanderliegen. So treffen sich zwei gleiche Nummern nie im gleichen Team. Grün heisst frei, grau heisst besetzt.',
+    'Nummer ändern: auf den Namen tippen und eine neue Nummer wählen, am Computer auch mit Ziehen. Ist die Nummer besetzt, tauschen die beiden. Das können Leitung und Trainerteam. Der Shop ändert keine Nummern.',
+    'img:hilfe/nummern_2_aendern.webp|Nummer ändern oder nach dem Druck sperren (Beispieldaten)',
+    'Nach dem Druck tippt der Shop oder die Leitung auf «Gedruckt, sperren». Danach lässt sich die Nummer nicht mehr verschieben. Aufheben kann es die Leitung, der Shop nur am gleichen Tag bei eigenen Einträgen.']],
   ['aufstellung', '⚽', 'Aufstellung', 'aufstellung', 'Aufstellung, Spieluhr, Resultat und Elternseite für jedes Spiel (Trainer, Sportleitung)', [
     'Trainer finden das unter «Spiele»: oben die kommenden, daneben die vergangenen Spiele mit Resultat und Torschützen. Die Leitung öffnet «Aufstellung» im Menü und wählt oben Team und Spiel. Die kommenden Spiele kommen von selbst aus dem Vereinsspielplan von football.ch.',
     'img:hilfe/spiele_1_liste.webp|Seite «Spiele» der Trainer (Beispieldaten)',
@@ -883,6 +891,12 @@ const HILFE_TR = [
     'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
     'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
     'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» üben die Eltern Namen und Rückennummern. Ein Tipp auf einen Namen in der Aufstellung zeigt das Foto dazu. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.']],
+  ['nummern', '👕', 'Nummern', 'nummern', 'Feste Nummern für FF09, FF11 und FF14', [
+    'Jede Spielerin bis und mit FF14 hat eine feste Nummer. Damit bestellen die Eltern im Shop beide Tenüs als Set. Die Seite erscheint, wenn du FF11 oder FF14 gewählt hast.',
+    'img:hilfe/nummern_1_liste.webp|Pro Zeile eine Nummer, pro Spalte ein Jahrgang (Beispieldaten)',
+    'Neue Spielerinnen bekommen von selbst die kleinste freie Nummer ab 2. Die 1 bleibt frei.',
+    'Nummer ändern: auf den Namen tippen und eine neue Nummer wählen, am Computer auch mit Ziehen. Ist die Nummer besetzt, tauschen die beiden. Die App zeigt nur Nummern, die gehen.',
+    'Nach dem Druck sperrt der Shop die Nummer. Danach kann sie nur der Sportchef oder der Admin wieder freigeben.']],
   ['namen', '🎓', 'Namen lernen', 'namen', 'Die Namen deines Teams lernen', [
     'Du findest es unter «Spieler». Wähle eine Art: Zuordnen (Foto, 4 Namen zur Wahl), Karteikarten (Name sagen, aufdecken, gewusst oder nicht), Memory (Foto und Name als Paar finden) oder Übersicht (alle mit Foto).',
     'img:hilfe/namen_2_handy.webp|Zuordnen: Wer ist das? (gezeichnetes Beispiel)',
@@ -1087,6 +1101,7 @@ const HILFE_NEWS_ZWECK = {
 };
 const HILFE_ZWECK = {
 ...HILFE_NEWS_ZWECK,
+"nummern": "Damit jede Spielerin ihr eigenes Tenü mit eigener Nummer bestellen kann und im Team keine Nummer doppelt ist.",
 "ablauf": "Damit alle wissen, wer als Nächstes dran ist: von der ersten Anfrage auf der Webseite bis zum Mitglied, mit Zeitpunkt und Ort.",
 "aufstellung": "Trainer planen das Spiel einmal und haben am Spielfeld alles auf dem Handy. Alle Kinder kommen zu ihrer Spielzeit, und Eltern verfolgen das Spiel live, ohne dass jemand Nachrichten schreiben muss.",
 "fussball": "Kinder kommen für einzelne Nachmittage (FCF Flex) oder einen ganzen Kurs (FCF Play) zum FCF. Eltern melden selber an, die Plätze richten sich nach den Trainern, die mithelfen.",
@@ -1149,6 +1164,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
+"nummern": "Damit jede Spielerin ihr eigenes Tenü mit eigener Nummer bestellen kann und im Team keine Nummer doppelt ist.",
 "konsum": "Damit deine Spieler am Heimspiel eine Konsumation bekommen, ohne dass du Quittungen sammeln musst.",
 ...HILFE_NEWS_ZWECK,
 "ablauf": "Damit niemand vergessen geht: So kommen neue Spielerinnen und Spieler zu dir ins Team.",
@@ -1451,6 +1467,15 @@ const BLICK = [
     ['Überblick', 'Materialchef', 'ausstattung_1_gutscheine', [0, .52, .58], 'Die Liste zeigt, was versendet und was eingelöst ist, mit dem effektiven Betrag.']],
   bsp: 'Tim Demo bekommt einen Gutschein über 150 Franken für das Trainer-Set. Im Shop nimmt er Kleider für 140 Franken mit. Der Shop trägt 140 ein, und genau dieser Betrag steht im Budget der Junioren Cb.',
   auch: 'Sets mit Inhalt und Betrag, Gutschein stornieren, Ausrüstung statt Lohn (einschaltbar)'},
+{th: ['nummern', 'nummern'], titel: 'Feste Nummern für die Mädchenteams', bereich: 'Material',
+  wozu: 'Die Mädchen besitzen ihr Tenü selber. Jede Spielerin behält ihre Nummer von FF09 bis FF14, und im Team ist keine Nummer doppelt.',
+  was: ['Nummer kommt von selbst', 'Gleiche Nummer nur ab 4 Jahrgängen Abstand', 'Verschieben und tauschen bis zum Druck', 'Nummer wird frei, wenn jemand aufhört'],
+  wer: 'Trainer FF11 und FF14, Sportchef, Shop', bisher: 'Keine gemeinsame Liste', jetzt: 'Eine Liste für alle Mädchenteams',
+  s: [['Übersicht', 'Trainer, Sportchef, Shop', 'nummern_1_liste', [0, .12, 1], 'Pro Zeile eine Nummer, pro Spalte ein Jahrgang. Grün ist frei, grau ist besetzt.'],
+    ['Ändern', 'Trainer, Sportchef', 'nummern_2_aendern', [0, 0, 1], 'Auf den Namen tippen und eine neue Nummer wählen. Ist sie besetzt, tauschen die beiden.'],
+    ['Sperren', 'Shop', 'nummern_2_aendern', [0, .3, 1], 'Nach dem Druck sperrt der Shop die Nummer.']],
+  bsp: 'Ava Ahorn hat Jahrgang 2013 und die Nummer 2. Zoe Zeder hat Jahrgang 2018 und trägt auch die 2. Die beiden spielen nie im gleichen Team.',
+  auch: 'Sperre aufheben, Nummern ziehen am Computer'},
 {th: ['schuhgeld', null], titel: 'Schuhgeld als Gutschein ab Saison 2027/28', bereich: 'Material',
   wozu: 'Spieler bekommen ihr Schuhgeld ohne Bargeld. Der Sportchef legt den Betrag pro Spieler fest, und das Budget wird nicht überschritten.',
   was: ['Betrag pro Spieler, auch für alle gleich', 'Gutschein als PDF per Mail oder zum Teilen', 'Die App stoppt beim Budget', 'Gleicher Shop und gleicher Ablauf wie bei der Trainer-Ausstattung'],
@@ -1550,7 +1575,7 @@ const FUNKTIONEN = [['Saison und Budget', ['Startseite der Leitung mit Saison-Fa
   ['Spiele und Aufstellung', ['Kommende und vergangene Spiele mit Resultat|Trainer', 'Aufstellung für 11er, 9er, 7er, 6er und 4er|Trainer', 'Taktik mit 6 Phasen, zum Speichern|Trainer', 'Viertel und Wechsel mit fairer Spielzeit|Trainer', 'Spieluhr mit Countdown, beim 6er und 4er mit Ton|Trainer', 'Resultat mit Torschütze und Assist|Trainer', 'Nachbereitung mit Notizen und Trainingsziel|Trainer', 'Rückennummern pro Team|Trainer', 'Gäste aus anderen Teams für ein Spiel|Trainer']],
   ['Elternseite zum Spiel', ['Matchprogramm mit Live-Stand|Eltern, Öffentlichkeit', 'Freigabe durch den Trainer: öffentlich, mit PIN oder gar nicht|Trainer', 'Aufstellung mit Namen|Eltern mit PIN', 'Fotos vom Spiel, nach 30 Tagen gelöscht|Eltern mit PIN', 'Namen und Rückennummern lernen|Eltern mit PIN', 'Mitteilungen zu Anpfiff, Toren und Schluss|Eltern']],
   ['Plätze, Hallen und Busse', ['Tagesplan für Plätze und Garderoben|Leitung, Trainer', 'Trainingsplan im Sommer|Leitung', 'Winterplan mit Hallen|Leitung, Trainer', 'Testspiele auf dem Kunstrasen buchen|Trainer, Spielkommission', 'Vereinsbusse buchen, mit Logbuch und Führerausweis|Trainer, Leitung', 'Infoscreen|Besucher', 'Kalender-Link pro Team|Trainer']],
-  ['Material', ['Materiallager mit Einkauf und Abgabe|Materialchef', 'Gutscheine für die Trainer-Ausstattung|Materialchef, Trainer', 'Schuhgeld für Spieler als Gutschein|Sportchef, Shop', 'Gutschein im Shop einlösen|Shop', 'Defekte melden und bearbeiten|alle im Staff']],
+  ['Material', ['Materiallager mit Einkauf und Abgabe|Materialchef', 'Gutscheine für die Trainer-Ausstattung|Materialchef, Trainer', 'Schuhgeld für Spieler als Gutschein|Sportchef, Shop', 'Gutschein im Shop einlösen|Shop', 'Feste Nummern für die Mädchenteams|Trainer, Sportchef, Shop', 'Defekte melden und bearbeiten|alle im Staff']],
   ['Sponsoring', ['Sponsoren, Verträge und Rechnungsliste|Sponsoring', 'Sponsoring-Pakete und Online-Anfrage, mit Bild für WhatsApp|Sponsoring, Firmen', 'Spieler-Patronate|Sponsoring', 'Kinder-Patronate mit gemeinsamem Topf pro Saison|Sponsoring, Firmen und Private', 'Logos auf Startseite und Teamseiten, Matchballsponsor|Sponsoring', 'Sponsor bei Matchberichten und im Highlight-Video|Sponsoring']],
   ['Fussball für Alle', ['FCF Flex: einzelne Nachmittage|Eltern', 'FCF Play: ganze Kurse|Eltern', 'Eltern-App mit Anmeldung und QR-Code|Eltern', 'Ballkarten verkaufen, einlösen, verschenken|Shop, Eltern', 'Bälle online kaufen mit Twint oder Karte|Eltern|im Test', 'Zusagen der Trainer|Trainer', 'Helfereinsätze der Eltern|Eltern', 'Warteliste für Kurse und Teams|Eltern, Leitung', 'Absage per Mitteilung aufs Handy|Eltern', 'Ältere Kurse mit Startcode|Eltern, Shop']],
   ['Vereins-Webseite', ['Spiele auf der Startseite|Öffentlichkeit', 'Teamseiten mit Spielen, Resultaten, Rangliste|Öffentlichkeit', 'News und Matchberichte schreiben und veröffentlichen|Medien, Leitung', 'News auf der Startseite anpinnen|Admin, Geschäftsstelle', 'Seite «News» mit Filter nach Team|Öffentlichkeit', 'Highlight-Video von Veo mit Sponsor auf YouTube|Medien', 'Trainingsbetrieb: wer trainiert wann und wo|Öffentlichkeit', 'Matchprogramm und Live-Stand auf Start- und Teamseiten|Öffentlichkeit', 'Bild der Heimspiele für WhatsApp|Trainer, Fans', 'Kontakte von Vorstand, Staff und Trainern|Öffentlichkeit', 'Belegung von Kunstrasen und Bussen|Öffentlichkeit', 'Info zur Sportanlage|Öffentlichkeit', 'Werbung für die Apps|Öffentlichkeit']],
@@ -1581,7 +1606,7 @@ function ueberblickHTML(){
     ['Entschädigung', 'Trainings und Spiele aus der NDS (J+S) importieren. Der Bereich bestätigt, der Vorstand gibt frei.', 'Sportchef, Vorstand, Admin'],
     ['Auszahlung', 'Belege, Zahlungsdatei TKB, Buchungen für Bexio, Info-Mails, Lohnausweise und alle Belege als ZIP.', 'Admin, Geschäftsstelle'],
     ['Teamspesen', 'Quittung fotografieren, Ende Halbjahr einreichen. Der Bereich prüft und bestätigt, dann wird ausbezahlt. Ab 2027/28 mit Teamkasse, Obergrenze und Rechnungen an den Verein.', 'Trainer, Sportchef, Admin'],
-    ['Material & Gutscheine', 'Materiallager mit Abgaben an Teams. Gutscheine mit QR-Code für Trainer-Kleider, Schuhgeld und die Konsumation im Beizli.', 'Materialchef, Trainer, Shop, Beizli'],
+    ['Material & Gutscheine', 'Materiallager mit Abgaben an Teams. Gutscheine mit QR-Code für Trainer-Kleider, Schuhgeld und die Konsumation im Beizli. Feste Nummern für die Mädchenteams.', 'Materialchef, Trainer, Shop, Beizli'],
     ['Spiele & Aufstellung', 'Kommende und vergangene Spiele, Aufstellung mit Taktik, Wechseln und Gästen, Uhr und Resultat am Spielfeld, Nachbereitung.', 'Trainer, Sportchef, Admin'],
     ['Elternseite zum Spiel', 'Matchprogramm, Live-Stand und Mitteilungen. Namen, Fotos und Namen lernen nur mit PIN, der Trainer gibt frei.', 'Eltern, öffentlich ohne Namen'],
     ['Platzplanung', 'Grundplan, Tagesplan mit Platz und Garderobe, Winterplan mit Hallen und Infoscreen.', 'Sportchef, Platzwart, Trainer'],
