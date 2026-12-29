@@ -33,7 +33,7 @@ function mgDetail(m, basis){
 }
 
 V.mitglieder = () => {
-  const top = pageTop('Mitglieder', false, false, mgDarf() ? '<button class="btn sm" data-act="mgNeuLaden" title="Neu laden">↻</button>' : '');
+  const top = pageTop('Mitglieder', ui.mgTab === 'beitraege', false, mgDarf() ? '<button class="btn sm" data-act="mgNeuLaden" title="Neu laden">↻</button>' : '');
   if (!mgDarf()) return top + '<div class="card empty">Nur für Admins und die Geschäftsstelle.</div>';
   if (!ui.mgRows) { mgLaden(); return top + '<div class="card"><p class="muted">Lade …</p></div>'; }
   if (ui.mgFehler) return top + `<div class="card empty">${esc(ui.mgFehler)}</div>`;
@@ -42,10 +42,10 @@ V.mitglieder = () => {
   if (m) return pageTop(`${esc(m.nachname)} ${esc(m.vorname)}`, false) + mgDetail(m, basis);
   const kpi = (l, v, s, cls = '') => `<div class="kpi"><div class="l">${l}</div><div class="v ${cls}">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`;
   const imp = rows.reduce((a, x) => x.zuletztImport > a ? x.zuletztImport : a, '');
-  const mitF = akt.filter(x => x.foto).length, tab = ui.mgTab === 'holen' ? 'holen' : 'liste';
+  const mitF = akt.filter(x => x.foto).length, tab = ['holen', 'beitraege'].includes(ui.mgTab) ? ui.mgTab : 'liste';
   return top + `<div class="kpis">${kpi('Mitglieder', akt.length, imp ? 'Club Corner, Import ' + new Date(imp).toLocaleDateString('de-CH') : 'aus Club Corner')}${kpi('mit Foto', mitF, akt.length ? Math.round(mitF / akt.length * 100) + ' %' : '')}${kpi('Foto holen', holen, 'neu, neu Spieler oder neues Foto', holen ? 'red' : '')}</div>
-    <div class="tabs" style="margin-bottom:12px"><a class="${tab === 'liste' ? 'on' : ''}" data-act="mgTab" data-id="liste">Alle Mitglieder</a><a class="${tab === 'holen' ? 'on' : ''}" data-act="mgTab" data-id="holen">📷 Foto holen${holen ? ` (${holen})` : ''}</a></div>
-    ${tab === 'holen' ? mgHolen(rows, basis) : mgListe(rows, basis)}`;
+    <div class="tabs" style="margin-bottom:12px"><a class="${tab === 'liste' ? 'on' : ''}" data-act="mgTab" data-id="liste">Alle Mitglieder</a><a class="${tab === 'holen' ? 'on' : ''}" data-act="mgTab" data-id="holen">📷 Foto holen${holen ? ` (${holen})` : ''}</a><a class="${tab === 'beitraege' ? 'on' : ''}" data-act="mgTab" data-id="beitraege">Beiträge</a></div>
+    ${tab === 'beitraege' ? btReiter() : tab === 'holen' ? mgHolen(rows, basis) : mgListe(rows, basis)}`;
 };
 document.addEventListener('change', e => { const s = e.target.closest?.('select[data-mgf]'); if (s) { ui[s.dataset.mgf] = s.value; render(); } if (e.target.matches?.('input[data-mgalle]')) { ui.mgAlleOhne = e.target.checked; render(); } });
 /* Neuanmeldung: Profilfoto direkt als Mitglieder-Foto übernehmen (Club-Corner-Nr. = PersonID) */

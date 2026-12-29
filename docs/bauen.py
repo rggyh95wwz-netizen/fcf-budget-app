@@ -49,6 +49,7 @@ TEILE = {
     'nds': 'NDS-Import, Anwesenheit',
     'pdf': 'Beleg, PDF, Exporte',
     'mitglieder': 'Mitglieder, Fotos, Sportmember, Aufstellung im Rahmen',
+    'beitraege': 'Mitgliederbeiträge: Beträge, Liste und Datei für Club Corner',
     'namen': 'Namen lernen',
     'start': 'Seite «Mitglieder», Klicks (`acts`), `render()`, Start der App. Immer der letzte Teil',
 }
@@ -424,6 +425,7 @@ def kapitel_liste():
             ['237', 'Vollständige Sicherung: Leserecht für die Sicherung, zwei Spalten im Schema ergänzt', '`supabase/sicherung.sql`, `scripts/vollsicherung.py` im Repo fcf-budget'],
             ['238', 'Handbuch und Hilfe nachgeführt: Sicherung, Schlüssel, Fundstellen nach dem Aufteilen, Liste aller Funktionen', '`docs/`, `FUNKTIONEN` in `app/hilfe.js`'],
             ['239', 'Prüfung bei jedem PR: Handbuch, Hilfe und Sicherung müssen zum Code passen. Überblick für den Vorstand ergänzt (Sicherung, Kinder-Patronate)', '`docs/stand.js`, `.github/workflows/pruefen.yml`, `CLAUDE.md`'],
+            ['240', 'Mitgliederbeiträge: Beträge pro Saison, Beitrag pro Team, Liste mit Betrag als CSV und Excel', '`app/beitraege.js`, `einstellungen.beitraege`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
