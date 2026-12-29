@@ -4,7 +4,7 @@
    p.optionen enthält nur, was noch frei ist. */
 (() => {
   if (window.FCFPaketBild) return;
-  const SB = 'https://sudpqpimuisvokekmdoz.supabase.co', BASIS = document.currentScript ? new URL('.', document.currentScript.src).href : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
+  const SB = (window.FCF_DEMO ? window.FCF_DEMO.url : 'https://sudpqpimuisvokekmdoz.supabase.co'), BASIS = document.currentScript ? new URL('.', document.currentScript.src).href : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), chf0 = v => (Number(v) || 0).toLocaleString('de-CH', {maximumFractionDigits: 0});
   const bildUrl = p => /^https:\/\//i.test(p || '') ? p : SB + '/storage/v1/object/public/patronate/' + String(p).split('/').map(encodeURIComponent).join('/');
   /* Kinder-Patronat: auch Private helfen, darum «Patron» statt «Sponsor» und «jemanden» statt «eine Firma» */

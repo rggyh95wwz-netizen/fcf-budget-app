@@ -376,6 +376,7 @@ def kapitel_liste():
             ['229', 'Knopf «Weitersagen» auf Sponsorenseite und Prospekt: Hochkantbild mit Link für WhatsApp. Kinder-Patronat mit eigenem Wortlaut', '`pakete-bild.js` (Bild und Text, auch für die App), `weitersagen()` in `pakete-widget.js`'],
             ['230', 'WhatsApp am Computer: Text im Link, Bild liegt in der Zwischenablage und wird im Chat eingefügt', '`senden()` in `pakete-bild.js`'],
             ['231', 'Hilfe zu den Sponsoring-Paketen mit neuen Bildern', '`HILFE`, `hilfe/pakete_*`'],
+            ['232', 'Demo mit erfundenen Daten: ganze App ohne Anmeldung, Rolle wählbar, ohne Verbindung zur Datenbank', '`index.html?demo`, `demo/demo.js` (nachgestellte Datenbank), `demo/daten.js`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
