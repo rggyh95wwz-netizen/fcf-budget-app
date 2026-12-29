@@ -115,7 +115,7 @@ BR, AP, DB, EF, EX = ('Browser', 'index.html', GRAU), ('App', 'index.html', GRAU
 def kapitel_liste():
     l = []
     l.append(kapitel(1, 'Wie die App im Browser arbeitet',
-        p('Die ganze App ist **eine Datei**: `index.html` mit CSS, HTML-Gerüst und einem grossen Script. Es gibt keinen Build, keine Module und kein Framework. Alle Funktionen liegen im selben Scope, darum findest du alles mit der Suche nach dem Namen.'),
+        p('`index.html` enthält CSS, HTML-Gerüst und das Script der App. Teile des Codes liegen in `app/` und werden als normale Scripts in fester Reihenfolge geladen. Es gibt keinen Build, keine Module und kein Framework. Alle Funktionen liegen im selben Scope, darum findest du alles mit der Suche nach dem Namen. Nach jeder Änderung in `app/` läuft `python3 docs/bauen.py`: es trägt die Prüfsumme in `index.html` ein, sonst zeigen Browser kurz den alten Stand.'),
         h2('Vom Öffnen bis zur ersten Seite'),
         ablauf('Laden der App', [BR, ('Auth', 'Supabase', BLAU), DB], [
             (0, 0, 'URL lesen: ?v, tab, saison, hilfe, anmeldung'), (0, 1, 'Token erneuern (nur ein Tab, navigator.locks)'), (0, 2, 'rpc app_info: Rolle, Person, Version'),
@@ -379,6 +379,7 @@ def kapitel_liste():
             ['232', 'Demo mit erfundenen Daten: ganze App ohne Anmeldung, Rolle wählbar, ohne Verbindung zur Datenbank', '`index.html?demo`, `demo/demo.js` (nachgestellte Datenbank), `demo/daten.js`'],
             ['233', 'Demo fragt nach einem einfachen Passwort (kein echter Schutz, die Daten sind erfunden)', '`PASS` in `demo/demo.js`'],
             ['234', 'Gruppe «Links» im Menü: Webseite, Club Corner, Sportmember, Matchcenter, je nach Rolle J+S (NDS), bexio und Nextcloud', '`NAV_LINKS`, `navLinks()` in `index.html`'],
+            ['235', 'Code aufteilen, Schritt 1: Hilfe in eigener Datei, Hinweis, wenn ein Teil nicht lädt', '`app/hilfe.js`, `fcfFehlt()` in `index.html`, `teile()` in `docs/bauen.py`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
@@ -406,7 +407,18 @@ def wegweiser():
             ['Warum eine Mail nicht kam', 'Tabelle `mail_log`, bei Eltern `ff_post`, sonst Supabase › Logs › Edge Functions'], ['Wer etwas geändert hat', 'Tabelle `protokoll`, beim Budget `budget_log`'], ['Warum etwas so ist', '`docs/UEBERGABE.md` im privaten Repo fcf-budget und die Beschreibung des PRs']], [52, 0]))
     return t
 
+def teile():
+    """Prüfsumme jedes Teils aus app/ in index.html eintragen (?v=...), damit Browser nach einer Änderung nie einen alten Teil verwenden."""
+    import hashlib
+    pfad = os.path.join(ROOT, 'index.html'); alt = open(pfad, encoding='utf-8', newline='').read()
+    neu = re.sub(r'src="(app/[\w-]+\.js)\?v=\w*"', lambda m: f'src="{m[1]}?v={hashlib.sha256(open(os.path.join(ROOT, m[1]), "rb").read()).hexdigest()[:8]}"', alt)
+    if neu != alt: open(pfad, 'w', encoding='utf-8', newline='').write(neu)
+    da = {f'app/{x}' for x in os.listdir(os.path.join(ROOT, 'app'))}; drin = set(re.findall(r'src="(app/[\w-]+\.js)\?', neu))
+    assert da == drin, f'app/ und index.html passen nicht zusammen: {da ^ drin}'
+    print(f'{len(drin)} Teile in app/')
+
 def main():
+    teile()
     s = open(ZIEL, encoding='utf-8').read()
     k = kapitel_liste()
     for marke, neu in (('HANDBUCH', wegweiser() + '\n'.join(k)), ('ANHANG', anhang())):
