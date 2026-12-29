@@ -2,7 +2,7 @@
    Daten: SQL-Funktionen matchberichte_web (Karten) und matchbericht_web (ganzer Bericht), news = true heisst ohne Spiel, siehe supabase/matchberichte.sql. Nur Text, nie HTML aus der Datenbank. */
 (function () {
   if (window.FCFB) return;
-  var SB = 'https://sudpqpimuisvokekmdoz.supabase.co', KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
+  var SB = (window.FCF_DEMO ? window.FCF_DEMO.url : 'https://sudpqpimuisvokekmdoz.supabase.co'), KEY = 'sb_publishable_vekaxTTjmKfxeOYfKZfmaA_XMZL3cGN';
   var skript = document.currentScript && document.currentScript.src, BASIS = skript ? skript.replace(/bericht\/[^/]*$/, '') : 'https://rggyh95wwz-netizen.github.io/fcf-budget-app/';
   var F = '"FCF Bericht",Lato,Arial,sans-serif';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
