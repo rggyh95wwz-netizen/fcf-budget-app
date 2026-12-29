@@ -257,7 +257,7 @@ const HILFE = [
     'Gespeichert ist sofort auch auf der Webseite sichtbar (Holdsport lädt die Karten live). Öffentlich sind nur Karten mit «Auf der Webseite zeigen».',
     'Nur Admin und Geschäftsstelle: «⧉ Code für Webseite» zeigt den Code für einen Einbettungs-Block auf der Webseite, nur nötig, wenn ein weiteres Team auf die Webseite kommt.',
     'Nur Admin und Geschäftsstelle: «📁 Ordner wählen» übernimmt Karten aus einem Ordner (pro Team ein Ordner Frauen/Herren, darin pro Person ein Ordner mit spieler.md, foto und logo). Karten mit gleichem Namen werden aktualisiert.',
-    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist (unter Staff zuordnen). Der Vorstand sieht die Seite nur.']],
+    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist (unter Staff zuordnen). Das gilt auch für Mitglieder des Vorstands. Ohne diesen Eintrag sieht der Vorstand die Seite nur.']],
   ['sponsoren', '🏢', 'Sponsoren', 'sponsoren', 'Sponsoren, Verträge, Rechnungsliste für Bexio und Sponsoring-Pakete', [
     'Im Menü «Sponsoring», Reiter «Sponsoren», erfasst du jeden Sponsor mit Kontaktperson, Adresse, E-Mail, Telefon, Webseite, Logo und der Kontakt-Nr. in Bexio. Inaktive Sponsoren erscheinen nie auf der Webseite.',
     'Verträge: Leistung (z. B. Gold-Sponsor, Matchball), Betrag, Rhythmus (pro Saison, Kalenderjahr, Halbjahr oder einmalig), Beginn und Ende sowie ein oder mehrere Teams. Ohne Team ist es ein Vereinssponsor. «Matchbericht» braucht ein Team, das Logo steht dann bei jedem Bericht dieses Teams und im Highlight-Video.',
@@ -276,7 +276,7 @@ const HILFE = [
     '«+ Patron» erfasst ein Patronat von Hand. Online-Anfragen kommen über «Neuanmeldungen» › «🏢 Als Sponsor übernehmen» dazu. Bei «Rechnung» den Stand wählen: Erst «Bezahlt» zählt für den Topf. Ab April zählt ein neues Patronat aus dem Formular für die nächste Saison.',
     '«+ Einsatz» (nur Admin und Geschäftsstelle): Mitgliederbeitrag mit der Rechnungsnummer aus Bexio oder ein Beitrag ans Fussballcamp. Bitte nie einen Namen eintragen. Mehr als im Topf liegt, lässt sich nicht einsetzen. Der Rest geht von selbst in die nächste Saison.',
     'Dank: Vorgabe ist anonym. Name oder Logo erscheinen auf der Seite «Sponsoring» beim Kinder-Patronat, wenn der Patron es wünscht und bezahlt hat.',
-    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist.',
+    'Ändern dürfen Admin, Geschäftsstelle, Sportchef und wer im Team «Sponsoring» eingetragen ist. Wer im Vorstand ist, sieht «Sponsoring» nur mit diesem Eintrag.',
     'Tab «Startseite»: legt fest, welche Sponsoren oben auf der Startseite der Webseite stehen. Hauptsponsor (gross), Goldpartner (mittel) oder Partner (Band). «automatisch» nimmt die Stufe aus dem laufenden Vertrag (Platin, Gold, Silber). Sponsoren ohne Vertrag wie die Donatoren erscheinen, sobald du eine Stufe wählst. ↑ ↓ ändert die Reihenfolge, «👁 Vorschau» zeigt das Ergebnis.']],
   ['sponsoringpakete', '📦', 'Sponsoring-Pakete', 'sponsoren', 'Pakete erfassen, als WhatsApp-Post teilen, über die Webseite buchen lassen', [
     'Unter Sponsoren › «Pakete» pflegst du alle Sponsoring-Angebote des Vereins an einem Ort. Aktive Pakete erscheinen automatisch an drei Stellen: im Sponsoring-Prospekt zum Durchblättern, auf der Webseite-Seite «Sponsoring» und im Formular «Sponsor werden».',
@@ -290,6 +290,7 @@ const HILFE = [
     'img:hilfe/pakete_3_optionen.png|Eine Option: Name, Betrag, Preis-Text, Verwendung, Hinweis, Rhythmus, Menge und Bild (Beispieldaten)',
     'Optionen sind das, was ein Sponsor bucht (z. B. «Rotes Tenü, Front» oder «Gold-Sponsor»). CHF ist der Betrag für den Vertrag, Preis-Text steht so im Prospekt (z. B. «ab CHF 2\'200 einmalig»). Rhythmus «wie Paket» übernimmt den Rhythmus des Pakets. «Bild zur Option» zeigt dem Sponsor neben dem Preis, was er erhält, z. B. wo sein Logo steht.',
     'Menge: Mit Haken «unbegrenzt» kann die Option beliebig oft gebucht werden (Platin, Gold, Matchball …). Ohne Haken gilt die Anzahl: Sobald so viele laufende Verträge mit dieser Option erfasst sind, verschwindet sie aus Prospekt, Webseite und Formular. Läuft ein Vertrag ab, ist die Option wieder frei.',
+    'Ende: Läuft eine Option länger oder kürzer als das Paket, trägst du bei der Option ein eigenes Ende ein. Es kommt automatisch in den Vertrag. Leer gilt das Ende des Pakets.',
     'img:hilfe/pakete_4_whatsapp.png|WhatsApp-Bild für ein Element: «Angebot» oder «Frage», rechts der Text mit Link (Beispieldaten)',
     'Neben jedem Element stehen zwei Knöpfe für die Chats der Teams: «💬 Angebot» macht ein Hochkantbild mit Vorteilen und Preis, «💬 Frage» eines mit «Kennst du eine Firma, die uns hilft?» (beim Kinder-Patronat «Kennst du jemanden, der hilft?»). Im Fenster kannst du zwischen beiden wechseln. «💬 WhatsApp» links macht dasselbe für das ganze Paket.',
     'Der Text rechts enthält den Link auf das Paket im Prospekt und lässt sich vor dem Teilen ändern.',
