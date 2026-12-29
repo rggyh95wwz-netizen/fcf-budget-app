@@ -7,6 +7,7 @@ create table if not exists public.beitrag_person (
   art text not null default '' check (art in ('', 'verletzt', 'leistung', 'eigen')),   -- verletzt und leistung: nur Grundbetrag
   trainings smallint check (trainings between 1 and 3),                                -- nur bei art = 'eigen'
   spiele text check (spiele in ('mit', 'ohne')),                                       -- nur bei art = 'eigen'
+  tenue boolean,                                                                       -- eigenes Tenü (Abzug), leer = wie Team
   eintritt date,                                                                       -- von Hand, geht der Neuanmeldung vor
   zahler text not null default '' check (zahler in ('', 'selber', 'spieler', 'spieler_ok', 'gemeinde', 'patronat', 'andere')),
     -- leer: Sponsor, wenn die Spielerkarte einen Patron hat, sonst die Person selber. selber trotz Patron: der Sponsor zahlt nicht. spieler_ok: Sponsor hat bezahlt

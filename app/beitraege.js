@@ -1,12 +1,12 @@
 "use strict";
 /* ===== Mitgliederbeiträge: Beträge einstellen, Liste pro Spieler/in, Datei für Club Corner (Reiter in «Mitglieder») =====
-   Beitrag = Grundbetrag der Gruppe + Zuschlag Trainings pro Woche + Zuschlag Spiele/Turniere.
-   Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, team: {teamId: {t, s}}}. Ohne Eintrag gilt BT_STD (ergibt die Ansätze aus dem Anmeldeformular).
+   Beitrag = Grundbetrag der Gruppe + Zuschlag Trainings pro Woche + Zuschlag Spiele/Turniere - Abzug für ein eigenes Tenü (pro Team oder Person).
+   Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, r, team: {teamId: {t, s, e}}}. Ohne Eintrag gilt BT_STD (ergibt die Ansätze aus dem Anmeldeformular).
    Trainings und Spiele kommen aus den Eckdaten des Teams, hier pro Team übersteuerbar.
    Wer spielt, zahlt, auch als Trainer/in oder Funktionär/in (die Funktion wird über den Lohn entschädigt), und zwar für das Team, in dem die Person spielt.
    Periode: 1. August bis 31. Juli. Wer später eintritt, zahlt anteilig nach Tagen ab Eintritt, gerundet auf ganze Franken.
-   Ausnahmen pro Person und Saison (Art, Trainings, Spiele, Eintritt, Rechnung an, nicht auf die Liste) stehen in der Tabelle beitrag_person, nie in einstellungen: die lesen auch Trainer. */
-const BT_STD = {g: {jugend: 100, aktive: 150, senioren: 200}, t: {1: 100, 2: 250, 3: 250}, s: {mit: 100, ohne: 0}};
+   Ausnahmen pro Person und Saison (Art, Trainings, Spiele, eigenes Tenü, Eintritt, Rechnung an, nicht auf die Liste) stehen in der Tabelle beitrag_person, nie in einstellungen: die lesen auch Trainer. */
+const BT_STD = {g: {jugend: 100, aktive: 150, senioren: 200}, t: {1: 100, 2: 250, 3: 250}, s: {mit: 100, ohne: 0}, r: {tenue: 50}};
 const BT_GRUPPE = {jugend: 'Kinder und Jugend', aktive: 'Aktive', senioren: 'Senioren'};
 const btSaison = s => D.einstellungen.beitraege?.[s.id] || {};
 const btWert = (s, a, k) => { const v = btSaison(s)[a]?.[k]; return isSet(v) ? num(v) : BT_STD[a][k]; };
@@ -14,7 +14,12 @@ const btGruppe = t => t.kategorie === 'Senioren' ? 'senioren' : t.kategorie === 
 function btTeam(s, t){
   const e = s.teamEckdaten[t.id] || {}, u = btSaison(s).team?.[t.id] || {}, g = btGruppe(t), n = num(e.trainingsProWoche);
   const tr = u.t || (n > 0 ? Math.min(3, Math.max(1, Math.round(n))) : 0), sp = u.s || (['meisterschaft', 'testspiele', 'turniere', 'turniereMannschaft'].some(k => num(e[k]) > 0) ? 'mit' : 'ohne');
-  return {t, g, tr, sp, betrag: g && tr ? btWert(s, 'g', g) + btWert(s, 't', tr) + btWert(s, 's', sp) : null};
+  return {t, g, tr, sp, eig: !!u.e, betrag: btRechnen(s, g, tr, sp, !!u.e)};
+}
+/* Jahresbeitrag. tr 0 heisst: Trainings unbekannt. nurGrund: Zuschläge weglassen */
+function btRechnen(s, g, tr, sp, eig, nurGrund){
+  if (!g || !(tr || nurGrund)) return null;
+  return Math.max(0, btWert(s, 'g', g) + (nurGrund ? 0 : btWert(s, 't', tr) + btWert(s, 's', sp)) - (eig ? btWert(s, 'r', 'tenue') : 0));
 }
 /* Anteil der Periode ab Eintritt. Ohne Datum oder Eintritt vor der Periode: ganzer Beitrag, Eintritt nach der Periode: 0. */
 const btJahr = iso => +iso.slice(0, 4) - (iso.slice(5, 7) < '08' ? 1 : 0);
@@ -28,10 +33,10 @@ const BT_ART = {'': 'wie Team', verletzt: 'Langzeit verletzt', leistung: 'Leistu
 const BT_ZAHLER = {selber: 'Person selber oder Familie', spieler: 'Spieler-Patronat, Sponsor hat noch nicht bezahlt', spieler_ok: 'Spieler-Patronat, Sponsor hat bezahlt', gemeinde: 'Gemeinde', patronat: 'Kinder-Patronat', andere: 'andere Person oder Stelle'};
 const btKey = (s, id) => s.id + '|' + id, btP = (s, id) => ui.btPers?.[btKey(s, id)] || {};
 function btPSetzen(s, id, felder){
-  const k = btKey(s, id), alt = ui.btPers[k], n = {art: '', trainings: null, spiele: null, eintritt: null, zahler: '', rechnung: null, weg: false, ...alt, ...felder, saisonId: s.id, ccId: String(id)};
+  const k = btKey(s, id), alt = ui.btPers[k], n = {art: '', trainings: null, spiele: null, tenue: null, eintritt: null, zahler: '', rechnung: null, weg: false, ...alt, ...felder, saisonId: s.id, ccId: String(id)};
   if (n.art !== 'eigen') n.trainings = n.spiele = null;
   if (!['gemeinde', 'andere'].includes(n.zahler)) n.rechnung = null;
-  const leer = !n.art && !n.eintritt && !n.weg && !n.zahler; if (leer) delete ui.btPers[k]; else ui.btPers[k] = n;
+  const leer = !n.art && typeof n.tenue !== 'boolean' && !n.eintritt && !n.weg && !n.zahler; if (leer) delete ui.btPers[k]; else ui.btPers[k] = n;
   render(); if (ui.btPFehlt) return;
   const q = `beitrag_person?saisonId=eq.${encodeURIComponent(s.id)}&ccId=eq.${encodeURIComponent(id)}`;
   ui.btQ = (ui.btQ || Promise.resolve()).then(() => leer ? sb(q, {method: 'DELETE', headers: {Prefer: 'return=minimal'}}) : sbUpsert('beitrag_person', [{...n, geaendertAm: new Date().toISOString(), geaendertVon: src.user}], ['saisonId', 'ccId']))
@@ -40,10 +45,11 @@ function btPSetzen(s, id, felder){
 /* Beitrag einer Person: Team als Basis, darüber die Ausnahme. Ohne Team (spielt anderswo) kommt die Gruppe bei einer Ausnahme aus dem Jahrgang. */
 function btPersonBetrag(s, b, p, m){
   const alter = +String(s.id).slice(0, 4) - mgJahr(m.geburtstag), g = b?.g || (p.art && +mgJahr(m.geburtstag) ? (alter < 20 ? 'jugend' : 'aktive') : '');
-  if (['verletzt', 'leistung'].includes(p.art)) return {g, tr: 0, sp: '', betrag: g ? btWert(s, 'g', g) : null};
-  if (p.art !== 'eigen') return {g, tr: b?.tr || 0, sp: b?.sp || '', betrag: b ? b.betrag : null};
+  const eig = typeof p.tenue === 'boolean' ? p.tenue : !!b?.eig;
+  if (['verletzt', 'leistung'].includes(p.art)) return {g, tr: 0, sp: '', eig, betrag: btRechnen(s, g, 0, '', eig, true)};
+  if (p.art !== 'eigen') return {g, tr: b?.tr || 0, sp: b?.sp || '', eig, betrag: b ? btRechnen(s, g, b.tr, b.sp, eig) : null};
   const tr = p.trainings || b?.tr || 0, sp = p.spiele || b?.sp || 'ohne';
-  return {g, tr, sp, betrag: g && tr ? btWert(s, 'g', g) + btWert(s, 't', tr) + btWert(s, 's', sp) : null};
+  return {g, tr, sp, eig, betrag: btRechnen(s, g, tr, sp, eig)};
 }
 const btDat = iso => iso.split('-').reverse().join('.');
 const btDatOk = v => /^20\d\d-\d\d-\d\d$/.test(v);
@@ -143,7 +149,7 @@ function btZahlerDialog(id){
 }
 /* Filter der Liste. Die Dateien enthalten, was der Filter zeigt: so lässt sich auch nur ein Nachlauf ausgeben */
 const BT_FILTER = {pruefen: ['Bitte prüfen', x => x.p.length], spieler: ['Spieler-Patronat offen', x => btZahlt(x) && x.wer === 'spieler'], spieler_ok: ['Spieler-Patronat bezahlt', x => btZahlt(x) && x.wer === 'spieler_ok'], spieler_nein: ['Sponsor zahlt nicht, selber', btNichtBezahlt],
-  zahler: ['Gemeinde, Kinder-Patronat, andere', btAndere], ausnahme: ['Ausnahmen', x => x.per.art || x.per.weg], anteil: ['Anteilig', x => x.a?.teil], frei: ['Spielt nicht selber', x => x.frei]};
+  zahler: ['Gemeinde, Kinder-Patronat, andere', btAndere], ausnahme: ['Ausnahmen', x => x.per.art || x.per.weg || typeof x.per.tenue === 'boolean'], tenue: ['Eigenes Tenü', x => x.x?.eig], anteil: ['Anteilig', x => x.a?.teil], frei: ['Spielt nicht selber', x => x.frei]};
 const btGefiltert = z => { const f = ui.btF || ''; return z.filter(x => !f || (BT_FILTER[f] ? BT_FILTER[f][1](x) : x.b?.t.id === f)); };
 const btExport = s => btGefiltert(btZeilen(s)).filter(btDrauf);
 const btText = (s, x) => `Mitgliederbeitrag ${s.name.replace(/^Saison /, '')}${x.a.teil ? `, anteilig ab ${btDat(x.ein)}` : ''}`;
@@ -158,11 +164,12 @@ function btReiter(){
   const kpi = (l, v, i) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${i}</div></div>`;
   return `<div class="btk">${karte('1. Grundbetrag', 'Pro Jahr', Object.entries(BT_GRUPPE).map(([k, l]) => feld('g', k, l)).join(''))}
       ${karte('2. Trainings pro Woche', 'Zuschlag', feld('t', 1, '1 Training') + feld('t', 2, '2 Trainings') + feld('t', 3, '3 Trainings'))}
-      ${karte('3. Spiele und Turniere', 'Zuschlag', feld('s', 'mit', 'mit') + feld('s', 'ohne', 'ohne'))}</div>
+      ${karte('3. Spiele und Turniere', 'Zuschlag', feld('s', 'mit', 'mit') + feld('s', 'ohne', 'ohne'))}
+      ${karte('4. Eigenes Tenü', 'Abzug pro Jahr', feld('r', 'tenue', 'Abzug'))}</div>
     <div class="kpis">${kpi('Auf der Liste', ok.length, `von ${z.length}, ${fr} Trainer oder Funktionäre spielen nicht selber`)}${kpi('Total', btFr(summe), esc(s.name))}${kpi('Spieler-Patronat', sp.length, `${spOk.length} bezahlt, ${sp.length - spOk.length} offen${nein.length ? `, ${nein.length} zahlen doch selber` : ''}`)}${kpi('Andere zahlen', btFr(btSumme(an)), `${an.length} Personen: Gemeinde, Kinder-Patronat, andere`)}${kpi('Bitte prüfen', pr, 'mehrere Teams, Eintritt, Alter')}</div>
-    <div class="card"><h2 style="margin-top:0">Beitrag pro Team <small>Basis für alle im Team</small></h2><div class="tw"><table><thead><tr><th>Team</th><th class="n">Grundbetrag</th><th>Trainings</th><th>Spiele, Turniere</th><th class="n">Beitrag</th><th class="n">Spieler</th><th class="n">Total</th></tr></thead><tbody>
+    <div class="card"><h2 style="margin-top:0">Beitrag pro Team <small>Basis für alle im Team</small></h2><div class="tw"><table><thead><tr><th>Team</th><th class="n">Grundbetrag</th><th>Trainings</th><th>Spiele, Turniere</th><th>Eigenes Tenü</th><th class="n">Beitrag</th><th class="n">Spieler</th><th class="n">Total</th></tr></thead><tbody>
       ${teams.map(x => `<tr><td>${esc(x.t.name)}<br><small class="hint">${BT_GRUPPE[x.g]}</small></td><td class="n">${chf0(btWert(s, 'g', x.g))}</td><td><select data-btt="t" data-k="${esc(x.t.id)}" aria-label="Trainings ${esc(x.t.name)}">${x.tr ? '' : '<option value="">fehlt</option>'}${[1, 2, 3].map(n => `<option ${n === x.tr ? 'selected' : ''}>${n}</option>`).join('')}</select> ${x.tr ? `<small class="hint">+ ${chf0(btWert(s, 't', x.tr))}</small>` : ''}</td>
-        <td><select data-btt="s" data-k="${esc(x.t.id)}" aria-label="Spiele ${esc(x.t.name)}">${['mit', 'ohne'].map(n => `<option ${n === x.sp ? 'selected' : ''}>${n}</option>`).join('')}</select> <small class="hint">+ ${chf0(btWert(s, 's', x.sp))}</small></td><td class="n"><b>${x.betrag === null ? '–' : chf0(x.betrag)}</b></td><td class="n">${x.n}</td><td class="n">${x.betrag === null ? '–' : chf0(x.betrag * x.n)}</td></tr>`).join('')}</tbody><tfoot><tr><th>Total Basis</th><th></th><th></th><th></th><th></th><th class="n">${teams.reduce((a, x) => a + x.n, 0)}</th><th class="n">${chf0(teams.reduce((a, x) => a + num(x.betrag) * x.n, 0))}</th></tr></tfoot></table></div>
+        <td><select data-btt="s" data-k="${esc(x.t.id)}" aria-label="Spiele ${esc(x.t.name)}">${['mit', 'ohne'].map(n => `<option ${n === x.sp ? 'selected' : ''}>${n}</option>`).join('')}</select> <small class="hint">+ ${chf0(btWert(s, 's', x.sp))}</small></td><td><input type="checkbox" class="azcb" data-btt="e" data-k="${esc(x.t.id)}" aria-label="Eigenes Tenü ${esc(x.t.name)}" ${x.eig ? 'checked' : ''}>${x.eig ? ` <small class="hint">- ${chf0(btWert(s, 'r', 'tenue'))}</small>` : ''}</td><td class="n"><b>${x.betrag === null ? '–' : chf0(x.betrag)}</b></td><td class="n">${x.n}</td><td class="n">${x.betrag === null ? '–' : chf0(x.betrag * x.n)}</td></tr>`).join('')}</tbody><tfoot><tr><th>Total Basis</th><th></th><th></th><th></th><th></th><th></th><th class="n">${teams.reduce((a, x) => a + x.n, 0)}</th><th class="n">${chf0(teams.reduce((a, x) => a + num(x.betrag) * x.n, 0))}</th></tr></tfoot></table></div>
       <p class="hint">Total Basis: ganzes Jahr, ohne Ausnahmen, anteilige Beiträge und Patronate. Trainings und Spiele kommen aus den Eckdaten des Teams in der Budget-Matrix. Was du hier änderst, gilt für alle im Team, aber nur für die Beiträge. Einzelne Personen stellst du unten in der Liste ein. Die Beträge im Anmeldeformular ändern sich dadurch nicht.</p></div>
     <div class="card"><div class="toolbar" style="flex-wrap:wrap"><h2 style="margin:0;flex:1 1 220px">Liste für Club Corner</h2>
       <select id="btFilter" aria-label="Filter" style="max-width:230px"><option value="">Alle (${z.length})</option>${Object.entries(BT_FILTER).map(([k, [l, w]]) => `<option value="${k}" ${f === k ? 'selected' : ''}>${l} (${z.filter(w).length})</option>`).join('')}${teams.map(x => `<option value="${esc(x.t.id)}" ${f === x.t.id ? 'selected' : ''}>${esc(x.t.name)} (${x.n})</option>`).join('')}</select>
@@ -173,7 +180,7 @@ function btReiter(){
       ${ui.btEinFehler ? `<div class="notice">Die Eintritte aus den Neuanmeldungen konnten nicht geladen werden (${esc(ui.btEinFehler)}). Neue Mitglieder stehen darum vielleicht mit dem ganzen Beitrag da.</div>` : ''}
       <p class="hint">Rechnungsperiode 1. August bis 31. Juli. Mit einem Eintritt nach dem 1. August rechnet die App anteilig nach Tagen. Das Datum kommt aus der Neuanmeldung, du kannst es hier ändern. Unter «Einstellung» weicht eine Person von ihrem Team ab. Hat die Spielerkarte einen Patron, gilt das Spieler-Patronat. Zahlt der Sponsor nicht oder jemand anders, klicke auf «Rechnung an». Haken weg = kommt nicht in die Dateien. Die Dateien enthalten, was der Filter zeigt.</p>
       <div class="tw" style="max-height:65vh"><table><thead><tr><th></th><th>Name</th><th>Team</th><th class="n">Beitrag</th><th>Einstellung</th><th>Eintritt</th><th>Rechnung an</th></tr></thead><tbody>
-      ${zeig.map(x => { const id = String(x.m.ccId), da = num(x.betrag) > 0; return `<tr${x.per.weg ? ' class="muted"' : ''}><td><input type="checkbox" class="azcb" data-btweg="${esc(id)}" aria-label="${esc(x.m.nachname)} ${esc(x.m.vorname)} auf die Liste" ${da && !x.per.weg ? 'checked' : ''} ${da ? '' : 'disabled'}></td><td style="white-space:normal"><b>${esc(x.m.nachname)}</b> ${esc(x.m.vorname)}<br><small class="hint">${esc(id)} · ${mgGebTxt(x.m.geburtstag)}</small>${x.p.length ? `<br><small style="color:var(--accent)">${esc(x.p.join(', '))}</small>` : ''}</td><td>${esc(x.b?.t.name || '')}</td><td class="n">${x.betrag === null ? '–' : chf0(x.betrag)}${x.a?.teil && x.voll !== null ? `<br><small class="hint">von ${chf0(x.voll)}</small>` : ''}${['verletzt', 'leistung'].includes(x.per.art) ? '<br><small class="hint">Grundbetrag</small>' : ''}</td><td>${x.frei ? '' : `<select data-btp="art" data-k="${esc(id)}" style="max-width:165px" aria-label="Einstellung ${esc(x.m.nachname)} ${esc(x.m.vorname)}">${Object.entries(BT_ART).map(([k, l]) => `<option value="${k}" ${k === (x.per.art || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>${x.per.art === 'eigen' ? `<div style="display:flex;gap:6px;margin-top:6px"><select data-btp="trainings" data-k="${esc(id)}" aria-label="Trainings">${x.x.tr ? '' : '<option value="">Trainings?</option>'}${[1, 2, 3].map(n => `<option value="${n}" ${n === x.x.tr ? 'selected' : ''}>${n} Tr.</option>`).join('')}</select><select data-btp="spiele" data-k="${esc(id)}" aria-label="Spiele">${['mit', 'ohne'].map(n => `<option value="${n}" ${n === x.x.sp ? 'selected' : ''}>${n === 'mit' ? 'mit Spielen' : 'ohne Spiele'}</option>`).join('')}</select></div>` : ''}`}</td><td>${x.frei ? '' : `<input type="date" data-btein="${esc(id)}" value="${esc(x.ein)}" aria-label="Eintritt ${esc(x.m.nachname)} ${esc(x.m.vorname)}">`}</td><td>${x.frei ? `<span class="muted">${x.frei}, zahlt nichts</span>` : `<button type="button" class="btn sm${x.wer === 'selber' && !x.patron ? ' ghost' : ''}" data-act="btZahler" data-id="${esc(id)}" style="max-width:150px;overflow:hidden;text-overflow:ellipsis" title="Rechnung an ändern">${esc({selber: 'selber', spieler: 'Patronat offen', spieler_ok: 'Patronat bezahlt', patronat: 'Kinder-Patronat'}[x.wer] || x.per.rechnung?.name || BT_ZAHLER[x.wer])}</button>${x.patron ? `<br><small class="hint">${x.wer === 'selber' ? 'zahlt nicht: ' : ''}${esc(x.patron)}</small>` : ''}`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Niemand in dieser Auswahl</td></tr>'}</tbody></table></div></div>`;
+      ${zeig.map(x => { const id = String(x.m.ccId), da = num(x.betrag) > 0; return `<tr${x.per.weg ? ' class="muted"' : ''}><td><input type="checkbox" class="azcb" data-btweg="${esc(id)}" aria-label="${esc(x.m.nachname)} ${esc(x.m.vorname)} auf die Liste" ${da && !x.per.weg ? 'checked' : ''} ${da ? '' : 'disabled'}></td><td style="white-space:normal"><b>${esc(x.m.nachname)}</b> ${esc(x.m.vorname)}<br><small class="hint">${esc(id)} · ${mgGebTxt(x.m.geburtstag)}</small>${x.p.length ? `<br><small style="color:var(--accent)">${esc(x.p.join(', '))}</small>` : ''}</td><td>${esc(x.b?.t.name || '')}</td><td class="n">${x.betrag === null ? '–' : chf0(x.betrag)}${x.a?.teil && x.voll !== null ? `<br><small class="hint">von ${chf0(x.voll)}</small>` : ''}${['verletzt', 'leistung'].includes(x.per.art) ? '<br><small class="hint">Grundbetrag</small>' : ''}</td><td>${x.frei ? '' : `<select data-btp="art" data-k="${esc(id)}" style="max-width:165px" aria-label="Einstellung ${esc(x.m.nachname)} ${esc(x.m.vorname)}">${Object.entries(BT_ART).map(([k, l]) => `<option value="${k}" ${k === (x.per.art || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>${x.per.art === 'eigen' ? `<div style="display:flex;gap:6px;margin-top:6px"><select data-btp="trainings" data-k="${esc(id)}" aria-label="Trainings">${x.x.tr ? '' : '<option value="">Trainings?</option>'}${[1, 2, 3].map(n => `<option value="${n}" ${n === x.x.tr ? 'selected' : ''}>${n} Tr.</option>`).join('')}</select><select data-btp="spiele" data-k="${esc(id)}" aria-label="Spiele">${['mit', 'ohne'].map(n => `<option value="${n}" ${n === x.x.sp ? 'selected' : ''}>${n === 'mit' ? 'mit Spielen' : 'ohne Spiele'}</option>`).join('')}</select></div>` : ''}<label style="display:flex;gap:6px;align-items:center;margin-top:4px;font-size:12px"><input type="checkbox" class="azcb" data-btten="${esc(id)}" ${x.x.eig ? 'checked' : ''}> eigenes Tenü</label>`}</td><td>${x.frei ? '' : `<input type="date" data-btein="${esc(id)}" value="${esc(x.ein)}" aria-label="Eintritt ${esc(x.m.nachname)} ${esc(x.m.vorname)}">`}</td><td>${x.frei ? `<span class="muted">${x.frei}, zahlt nichts</span>` : `<button type="button" class="btn sm${x.wer === 'selber' && !x.patron ? ' ghost' : ''}" data-act="btZahler" data-id="${esc(id)}" style="max-width:150px;overflow:hidden;text-overflow:ellipsis" title="Rechnung an ändern">${esc({selber: 'selber', spieler: 'Patronat offen', spieler_ok: 'Patronat bezahlt', patronat: 'Kinder-Patronat'}[x.wer] || x.per.rechnung?.name || BT_ZAHLER[x.wer])}</button>${x.patron ? `<br><small class="hint">${x.wer === 'selber' ? 'zahlt nicht: ' : ''}${esc(x.patron)}</small>` : ''}`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="muted">Niemand in dieser Auswahl</td></tr>'}</tbody></table></div></div>`;
 }
 const btCsvKopf = ['PersonID', 'Name', 'Vorname', 'Geburtsdatum', 'Team', 'Betrag', 'Text'], btCsvZeile = (s, x) => [x.m.ccId, x.m.nachname, x.m.vorname, mgGebTxt(x.m.geburtstag), x.b?.t.name || '', x.betrag.toFixed(2), btText(s, x)];
 function btCsvLaden(name, z, zeilen){
@@ -195,10 +202,10 @@ async function btExcel(){
   const s = S(), z = btGefiltert(btZeilen(s)).filter(btZahlt); if (!z.length) return toast('Niemand auf der Liste');   // alle Zahler, mit Spalte «Wer zahlt»
   try { xlLib ||= gsLadeJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', () => window.ExcelJS).catch(e => { xlLib = null; throw e; }); await xlLib; } catch(e){ return toast('Excel konnte nicht geladen werden'); }
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Beiträge', {views: [{state: 'frozen', ySplit: 1}]});
-  ws.columns = [['PersonID', 11], ['Name', 22], ['Vorname', 22], ['Geburtsdatum', 14], ['Team', 32], ['Gruppe', 18], ['Trainings', 10], ['Spiele, Turniere', 15], ['Grundbetrag', 12], ['Zuschlag Trainings', 17], ['Zuschlag Spiele', 15], ['Jahresbeitrag', 13], ['Eintritt', 12], ['Tage', 8], ['Betrag', 10], ['Wer zahlt', 30], ['Sponsor oder Rechnung an', 28], ['Bitte prüfen', 50]].map(([header, width]) => ({header, width}));
-  z.forEach((x, i) => ws.addRow([String(x.m.ccId), x.m.nachname, x.m.vorname, smGeb(x.m.geburtstag), x.b?.t.name || '', BT_GRUPPE[x.x.g], x.x.tr || '', x.x.sp, btWert(s, 'g', x.x.g), x.x.tr ? btWert(s, 't', x.x.tr) : 0, x.x.sp ? btWert(s, 's', x.x.sp) : 0, {formula: `SUM(I${i + 2}:K${i + 2})`, result: x.voll}, x.ein ? btDat(x.ein) : '', x.a.tage, {formula: `ROUND(L${i + 2}*N${i + 2}/${x.a.total},0)`, result: x.betrag}, x.wer === 'selber' && x.patron ? 'selber, Sponsor zahlt nicht' : x.wer === 'selber' ? 'selber' : BT_ZAHLER[x.wer], x.patron || x.per.rechnung?.name || '', [x.per.art && (x.per.art === 'eigen' ? 'eigene Einstellung' : 'nur Grundbetrag'), ...x.p].filter(Boolean).join(', ')]));
-  ws.getRow(1).font = {bold: true}; ws.getColumn(4).numFmt = 'dd.mm.yyyy'; ws.autoFilter = {from: 'A1', to: 'R1'};
-  ws.addRow([]); const n = z.length + 1, t = ws.addRow(['Total', '', '', '', '', '', '', '', '', '', '', '', '', '', {formula: `SUM(O2:O${n})`, result: z.reduce((a, x) => a + x.betrag, 0)}]); t.font = {bold: true};
+  ws.columns = [['PersonID', 11], ['Name', 22], ['Vorname', 22], ['Geburtsdatum', 14], ['Team', 32], ['Gruppe', 18], ['Trainings', 10], ['Spiele, Turniere', 15], ['Grundbetrag', 12], ['Zuschlag Trainings', 17], ['Zuschlag Spiele', 15], ['Abzug Tenü', 12], ['Jahresbeitrag', 13], ['Eintritt', 12], ['Tage', 8], ['Betrag', 10], ['Wer zahlt', 30], ['Sponsor oder Rechnung an', 28], ['Bitte prüfen', 50]].map(([header, width]) => ({header, width}));
+  z.forEach((x, i) => ws.addRow([String(x.m.ccId), x.m.nachname, x.m.vorname, smGeb(x.m.geburtstag), x.b?.t.name || '', BT_GRUPPE[x.x.g], x.x.tr || '', x.x.sp, btWert(s, 'g', x.x.g), x.x.tr ? btWert(s, 't', x.x.tr) : 0, x.x.sp ? btWert(s, 's', x.x.sp) : 0, x.x.eig ? -btWert(s, 'r', 'tenue') : 0, {formula: `MAX(0,SUM(I${i + 2}:L${i + 2}))`, result: x.voll}, x.ein ? btDat(x.ein) : '', x.a.tage, {formula: `ROUND(M${i + 2}*O${i + 2}/${x.a.total},0)`, result: x.betrag}, x.wer === 'selber' && x.patron ? 'selber, Sponsor zahlt nicht' : x.wer === 'selber' ? 'selber' : BT_ZAHLER[x.wer], x.patron || x.per.rechnung?.name || '', [x.per.art && (x.per.art === 'eigen' ? 'eigene Einstellung' : 'nur Grundbetrag'), ...x.p].filter(Boolean).join(', ')]));
+  ws.getRow(1).font = {bold: true}; ws.getColumn(4).numFmt = 'dd.mm.yyyy'; ws.autoFilter = {from: 'A1', to: 'S1'};
+  ws.addRow([]); const n = z.length + 1, t = ws.addRow(['Total', '', '', '', '', '', '', '', '', '', '', '', '', '', '', {formula: `SUM(P2:P${n})`, result: z.reduce((a, x) => a + x.betrag, 0)}]); t.font = {bold: true};
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download = `Mitgliederbeitraege_${s.id}_pruefen.xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
@@ -206,11 +213,12 @@ document.addEventListener('change', e => {
   const t = e.target, d = t.dataset || {}; if (ui.view !== 'mitglieder' || ui.mgTab !== 'beitraege' || !mgDarf()) return;
   if (t.id === 'btFilter') { ui.btF = t.value; return render(); }
   if (d.btein) { if (t.value && !btDatOk(t.value)) return; return btPSetzen(S(), d.btein, {eintritt: t.value || null}); }
+  if (d.btten) { const z = btZeilen(S()).find(x => String(x.m.ccId) === d.btten); return btPSetzen(S(), d.btten, {tenue: t.checked === !!z?.b?.eig ? null : t.checked}); }
   if (d.btp) return btPSetzen(S(), d.k, {[d.btp]: d.btp === 'trainings' ? +t.value || null : t.value});
   if (d.btweg) return btPSetzen(S(), d.btweg, {weg: !t.checked});
   if (!d.bt && !d.btt) return;
   const s = S(), alle = D.einstellungen.beitraege ||= {}, b = alle[s.id] ||= {};
   if (d.bt) { if (t.value === '' || !(+t.value >= 0)) { toast('Bitte einen Betrag ab 0 eingeben'); return render(); } (b[d.bt] ||= {})[d.k] = +t.value; }
-  else { const u = (b.team ||= {})[d.k] ||= {}; u[d.btt] = d.btt === 't' ? +t.value : t.value; }
+  else { const u = (b.team ||= {})[d.k] ||= {}; u[d.btt] = d.btt === 'e' ? t.checked : d.btt === 't' ? +t.value : t.value; }
   persist(); render();
 });
