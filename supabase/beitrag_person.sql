@@ -8,6 +8,9 @@ create table if not exists public.beitrag_person (
   trainings smallint check (trainings between 1 and 3),                                -- nur bei art = 'eigen'
   spiele text check (spiele in ('mit', 'ohne')),                                       -- nur bei art = 'eigen'
   eintritt date,                                                                       -- von Hand, geht der Neuanmeldung vor
+  zahler text not null default '' check (zahler in ('', 'selber', 'spieler', 'spieler_ok', 'gemeinde', 'patronat', 'andere')),
+    -- leer: Sponsor, wenn die Spielerkarte einen Patron hat, sonst die Person selber. selber trotz Patron: der Sponsor zahlt nicht. spieler_ok: Sponsor hat bezahlt
+  rechnung jsonb,                                                                      -- andere Rechnungsadresse: name, zusatz, adresse, plz, ort, email, referenz
   weg boolean not null default false,                                                  -- nicht auf die Liste
   "geaendertAm" timestamptz not null default now(),
   "geaendertVon" text,

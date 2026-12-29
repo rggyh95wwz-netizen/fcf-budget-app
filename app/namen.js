@@ -85,7 +85,7 @@ document.addEventListener('change', e => {
 
 const MG_ACTS = {
   mgImporte: () => { ui.view = 'importe'; ui.einTab = 'import'; render(); window.scrollTo(0, 0); },
-  btCsv: () => btCsv(), btExcel: () => btExcel(),
+  btCsv: () => btCsv(), btCsvAndere: () => btCsvAndere(), btZahler: id => btZahlerDialog(id), btExcel: () => btExcel(),
   mgTab: id => { ui.mgTab = id; ui.mgId = null; ui.mgAktiv = null; render(); window.scrollTo(0, 0); },
   mgOpen: id => { ui.mgId = id; ui.mgAktiv = null; render(); window.scrollTo(0, 0); },
   mgZurueck: () => { ui.mgId = null; render(); },

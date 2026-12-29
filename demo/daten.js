@@ -1539,12 +1539,12 @@ tabellen:{
 {"spielerId":"80012","saisonId":"2026-27","halbjahr":"H1","teamId":"FF14","art":"DA","werte":{"mot":5,"verh":5,"team":5,"athl":5,"fussb":5},"kommentare":{},"note":5,"von":"lena.muster@example.ch","vonName":"Lena Muster","geaendert":"2027-04-20T10:00:00Z"}
 ],
 "patronate":[
-{"id":"pt0","teamId":"DAMEN1","name":"Ava Ahorn","nummer":"1","position":"Tor","patron":"Muster AG","link":"","foto":"k0.jpg","logo":"logo0.png","sichtbar":true,"pos":0},
-{"id":"pt1","teamId":"DAMEN1","name":"Bea Birke","nummer":"4","position":"Abwehr","patron":"Beispiel GmbH","link":"","foto":"k1.jpg","logo":"logo1.png","sichtbar":true,"pos":1},
-{"id":"pt2","teamId":"DAMEN1","name":"Cleo Buche","nummer":"7","position":"Mittelfeld","patron":"","link":"","foto":"k2.jpg","logo":"","sichtbar":true,"pos":2},
-{"id":"pt3","teamId":"DAMEN1","name":"Dana Distel","nummer":"10","position":"Sturm","patron":"Beispiel GmbH","link":"","foto":"k3.jpg","logo":"logo1.png","sichtbar":true,"pos":3},
-{"id":"pt4","teamId":"DAMEN1","name":"Elif Eibe","nummer":"13","position":"Tor","patron":"Muster AG","link":"","foto":"k4.jpg","logo":"logo0.png","sichtbar":true,"pos":4},
-{"id":"pt5","teamId":"DAMEN1","name":"Finja Erle","nummer":"16","position":"Abwehr","patron":"","link":"","foto":"k5.jpg","logo":"","sichtbar":true,"pos":5}
+{"id":"pt0","teamId":"DAMEN1","name":"Nele Rose","nummer":"1","position":"Tor","patron":"Muster AG","link":"","foto":"k0.jpg","logo":"logo0.png","sichtbar":true,"pos":0},
+{"id":"pt1","teamId":"DAMEN1","name":"Olivia Salbei","nummer":"4","position":"Abwehr","patron":"Beispiel GmbH","link":"","foto":"k1.jpg","logo":"logo1.png","sichtbar":true,"pos":1},
+{"id":"pt2","teamId":"DAMEN1","name":"Pina Lorbeer","nummer":"7","position":"Mittelfeld","patron":"","link":"","foto":"k2.jpg","logo":"","sichtbar":true,"pos":2},
+{"id":"pt3","teamId":"DAMEN1","name":"Rosa Mohn","nummer":"10","position":"Sturm","patron":"Beispiel GmbH","link":"","foto":"k3.jpg","logo":"logo1.png","sichtbar":true,"pos":3},
+{"id":"pt4","teamId":"DAMEN1","name":"Selma Nessel","nummer":"13","position":"Tor","patron":"Muster AG","link":"","foto":"k4.jpg","logo":"logo0.png","sichtbar":true,"pos":4},
+{"id":"pt5","teamId":"DAMEN1","name":"Tilda Olive","nummer":"16","position":"Abwehr","patron":"","link":"","foto":"k5.jpg","logo":"","sichtbar":true,"pos":5}
 ],
 "sponsoren":[
 {"id":"s1","firma":"Muster AG","logo":"logo0.png","kontakt":"Anna Beispiel","adresse":"Industriestrasse 1","plz":"8500","ort":"Frauenfeld","email":"info@example.ch","telefon":"052 000 00 00","webseite":"https://example.ch","bexioNr":"101","aktiv":true},
