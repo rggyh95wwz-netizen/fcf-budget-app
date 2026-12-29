@@ -11,7 +11,8 @@ Die Regeln setzt die Datenbank durch (Row Level Security), siehe [`supabase/sche
 
 - **Entwickler-Handbuch** (Schemas zu allen Abläufen, Datenmodell, Rezepte, Zugänge): [`docs/technik.html`](https://rggyh95wwz-netizen.github.io/fcf-budget-app/docs/technik.html), in der App als Admin unter Hilfe auch als PDF. Nach Änderungen am SQL: `python3 docs/bauen.py`
 - Einrichtung: [`supabase/EINRICHTEN.md`](supabase/EINRICHTEN.md)
-- Sicherung: über das private Repo `fcf-budget`, sobald dort die Secrets eingetragen sind
+- Sicherung: jede Nacht alle Tabellen, verschlüsselt, über das private Repo `fcf-budget`
+- Regeln für jede Änderung (Hilfe, Handbuch, Sicherung): [`CLAUDE.md`](CLAUDE.md)
 
 ## Entwicklung
 

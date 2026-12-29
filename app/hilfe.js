@@ -1455,7 +1455,7 @@ const BLICK = [
     ['Buchen', 'Firma', 'pakete_6_webseite', [0, .4, .98], 'Auf der Webseite sieht die Firma, was noch frei ist, und bucht mit einem Knopf.'],
     ['Vertrag erstellen', 'Sponsoring', 'pakete_5_vertrag.png', [0, .08, 1], 'Betrag, Laufzeit und Teams sind ausgefüllt. Kurz prüfen, speichern, fertig.']],
   bsp: 'Beim Paket «Werde Sponsor des Mädchenfussballs» ist die Vorderseite des ersten Tenüs vergeben, darum erscheint sie nicht mehr. Die Muster AG bucht die Rückseite für 1000 Franken. Die Anfrage steht bei den Neuanmeldungen und wird zum Vertrag.',
-  auch: 'Prospekt zum Durchblättern, Entwürfe und Archiv, Spieler-Patronate buchen'},
+  auch: 'Prospekt zum Durchblättern, Entwürfe und Archiv, Spieler-Patronate buchen, Kinder-Patronate mit Topf pro Saison'},
 {th: ['ffverkauf', null], titel: 'Ballkarte kaufen und Nachmittag buchen', bereich: 'Fussball für Alle',
   wozu: 'Kinder sollen einfach mitspielen können, ohne gleich einem Team beizutreten. Eltern buchen selber, und der Verein muss keine Listen führen.',
   was: ['Eine eigene Seite für Eltern, ohne Passwort', 'Karte mit Bällen: ein Ball für einen Nachmittag', 'Verkauf im Sportshop und im Beizli mit QR-Code', 'Nachricht aufs Handy bei einer Absage'],
@@ -1549,7 +1549,7 @@ function ueberblickHTML(){
     ['Korrekt abgerechnet', 'Die App rechnet nach Funktion und Ansatz, zieht AHV/ALV ab, trennt Lohn und Spesenanteil und erstellt Belege und Lohnausweise.'],
     ['Weniger Aufwand für die Geschäftsstelle', 'Zahlungsdatei für die TKB, Buchungen für Bexio, Belege per Mail und ein ZIP für die Ablage entstehen mit einem Klick.'],
     ['Budget im Griff', 'Pro Team und Person ist sichtbar, was geplant und was ausgegeben ist. Abweichungen fallen früh auf.'],
-    ['Trainer machen es selbst', 'Trainer planen ihre Spiele, erfassen Spesen mit einem Foto, pflegen IBAN und Adresse selbst und holen Belege und Lohnausweis ohne Nachfrage.'],
+    ['Trainer machen es selbst', 'Trainer planen ihre Spiele, erfassen Spesen mit Foto, pflegen IBAN und Adresse und holen Belege und Lohnausweis selbst.'],
     ['Datenschutz eingebaut', 'Jede Rolle sieht nur, was sie braucht. Heikle Daten wie IBAN und AHV-Nummer sind zusätzlich geschützt.']];
   const funk = [['Budget & Planung', 'Budget-Matrix pro Team, Budget pro Person, Freigabe mit Protokoll, Auswertungen mit Vergleich der Saisons.', 'Admin, Sportchef, Vorstand'],
     ['Vereinbarungen', 'Pro Person und Saison eine Vereinbarung mit Aufgaben und Betrag. Die Person bestätigt sie in der App.', 'Bereich, Vorstand, alle (eigene)'],
@@ -1561,7 +1561,7 @@ function ueberblickHTML(){
     ['Elternseite zum Spiel', 'Matchprogramm, Live-Stand und Mitteilungen. Namen, Fotos und Namen lernen nur mit PIN, der Trainer gibt frei.', 'Eltern, öffentlich ohne Namen'],
     ['Platzplanung', 'Grundplan, Tagesplan mit Platz und Garderobe, Winterplan mit Hallen und Infoscreen.', 'Sportchef, Platzwart, Trainer'],
     ['Buchungen', 'Testspiele auf dem Kunstrasen und Vereinsbusse anfragen und bestätigen, mit Logbuch und Führerausweis.', 'Trainer, Spiko, Geschäftsstelle'],
-    ['Sponsoring', 'Sponsoren, Verträge, Rechnungsliste, Pakete und Patronate. Logos erscheinen automatisch auf der Webseite und im Video.', 'Sponsoring, Admin'],
+    ['Sponsoring', 'Sponsoren, Verträge, Rechnungsliste, Pakete, Spieler- und Kinder-Patronate. Logos erscheinen automatisch auf der Webseite und im Video.', 'Sponsoring, Admin'],
     ['Webseite & News', 'Spiele, Teamseiten, Kontakte und Belegung aktualisieren sich selber. News und Matchberichte mit Bildern und Highlight-Video schreibt man in der App.', 'Medien, öffentlich'],
     ['Spielerbewertung', 'Die Trainer G bis D bewerten jedes Halbjahr nach gleichen Kriterien. Dazu Team-Warteliste, Transferanfragen, Rangliste und Namen lernen.', 'Trainer, Sportchef, Admin'],
     ['Fussball für Alle', 'FCF Flex und FCF Play: Eltern buchen selber auf einer eigenen Seite, mit Warteliste. Bälle gibt es als Karte oder online.', 'Eltern, Trainer, Shop, Leitung'],
@@ -1574,10 +1574,10 @@ function ueberblickHTML(){
     ['Ende Halbjahr', 'Einsätze aus der NDS importieren, Bereich bestätigt, Vorstand gibt frei, Zahlungsdatei hochladen, Belege versenden.'], ['Januar', 'Lohnausweise für das Kalenderjahr erstellen. Trainer laden ihren selbst herunter.']];
   return `<div class="msum">${kopf(1)}<h1>FCF Staff auf einen Blick</h1>
     <p class="lead">FCF Staff ist die App des ${esc(v.name || 'FC Frauenfeld')} für alle Trainerinnen, Trainer und Funktionäre. Sie bündelt Budget, Entschädigungen, Spesen, Platzplanung, Buchungen, Material und Sponsoring an einem Ort, am Computer und auf dem Handy. Daneben bleibt Sportmember die Haupt-App für alle Mitglieder und Eltern: Dort laufen die E-Mails, die Anlässe und die Helfereinsätze.</p>
-    <div class="kz"><div><b class="kl">${esc(s.name)}</b><span>aktuelle Saison</span></div><div><b>${teams}</b><span>Teams</span></div><div><b>${pers}</b><span>Trainer und Funktionäre</span></div><div><b>8</b><span>Rollen mit eigenen Rechten</span></div></div>
+    <div class="kz"><div><b class="kl">${esc(s.name)}</b><span>aktuelle Saison</span></div><div><b>${teams}</b><span>Teams</span></div><div><b>${pers}</b><span>Trainer und Funktionäre</span></div><div><b>${Object.keys(ROLLEN).length}</b><span>Rollen mit Rechten</span></div></div>
     <h2>Was die App dem Verein bringt</h2><div class="nz">${nutzen.map(([t, x]) => `<div class="pdfstelle"><b>${esc(t)}</b>${esc(x)}</div>`).join('')}</div>
     <h2>Ablauf im Jahr</h2><div class="zl">${jahr.map(([t, x]) => `<div><b>${esc(t)}</b>${esc(x)}</div>`).join('')}</div>
-    <h2>Sicherheit & Datenschutz</h2><ul>${['Anmeldung mit E-Mail-Code, für Admins zusätzlich Zwei-Faktor-Schutz für heikle Daten.', 'Die Rechte sind direkt in der Datenbank geregelt: Wer eine Rolle nicht hat, bekommt die Daten gar nicht erst geladen.', 'IBAN, AHV-Nummer und Adressen sehen nur die Person selbst und die Administration. Sie stehen nie in Mails.', 'Jede Änderung an den Daten wird protokolliert.'].map(x => `<li class="pdfstelle">${esc(x)}</li>`).join('')}</ul>
+    <h2>Sicherheit & Datenschutz</h2><ul>${['Anmeldung mit E-Mail-Code, für Admins zusätzlich Zwei-Faktor-Schutz für heikle Daten.', 'Die Rechte sind direkt in der Datenbank geregelt: Wer eine Rolle nicht hat, bekommt die Daten gar nicht erst geladen.', 'IBAN, AHV-Nummer und Adressen sehen nur die Person selbst und die Administration. Sie stehen nie in Mails.', 'Jede Änderung an den Daten wird protokolliert. Jede Nacht entsteht eine verschlüsselte Sicherung.'].map(x => `<li class="pdfstelle">${esc(x)}</li>`).join('')}</ul>
     <p style="margin-top:12px">Die App läuft im Browser und lässt sich wie eine normale App auf den Startbildschirm legen. Eine ausführliche Hilfe mit Bildern ist in der App unter «Hilfe» zu finden, jedes Thema auch als Link und PDF.</p>${fuss}</div>
   <div class="msum">${kopf(2)}<h2 style="margin-top:0">Funktionen</h2><table class="eng"><colgroup><col style="width:35mm"><col><col style="width:38mm"></colgroup><thead><tr><th>Bereich</th><th>Was die App macht</th><th>Wer</th></tr></thead><tbody>${funk.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('')}</tbody></table>
     <h2>Rollen</h2><table class="eng"><colgroup><col style="width:30mm"><col></colgroup><tbody>${rollen.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>${fuss}</div>`;
