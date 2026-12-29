@@ -1,11 +1,13 @@
 "use strict";
 /* Patronate: Spieler/innen-Patronate für die Vereins-Webseite. Tabelle patronate + öffentlicher Bucket patronate (supabase/patronate.sql).
    Direkt über REST gelesen und geschrieben (wie Defekte). Die Webseite (Holdsport) lädt die sichtbaren Einträge öffentlich über patronate-widget.js.
-   Bearbeiten: Leitung (Admin, Sportchef) oder Person mit Zuordnung im Team SPONSORING. */
+   Bearbeiten: Leitung (Admin, Sportchef) oder Person mit Zuordnung im Team SPONSORING, auch aus dem Vorstand. */
 const PT_POS = ['Tor', 'Verteidigung', 'Mittelfeld', 'Sturm', 'Staff'];
 const PT_BUCKET = 'patronate';
-const ptChef = () => spLeitung() || (!!src?.personId && D.saisons.some(s => s.zuordnungen.some(z => z.teamId === 'SPONSORING' && z.personId === src.personId)));
-const ptDarf = () => src?.kind === 'sb' && !src?.vorschau && !istVorstand() && (rolle() === 'admin' || rolle() === 'sportchef' || istGS() || ptChef());
+const ptImTeam = () => !!src?.personId && D.saisons.some(s => s.zuordnungen.some(z => z.teamId === 'SPONSORING' && z.personId === src.personId));
+const ptChef = () => spLeitung() || ptImTeam();
+/* Vorstand nur mit Zuordnung im Team SPONSORING, gleich wie ist_sponsoring() in der Datenbank */
+const ptDarf = () => src?.kind === 'sb' && !src?.vorschau && (!istVorstand() || ptImTeam()) && (rolle() === 'admin' || rolle() === 'sportchef' || istGS() || ptChef());
 const ptBild = p => /^https:\/\//i.test(p || '') ? p : p ? `${sbCfg().url}/storage/v1/object/public/${PT_BUCKET}/${String(p).split('/').map(encodeURIComponent).join('/')}` : '';
 const ptSlug = s => String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const ptIni = s => String(s || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
