@@ -233,7 +233,7 @@ def kapitel_liste():
         ablauf('Mail aus der App', [AP, ('mail', 'Edge Function', GRUEN), DB, ('Gmail', 'SMTP', GELB)], [
             (0, 1, 'typ und id, mit JWT'), (1, 2, 'Rolle der Person prüfen (TYPEN[typ].rollen)'), (1, 2, 'Empfänger und Inhalt lesen'), (1, 3, 'senden'), (1, 2, 'mail_log: Art, Empfänger, Fehler'), (1, 0, '~ok oder Fehlertext')]),
         tab(['Funktion', 'Mailarten'], [
-            ['mail', 'test, gutschein, einladung, spesen_status, spesen_erinnerung, beleg_info, feedback, material_abgabe, defekt, defekt_erledigt, training_abmeldung, buchung, anmeldung, vereinbarung, vereinbarung_frage'],
+            ['mail', 'test, gutschein, konsumation, einladung, spesen_status, spesen_erinnerung, beleg_info, feedback, material_abgabe, defekt, defekt_erledigt, training_abmeldung, buchung, anmeldung, vereinbarung, vereinbarung_frage'],
             ['anmeldung', 'Bestätigung an die Familie, Meldung an die Geschäftsstelle, Sponsoring-Anfrage, Team-Warteliste, Erinnerung an den Club-Corner-Import'], ['abgleich', 'neue Unterschiede zwischen Club Corner, FCF Staff und Sportmember, nur Zahlen'],
             ['bus', 'Erinnerung vor der Fahrt, Rückgabe, Mängel, Führerausweis'], ['fussball', 'Helfereinsatz mit Kalendereintrag, Nachrücken, Entscheide zu Wartelisten']], [26, 0]),
         h2('Mitteilungen aufs Handy (Web Push)'),
@@ -302,11 +302,11 @@ def kapitel_liste():
             ['startseite', 'heimspiele, `au_widget`, `sponsoren_matchball`', 'Startseite: Spiele, Matchprogramm'], ['team', 'heimspiele, `au_widget`, `kontakte_web`, `sponsoren_web`', 'Teamseiten'], ['matchprogramm', '`au_widget`', 'einzeln, wenn kein Team-Widget da ist'], ['heimspiele', 'heimspiele, `sponsoren_web`', 'Bild für WhatsApp'],
             ['sponsoren, patronate, pakete', '`sponsoren_web`, `sponsoren_start`, Tabelle `patronate`, `sponsor_pakete_web`, `kinder_dank_web`', 'Sponsoring'], ['kontakte', '`kontakte_web`', 'Kontaktseiten'], ['trainings', '`training_web`', 'Trainingsbetrieb, Zeile auf den Teamseiten'], ['belegung', '`belegung_web`', 'Kunstrasen und Busse'],
             ['news, bericht/seite', '`matchberichte_web`, `matchbericht_web`', 'Startseite, Teamseiten, Seite «News»'], ['fussball, angebote', '`ff_web`, `angebote_web`', 'Fussball für Alle, Kurse'], ['infoscreen', '`pp_infoscreen`', 'Bildschirm vor Ort'], ['app, sportanlage', 'keine Daten', 'Werbung, Info']], [44, 0, 50]),
-        p('Widgets laufen auf einer fremden Seite. Alle CSS-Klassen beginnen mit `fcf-`, globale Namen beginnen mit `fcf`, und ein Fehler lässt den Platz leer, statt die Seite zu stören. Einbau-Texte stehen in der Liste `WIDGETS` in `index.html`.'),
+        p('Widgets laufen auf einer fremden Seite. Alle CSS-Klassen beginnen mit `fcf-`, globale Namen beginnen mit `fcf`, und ein Fehler lässt den Platz leer, statt die Seite zu stören. Einbau-Texte stehen in der Liste `WIDGETS` in `app/hilfe.js`.'),
         h2('News, Matchberichte und Video'),
         ablauf('Matchbericht mit Highlight-Video', [('Medien', 'matchberichte.js', ROT), ('bericht/video.js', 'im Browser', ROT), ('youtube', 'Edge Function', GRUEN), ('YouTube', 'Data API v3', GELB), DB], [
             (0, 4, 'mb_speichern: Entwurf, mit basis gegen Überschreiben'), (0, 1, 'Datei von Veo und Logo des Sponsors'), (1, 1, 'Logos einsetzen, Schlussbild anhängen (WebCodecs)'), (0, 2, 'sitzung: Titel, Grösse, Sponsor'), (2, 4, 'Token aus yt_konto lesen'), (2, 3, 'Sitzung zum Hochladen öffnen'), (1, 3, 'Video in Stücken, mit Fortsetzen'), (0, 4, 'mb_status: öffentlich')]),
-        ul('**Rechte:** `mb_teams()` liest `benutzer.medienTeams`. Für die Rolle `medien` ist `app_rolle()` leer, damit bleibt alles ausser News zu. `{*}` heisst ganzer Verein (`mb_verein()`), sonst stehen dort die Teams. Gewählt wird in `benMb()` in `index.html`.',
+        ul('**Rechte:** `mb_teams()` liest `benutzer.medienTeams`. Für die Rolle `medien` ist `app_rolle()` leer, damit bleibt alles ausser News zu. `{*}` heisst ganzer Verein (`mb_verein()`), sonst stehen dort die Teams. Gewählt wird in `benMb()` in `app/datenbank.js`.',
            '**Darstellung:** `bericht/ansicht.js` zeichnet Karte und Bericht für Vorschau, Widgets und Seite. Nur Text, nie HTML aus der Datenbank.',
            '**Logo im Video:** football.ch gibt Bilder nicht zum Bearbeiten frei. Darum liegt eine Kopie unter `patronate/video-logos/`, hinterlegt von Admin oder Geschäftsstelle.',
            '**Zeitstempel:** Dateien von Veo haben an den Szenenwechseln doppelte Zeiten. `bearbeiten()` lässt solche Bilder weg.',
@@ -350,7 +350,7 @@ def kapitel_liste():
         ul('Syntax aller Script-Blöcke, dann die App als Admin, Vorstand, Sportchef, Trainer und Shop öffnen. Konsole ohne Fehler.', 'Handybreite 390 px und Computer, hell und dunkel. Nichts darf seitlich scrollen.', 'SQL zuerst auf einem Testprojekt oder lokalem Postgres, zweimal hintereinander. Jede Funktion als falsche Rolle aufrufen und eine Ablehnung erwarten.', 'Summen einer Saison vorher und nachher vergleichen, wenn die Berechnung betroffen ist.', 'Hilfe und dieses Handbuch nachführen.'),
         kurz='Fehler und Prüfliste'))
 
-    l.append(kapitel(12, 'Zuletzt geändert (20. bis 28. Dezember 2026)',
+    l.append(kapitel(12, 'Zuletzt geändert (20. bis 29. Dezember 2026)',
         p('Was in diesen Tagen dazugekommen ist und wo es im Code steht. Die Einzelheiten stehen in der Beschreibung des PRs auf GitHub.'),
         tab(['PR', 'Was', 'Wo im Code'], [
             ['75 bis 78', 'Funktionskatalog, Funktionsvereinbarungen, Menü und Start pro Rolle, Person-Seite', '`funktion_beschrieb.sql`, `vereinbarungen.sql`, `navListe()`, `V.person()`'],
@@ -399,7 +399,7 @@ def kapitel_liste():
             ['207', 'Matchbericht: Matchballsponsor bei Heimspielen neben dem Berichtsponsor', '`matchball()` in `bericht/ansicht.js`, `sponsoren_matchball`'],
             ['208, 209', 'Highlight-Video mit Sponsor direkt auf YouTube laden. Links zur Webseite, Sponsorlogo ersetzen, Löschen in einem Schritt', '`bericht/video.js`, `youtube.sql`, Function `youtube`'],
             ['210', 'Hilfe: eigene Themen für Medien, News, Highlight-Video und deren Einrichtung, mit Bildern', '`HILFE_NEWS`, `HILFE_MEDIEN`, `BLICK`'],
-            ['211', 'News schreiben für den ganzen Verein oder für mehrere Teams, pro Person einstellbar unter «Benutzer»', '`mb_verein()` in `matchberichte.sql`, `benMb()` in `app/`'],
+            ['211', 'News schreiben für den ganzen Verein oder für mehrere Teams, pro Person einstellbar unter «Benutzer»', '`mb_verein()` in `matchberichte.sql`, `benMb()` in `app/datenbank.js`'],
             ['212, 213', 'Webseite: Seite zum Label «Quality Club», Busreglement als PDF', '`web.css`, `busreglement.pdf`'],
             ['214', 'Ab Saison 2027/28: Teamkasse mit Obergrenze, Maximum für die Wäsche, Zweck der Busfahrt mit Kilometerpauschale, Anhang «Teambudget» in der Vereinbarung. Frühere Saisons rechnen unverändert', '`tkNeu()`, `tkStand()`, `bkTeam()`, `vbTeambudget()`, SQL `bus_kosten`'],
             ['215', 'Hilfe zur Teamkasse und zum Zweck der Busfahrt: Texte, Bilder, Ablauf in Bildern', '`HILFE`, `HILFE_TR`, `BLICK`'],
@@ -421,6 +421,8 @@ def kapitel_liste():
             ['234', 'Gruppe «Links» im Menü: Webseite, Club Corner, Sportmember, Matchcenter, je nach Rolle J+S (NDS), bexio und Nextcloud', '`NAV_LINKS`, `navLinks()` in `app/menue.js`'],
             ['235', 'Code aufteilen, Schritt 1: Hilfe in eigener Datei, Hinweis, wenn ein Teil nicht lädt', '`app/hilfe.js`, `fcfFehlt()` in `index.html`, `teile()` in `docs/bauen.py`'],
             ['236', 'Code aufteilen, Schritt 2: der ganze Code in 36 Teilen nach Themen, Prüfung für Reihenfolge und doppelte Namen', '`app/`, `docs/pruefen.js`, Anhang C'],
+            ['237', 'Vollständige Sicherung: Leserecht für die Sicherung, zwei Spalten im Schema ergänzt', '`supabase/sicherung.sql`, `scripts/vollsicherung.py` im Repo fcf-budget'],
+            ['238', 'Handbuch und Hilfe nachgeführt: Sicherung, Schlüssel, Fundstellen nach dem Aufteilen, Liste aller Funktionen', '`docs/`, `FUNKTIONEN` in `app/hilfe.js`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
 
