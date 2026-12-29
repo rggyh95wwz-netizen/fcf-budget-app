@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* Demo mit erfundenen Daten: index.html?demo (demo/demo.js). Muss vor allen anderen Skripten laufen. */
-if (new URLSearchParams(location.search).has('demo')) document.write('<script src="demo/daten.js?v=232"><\/script><script src="demo/demo.js?v=232"><\/script>');</script>
+if (new URLSearchParams(location.search).has('demo')) document.write('<script src="demo/daten.js?v=233"><\/script><script src="demo/demo.js?v=233"><\/script>');</script>
 <script>/* iPhone/iPad: kein automatisches Hineinzoomen beim Tippen in ein Feld (Schrift unter 16px). Zoomen mit zwei Fingern bleibt möglich. */
 if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
   const vpM = document.querySelector('meta[name=viewport]'), vpV = 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover';
@@ -697,7 +697,7 @@ button.ppst:disabled{cursor:default;opacity:.85}
 <input type="file" id="dirIn" webkitdirectory hidden>
 <script>
 "use strict";
-if (new URLSearchParams(location.search).has('demo') && !window.FCF_DEMO) { document.body.textContent = 'Die Demo konnte nicht geladen werden. Bitte die Seite neu laden.'; throw new Error('Demo nicht geladen'); }   // nie mit der echten Datenbank starten
+if (new URLSearchParams(location.search).has('demo') && !window.FCF_DEMO) { if (window.FCF_DEMO_SPERRE) FCF_DEMO_SPERRE(); else document.body.textContent = 'Die Demo konnte nicht geladen werden. Bitte die Seite neu laden.'; throw new Error('Demo nicht geladen'); }   // nie mit der echten Datenbank starten
 /* =====================================================================
    FCF Staff – lokale App
    Daten: CSV-Dateien im Ordner daten/ des Git-Repos fcf-budget
@@ -720,7 +720,7 @@ if (location.hash === '#teamseite') ui.view = 'teamseite';
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 /* Version der App = Nummer des Pull Requests: bei jeder Änderung hochzählen. Die Zeit der Veröffentlichung kommt automatisch (appRelease). Steht unten auf jedem PDF, damit man sieht, auf welchem Stand es erstellt wurde. */
-const APP_VERSION = 'PR 232';
+const APP_VERSION = 'PR 233';
 const browserName = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS\//.test(u) ? 'Firefox' : /Chrome\/|CriOS\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser'; };
 const versionText = weg => `FCF Staff ${APP_VERSION}${appRelease ? ' vom ' + appReleaseText() : ''} · ${browserName()} · ${weg} · erstellt ${new Date().toLocaleString('de-CH', {dateStyle: 'short', timeStyle: 'short'})}`;
 /* Release-Zeit = Zeitpunkt, an dem GitHub Pages diese index.html ausgeliefert hat (Last-Modified). Später nochmals prüfen: ist eine neuere Version online, Hinweis «neu laden». */
@@ -6567,7 +6567,7 @@ const HILFE = [
     'img:hilfe/benutzer_1_liste.webp|Zugänge mit Rolle, Status und 2FA (Beispieldaten)',
     'Einladen: mit dem Filter z. B. «Noch nicht eingeladen» wählen, Häkchen setzen, «✉ Einladung senden». Wer schon eingeladen, aber nie angemeldet ist, bekommt automatisch eine «Erinnerung».',
     '«ansehen als» zeigt die App so, wie diese Person sie sieht (nur lesen).',
-    'FCF Staff jemandem zeigen, der keinen Zugang hat: Schick den Link mit ?demo am Schluss, also rggyh95wwz-netizen.github.io/fcf-budget-app/?demo. Die Demo läuft mit erfundenen Daten, ist mit der echten Datenbank nicht verbunden und braucht keine Anmeldung. Oben lässt sich die Rolle wechseln. Alles darf ausprobiert werden, «Zurücksetzen» stellt den Anfang wieder her.',
+    'FCF Staff jemandem zeigen, der keinen Zugang hat: Schick den Link mit ?demo am Schluss, also rggyh95wwz-netizen.github.io/fcf-budget-app/?demo. Die Demo läuft mit erfundenen Daten, ist mit der echten Datenbank nicht verbunden und braucht keinen Zugang, nur das Demo-Passwort (beim Admin erfragen). Oben lässt sich die Rolle wechseln. Alles darf ausprobiert werden, «Zurücksetzen» stellt den Anfang wieder her.',
     'Spalte «2FA» (Zwei-Faktor): Admin und Geschäftsstelle brauchen es immer (an die Rolle geknüpft, Häkchen grau). Bei anderen Rollen Häkchen setzen, dann braucht diese Person für heikle Daten zusätzlich den Code aus einer Authenticator-App (z. B. Microsoft oder Google Authenticator). Die Anmeldung bleibt normal mit dem Mail-Code. Erst wenn sie IBAN, AHV-Nummern, Adressen, Neuanmeldungen oder Benutzer öffnet bzw. ändert, erscheint 🔒 «Freischalten». Beim ersten Mal richtet sie die App mit einem QR-Code ein, danach reicht pro Anmeldung einmal der Code. «App ✓» heisst eingerichtet, ↺ setzt sie zurück, z. B. wenn das Handy verloren ist.']],
   ...HILFE_NEWS,
   ['webseite', '🌐', 'Die Webseite', 'hilfe', 'Startseite, Teamseiten, Spiele, News und Bild für WhatsApp', [

@@ -7,6 +7,24 @@
   'use strict';
   const q = new URLSearchParams(location.search), DATEN = window.FCF_DEMO_DATEN, KEY = 'fcf_demo_v1';
   if (!DATEN) return;   // index.html bricht dann ab, die echte App startet nicht
+  /* Einfaches Passwort, damit die Demo nicht jedem Besucher offen steht. Kein echter Schutz: Code und erfundene Daten liegen im öffentlichen Repo.
+     Neues Passwort: SHA-256 von «fcf-demo:» und dem Passwort in Kleinbuchstaben hier eintragen. Das Gerät merkt sich die Eingabe. */
+  const PASS = '329ce47b1d662782f8bb569f77ba6663f7fd9ebb8e805176944c12d4d8311e21', PASS_KEY = 'fcf_demo_pass';
+  let frei = false; try { frei = localStorage.getItem(PASS_KEY) === PASS; } catch (e) {}
+  if (!frei) {
+    window.FCF_DEMO_SPERRE = () => {   // Aufruf aus index.html, danach bricht das Skript der App ab
+      document.title = 'FCF Staff Demo';
+      document.body.innerHTML = '<style>#dp{max-width:340px;margin:14vh auto 0;padding:0 20px;font:16px/1.45 Roboto,system-ui,sans-serif;text-align:center}#dp h1{font-size:22px;margin:14px 0 4px}#dp input,#dp button{width:100%;box-sizing:border-box;font:inherit;min-height:48px;border-radius:10px;margin-top:10px;padding:0 14px}#dp label{display:block;text-align:left;margin-top:20px}#dp input{border:1px solid var(--line);background:var(--panel);color:var(--text)}#dp button{border:0;background:#c8102e;color:#fff;font-weight:600;cursor:pointer}#dp :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}#dp [role=alert]{min-height:24px;margin:10px 0 0}</style>'
+        + '<form id="dp"><img src="logo.png" alt="FC Frauenfeld" width="72"><h1>FCF Staff Demo</h1><div>Ganze App mit erfundenen Daten</div><label for="dpw">Passwort</label><input id="dpw" type="password" autocomplete="off" autocapitalize="none" required autofocus><button>Öffnen</button><p role="alert"></p></form>';
+      const f = document.getElementById('dp'), feld = f.querySelector('input'); feld.focus();
+      f.onsubmit = async e => {
+        e.preventDefault(); const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fcf-demo:' + feld.value.trim().toLowerCase())))].map(x => x.toString(16).padStart(2, '0')).join('');
+        if (h !== PASS) { f.querySelector('[role=alert]').textContent = 'Das Passwort stimmt nicht.'; feld.select(); return; }
+        try { localStorage.setItem(PASS_KEY, h); } catch (x) {} location.reload();
+      };
+    };
+    return;
+  }
   const PERSON = {admin: 'x2', geschaeftsstelle: 'x13', sportchef: 'x4', vorstand: 'x5', trainer: 'x1', funktionaer: 'x7', shop: 'x14', medien: null};
   const NAMEN = {admin: 'Admin', geschaeftsstelle: 'Geschäftsstelle', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', medien: 'Medien und Matchberichte'};
   const rolle = Object.hasOwn(PERSON, q.get('rolle')) ? q.get('rolle') : 'admin', ich = PERSON[rolle];
