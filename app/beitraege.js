@@ -2,13 +2,13 @@
 /* ===== Mitgliederbeiträge: Beträge einstellen, Liste pro Spieler/in, Datei für Club Corner (Reiter in «Mitglieder») =====
    Beitrag = Grundbetrag der Gruppe + Zuschlag Trainings pro Woche + Zuschlag Spiele/Turniere - Abzug für ein eigenes Tenü (pro Team oder Person).
    Beträge pro Saison in einstellungen.beitraege[saisonId] = {g, t, s, r, team: {teamId: {t, s, e, n}}}. Ohne Eintrag gilt btStd(): bis 2026/27 BT_ALT (ergibt die Ansätze aus dem Anmeldeformular), ab BT_AB der Vorschlag BT_STD
-   mit der Struktur von «Kosten pro Saison» auf der Webseite der Juniorinnen, die Junioren G mit tieferem Grundbetrag. ok = Beträge beschlossen.
+   mit der Struktur von «Kosten pro Saison» auf der Webseite der Juniorinnen, die Junioren G mit tieferem Grundbetrag. Das dritte Training kostet nichts extra: alle Teams zahlen gleich viel wie bisher, nur Spezialfälle (ein Training, ohne Spiele) rechnen anders. ok = Beträge beschlossen.
    BT_FRUEH: Teams, die schon vor BT_AB nach dem neuen Aufbau rechnen, pro Team umschaltbar (n). btAnsatz() gibt dafür die Saison mit vor: true.
    Trainings und Spiele kommen aus den Eckdaten des Teams, hier pro Team übersteuerbar.
    Wer spielt, zahlt, auch als Trainer/in oder Funktionär/in (die Funktion wird über den Lohn entschädigt), und zwar für das Team, in dem die Person spielt.
    Periode: 1. August bis 31. Juli. Wer später eintritt, zahlt anteilig nach Tagen ab Eintritt, gerundet auf ganze Franken.
    Ausnahmen pro Person und Saison (Art, Trainings, Spiele, eigenes Tenü, Eintritt, Rechnung an, nicht auf die Liste) stehen in der Tabelle beitrag_person, nie in einstellungen: die lesen auch Trainer. */
-const BT_STD = {g: {juniorenG: 75, jugend: 150, aktive: 200, senioren: 175}, t: {1: 75, 2: 150, 3: 225}, s: {mit: 150, ohne: 0}, r: {tenue: 50}};
+const BT_STD = {g: {juniorenG: 75, jugend: 150, aktive: 200, senioren: 175}, t: {1: 75, 2: 150, 3: 150}, s: {mit: 150, ohne: 0}, r: {tenue: 50}};
 const BT_ALT = {g: {juniorenG: 100, jugend: 100, aktive: 150, senioren: 200}, t: {1: 100, 2: 250, 3: 250}, s: {mit: 100, ohne: 0}, r: {tenue: 50}}, BT_AB = 2027, BT_FRUEH = ['FF11', 'FF14'];
 const btNeu = s => +String(s.id).slice(0, 4) >= BT_AB, btStd = s => btNeu(s) ? BT_STD : BT_ALT;
 const BT_GRUPPE = {juniorenG: 'Junioren G', jugend: 'Kinder und Jugend', aktive: 'Aktive', senioren: 'Senioren'};
@@ -171,7 +171,7 @@ function btReiter(){
   const karte = (t, h, i) => `<div class="card"><h3 style="margin:0">${t}</h3><p class="hint" style="margin:2px 0 8px">${h}</p>${i}</div>`;
   const teams = D.teams.filter(t => t.aktiv !== false && btGruppe(t)).map(t => ({...btTeam(s, t), n: z.filter(x => x.b?.t.id === t.id).length})).filter(x => x.n);
   const kpi = (l, v, i) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${i}</div></div>`;
-  return `${btNeu(s) && !btSaison(s).ok ? '<div class="notice" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 300px"><b>Vorschlag</b> für die neuen Beiträge ab 2027/28, noch nicht beschlossen.</span><button class="btn sm" data-act="btOk">Beträge sind beschlossen</button></div>' : ''}<div class="btk">${karte('1. Grundbetrag', 'Pro Jahr', Object.entries(BT_GRUPPE).map(([k, l]) => feld('g', k, l)).join(''))}
+  return `${btNeu(s) && !btSaison(s).ok ? '<div class="notice" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 300px"><b>Vorschlag</b> für den neuen Aufbau ab 2027/28, noch nicht beschlossen. Die Teams zahlen gleich viel wie bisher.</span><button class="btn sm" data-act="btOk">Beträge sind beschlossen</button></div>' : ''}<div class="btk">${karte('1. Grundbetrag', 'Pro Jahr', Object.entries(BT_GRUPPE).map(([k, l]) => feld('g', k, l)).join(''))}
       ${karte('2. Trainings pro Woche', 'Zuschlag', feld('t', 1, '1 Training') + feld('t', 2, '2 Trainings') + feld('t', 3, '3 Trainings'))}
       ${karte('3. Spiele und Turniere', 'Zuschlag', feld('s', 'mit', 'mit') + feld('s', 'ohne', 'ohne'))}
       ${karte('4. Eigenes Tenü', 'Abzug pro Jahr', feld('r', 'tenue', 'Abzug'))}</div>

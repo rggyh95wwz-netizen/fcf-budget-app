@@ -425,7 +425,7 @@ def kapitel_liste():
             ['237', 'Vollständige Sicherung: Leserecht für die Sicherung, zwei Spalten im Schema ergänzt', '`supabase/sicherung.sql`, `scripts/vollsicherung.py` im Repo fcf-budget'],
             ['238', 'Handbuch und Hilfe nachgeführt: Sicherung, Schlüssel, Fundstellen nach dem Aufteilen, Liste aller Funktionen', '`docs/`, `FUNKTIONEN` in `app/hilfe.js`'],
             ['239', 'Prüfung bei jedem PR: Handbuch, Hilfe und Sicherung müssen zum Code passen. Überblick für den Vorstand ergänzt (Sicherung, Kinder-Patronate)', '`docs/stand.js`, `.github/workflows/pruefen.yml`, `CLAUDE.md`'],
-            ['241', 'Mitgliederbeiträge: einzelne Teams rechnen schon vor 2027/28 nach dem neuen Aufbau (FF11 und FF14)', '`app/beitraege.js`'],
+            ['241', 'Mitgliederbeiträge: einzelne Teams rechnen schon vor 2027/28 nach dem neuen Aufbau (FF11 und FF14), Vorschlag ab 2027/28 mit gleichen Beiträgen pro Team', '`app/beitraege.js`'],
             ['240', 'Mitgliederbeiträge: Beträge pro Saison, Beitrag pro Team, anteilig ab Eintritt, Ausnahmen pro Person, Rechnung an andere, Liste mit Betrag als CSV und Excel', '`app/beitraege.js`, `supabase/beitrag_person.sql`, `einstellungen.beitraege`, `anmeldungen.daten.eintritt`'],
         ], [22, 0, 66]), kurz='alle Änderungen mit PR und Ort im Code'))
     return l
