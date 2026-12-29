@@ -7,6 +7,24 @@
   'use strict';
   const q = new URLSearchParams(location.search), DATEN = window.FCF_DEMO_DATEN, KEY = 'fcf_demo_v1';
   if (!DATEN) return;   // index.html bricht dann ab, die echte App startet nicht
+  /* Einfaches Passwort, damit die Demo nicht jedem Besucher offen steht. Kein echter Schutz: Code und erfundene Daten liegen im öffentlichen Repo.
+     Neues Passwort: SHA-256 von «fcf-demo:» und dem Passwort in Kleinbuchstaben hier eintragen. Das Gerät merkt sich die Eingabe. */
+  const PASS = '329ce47b1d662782f8bb569f77ba6663f7fd9ebb8e805176944c12d4d8311e21', PASS_KEY = 'fcf_demo_pass';
+  let frei = false; try { frei = localStorage.getItem(PASS_KEY) === PASS; } catch (e) {}
+  if (!frei) {
+    window.FCF_DEMO_SPERRE = () => {   // Aufruf aus index.html, danach bricht das Skript der App ab
+      document.title = 'FCF Staff Demo';
+      document.body.innerHTML = '<style>#dp{max-width:340px;margin:14vh auto 0;padding:0 20px;font:16px/1.45 Roboto,system-ui,sans-serif;text-align:center}#dp h1{font-size:22px;margin:14px 0 4px}#dp input,#dp button{width:100%;box-sizing:border-box;font:inherit;min-height:48px;border-radius:10px;margin-top:10px;padding:0 14px}#dp label{display:block;text-align:left;margin-top:20px}#dp input{border:1px solid var(--line);background:var(--panel);color:var(--text)}#dp button{border:0;background:#c8102e;color:#fff;font-weight:600;cursor:pointer}#dp :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}#dp [role=alert]{min-height:24px;margin:10px 0 0}</style>'
+        + '<form id="dp"><img src="logo.png" alt="FC Frauenfeld" width="72"><h1>FCF Staff Demo</h1><div>Ganze App mit erfundenen Daten</div><label for="dpw">Passwort</label><input id="dpw" type="password" autocomplete="off" autocapitalize="none" required autofocus><button>Öffnen</button><p role="alert"></p></form>';
+      const f = document.getElementById('dp'), feld = f.querySelector('input'); feld.focus();
+      f.onsubmit = async e => {
+        e.preventDefault(); const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fcf-demo:' + feld.value.trim().toLowerCase())))].map(x => x.toString(16).padStart(2, '0')).join('');
+        if (h !== PASS) { f.querySelector('[role=alert]').textContent = 'Das Passwort stimmt nicht.'; feld.select(); return; }
+        try { localStorage.setItem(PASS_KEY, h); } catch (x) {} location.reload();
+      };
+    };
+    return;
+  }
   const PERSON = {admin: 'x2', geschaeftsstelle: 'x13', sportchef: 'x4', vorstand: 'x5', trainer: 'x1', funktionaer: 'x7', shop: 'x14', medien: null};
   const NAMEN = {admin: 'Admin', geschaeftsstelle: 'Geschäftsstelle', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', medien: 'Medien und Matchberichte'};
   const rolle = Object.hasOwn(PERSON, q.get('rolle')) ? q.get('rolle') : 'admin', ich = PERSON[rolle];
@@ -137,9 +155,9 @@
   const wechsel = (r, neu) => { if (neu) echt.removeItem(KEY); window.onbeforeunload = null; location.href = location.pathname + '?demo&rolle=' + r; };
   document.addEventListener('DOMContentLoaded', () => {
     const s = document.createElement('style');
-    s.textContent = '#demoleiste{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:center;padding:7px 12px;background:#1c2230;color:#fff;font:14px/1.35 Roboto,system-ui,sans-serif}#demoleiste label{display:flex;gap:8px;align-items:center}#demoleiste select,#demoleiste button{font:inherit;font-size:16px;min-height:36px;padding:2px 10px;border-radius:8px;border:1px solid #5b6579;background:#2e3648;color:#fff;width:auto;cursor:pointer}@media(max-width:560px){#demoleiste label span{display:none}#demoleiste select{max-width:200px}#demoleiste{padding:5px 8px}}#demoleiste :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}html.aufan #demoleiste{position:relative;z-index:36}html.aufan #auf{top:var(--demoh,50px)}@media print{#demoleiste{display:none}}';
+    s.textContent = 'body{padding-top:var(--demoh,50px)}@media print{body{padding-top:0}}#demoleiste{position:fixed;top:0;left:0;right:0;z-index:36;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:center;padding:7px 12px;background:#c8102e;color:#fff;font:16px/1.35 Roboto,system-ui,sans-serif}#demoleiste label{display:flex;gap:8px;align-items:center}#demoleiste select,#demoleiste button{font:inherit;font-size:16px;min-height:36px;padding:2px 10px;border-radius:8px;border:1px solid #fff;background:#fff;color:#1c2230;width:auto;cursor:pointer}@media(max-width:560px){#demoleiste label span{display:none}#demoleiste select{max-width:200px}#demoleiste{padding:5px 8px}}#demoleiste :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}nav:not(.hnav){top:var(--demoh,50px);height:calc(100vh - var(--demoh,50px))}nav.hnav{top:calc(var(--demoh,50px) + 12px)!important;max-height:calc(100vh - var(--demoh,50px) - 24px)!important}#apptop{top:var(--demoh,50px)}#auf,html.rail #auf{top:var(--demoh,50px)}@media print{#demoleiste{display:none}}';
     const d = document.createElement('div'); d.id = 'demoleiste'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Demo');
-    d.innerHTML = '<span><b>Demo</b> mit erfundenen Daten</span><label><span>Ansicht als</span><select aria-label="Ansicht als">' + Object.entries(NAMEN).map(([k, n]) => `<option value="${k}"${k === rolle ? ' selected' : ''}>${n}</option>`).join('') + '</select></label><button type="button">Zurücksetzen</button>';
+    d.innerHTML = '<span><b style="letter-spacing:.08em">DEMO</b> mit erfundenen Daten</span><label><span>Ansicht als</span><select aria-label="Ansicht als">' + Object.entries(NAMEN).map(([k, n]) => `<option value="${k}"${k === rolle ? ' selected' : ''}>${n}</option>`).join('') + '</select></label><button type="button">Zurücksetzen</button>';
     d.querySelector('select').onchange = e => wechsel(e.target.value); d.querySelector('button').onclick = () => wechsel(rolle, true);
     document.head.append(s); document.body.prepend(d); new ResizeObserver(() => document.documentElement.style.setProperty('--demoh', d.offsetHeight + 'px')).observe(d); document.title = 'FCF Staff Demo';
   });
