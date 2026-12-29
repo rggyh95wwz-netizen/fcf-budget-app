@@ -1,0 +1,36 @@
+# Prüft bei jedem Pull Request, ob Code, Handbuch, Hilfe und Sicherung zusammenpassen. Rot heisst: nicht mergen.
+name: Handbuch, Hilfe und Sicherung prüfen
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruefen-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Teile prüfen, Handbuch neu bauen
+        run: |
+          python3 docs/bauen.py
+          git diff --exit-code --stat || { echo "::error::Handbuch oder Prüfsummen sind veraltet. «python3 docs/bauen.py» ausführen und das Ergebnis mitliefern"; exit 1; }
+      - name: Handbuch, Hilfe und Sicherung prüfen
+        if: always()
+        env:
+          PR_NR: ${{ github.event.pull_request.number }}
+          PR_TEXT: ${{ github.event.pull_request.body }}
+          BASIS: HEAD^1
+        run: node docs/stand.js
