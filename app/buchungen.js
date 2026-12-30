@@ -451,7 +451,7 @@ function mhTermine(teamIds, m, bu, ohne = ''){   // liefert [heutiges Training, 
   const trZ = tRest.map(t => ({iso: t.iso, zeit: t.zeit, html: mhZeile(mhTag(t.iso), `Training ${t.q.teamId}, ${t.zeit}`, mhOrt(t.q, m.h) + (t.q.provisorisch ? ', provisorisch' : ''), 'mhTraining', `${t.q.id}|${t.iso}`)}));
   const alle = ui.mhAlle, l = [...trZ.slice(0, alle ? 8 : 2), ...andere.slice(0, alle ? 50 : 2)].sort((a, b) => a.iso.localeCompare(b.iso) || a.zeit.localeCompare(b.zeit)), mehr = trZ.length > 2 || andere.length > 2;
   const pause = m && (m.w.pausen || []).find(p => p.von <= heute && p.bis >= heute);
-  return [(tHeute.length ? `<div class="card mhk mhheute"><h2><span class="tag pau">Heute Training</span></h2>${tHeute.map(t => mhZeile('', `${hpZeit(t.q.von)} bis ${hpZeit(t.q.bis)}`, `${t.q.teamId}, ${mhOrt(t.q, m.h)}${t.q.provisorisch ? ', provisorisch' : ''}`, 'mhTraining', `${t.q.id}|${t.iso}`)).join('')}</div>` : ''),
+  return [(tHeute.length ? `<div class="card mhk mhheute"><h2><span class="tag pau">Heute Training</span></h2>${tHeute.map(t => mhZeile('', `${hpZeit(t.q.von)} bis ${hpZeit(t.q.bis)}`, `${t.q.teamId}, ${mhOrt(t.q, m.h)}${t.q.provisorisch ? ', provisorisch' : ''}`, 'mhTraining', `${t.q.id}|${t.iso}`)).join('')}${[...new Set(tHeute.map(t => t.q.teamId))].map(taHeute).join('')}</div>` : ''),
     (l.length ? `<div class="card mhk"><h2>Nächste Termine${mehr ? `<button type="button" data-act="mhAlle">${alle ? 'Weniger' : 'Alle ›'}</button>` : ''}</h2>${pause ? `<div class="hint">${esc(pause.grund || 'Pause')} bis und mit ${buKurz(pause.bis)}: kein Training</div>` : ''}${l.map(x => x.html).join('')}</div>` : '')];
 }
 /* Aufgaben: gleiche Aufgaben mehrerer Teams stehen in einer Zeile */

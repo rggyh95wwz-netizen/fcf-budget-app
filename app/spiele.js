@@ -117,9 +117,10 @@ V.mein = () => {
   const a = pid ? abrechnung(s, pid, hj) : {brutto: 0, netto: 0}, c = t ? spCalc(s, t.id, hj) : null, tk = c?.tk; if (t) bkBereit(s);   // Busfahrten zählen zur Teamkasse
   const kasse = tk?.max ? `<button type="button" class="card tkstart" data-act="nav" data-v="spesen">${ico('spesen')}<span>Teamkasse: <b${tk.frei < 0 ? ' class="neg"' : ''}>CHF ${chf0(Math.abs(tk.frei))} ${tk.frei < 0 ? 'überzogen' : 'frei'}</b></span><i>›</i></button>` : '';
   const kosten = `<details class="card trkost"${ui.trKost ? ' open' : ''} ontoggle="ui.trKost=this.open"><summary>${ico('spesen')}<span>Teamspesen und Entschädigung</span><i>›</i></summary><div class="mh2">${c ? `<button type="button" data-act="nav" data-v="spesen">Teamspesen<b>CHF ${chf0(c.belege)}</b>${c.ein.length} ${c.ein.length === 1 ? 'Quittung' : 'Quittungen'}</button>` : ''}<button type="button" data-act="nav" data-v="erfassung">Meine Entschädigung<b>CHF ${chf0(a.netto)}</b>${a.brutto ? (s.belege?.[hj]?.[pid]?.status === 'ausbezahlt' ? 'ausbezahlt' : 'voraussichtlich') : 'noch nichts erfasst'}</button></div>${lgKarte(s, pid, hj)}${ztListe(s, hj, true, true)}</details>`;
+  const training = heuteKarte(ids, true) + tHeute;
   return `<div class="mhkopf"><h1>Hallo ${esc(p.vorname || '')}</h1><button type="button" data-act="mhSaison" aria-label="Saison und Halbjahr wählen">${esc(s.name.replace(/^Saison\s*/, ''))}, ${hj === 'H1' ? 'Vorrunde' : 'Rückrunde'} ▾</button></div>
     ${t ? '' : '<div class="card empty">Du bist in dieser Saison keinem Team zugeordnet.</div>'}
-    <div class="trg"><div>${blKarten()}${heuteKarte(ids, true)}${tHeute}${spiel}${team}</div><div>${tDann}${geb}${mhAufgaben(s, hj, p, bu)}${ffStartKarte(trAlle(s))}${pushKarte(true)}${kasse}${kosten}</div></div>`;
+    <div class="trg"><div>${blKarten()}${training}${/data-act="taZeigen"/.test(training) ? '' : taKarte(t)}${spiel}${team}</div><div>${tDann}${geb}${mhAufgaben(s, hj, p, bu)}${ffStartKarte(trAlle(s))}${pushKarte(true)}${kasse}${kosten}</div></div>`;
 };
 /* Ausrüstungsgutschein statt Lohn: Wahl der Person für das gewählte Halbjahr */
 function lgKarte(s, pid, hj){

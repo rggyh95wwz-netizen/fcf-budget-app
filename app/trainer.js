@@ -60,6 +60,6 @@ function heuteKarte(teamIds, klapp){
   (h.j.training || []).filter(x => teamIds.includes(x.teamId)).forEach(x => { const sl = PP_SLOTS.find(y => y[0] === x.slot) || [x.slot, '', ''];
     k.push(`<div class="card heute"><div class="hk"><span class="tag pau">Heute · Training</span><span class="hint">${esc(tag)}</span></div>
     <h2 style="margin:8px 0 2px">${esc(sl[1])} bis ${esc(sl[2])}</h2><div class="hint">${esc(x.team)}</div>
-    <div class="hz"><span class="muted">Platz</span><b>${esc(pn(x.platz))}${x.teil && x.teil !== 'ganz' ? ', ' + esc(PP_TEILE[x.teil]?.[0] || x.teil) : ''}${pl[x.platz]?.belag ? ` <span class="muted">(${esc(pl[x.platz].belag)})</span>` : ''}</b><span class="muted">Garderobe</span><b>${esc(gn(x.garderoben))}</b></div>${karte(x.platz, x.teil)}</div>`); });
+    <div class="hz"><span class="muted">Platz</span><b>${esc(pn(x.platz))}${x.teil && x.teil !== 'ganz' ? ', ' + esc(PP_TEILE[x.teil]?.[0] || x.teil) : ''}${pl[x.platz]?.belag ? ` <span class="muted">(${esc(pl[x.platz].belag)})</span>` : ''}</b><span class="muted">Garderobe</span><b>${esc(gn(x.garderoben))}</b></div>${karte(x.platz, x.teil)}${taHeute(x.teamId)}</div>`); });
   return k.join('');
 }

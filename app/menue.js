@@ -128,7 +128,7 @@ function navListe(){
 function trNav(){
   const t = D && trTeam(), sp = trSport(t) && foDarf(), f = foDarf();
   return [['Start', [['mein', '⌂', 'Start']]],
-    [t ? t.name : 'Mein Team', [['teamseite', '▣', sp ? 'Spieler' : 'Team-Seite'], ...(sp ? [['spiele', '⚽', 'Spiele']] : []), ['buchungen', '📅', 'Buchungen'], ...(tnDarf() && TN_TEAMS.includes(t?.id) ? [['nummern', '👕', 'Nummern']] : [])]],
+    [t ? t.name : 'Mein Team', [['teamseite', '▣', sp ? 'Spieler' : 'Team-Seite'], ...(sp ? [['spiele', '⚽', 'Spiele']] : []), ...(taDa(t) ? [['training', '🏃', 'Trainings']] : []), ['buchungen', '📅', 'Buchungen'], ...(tnDarf() && TN_TEAMS.includes(t?.id) ? [['nummern', '👕', 'Nummern']] : [])]],
     ['Kosten', [['spesen', '🧾', 'Teamspesen'], ['erfassung', '✎', 'Meine Entschädigung'], ...(t && kgHat(S(), t.id) ? [['konsum', '🥤', 'Gutschein Beizli']] : [])]],
     ...(ptChef() ? [['Sponsoring', [['patronate', '🤝', 'Patronate'], ['sponsoren', '🏢', 'Sponsoren']]]] : []), ...(kxDarf() ? [['Webseite', [['kontakte', '☎', 'Kontakte Webseite']]]] : []), ...(ppWart() ? [['Platzplanung', [['platzplan', '⚽', 'Platzplanung']]]] : []),
     ['Verein', [['fussball', '⚽', 'Fussball für Alle'], ...(mbDarf() ? [['berichte', '📰', 'News']] : []), ...(matChef() ? [['material', '📦', 'Materiallager'], ['defekte', '📋', 'Defekte']] : [])]],
@@ -173,7 +173,7 @@ function renderAppNav(nav = navListe()){
   const titel = (it(ui.view) || [])[2] || ({einstellungen: 'Einstellungen', hilfe: 'Hilfe'})[ui.view] || 'FCF Staff';
   const besetzt = dirty || saving || conflict, wahl = ansWahl(), pille = src && trAn() ? trTeam()?.name : ansJetzt()?.name;
   top.innerHTML = `<img src="logo.png" alt="">${pille ? `<div class="anstitel"><b>${esc(titel)}</b>${wahl ? `<button class="anspill" data-act="ansDialog" aria-label="${trAn() ? 'Team oder Ansicht wechseln' : 'Ansicht wechseln'}">${esc(pille)} ▾</button>` : `<span class="anspill" style="cursor:default">${esc(pille)}</span>`}</div>` : `<b>${esc(titel)}</b>`}${src && meldenDarf() ? '<button class="appmelden" data-act="meldenDialog">+ Melden</button>' : ''}${src && spLeitung() ? '<button class="appsuche" data-act="sucheDialog" aria-label="Suchen">🔍</button>' : ''}${src ? `<span class="dot ${besetzt ? 'dirty' : ''}" title="${besetzt ? 'Speichere …' : 'Gespeichert'}"></span>` : ''}`;
-  const tabIds = tabs.map(t => t[0]), tabAn = id => navAn(id) || (id === 'spesen' && trAn() && navAn('erfassung'));
+  const tabIds = tabs.map(t => t[0]), tabAn = id => navAn(id) || (id === 'spesen' && trAn() && navAn('erfassung')) || (id === 'mein' && ui.view === 'training');
   $('#apptabs').innerHTML = !src ? '' : tabs.map(([id, ic, l]) => `<a data-act="nav" data-v="${id}" class="${tabAn(id) && !ui.sheet ? 'on' : ''}"><span>${ico(id, ic)}</span>${esc(l)}</a>`).join('') +
     `<a data-act="appMehr" class="${ui.sheet || !tabIds.some(tabAn) ? 'on' : ''}"><span>${ico('mehr', '☰')}</span>Mehr</a>`;
   const sh = $('#appsheet'); sh.classList.toggle('on', !!ui.sheet && !!src);
