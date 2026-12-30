@@ -38,6 +38,7 @@ TEILE = {
     'trainer': 'Mein Bereich, Profil',
     'buchungen': 'Testspiele und Vereinsbus mit Logbuch',
     'spiele': 'Start (Trainer und Leitung), Spiele, Spieler, Budget Personen',
+    'training': 'Wer kommt ins Training: Anmeldungen aus Sportmember',
     'entschaedigung': 'Vergleich, Halbjahresabschluss, «Zu tun»',
     'zahlungen': 'Zahlungslauf, Nachtrag früherer Auszahlungen',
     'belege': 'Belege als ZIP, Lohnausweis, pain.001, bexio-Journal',
@@ -323,7 +324,7 @@ def kapitel_liste():
         h2('Fremde Systeme'),
         tab(['System', 'Weg', 'Richtung'], [
             ['Club Corner', 'Lesezeichen holt CSV-Exporte und Fotos als ZIP, Hochladen unter Importe. Hinaus geht die Liste der Mitgliederbeiträge als CSV (`btCsv()`), der Import dort ist noch nicht geprüft. Keine Schnittstelle', 'beide'], ['NDS (J+S)', 'Excel der Anwesenheitslisten, im Browser gelesen', 'herein'],
-            ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). `abgleich` vergleicht jede Nacht ohne Browser und speichert die Liste in der Tabelle `abgleich` (Regeln in `vergleich.ts`, gleich wie `tsAbgleich()` und `tsTrainer()` in der App: immer beide ändern). Änderungen über Excel-Dateien pro Team. Das Lesezeichen `smLesezeichenLauf()` lädt sie mit dem Login der Person über das normale Formular von Sportmember hoch', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
+            ['Sportmember', 'Edge Function `sportmember` liest Teams und Mitglieder (nur Admin mit aal2, speichert nichts). `abgleich` vergleicht jede Nacht ohne Browser und speichert die Liste in der Tabelle `abgleich` (Regeln in `vergleich.ts`, gleich wie `tsAbgleich()` und `tsTrainer()` in der App: immer beide ändern). `training` liest die Anmeldungen zu den nächsten Trainings, nur für das Trainerteam des Teams, speichert nichts (Regeln in `auswerten.ts`). Eine Absage des ganzen Trainings liefert die Schnittstelle nicht als solche. Änderungen über Excel-Dateien pro Team. Das Lesezeichen `smLesezeichenLauf()` lädt sie mit dem Login der Person über das normale Formular von Sportmember hoch', 'beide'], ['football.ch', 'nur der öffentliche Kalender des Vereins und das offizielle Widget. Seiten automatisch auslesen ist dort nicht erlaubt', 'herein'],
             ['TKB', 'Zahlungsdatei pain.001.001.09, Hochladen im E-Banking', 'hinaus'], ['bexio', 'CSV für Buchungen und Rechnungsliste', 'hinaus'], ['Stripe', 'Checkout und Webhook', 'beide'], ['Veo', 'keine Schnittstelle, das Highlight-Video wird von Hand heruntergeladen', 'herein'], ['YouTube', 'Data API v3, nur Hochladen', 'hinaus']], [30, 0, 22]), kurz='CMS, Widgets, Schnittstellen'))
 
     l.append(kapitel(10, 'Rezepte',
@@ -433,6 +434,7 @@ def kapitel_liste():
             ['237', 'Vollständige Sicherung: Leserecht für die Sicherung, zwei Spalten im Schema ergänzt', '`supabase/sicherung.sql`, `scripts/vollsicherung.py` im Repo fcf-budget'],
             ['238', 'Handbuch und Hilfe nachgeführt: Sicherung, Schlüssel, Fundstellen nach dem Aufteilen, Liste aller Funktionen', '`docs/`, `FUNKTIONEN` in `app/hilfe.js`'],
             ['239', 'Prüfung bei jedem PR: Handbuch, Hilfe und Sicherung müssen zum Code passen. Überblick für den Vorstand ergänzt (Sicherung, Kinder-Patronate)', '`docs/stand.js`, `.github/workflows/pruefen.yml`, `CLAUDE.md`'],
+            ['250', 'Trainer sehen, wer ins Training kommt: Anmeldungen aus Sportmember auf dem Start und unter «Trainings», Trainer-Staff separat. Nur lesen, nichts wird gespeichert', '`app/training.js`, Function `training`, `taDaten()`, `V.training()`'],
             ['249', 'Hilfe für den Vorstand: Themen zu Mitgliederbeiträgen, Sponsoring, News, Nummern, Aufstellung und Bewertung zum Lesen, ohne Zugriff auf die Daten. Menüpunkt «Aufstellung» nur noch für Rollen, die ihn nutzen können. Bilder der Sponsoring-Pakete mit den heutigen Namen', '`app/hilfe.js` (`HILFE_LESEN_VS`), `app/menue.js`, `hilfe/pakete_*`'],
             ['248', 'Sponsoring-Pakete: eigenes Ende pro Option; Mädchen-Plakat mit neuer Laufzeit (Rot bis Dezember 2031, Mint bis Dezember 2030), Logo nur auf neu ausgegebenen Tenüs. Vorstandsmitglieder mit Zuordnung im Team SPONSORING sehen und bearbeiten «Sponsoring»', '`app/sponsoring.js`, `app/patronate.js` (`ptDarf`), `pakete/maedchen.jpg`'],
             ['247', 'Mädchen-Sponsoring: neue Bilder, eines pro Option mit dem Platz des Logos und eines vom ganzen Set mit Bag', '`pakete/maedchen-*.jpg`, `pakete/maedchen.jpg`'],

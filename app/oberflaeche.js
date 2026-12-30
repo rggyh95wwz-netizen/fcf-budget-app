@@ -132,6 +132,7 @@ const ICONS = {
   personen: 'M12 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5',
   teams: 'M6 21V3M6 4h12l-3 4.5 3 4.5H6',
   funktionen: 'M4 9h9.5a5.5 5.5 0 1 1-5.5 5.5V12H4zM13.5 9 20 6v3',
+  training: 'M8 4v16M16 4v16M8 8h8M8 12h8M8 16h8M5 20h6M13 20h6',
   spiele: 'M4 3h16v18H4zM4 12h16M8.5 3v3h7V3M8.5 21v-3h7v3M9 9h.01M15 9h.01M12 15.5h.01',
   aufstellung: 'M4 3h16v18H4zM4 12h16M8.5 3v3h7V3M8.5 21v-3h7v3M9 9h.01M15 9h.01M12 15.5h.01',
   namen: 'M3 5.5h18v13H3zM9 12.5a2.25 2.25 0 1 0 0-4.5a2.25 2.25 0 1 0 0 4.5zM5.5 16.5c.6-2 1.9-2.8 3.5-2.8s2.9.8 3.5 2.8M14.5 9.5h4M14.5 12.5h4M14.5 15.5h2.5',
@@ -235,9 +236,9 @@ function meldenDialog(){
 const ROLLEN = {admin: 'Admin', sportchef: 'Sportchef', vorstand: 'Vorstand', trainer: 'Trainer', funktionaer: 'Funktionär', shop: 'Shop', geschaeftsstelle: 'Geschäftsstelle', medien: 'Medien & Matchberichte'};
 const ROLLEN_WAHL = [['trainer', 'Trainer'], ['funktionaer', 'Funktionär'], ['sportchef', 'Sportchef'], ['vorstand', 'Vorstand'], ['admin', 'Admin'], ['shop', 'Shop'], ['geschaeftsstelle', 'Geschäftsstelle'], ['medien', 'Medien & Matchberichte']];
 const MB_ROLLEN = ['admin', 'geschaeftsstelle', 'sportchef', 'vorstand'];   // schreiben News für den ganzen Verein, gleich wie mb_leitung() in der Datenbank
-const TRAINER_VIEWS = ['nummern', 'berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
+const TRAINER_VIEWS = ['training', 'nummern', 'berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'namen', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'hilfe', 'bewertung', 'teamseite', 'spesen', 'material', 'personenbudget', 'erfassung', 'auszahlung', 'personen', 'teams', 'teambudget'];
 const TRAINER_LABEL = {personenbudget: 'Mein Budget', erfassung: 'Meine Entschädigung', auszahlung: 'Meine Dokumente', personen: 'Mein Profil'};
-const TRAINER_EDIT = ['nummern', 'berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
+const TRAINER_EDIT = ['training', 'nummern', 'berichte', 'spiele', 'fussball', 'buchungen', 'aufstellung', 'platzplan', 'patronate', 'sponsoren', 'kontakte', 'mein', 'defekt', 'defekte', 'abmelden', 'bewertung', 'erfassung', 'personen', 'spesen', 'material', 'teamseite'];
 
 /* Suche nach Person oder Team (Leitung): Desktop oben im Menü, Handy über 🔍 */
 function sucheListe(){

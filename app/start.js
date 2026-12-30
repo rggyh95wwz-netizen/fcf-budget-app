@@ -134,7 +134,7 @@ document.addEventListener('click', e => {
   if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   if (el.closest('dialog') && !['beleg', 'treueCalc', 'hsDialog', 'hsTeilen', 'hsSichern'].includes(a)) return;
   const acts = {
-    nav: () => { ui.view = el.dataset.v; ui.sheet = false; if (ui.view === 'budgetlog') ui.blog = null; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
+    nav: () => { ui.view = el.dataset.v; ui.sheet = false; ui.taId = ''; if (ui.view === 'budgetlog') ui.blog = null; if (ui.view === 'budgetmatrix') { ui.bmTeam = ''; ui.bmZurueck = null; } render(); window.scrollTo(0, 0); },
     navRail: () => { const on = document.documentElement.classList.toggle('rail'); try { localStorage.setItem('fcf_nav_rail', on ? '1' : '0'); } catch(e){} $('#navtip').style.display = 'none'; renderNav(); },
     appMehr: () => { ui.sheet = !ui.sheet; renderAppNav(); },
     meldenDialog: () => meldenDialog(), ansDialog: () => ansDialog(), ansWaehlen: () => ansWaehlen(el.dataset.v),
@@ -227,6 +227,7 @@ document.addEventListener('click', e => {
     azSelCb: () => {},
     azSelLeer: () => { azSel().clear(); render(); },
     ...TR_ACTS(el),
+    ...TA_ACTS(el),
     abGo: () => { const v = el.dataset.v; if (!v) return; if (v === 'erfassung') { ui.q.erTeam = ''; ui.q.erArt = ''; ui.q.er = ''; ui.erListe = 0; ui.erTab = el.dataset.tab || ''; } if (v === 'spesen') { ui.spTeam = ''; ui.spTab = el.dataset.tab || ''; } ui.view = v; render(); window.scrollTo(0, 0); },
     erPersonOpen: () => { ui.q.erPerson = id; ui.q.erTeam = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },
     erTeamOpen: () => { ui.erAuf = {}; ui.q.erTeam = id; ui.q.erPerson = ''; ui.q.er = ''; ui.view = 'erfassung'; render(); window.scrollTo(0, 0); },

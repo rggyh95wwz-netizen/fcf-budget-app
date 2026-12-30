@@ -846,6 +846,7 @@ const HILFE_TR = [
     'Die Auswahl ändert nur, was du siehst. Deine Rechte bleiben gleich.']],
   ['mein', '⌂', 'Start', 'mein', 'Das Wichtigste zu deinem Team', [
     'Zuoberst stehen das heutige Training und eine heutige Busfahrt, danach das nächste Spiel. «Aufstellung planen» öffnet die Planung dazu.',
+    'Beim Training steht, wie viele kommen. Antippen zeigt die Namen. Ist heute kein Training, siehst du das nächste. Das gibt es für Teams, die in Sportmember geführt werden.',
     'img:hilfe/start_handy.webp|Start an einem Tag mit Training und Busfahrt (Beispieldaten)',
     '«Bild teilen» öffnet das fertige Bild zum Spiel für den WhatsApp-Status, auch auswärts mit Spielort. Im Teilen-Menü «Mein Status» wählen.',
     'Bei «Spieler» siehst du dein Team mit Foto und Rückennummer. Von dort geht es zu «Namen lernen» und zur Bewertung.',
@@ -893,6 +894,16 @@ const HILFE_TR = [
     'Den Link mit PIN stellst du einmal in den Elternchat, er bleibt gleich. Das Programm erscheint zum gewählten Zeitpunkt, spätestens beim Start der Uhr. Stand und Tore gibt es nur am Spieltag. Eltern können Mitteilungen einschalten, auf dem iPhone muss die Seite dafür auf dem Home-Bildschirm sein.',
     'img:hilfe/aufstellung_4_eltern.webp|So sehen es die Eltern mit PIN (Beispieldaten)',
     'Fotos vom Spiel und «Namen» gibt es nur mit PIN. «Namen» zeigt das Team mit Foto und Rückennummer, unter «Lernen» üben die Eltern Namen und Rückennummern. Ein Tipp auf einen Namen in der Aufstellung zeigt das Foto dazu. Kläre vorher mit den Eltern, ob das für alle in Ordnung ist. Fotos werden nach 30 Tagen gelöscht.']],
+  ['training', '🏃', 'Trainings', 'training', 'Wer kommt ins Training? Die Anmeldungen aus Sportmember', [
+    'Auf «Start» steht beim Training, wie viele kommen. Antippen zeigt die Namen: zuerst, wer abgemeldet ist, dann wer noch nicht geantwortet hat und wer dabei ist.',
+    'img:hilfe/training_1_werkommt.webp|Wer kommt? Der Trainer-Staff steht separat (Beispieldaten)',
+    'Der Trainer-Staff steht in einem eigenen Block mit blauem Rand. Er zählt bei «9 von 12 kommen» nicht mit.',
+    '«Alle Trainings» zeigt die nächsten Termine. Am Computer findest du sie links im Menü, am Handy unter «Mehr».',
+    'img:hilfe/training_2_liste.webp|Die nächsten Trainings auf einen Blick (Beispieldaten)',
+    'Die App holt die Anmeldungen frisch aus Sportmember und speichert sie nicht. «Neu laden» holt den neusten Stand. An- und Abmelden geht nur in Sportmember.',
+    'Ist in Sportmember eingestellt, dass alle automatisch teilnehmen, gilt als dabei, wer sich nicht abmeldet. Es ist also keine Präsenzliste.',
+    'Hat jemand bei der Absage in Sportmember einen Kommentar geschrieben, steht er beim Namen. Das sieht nur das Trainerteam.',
+    'Sagst du ein Training in Sportmember ab, steht es hier trotzdem noch. Sportmember meldet die Absage nicht mit.']],
   ['nummern', '👕', 'Nummern', 'nummern', 'Feste Nummern für FF09, FF11 und FF14', [
     'Jede Spielerin bis und mit FF14 hat eine feste Nummer. Damit bestellen die Eltern im Shop beide Tenüs als Set. Die Seite erscheint, wenn du FF11 oder FF14 gewählt hast.',
     'img:hilfe/nummern_1_liste.webp|Pro Zeile eine Nummer, pro Spalte ein Jahrgang (Beispieldaten)',
@@ -1166,6 +1177,7 @@ const HILFE_ZWECK = {
 "kontakte": "Die Kontakte auf der Webseite sind immer aktuell: Sie kommen aus den Zuordnungen der Saison, und private Angaben erscheinen nur mit Einwilligung."
 };
 const HILFE_ZWECK_TR = {
+"training": "Du weisst vor dem Training, mit wie vielen du planen kannst, ohne in Sportmember nachzuschauen.",
 "nummern": "Damit jede Spielerin ihr eigenes Tenü mit eigener Nummer bestellen kann und im Team keine Nummer doppelt ist.",
 "konsum": "Damit deine Spieler am Heimspiel eine Konsumation bekommen, ohne dass du Quittungen sammeln musst.",
 ...HILFE_NEWS_ZWECK,
@@ -1384,11 +1396,11 @@ const BLICK = [
   auch: 'Suche in allen Teams, Abzug für ein eigenes Tenü, Spieler-Patronate offen oder bezahlt, Excel zum Prüfen'},
 {th: [null, 'mein'], titel: 'Der Start für Trainer', bereich: 'Team und Training',
   wozu: 'Trainer haben wenig Zeit und stehen oft schon auf dem Platz. Nach dem Öffnen sehen sie sofort, was mit ihrem Team als Nächstes ansteht.',
-  was: ['Nächstes Training mit Platz und Garderobe', 'Nächstes Spiel mit direktem Weg zur Aufstellung', 'Spieler mit Foto und Rückennummer', 'Offene Aufgaben, zum Beispiel Spesen'],
+  was: ['Nächstes Training mit Platz und Garderobe', 'Wer ins Training kommt, aus Sportmember', 'Nächstes Spiel mit direktem Weg zur Aufstellung', 'Spieler mit Foto und Rückennummer', 'Offene Aufgaben, zum Beispiel Spesen'],
   wer: 'Trainer', bisher: 'Verschiedene Listen, Chats und Aushänge', jetzt: 'Ein Team gewählt, alles dazu auf einer Seite',
-  s: [['Training sehen', 'Trainer', 'start_handy', [0, .44, 1], 'Platz, Garderobe und Zeit stehen zuoberst. Der Lageplan zeigt, wo das ist.'],
+  s: [['Training sehen', 'Trainer', 'start_handy', [0, .392, 1], 'Platz, Garderobe und Zeit stehen zuoberst, dazu wie viele kommen. Antippen zeigt die Namen.'],
     ['Team kennen', 'Trainer', 'teamseite_3_handy', [0, .21, 1], 'Alle Spielerinnen mit Foto und Nummer. Mit «Namen lernen» kennt man sie schnell.'],
-    ['Spiel planen', 'Trainer', 'start_handy', [0, .68, 1], 'Das nächste Spiel kommt aus dem Spielplan. Ein Tipp öffnet die Aufstellung.'],
+    ['Spiel planen', 'Trainer', 'start_handy', [0, .73, 1], 'Das nächste Spiel kommt aus dem Spielplan. Ein Tipp öffnet die Aufstellung.'],
     ['Etwas melden', 'Trainer', 'defekt_1_melden', [0, .2, 1], 'Tor kaputt oder Training fällt aus: zwei Tipps, und die richtige Stelle weiss Bescheid.']],
   bsp: 'Lena Muster öffnet am Dienstag die App. Heute Training um 17:30 auf Platz 2, Garderobe 3. Am Samstag spielt ihr Team gegen den FC Musterdorf. Weil es stark regnet, meldet sie das Training ab, und der Platz bleibt geschont.',
   auch: 'Geburtstage zwischen zwei Trainings, eigene Daten und IBAN, App auf dem Startbildschirm'},
@@ -1576,7 +1588,7 @@ const BLICK = [
 const FUNKTIONEN = [['Saison und Budget', ['Startseite der Leitung mit Saison-Fahrplan und offenen Aufgaben|Leitung', 'Budget-Matrix: Teambudget nach Formeln|Leitung', 'Budget pro Person mit Zuordnungen|Leitung', 'Freigabe des Budgets und Protokoll aller Änderungen|Vorstand, Admin', 'Funktionskatalog mit Aufgabenbeschrieben|Leitung', 'Funktionsvereinbarungen pro Person|alle im Staff|ab Saison 2027/28', 'Auswertungen: Budget und Ist, Vorjahr, J+S, Anwesenheit|Leitung']],
   ['Löhne und Zahlungen', ['Einsätze erfassen, auch aus dem NDS|Leitung, Trainer', 'Entschädigung bestätigen und freigeben|Sportchef, Vorstand', 'Teamspesen mit Foto der Quittung|Trainer, Sportchef', 'Teamkasse mit Obergrenze, auch für Buskilometer|Trainer, Sportchef|ab Saison 2027/28', 'Rechnungen an den Verein in den Teamspesen, zum Beispiel Trainingslager|Trainer, Sportchef|ab Saison 2027/28', 'Protokoll der Verbandsbussen pro Team, mit Weiterverrechnung|Trainer, Sportchef, Geschäftsstelle', 'Gutschein für eine Konsumation im Beizli am Heimspiel|Trainer, Sportchef, Beizli', 'Zahlungsdatei für die TKB|Geschäftsstelle', 'Buchungen für bexio|Geschäftsstelle', 'Belege, auch alle als ZIP|alle im Staff', 'Lohnausweise|alle im Staff', 'Ausrüstungsgutschein statt Lohn|alle im Staff|einschaltbar', 'Nachtrag früherer Halbjahre|Geschäftsstelle']],
   ['Mitglieder und Staff', ['Online-Anmeldung für neue Mitglieder, Trainer und Funktionäre|Familien, Geschäftsstelle', 'Zentrale Mitgliederliste mit Foto|Leitung', 'Foto ändern über Club Corner und Sportmember|Geschäftsstelle', 'Mitgliederbeiträge berechnen, anteilig ab Eintritt|Admin, Geschäftsstelle', 'Rechnung an Gemeinde, Patronat oder andere Adresse, mit Anhang|Admin, Geschäftsstelle', 'Liste der Mitgliederbeiträge für die Rechnungen|Admin, Geschäftsstelle|Import in Club Corner folgt', 'Staff mit eigener Seite pro Person|Leitung', 'Eigene Adresse und IBAN selber pflegen|alle im Staff', 'Import aus Club Corner|Geschäftsstelle', 'Abgleich mit Sportmember pro Team|Geschäftsstelle', 'Team-Zuordnung zwischen den Systemen|Admin', 'WhatsApp-Nachrichten vorbereiten|Leitung']],
-  ['Team und Training', ['Trainer-Start mit Training, nächstem Spiel und Offenem|Trainer', 'Geburtstage zwischen zwei Trainings|Trainer', 'Team-Seite mit Spielern, Staff und Budget|Trainer, Leitung', 'Spielerbewertung G bis D pro Halbjahr|Trainer, Sportchef', 'Rangliste und Warteliste fürs Team|Sportchef', 'Namen lernen mit Fotos|Trainer', 'Training abmelden|Trainer']],
+  ['Team und Training', ['Trainer-Start mit Training, nächstem Spiel und Offenem|Trainer', 'Wer kommt ins Training, aus Sportmember|Trainer', 'Geburtstage zwischen zwei Trainings|Trainer', 'Team-Seite mit Spielern, Staff und Budget|Trainer, Leitung', 'Spielerbewertung G bis D pro Halbjahr|Trainer, Sportchef', 'Rangliste und Warteliste fürs Team|Sportchef', 'Namen lernen mit Fotos|Trainer', 'Training abmelden|Trainer']],
   ['Spiele und Aufstellung', ['Kommende und vergangene Spiele mit Resultat|Trainer', 'Aufstellung für 11er, 9er, 7er, 6er und 4er|Trainer', 'Taktik mit 6 Phasen, zum Speichern|Trainer', 'Viertel und Wechsel mit fairer Spielzeit|Trainer', 'Spieluhr mit Countdown, beim 6er und 4er mit Ton|Trainer', 'Resultat mit Torschütze und Assist|Trainer', 'Nachbereitung mit Notizen und Trainingsziel|Trainer', 'Rückennummern pro Team|Trainer', 'Gäste aus anderen Teams für ein Spiel|Trainer']],
   ['Elternseite zum Spiel', ['Matchprogramm mit Live-Stand|Eltern, Öffentlichkeit', 'Freigabe durch den Trainer: öffentlich, mit PIN oder gar nicht|Trainer', 'Aufstellung mit Namen|Eltern mit PIN', 'Fotos vom Spiel, nach 30 Tagen gelöscht|Eltern mit PIN', 'Namen und Rückennummern lernen|Eltern mit PIN', 'Mitteilungen zu Anpfiff, Toren und Schluss|Eltern']],
   ['Plätze, Hallen und Busse', ['Tagesplan für Plätze und Garderoben|Leitung, Trainer', 'Trainingsplan im Sommer|Leitung', 'Winterplan mit Hallen|Leitung, Trainer', 'Testspiele auf dem Kunstrasen buchen|Trainer, Spielkommission', 'Vereinsbusse buchen, mit Logbuch und Führerausweis|Trainer, Leitung', 'Infoscreen|Besucher', 'Kalender-Link pro Team|Trainer']],
@@ -1652,7 +1664,7 @@ function funktionenHTML(){
   return seite(1, 'Funktionen im Bild', 'Was FCF Staff für den Verein macht', `<div class="fwozu"><b>Worum es geht</b>FCF Staff ist die App für die Arbeit hinter dem Fussball. Dieses Dokument zeigt die wichtigsten Abläufe: wozu es sie gibt, was sie machen und wie sie funktionieren. Jeder Ablauf hat eine Seite.</div>
     <h4>Inhalt</h4><div class="finh"><div><b>Überblick</b><span>So hängt alles zusammen<i>2</i></span></div>${ber.map(g => `<div><b>${esc(g)}</b>${BLICK.map((b, i) => b.bereich === g ? `<span>${esc(b.titel)}<i>${i + 3}</i></span>` : '').join('')}</div>`).join('')}<div><b>Anhang</b><span>Alle Funktionen<i>${anh}</i></span></div></div>`)
   + seite(2, 'So hängt alles zusammen', 'Überblick', `<div class="fwozu"><b>Zwei Haupt-Apps</b>Sportmember ist die App für alle Mitglieder und Eltern: E-Mails, Termine, Anlässe und Helfereinsätze. FCF Staff ist die App für die Arbeit dahinter: Geld, Teams, Spiele, Plätze, Material und Sponsoren. Beide tauschen Daten aus.</div>
-    <div class="fsys"><div><h4>Kommt herein</h4>${kasten([['Club Corner', 'Mitglieder, Trainer, Funktionäre, Fotos'], ['NDS (J+S)', 'Anwesenheit im Training'], ['Sportmember', 'Wer in welchem Team ist'], ['football.ch', 'Spielplan des Vereins'], ['Eltern und Familien', 'Anmeldungen, Buchungen'], ['Trainer', 'Spesen, Spiele, Bewertungen, Defekte'], ['Firmen', 'Anfragen fürs Sponsoring']])}</div>
+    <div class="fsys"><div><h4>Kommt herein</h4>${kasten([['Club Corner', 'Mitglieder, Trainer, Funktionäre, Fotos'], ['NDS (J+S)', 'Anwesenheit im Training'], ['Sportmember', 'Wer in welchem Team ist, wer ins Training kommt'], ['football.ch', 'Spielplan des Vereins'], ['Eltern und Familien', 'Anmeldungen, Buchungen'], ['Trainer', 'Spesen, Spiele, Bewertungen, Defekte'], ['Firmen', 'Anfragen fürs Sponsoring']])}</div>
     <div class="fpf">➜</div><div class="fmitte"><h4>FCF Staff</h4>${kasten(ber.filter(g => g !== 'Vereins-Webseite' && g !== 'Zugang und Betrieb').map(g => [g, `Seite ${ab(g)}`]))}<p>Rechte und Protokoll gelten für alles</p></div>
     <div class="fpf">➜</div><div><h4>Geht hinaus</h4>${kasten([['TKB', 'Zahlungsdatei für Löhne und Spesen'], ['Club Corner', 'Liste der Mitgliederbeiträge (Import folgt)'], ['bexio', 'Buchungen und Rechnungsliste'], ['Vereins-Webseite', 'Im Sportmember-CMS (Holdsport): Spiele, Sponsoren, Belegung'], ['Sportmember', 'Dateien für den Import der Mitglieder'], ['Staff', 'Belege, Lohnausweise, Mails'], ['Eltern', 'Live-Stand, Mitteilungen, Buchungen'], ['Vor Ort', 'Infoscreen mit Platz und Garderobe']])}</div></div>
     <h4>Durch die Saison</h4><div class="fjahr">${kasten([['Frühling', 'Budget planen, Teams bilden, Funktionen vergeben'], ['Saisonstart', 'Mitglieder nachführen, Trainingsplan, Kleider'], ['Jede Woche', 'Training, Spiele, Buchungen, Spesen erfassen'], ['Ende Halbjahr', 'Einsätze bestätigen, freigeben, auszahlen'], ['Januar', 'Lohnausweise für das ganze Jahr']])}</div>

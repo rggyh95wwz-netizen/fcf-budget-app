@@ -129,6 +129,11 @@
   };
   const FN = {
     heimspiele: () => DATEN.heimspiele, sportmember: () => DATEN.sportmember, mail: () => { meldung('Demo: Es wurde keine E-Mail verschickt'); return {ok: true, an: 'demo@example.ch'}; },
+    /* Anmeldungen zum Training aus Sportmember, erfunden (Function «training») */
+    training: o => { const tid = JSON.parse(o.body || '{}').teamId, k = T.mitglieder.filter(m => m.spieler && (m.appTeams || []).includes(tid)), staff = ['Lena Muster', 'Timo Beispiel'], tag = n => new Date(Date.parse(DATEN.jetzt) + n * 864e5).toISOString().slice(0, 10);
+      const plan = [[0, {4: 'nein', 11: 'nein', 8: 'offen'}], [2, {1: 'nein', 4: 'nein', 6: 'nein', 9: 'nein', 3: 'offen', 8: 'offen'}], [7, {5: 'nein', 0: 'offen', 2: 'offen', 7: 'offen', 10: 'offen'}], [9, {11: 'nein', 8: 'offen'}]];
+      return {zeit: DATEN.jetzt, trainings: plan.map(([n, w], i) => ({id: i + 1, start: tag(n) + 'T17:30:00+02:00', ende: tag(n) + 'T19:00:00+02:00', name: 'Training', ort: 'Kleine Allmend', weitere: 0,
+        personen: [...k.map((m, j) => ({ccId: String(m.ccId), name: `${m.vorname} ${m.nachname}`, antwort: w[j] || 'ja', staff: false, am: w[j] === 'nein' ? tag(-1) + 'T19:40:00+02:00' : '', grund: w[j] === 'nein' && j === 4 ? 'Zahnarzt' : ''})), ...staff.map((s, j) => ({ccId: '', name: s, antwort: i === 1 && j ? 'nein' : 'ja', staff: true, am: '', grund: ''}))]}))}; },
     kalender: () => ({termine: [], spiele: []}), youtube: () => ({verbunden: false}),
   };
   const statisch = window.fetch.bind(window), offen = window.FCF_DEMO_OFFEN = [];   // offen: Anfragen ohne Beispieldaten, für die Prüfung
