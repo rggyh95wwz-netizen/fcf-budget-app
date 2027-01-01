@@ -318,7 +318,7 @@ V.einstellungen = () => {
       <div class="toolbar" style="margin-top:10px"><button class="btn pri" data-act="saisonNeu">+ Neue Saison</button></div></div>
     ${src?.kind === 'sb' ? `${istAdmin() ? '<div class="card" id="mailCard" data-etab="mail"><h2>Mailversand</h2><p class="muted">Lade …</p></div>' + defektEinstKarte() : ''}
     <div class="card" data-etab="daten"><h2>Daten</h2><p>Die Daten liegen in der Datenbank (Supabase). Jede Änderung wird sofort gespeichert. Eine Kopie als CSV wird jede Nacht ins Git-Repo <b>fcf-budget</b> geschrieben.</p>
-      <div class="toolbar"><button class="btn" data-act="reloadData">Neu laden</button><button class="btn" data-act="exportJson">Export JSON</button><button class="btn" data-act="mdExport">Saison als Markdown</button></div></div>` : `
+      <div class="toolbar"><button class="btn" data-act="reloadData">Neu laden</button><button class="btn" data-act="exportJson">Export JSON</button><button class="btn" data-act="mdExport">Saison als Markdown</button></div></div>${taZugang()}` : `
     <div class="card" data-etab="daten"><h2>Daten</h2>
       <p>Die Daten liegen als CSV-Dateien im Git-Repo <b>fcf-budget</b>, Ordner <code>daten/</code>. ${src ? (readOnly() ? 'Geöffnet im Nur-Lesen-Modus.' : `Verbunden mit Ordner <b>${esc(src.root.name)}</b>. Jede Änderung wird sofort in die Dateien geschrieben.`) : 'Kein Ordner verbunden.'}</p>
       <p class="hint">Ablauf: vor dem Arbeiten in GitHub Desktop "Pull", danach hier "Neu laden". Nach dem Arbeiten in GitHub Desktop "Commit" und "Push".</p>

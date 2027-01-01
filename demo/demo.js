@@ -125,6 +125,7 @@
     au_team_speichern: a => { Object.assign(T.au_team.find(r => r.teamId === a.tid), a.d); merken(); return null; },
     au_spiel_speichern: a => { const x = T.au_spiele.find(r => r.id === a.d.id), n = {...a.d, geaendert: new Date().toISOString()}; if (x) Object.assign(x, n); else T.au_spiele.push(n); merken(); return {geaendert: n.geaendert, zeile: n}; },
     au_spiel_loeschen: a => { T.au_spiele = T.au_spiele.filter(r => r.id !== (a.sid || a.id)); merken(); return null; },
+    training_zugang_stand: () => null, training_zugang_weg: () => null, training_zugang_neu: () => 'fcf_' + 'demo'.repeat(16),
     mitglieder_sm: () => null, aushilfe_personen: () => R.aushilfe_personen,
   };
   const FN = {

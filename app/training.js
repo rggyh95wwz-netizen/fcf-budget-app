@@ -47,6 +47,25 @@ V.training = () => {
   return pageTop('Trainings', false) + fehler + `<div class="card mhk"><h2>Kommende</h2>${l.map(y => { const z = taZahl(y); return `<button type="button" class="trz" data-act="taZeigen" data-id="${y.id}">${mhTag(taTag(y))}<span><b>${taSatz(z)}</b><small>${esc([taUhr(y.start), y.ort, z.offen ? `${z.offen} offen` : ''].filter(Boolean).join(', '))}</small>${taBalken(z)}</span><span class="muted">›</span></button>`; }).join('') || '<p class="muted" style="margin:0">In Sportmember steht kein Training.</p>'}</div>${stand}
     <p class="hint">An- und Abmelden geht nur in Sportmember. Sagst du dort ein Training ab, steht es hier trotzdem noch: Sportmember meldet die Absage nicht mit.</p>`;
 };
+/* Einstellungen › Daten: Code für die private Trainer-App (Function «trainerapp»). Die Datenbank kennt nur den Hash, darum ist er nur einmal sichtbar. */
+function taZugang(){
+  if (!istAdmin() || src.vorschau) return '';
+  if (ui.taZug === undefined) { ui.taZug = null; sbRpc('training_zugang_stand').then(z => { ui.taZug = z || {}; }, () => { ui.taZug = {fehlt: true}; }).finally(() => { if (ui.view === 'einstellungen') render(); }); }
+  const z = ui.taZug; if (!z || z.fehlt) return ''; const tag = s => new Date(s).toLocaleDateString('de-CH');
+  return `<div class="card" data-etab="daten"><h2>Trainer-App verbinden</h2><p class="hint" style="margin-top:0">Mit einem Code liest deine Trainer-App die Anmeldungen zu deinen Trainings: Zeit, Antwort und Vorname, bei gleichen Vornamen dazu der erste Buchstabe des Nachnamens.</p>${z.erstellt ? `<p>Code vom ${esc(tag(z.erstellt))}, ${z.genutzt ? `zuletzt gebraucht am ${esc(tag(z.genutzt))}` : 'noch nicht gebraucht'}.</p>` : ''}<button class="btn sm" data-act="taCode">${z.erstellt ? 'Neuer Code' : 'Code erstellen'}</button>${z.erstellt ? ' <button class="btn sm" data-act="taCodeWeg">Zugang beenden</button>' : ''}</div>`;
+}
+async function taCode(){
+  if (ui.taZug?.erstellt && !await frage('Neuen Code erstellen? Der bisherige gilt dann nicht mehr.', 'Erstellen')) return;
+  try {
+    const code = await sbRpc('training_zugang_neu'); ui.taZug = undefined; render();
+    dialog('Code für die Trainer-App', `<p style="margin-top:0">Kopiere den Code und füge ihn in der Trainer-App unter «Mehr» ein. Er ist nur jetzt sichtbar. Gib ihn nicht weiter.</p><textarea rows="3" style="width:100%" readonly>${esc(code)}</textarea>`, '<button class="btn" value="cancel">Schliessen</button><button class="btn pri" type="button" id="taKopie">⧉ Kopieren</button>');
+    $('#taKopie').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('Kopiert'); } catch(e){ $('#dlgBody textarea').select(); toast('Markiert, jetzt mit Cmd+C oder Ctrl+C kopieren'); } };
+  } catch(e){ toast(e.message); }
+}
+async function taCodeWeg(){
+  if (!await frage('Zugang beenden? Die Trainer-App sieht danach keine Anmeldungen mehr.', 'Beenden', true)) return;
+  try { await sbRpc('training_zugang_weg'); ui.taZug = undefined; render(); toast('Beendet'); } catch(e){ toast(e.message); }
+}
 function taDetail(t, x, fehler, stand){
   const z = taZahl(x), nr = trDaten(t.id).nr; trKader(t.id); foUrls(x.personen.map(p => p.ccId).filter(Boolean));
   const kreis = p => { const m = p.ccId && ui.foMap?.get(p.ccId), w = p.name.split(/\s+/); return trKreis(m || {vorname: w[0], nachname: w.length > 1 ? w[w.length - 1] : ''}, p.staff ? '' : nr[p.ccId]); };
@@ -63,5 +82,5 @@ function taDetail(t, x, fehler, stand){
 }
 const TA_ACTS = el => {
   const auf = id => { ui.taId = id; ui.view = 'training'; ui.sheet = false; render(); window.scrollTo(0, 0); };
-  return {taZeigen: () => auf(el.dataset.id), taListe: () => auf(''), taNeu: () => { const t = trTeam(); if (t) { taDaten(t.id, true); render(); } }};
+  return {taZeigen: () => auf(el.dataset.id), taListe: () => auf(''), taNeu: () => { const t = trTeam(); if (t) { taDaten(t.id, true); render(); } }, taCode, taCodeWeg};
 };
